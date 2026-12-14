@@ -32,8 +32,8 @@ const LONG = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long'
 
 let toastTimer;
 function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 3200);
+  const t = $('#toast'); t.textContent = msg; t.hidden = false; t.classList.remove('out');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.classList.add('out'); toastTimer = setTimeout(() => (t.hidden = true), 250); }, 3000);
 }
 
 /* ---------- stores ---------- */
@@ -51,19 +51,24 @@ function supaStore(client) {
   };
 }
 
-function demoStore() {
-  const KEY = 'mm-demo-v1';
-  let db = JSON.parse(localStorage.getItem(KEY) || 'null') || demoSeed();
+function demoStore(KEY = 'mm-demo-v1', seed = demoSeed, kind = 'demo') {
+  let db = JSON.parse(localStorage.getItem(KEY) || 'null') || seed();
   const save = () => localStorage.setItem(KEY, JSON.stringify(db));
   save();
   return {
-    kind: 'demo',
+    kind,
     async load() { return JSON.parse(JSON.stringify(db)); },
     async insert(t, row) { const r = { id: uid(), created_at: nowIso(), ...row }; db[t].push(r); save(); return { ...r }; },
     async update(t, id, patch) { const r = db[t].find(x => x.id === id); if (r) Object.assign(r, patch); save(); },
     async remove(t, id) { db[t] = db[t].filter(x => x.id !== id); save(); },
     reset() { localStorage.removeItem(KEY); },
   };
+}
+
+/* A brand-new account: just the five Circles, no visions, nothing else. */
+function freshSeed() {
+  return { circles: ['Self', 'Ohana', 'Collective', 'After Glow', 'Kumara'].map((name, i) => ({ id: uid(), position: i + 1, name, vision: '' })),
+    currents: [], drops: [], links: [], feelings: [] };
 }
 
 function demoSeed() {
@@ -138,28 +143,46 @@ async function rankAt(cur, n) {
   const changed = [];
   list.forEach((c, i) => { if (c.priority !== i + 1) { c.priority = i + 1; changed.push(c); } });
   if (n == null && cur.priority != null) { cur.priority = null; changed.push(cur); }
-  render();
+  const named = () => document.querySelectorAll('.pcard').forEach(e => nameIt(e, 'p' + e.dataset.id));
+  if (!S.detail && S.view === 'priorities') { named(); vt(() => { render(); named(); }, 'reorder'); } else render();
   await run(() => Promise.all(changed.map(c => store.update('currents', c.id, { priority: c.priority }))));
 }
 
 /* ---------- rendering ---------- */
 const app = $('#app');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+/* Native View Transitions: shared-element morphs, slides and reorders.
+   Browsers without them just update instantly. */
+function vt(update, kind = 'fade') {
+  if (!document.startViewTransition || reduce.matches || document.hidden) return update();
+  document.documentElement.dataset.vt = kind;
+  const t = document.startViewTransition(update);
+  t.finished.finally(() => {
+    delete document.documentElement.dataset.vt;
+    document.querySelectorAll('[data-vtn]').forEach(e => { e.style.viewTransitionName = ''; delete e.dataset.vtn; });
+  });
+  return t;
+}
+const nameIt = (el, n) => { if (el) { el.style.viewTransitionName = n; el.dataset.vtn = '1'; } };
 
 function render(opts = {}) {
   if (opts.skip) return;
+  if (opts.sheetOnly && store && app.querySelector('main')) return renderSheet();
   if (!store) return renderAuth();
   if (S.detail && !byId(S.detail)) S.detail = null;
   const views = { priorities: viewPriorities, circles: viewCircles, week: viewWeek, feelings: viewFeelings };
   app.innerHTML = `
     <header class="top">
       <div class="brand">Mystic <em>Method</em></div>
-      <button class="ghost small" data-act="menu" aria-label="Account">${store.kind === 'demo' ? 'Demo' : '☰'}</button>
+      <button class="ghost small" data-act="menu" aria-label="Account">${store.kind === 'demo' ? 'Demo' : store.kind === 'preview' ? 'Preview' : '☰'}</button>
     </header>
-    <main class="view view-${S.detail ? 'detail' : S.view}">${S.detail ? viewCurrent(S.detail) : views[S.view]()}</main>
-    ${S.detail ? '' : '<button class="fab" data-act="quick-add" aria-label="Add">+</button>'}
+    ${store.kind === 'preview' ? `<div class="preview-bar"><span>Preview: a brand-new account</span><button data-act="exit-preview">Exit</button></div>` : ''}
+    <main class="view view-${S.detail ? 'detail' : S.view}${opts.enter ? ' enter' : ''}">${S.detail ? viewCurrent(S.detail) : views[S.view]()}</main>
+    ${S.detail || !S.currents.length ? '' : '<button class="fab" data-act="quick-add" aria-label="Add">+</button>'}
     <nav class="tabs">
       ${[['priorities', 'Priorities', '◆'], ['circles', 'Circles', '◎'], ['week', 'Week', '▦'], ['feelings', 'Feelings', '♡']]
-        .map(([v, label, icon]) => `<button data-act="view" data-v="${v}" class="${S.view === v && !S.detail ? 'on' : ''}"><span>${icon}</span>${label}</button>`).join('')}
+        .map(([v, label, icon]) => `<button data-act="view" data-v="${v}" class="${S.view === v && !S.detail ? 'on' : ''}">${S.view === v && !S.detail ? '<i class="pill"></i>' : ''}<span>${icon}</span>${label}</button>`).join('')}
     </nav>`;
   fit(app);
   if (S.sheet && opts.sheet !== false) renderSheet();
@@ -172,7 +195,7 @@ function chips(cur) {
 function dropRow(d, opts = {}) {
   const cur = d.current_id && byId(d.current_id);
   const when = d.scheduled_on ? (d.scheduled_on === today() ? 'Today' : DAY.format(parseYmd(d.scheduled_on)) + ' ' + DATE.format(parseYmd(d.scheduled_on))) : '';
-  return `<li class="drop ${d.done_at ? 'done' : ''}">
+  return `<li class="drop ${d.done_at ? 'done' : ''} ${d.id === S.just ? 'just' : ''}">
     <button class="check" data-act="toggle-drop" data-id="${d.id}" aria-label="${d.done_at ? 'Mark not done' : 'Mark done'}">${d.done_at ? '✓' : ''}</button>
     <button class="drop-title" data-act="open-drop" data-id="${d.id}">
       ${esc(d.title)}
@@ -199,13 +222,30 @@ function priorityCard(cur, big) {
   </article>`;
 }
 
+function welcome() {
+  return `<section class="welcome tile">
+    <p class="eyebrow">Step 1 · See your destination</p>
+    <h2>What are you moving toward?</h2>
+    <p>Name one thing you want, written as if it’s already true, with the feeling in it.</p>
+    <p class="example">“I’m making a living doing work that I love.”</p>
+    <form data-form="first">
+      <textarea name="title" class="title-edit" rows="2" placeholder="I’m…"></textarea>
+      <button class="primary wide">Make it my first Current</button>
+    </form>
+  </section>
+  <ol class="how">
+    <li><strong>Currents</strong> are what you’re moving toward. They can hold other Currents.</li>
+    <li><strong>Drops</strong> are the single steps that move a Current forward.</li>
+    <li><strong>Circles</strong> are the five areas of your life a Current can live in.</li>
+  </ol>`;
+}
+
 function viewPriorities() {
   const list = ranked(), top = list.slice(0, TOP), rest = list.slice(TOP);
   const unranked = S.currents.filter(c => c.priority == null && c.status === 'active');
   return `
     <h1>Priorities</h1>
-    <p class="lede">The Currents that matter most right now. A new #1 moves everything else down.</p>
-    ${top.length ? top.map(c => priorityCard(c, true)).join('') : `<div class="empty">Nothing ranked yet. Add a Current, then give it a rank.</div>`}
+    ${!S.currents.length ? welcome() : top.length ? top.map(c => priorityCard(c, true)).join('') : `<div class="empty">Nothing ranked yet. Open a Current and give it a rank.</div>`}
     ${rest.length ? `<h2>Also flowing</h2>${rest.map(c => priorityCard(c, false)).join('')}` : ''}
     ${unranked.length ? `<h2>Not ranked</h2><ul class="plain tile">${unranked.map(c => `
       <li class="row"><button class="link" data-act="open-current" data-id="${c.id}">${esc(c.title)}</button>
@@ -231,7 +271,6 @@ function viewCircles() {
   const loose = active.filter(c => !(c.circles || []).length);
   return `
     <h1>Circles</h1>
-    <p class="lede">Five circles of a life. Each has a vision; each holds Currents.</p>
     ${[...S.circles].sort((a, b) => a.position - b.position).map(ci => {
       const list = active.filter(c => (c.circles || []).includes(ci.position));
       return `<section class="circle tile c${ci.position}">
@@ -302,17 +341,61 @@ function fit(root = document) {
 addEventListener('resize', () => fit());
 
 /* ---------- navigation ---------- */
-function goto(id) {
-  closeSheet();
-  if (id && id !== S.detail) history.pushState({ detail: id }, '');
-  S.detail = id; render(); scrollTo(0, 0);
+function goto(id, back = false) {
+  const from = S.detail;
+  if (id === from) return;
+  closeSheet(true);
+  if (!back && id) history.pushState({ detail: id }, '');
+  if (!from) S.listScroll = scrollY;
+  let kind = back || !id ? 'back' : 'forward';
+  if (!from && id) {
+    const src = document.querySelector(`.pcard[data-id="${id}"]`) || document.querySelector(`#app [data-act="open-current"][data-id="${id}"]`);
+    if (src) { nameIt(src, 'hero'); kind = 'morph'; }
+  }
+  vt(() => {
+    S.detail = id; render({ enter: true });
+    if (!id) {
+      scrollTo(0, S.listScroll || 0);
+      const dst = from && document.querySelector(`.pcard[data-id="${from}"]`);
+      if (dst) { nameIt(dst, 'hero'); }
+    } else scrollTo(0, 0);
+  }, !id && from && document.querySelector(`.pcard[data-id="${from}"]`) ? 'morph' : kind);
 }
-addEventListener('popstate', e => { closeSheet(); S.detail = (e.state && e.state.detail) || null; render(); scrollTo(0, 0); });
+addEventListener('popstate', e => goto((e.state && e.state.detail) || null, true));
 
 /* ---------- sheets ---------- */
 const sheetEl = $('#sheet');
-function openSheet(s) { S.sheet = s; render(); }
-function closeSheet() { S.sheet = null; sheetEl.hidden = true; sheetEl.innerHTML = ''; document.body.classList.remove('locked'); }
+let closeTimer;
+function openSheet(s) { S.sheet = s; render({ sheetOnly: true }); }
+function closeSheet(now) {
+  S.sheet = null; document.body.classList.remove('locked'); clearTimeout(closeTimer);
+  const wipe = () => { sheetEl.hidden = true; sheetEl.innerHTML = ''; sheetEl.classList.remove('closing'); };
+  if (now || sheetEl.hidden || reduce.matches) return wipe();
+  sheetEl.classList.add('closing');
+  closeTimer = setTimeout(wipe, 280);
+}
+
+/* Pull the sheet down by its handle to dismiss it. */
+let drag = null;
+sheetEl.addEventListener('pointerdown', e => {
+  const p = e.target.closest('.panel'); if (!p) return;
+  if (!e.target.closest('.grab') && (e.pointerType !== 'touch' || p.scrollTop > 0 || e.target.closest('input,textarea,select,button,label,.picker'))) return;
+  drag = { y: e.clientY, t: performance.now(), p, dy: 0 };
+});
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  drag.dy = Math.max(0, e.clientY - drag.y);
+  if (drag.dy > 3) { drag.p.style.transition = 'none'; drag.p.style.transform = `translateY(${drag.dy}px)`; $('.scrim', sheetEl).style.opacity = String(Math.max(0.2, 1 - drag.dy / 500)); }
+});
+const endDrag = () => {
+  if (!drag) return;
+  const { p, dy, t } = drag; drag = null;
+  const speed = dy / Math.max(1, performance.now() - t);
+  p.style.transition = '';
+  if (dy > 110 || (dy > 30 && speed > 0.5)) closeSheet();
+  else { p.style.transform = ''; const sc = $('.scrim', sheetEl); if (sc) sc.style.opacity = ''; }
+};
+addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
 
 function renderSheet() {
   const s = S.sheet, fns = { drop: sheetDrop, quick: sheetQuick, feeling: sheetFeeling, menu: sheetMenu, rank: sheetRank };
@@ -320,13 +403,42 @@ function renderSheet() {
   const scroll = $('.panel', sheetEl)?.scrollTop || 0;
   const body = fns[s.type](s);
   if (body == null) return closeSheet();
-  sheetEl.innerHTML = `<div class="scrim" data-act="close"></div><div class="panel" role="dialog" aria-modal="true">
+  const already = !sheetEl.hidden && !sheetEl.classList.contains('closing');
+  clearTimeout(closeTimer); sheetEl.classList.remove('closing');
+  sheetEl.innerHTML = `<div class="scrim ${already ? 'still' : ''}" data-act="close"></div><div class="panel ${already ? 'still' : ''}" role="dialog" aria-modal="true">
+    <div class="grab" aria-hidden="true"></div>
     <button class="close" data-act="close" aria-label="Close">×</button>${body}</div>`;
   sheetEl.hidden = false; document.body.classList.add('locked');
   fit(sheetEl);
   $('.panel', sheetEl).scrollTop = scroll;
   const f = keep ? $(`[data-focus="${keep}"]`, sheetEl) : $('[autofocus]', sheetEl);
   if (f && matchMedia('(hover: hover)').matches) f.focus();
+}
+
+/* A Current picker grouped by Circle; each Circle expands and collapses.
+   With `name` it lives in a form (hidden input); with `edit` it saves straight away. */
+function picker({ value, exclude = new Set(), none, name, edit }) {
+  const sel = value && byId(value), pool = S.currents.filter(c => !exclude.has(c.id));
+  const groups = [...S.circles].sort((a, b) => a.position - b.position)
+    .map(ci => ({ key: ci.position, name: ci.name, list: pool.filter(c => (c.circles || []).includes(ci.position)) }));
+  const loose = pool.filter(c => !(c.circles || []).length);
+  if (loose.length) groups.push({ key: 0, name: 'Not in a Circle', list: loose });
+  const openKey = sel ? ((sel.circles || [])[0] ?? 0) : null;
+  const rows = (list, parentId, depth) => list
+    .filter(c => parentId ? c.parent_id === parentId : !list.some(p => p.id === c.parent_id))
+    .map(c => `<button type="button" class="pick ${c.id === value ? 'on' : ''}" style="--d:${depth}" data-act="pick" data-value="${c.id}" data-label="${esc(c.title)}">${esc(c.title)}</button>${rows(list, c.id, depth + 1)}`).join('');
+  const attrs = edit ? `data-table="${edit.table}" data-id="${edit.id}" data-field="${edit.field}"` : '';
+  return `<div class="picker" ${attrs}>
+    ${name ? `<input type="hidden" name="${name}" value="${value || ''}">` : ''}
+    <button type="button" class="picker-btn" data-act="picker" aria-expanded="false"><span class="pv">${sel ? esc(sel.title) : esc(none)}</span><span class="chev" aria-hidden="true"></span></button>
+    <div class="picker-pop"><div class="pp-inner">
+      <button type="button" class="pick none ${!sel ? 'on' : ''}" data-act="pick" data-value="" data-label="${esc(none)}">${esc(none)}</button>
+      ${groups.map(g => `<div class="pg c${g.key} ${g.key === openKey ? 'open' : ''}">
+        <button type="button" class="pg-head" data-act="pick-group"><span class="dot"></span><span class="pg-name">${esc(g.name)}</span><span class="n">${g.list.length}</span><span class="chev" aria-hidden="true"></span></button>
+        <div class="pg-body"><div>${g.list.length ? rows(g.list, null, 0) : '<p class="pick-empty">Nothing here yet</p>'}</div></div>
+      </div>`).join('')}
+    </div></div>
+  </div>`;
 }
 
 function currentOptions(selected, exclude = new Set(), none = 'None') {
@@ -373,9 +485,9 @@ function viewCurrent(id) {
     <section class="tile block">
       <div class="block-head"><h2>Connected</h2><span class="count">${links.length}</span></div>
       ${links.length ? `<ul class="minis">${links.map(l => { const o = byId(l.from_id === c.id ? l.to_id : l.from_id); return o ? `<li class="mini c${(o.circles || []).slice().sort()[0] || 0}" data-act="open-current" data-id="${o.id}" role="button" tabindex="0"><span class="kind">${linkLabel(l)}</span><span>${esc(o.title)}</span><button class="x" data-act="unlink" data-id="${l.id}" aria-label="Remove link">×</button></li>` : ''; }).join('')}</ul>` : ''}
-      <form class="inline-add" data-form="add-link" data-current="${c.id}">
+      <form class="link-add" data-form="add-link" data-current="${c.id}">
         <select name="kind"><option value="related">Related to</option><option value="before">Leads to</option><option value="after">Comes after</option></select>
-        <select name="other">${currentOptions('', new Set([c.id]), 'Choose a Current')}</select>
+        ${picker({ name: 'other', exclude: new Set([c.id]), none: 'Choose a Current' })}
         <button class="ghost small">Link</button>
       </form>
     </section>
@@ -402,7 +514,7 @@ function viewCurrent(id) {
           ${['active', 'resting', 'complete'].map(st => `<option ${c.status === st ? 'selected' : ''}>${st}</option>`).join('')}
         </select></label>
       </div>
-      <label class="field"><span>Part of</span><select data-edit="currents" data-id="${c.id}" data-field="parent_id">${currentOptions(c.parent_id, ex, 'Stands on its own')}</select></label>
+      <div class="field"><span>Part of</span>${picker({ value: c.parent_id, exclude: ex, none: 'Stands on its own', edit: { table: 'currents', id: c.id, field: 'parent_id' } })}</div>
       <div class="danger"><button class="link soft" data-act="delete-current" data-id="${c.id}">Delete this Current</button></div>
     </section>
   </div>`;
@@ -425,7 +537,7 @@ function sheetDrop({ id }) {
     <h3>Energy</h3>
     <div class="toggles">${ENERGIES.map(e => `<button class="chip ${d.energy === e ? 'on' : 'off'}" data-act="drop-energy" data-id="${d.id}" data-energy="${e}">${e}</button>`).join('')}</div>
     <h3>Current</h3>
-    <select data-edit="drops" data-id="${d.id}" data-field="current_id">${currentOptions(d.current_id, new Set(), 'Not part of a Current')}</select>
+    ${picker({ value: d.current_id, none: 'Not part of a Current', edit: { table: 'drops', id: d.id, field: 'current_id' } })}
     <div class="actions">
       <button class="primary" data-act="toggle-drop" data-id="${d.id}">${d.done_at ? 'Not done yet' : 'Done'}</button>
       <button class="ghost" data-act="promote" data-id="${d.id}">Grow into a Current</button>
@@ -444,7 +556,7 @@ function sheetQuick(s) {
         <label><input type="radio" name="kind" value="current" ${s.kind === 'current' ? 'checked' : ''}><span>Current</span></label>
       </div>
       <textarea name="title" rows="2" class="title-edit" placeholder="${s.kind === 'current' ? 'Name it as if it’s already true…' : 'One small action…'}" autofocus data-focus="q"></textarea>
-      <label class="field"><span>Part of</span><select name="current">${currentOptions(s.current || '', new Set(), 'Nothing yet')}</select></label>
+      <div class="field"><span>Part of</span>${picker({ name: 'current', value: s.current || '', none: 'Nothing yet' })}</div>
       ${s.day ? `<input type="hidden" name="day" value="${s.day}"><p class="soft">For ${LONG.format(parseYmd(s.day))}</p>` : ''}
       ${s.pos ? `<input type="hidden" name="pos" value="${s.pos}"><p class="soft">In ${esc(circleName(+s.pos))}</p>` : ''}
       <button class="primary wide">Add</button>
@@ -464,7 +576,7 @@ function sheetFeeling(s) {
       <input type="range" name="intensity" min="1" max="5" value="${v.intensity || 3}">
       <label class="field"><span>What is it telling you?</span><textarea name="message" rows="3">${esc(v.message)}</textarea></label>
       <label class="field"><span>How can its energy move you forward?</span><textarea name="use_it" rows="3">${esc(v.use_it)}</textarea></label>
-      <label class="field"><span>About</span><select name="current">${currentOptions(v.current_id || '', new Set(), 'Life in general')}</select></label>
+      <div class="field"><span>About</span>${picker({ name: 'current', value: v.current_id || '', none: 'Life in general' })}</div>
       <button class="primary wide">${f ? 'Save' : 'Capture'}</button>
       ${f ? `<div class="danger"><button type="button" class="link soft" data-act="delete-feeling" data-id="${f.id}">Delete</button></div>` : ''}
     </form>`;
@@ -479,10 +591,15 @@ function sheetRank({ id }) {
 }
 
 function sheetMenu() {
+  if (store.kind === 'preview') return `<p class="eyebrow">Preview</p>
+    <p>You’re seeing Mystic Method the way a brand-new member first sees it. Nothing here touches your own Currents.</p>
+    <div class="actions"><button class="primary" data-act="exit-preview">Back to my account</button><button class="ghost" data-act="restart-preview">Start the preview over</button></div>`;
   return `<p class="eyebrow">${store.kind === 'demo' ? 'Demo mode' : 'Account'}</p>
     ${store.kind === 'demo' ? `<p>You’re trying Mystic Method with sample data stored only in this browser.</p>
       <div class="actions"><button class="primary" data-act="leave-demo">Sign in for real</button><button class="ghost" data-act="reset-demo">Reset sample data</button></div>`
-    : `<p class="soft">${esc(S.user?.email || '')}</p><div class="actions"><button class="ghost" data-act="sign-out">Sign out</button></div>`}`;
+    : `<p class="soft">${esc(S.user?.email || '')}</p>
+      <div class="actions"><button class="ghost" data-act="preview">Preview the first-time experience</button><button class="ghost" data-act="sign-out">Sign out</button></div>
+      <p class="soft small">The preview opens an empty, practice account in this browser. Your own Currents stay exactly as they are.</p>`}`;
 }
 
 /* ---------- auth screen ---------- */
@@ -492,7 +609,7 @@ function renderAuth(msg) {
     <div class="auth">
       <div class="brand big">Mystic <em>Method</em></div>
       <p class="lede">See it. Feel it. Follow it. Be yourself.</p>
-      <form data-form="magic" class="card">
+      <form data-form="magic" class="tile">
         <label class="field"><span>Email</span><input type="email" name="email" required autocomplete="email" placeholder="you@example.com"></label>
         <button class="primary wide">Email me a sign-in link</button>
         <details class="quiet"><summary>Use a password instead</summary>
@@ -507,15 +624,39 @@ function renderAuth(msg) {
 
 /* ---------- events ---------- */
 document.addEventListener('click', async e => {
+  if (!e.target.closest('.picker')) document.querySelectorAll('.picker.open').forEach(x => x.classList.remove('open'));
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act, id = el.dataset.id;
   const cur = id && byId(id), drop = id && S.drops.find(d => d.id === id);
   if (el.tagName === 'ARTICLE' && e.target.closest('button,a,input') !== null && e.target.closest('button,a,input') !== el) return;
   switch (a) {
-    case 'view': S.view = el.dataset.v; S.detail = null; history.replaceState({}, ''); closeSheet(); render(); scrollTo(0, 0); break;
-    case 'back': history.state && history.state.detail ? history.back() : goto(null); break;
+    case 'picker': {
+      const pk = el.closest('.picker'), open = !pk.classList.contains('open');
+      document.querySelectorAll('.picker.open').forEach(x => { x.classList.remove('open'); $('.picker-btn', x).setAttribute('aria-expanded', 'false'); });
+      pk.classList.toggle('open', open); el.setAttribute('aria-expanded', String(open));
+      if (open) setTimeout(() => pk.scrollIntoView({ block: 'nearest', behavior: reduce.matches ? 'auto' : 'smooth' }), 180);
+      break;
+    }
+    case 'pick-group': el.parentNode.classList.toggle('open'); break;
+    case 'pick': {
+      const pk = el.closest('.picker'), val = el.dataset.value || null, hidden = $('input[type=hidden]', pk);
+      pk.classList.remove('open'); $('.picker-btn', pk).setAttribute('aria-expanded', 'false');
+      $('.pv', pk).textContent = el.dataset.label;
+      pk.querySelectorAll('.pick.on').forEach(x => x.classList.remove('on')); el.classList.add('on');
+      if (hidden) hidden.value = val || '';
+      else {
+        const row = S[pk.dataset.table].find(x => x.id === pk.dataset.id);
+        if (row && (row[pk.dataset.field] || null) !== val) setTimeout(() => patch(pk.dataset.table, row, { [pk.dataset.field]: val }), 260);
+      }
+      break;
+    }
+    case 'view': if (S.view === el.dataset.v && !S.detail) { scrollTo({ top: 0, behavior: 'smooth' }); break; } closeSheet(true); history.replaceState({}, ''); vt(() => { S.view = el.dataset.v; S.detail = null; render({ enter: true }); scrollTo(0, 0); }, 'tab'); break;
+    case 'back': history.state && history.state.detail ? history.back() : goto(null, true); break;
     case 'close': if (e.target === el || el.classList.contains('close')) closeSheet(); break;
     case 'menu': openSheet({ type: 'menu' }); break;
+    case 'preview': history.pushState(null, '', '?preview'); closeSheet(true); await startPreview(true); break;
+    case 'restart-preview': closeSheet(true); await startPreview(true); break;
+    case 'exit-preview': location.href = location.pathname; break;
     case 'quick-add': openSheet({ type: 'quick', kind: S.view === 'circles' ? 'current' : 'drop' }); break;
     case 'add-current-in': openSheet({ type: 'quick', kind: 'current', pos: el.dataset.pos }); break;
     case 'add-drop-on': openSheet({ type: 'quick', kind: 'drop', day: el.dataset.day }); break;
@@ -523,10 +664,10 @@ document.addEventListener('click', async e => {
     case 'open-drop': openSheet({ type: 'drop', id }); break;
     case 'open-feeling': openSheet({ type: 'feeling', id }); break;
     case 'new-feeling': openSheet({ type: 'feeling', current: el.dataset.current }); break;
-    case 'toggle-drop': await patch('drops', drop, { done_at: drop.done_at ? null : nowIso() }); break;
+    case 'toggle-drop': S.just = drop.done_at ? null : drop.id; await patch('drops', drop, { done_at: drop.done_at ? null : nowIso() }); S.just = null; break;
     case 'drop-day': await patch('drops', drop, { scheduled_on: el.dataset.day || null }); break;
     case 'drop-energy': await patch('drops', drop, { energy: drop.energy === el.dataset.energy ? null : el.dataset.energy }); break;
-    case 'set-down': await patch('drops', drop, { set_down_at: nowIso() }); closeSheet(); toast('Set down. It’s still there if you want it back.'); break;
+    case 'set-down': closeSheet(); await patch('drops', drop, { set_down_at: nowIso() }); toast('Set down. It’s still there if you want it back.'); break;
     case 'pick-up': await patch('drops', drop, { set_down_at: null }); break;
     case 'promote': {
       const made = await add('currents', { title: drop.title, description: drop.notes || '', parent_id: drop.current_id || null, circles: drop.current_id ? [...(byId(drop.current_id)?.circles || [])] : [] });
@@ -607,6 +748,10 @@ document.addEventListener('submit', async e => {
     const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
     btn.disabled = false;
     renderAuthNote(f, error ? esc(error.message) : 'Check your email and tap the link. It signs you in on the device where you open it.');
+  } else if (kind === 'first') {
+    const title = v('title'); if (!title) return;
+    const made = await add('currents', { title, priority: 1 });
+    if (made) goto(made.id);
   } else if (kind === 'add-drop') {
     const title = v('title'); if (!title) return;
     await add('drops', { title, current_id: f.dataset.current, position: openDrops(f.dataset.current).length });
@@ -658,6 +803,10 @@ document.addEventListener('input', e => {
 
 /* ---------- start ---------- */
 async function startDemo() { store = demoStore(); S.user = null; await reload(); }
+async function startPreview(fresh) {
+  if (fresh) localStorage.removeItem('mm-preview');
+  store = demoStore('mm-preview', freshSeed, 'preview'); S.user = null; S.view = 'priorities'; S.detail = null; await reload();
+}
 
 let cloudStarted = false;
 async function startCloud() {
@@ -667,7 +816,7 @@ async function startCloud() {
   client.auth.onAuthStateChange((_evt, session) => setTimeout(() => onSession(session), 0));
 }
 async function onSession(session) {
-  if (new URLSearchParams(location.search).has('demo')) return;
+  if (/[?&](demo|preview)\b/.test(location.search)) return;
   if (!session) { store = null; return renderAuth(); }
   if (store && S.user?.id === session.user.id) return;
   S.user = session.user; store = supaStore(client);
@@ -676,6 +825,8 @@ async function onSession(session) {
   try { await reload(); } catch (e) { console.error(e); toast('Couldn’t load your data. ' + (e.message || '')); }
 }
 
-if (new URLSearchParams(location.search).has('demo')) startDemo();
+const qs = new URLSearchParams(location.search);
+if (qs.has('preview')) startPreview(false);
+else if (qs.has('demo')) startDemo();
 else { app.innerHTML = '<p class="loading">…</p>'; startCloud(); }
 })();

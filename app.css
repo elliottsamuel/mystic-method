@@ -254,3 +254,133 @@ ul.tree ul.tree{padding-left:16px;border-left:2px solid var(--cc,var(--ink));mar
 
 /* boxes size to their text (see fit() in app.js) */
 textarea.title-edit,textarea.desc,textarea.vision{overflow:hidden;resize:none}
+
+/* ---------- motion ---------- */
+:root{--ease-out:cubic-bezier(.16,1,.3,1);--ease-in:cubic-bezier(.5,0,.75,0);--spring:cubic-bezier(.34,1.4,.5,1)}
+
+/* page transitions (View Transitions API) */
+.tabs{view-transition-name:tabs}
+.top{view-transition-name:top}
+.hero{view-transition-name:hero}
+::view-transition-group(*){animation-duration:.42s;animation-timing-function:var(--ease-out)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.26s}
+::view-transition-group(hero){animation-duration:.5s;z-index:3}
+::view-transition-old(hero),::view-transition-new(hero){height:100%;width:100%;object-fit:cover;object-position:top left}
+::view-transition-group(tabpill){animation-duration:.38s;animation-timing-function:var(--spring)}
+html[data-vt=forward]::view-transition-old(root){animation:vt-out-l .3s var(--ease-in) both}
+html[data-vt=forward]::view-transition-new(root){animation:vt-in-r .45s var(--ease-out) both}
+html[data-vt=back]::view-transition-old(root){animation:vt-out-r .3s var(--ease-in) both}
+html[data-vt=back]::view-transition-new(root){animation:vt-in-l .45s var(--ease-out) both}
+html[data-vt=morph]::view-transition-old(root){animation:vt-fade-out .22s ease both}
+html[data-vt=morph]::view-transition-new(root){animation:vt-fade-in .38s .08s ease both}
+html[data-vt=tab]::view-transition-old(root){animation:vt-fade-out .16s ease both}
+html[data-vt=tab]::view-transition-new(root){animation:vt-rise .4s var(--ease-out) both}
+html[data-vt=reorder]::view-transition-group(*){animation-duration:.5s;animation-timing-function:var(--spring)}
+@keyframes vt-out-l{to{transform:translateX(-14%);opacity:0}}
+@keyframes vt-in-r{from{transform:translateX(22%);opacity:0}}
+@keyframes vt-out-r{to{transform:translateX(14%);opacity:0}}
+@keyframes vt-in-l{from{transform:translateX(-22%);opacity:0}}
+@keyframes vt-fade-out{to{opacity:0}}
+@keyframes vt-fade-in{from{opacity:0}}
+@keyframes vt-rise{from{opacity:0;transform:translateY(14px)}}
+
+/* staggered entrance for a freshly opened page */
+.view.enter .block,.view.enter .welcome,.view.enter .how{animation:rise .55s var(--ease-out) both}
+.view.enter .block:nth-of-type(1){animation-delay:.08s}
+.view.enter .block:nth-of-type(2){animation-delay:.13s}
+.view.enter .block:nth-of-type(3){animation-delay:.18s}
+.view.enter .block:nth-of-type(4){animation-delay:.23s}
+.view.enter .block:nth-of-type(5){animation-delay:.28s}
+.view.enter .how{animation-delay:.15s}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+
+/* tab pill slides between tabs */
+.tabs button{position:relative;isolation:isolate;transition:color .25s}
+.tabs button.on{background:transparent}
+.tabs .pill{position:absolute;inset:0;z-index:-1;border-radius:12px;background:var(--ink);view-transition-name:tabpill}
+
+/* sheets: spring in, ease out, drag to dismiss */
+.scrim{animation:fade-in .3s ease both}
+.panel{animation:sheet-up .5s var(--spring) both;transition:transform .35s var(--spring);will-change:transform}
+.scrim.still,.panel.still{animation:none}
+.sheet.closing{pointer-events:none}
+.sheet.closing .scrim{animation:fade-out .26s ease both}
+.sheet.closing .panel{animation:sheet-down .26s var(--ease-in) both}
+@keyframes sheet-up{from{transform:translateY(100%)}}
+@keyframes sheet-down{to{transform:translateY(105%)}}
+@keyframes fade-in{from{opacity:0}}
+@keyframes fade-out{to{opacity:0}}
+@media (min-width:700px){
+  .panel{animation-name:pop-in;animation-duration:.42s}
+  .sheet.closing .panel{animation-name:pop-out;animation-duration:.2s}
+}
+@keyframes pop-in{from{opacity:0;transform:translateY(24px) scale(.96)}}
+@keyframes pop-out{to{opacity:0;transform:translateY(12px) scale(.97)}}
+.grab{position:absolute;top:0;left:0;right:56px;height:26px;touch-action:none;cursor:grab}
+.grab::after{content:"";position:absolute;left:calc(50% + 28px);top:9px;width:42px;height:5px;margin-left:-21px;border-radius:3px;background:#cdbfa8}
+@media (min-width:700px){.grab{display:none}}
+.panel>.eyebrow{margin-top:4px}
+
+/* small feedback */
+.drop.just .check{animation:pop .45s var(--spring)}
+.drop.just .drop-title{animation:settle .5s ease}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.18) translate(2px,2px)}100%{transform:translate(2px,2px)}}
+@keyframes settle{from{color:var(--ink)}}
+.check,.tile,.pcard,.mini,.chip,.pick,.pg-head{-webkit-tap-highlight-color:transparent}
+button,[role=button]{-webkit-tap-highlight-color:transparent}
+.toggles .chip{transition:background .2s,color .2s,box-shadow .15s,transform .1s}
+.toast{animation:toast-in .4s var(--spring) both}
+.toast.out{animation:toast-out .25s var(--ease-in) both}
+@keyframes toast-in{from{opacity:0;transform:translate(-50%,16px) scale(.96)}}
+@keyframes toast-out{to{opacity:0;transform:translate(-50%,10px)}}
+details.quiet>*:not(summary){animation:rise .35s var(--ease-out)}
+
+/* ---------- Current picker ---------- */
+.picker{position:relative}
+.picker-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:var(--b);background:#fff;border-radius:10px;padding:.6em .75em;font-weight:600;transition:box-shadow .15s,border-radius .2s}
+.picker-btn .pv{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chev{width:9px;height:9px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);transition:transform .3s var(--spring);flex:none}
+.picker.open>.picker-btn{box-shadow:var(--sh-sm)}
+.picker.open>.picker-btn .chev{transform:rotate(225deg) translate(-2px,-2px)}
+.picker-pop{display:grid;grid-template-rows:0fr;transition:grid-template-rows .38s var(--ease-out),margin .38s var(--ease-out),opacity .25s;opacity:0;margin-top:0}
+.picker.open>.picker-pop{grid-template-rows:1fr;opacity:1;margin-top:8px}
+.pp-inner{overflow:hidden;min-height:0}
+.picker.open .pp-inner{border:var(--b);border-radius:12px;background:#fff;box-shadow:var(--sh-sm);padding:6px;max-height:min(56vh,440px);overflow:auto}
+.pick{display:block;width:100%;text-align:left;padding:.55em .7em .55em calc(.7em + var(--d,0) * 16px);border-radius:8px;font-weight:500;line-height:1.25;position:relative;transition:background .15s}
+.pick:hover{background:var(--paper2)}
+.pick.on{background:var(--ink);color:var(--paper)}
+.pick[style*="--d:1"]::before,.pick[style*="--d:2"]::before,.pick[style*="--d:3"]::before{content:"";position:absolute;left:calc(.7em + (var(--d) - 1) * 16px + 4px);top:.6em;width:7px;height:.55em;border-left:1.5px solid #b7aacb;border-bottom:1.5px solid #b7aacb}
+.pick.none{color:var(--soft);font-style:italic}
+.pick.none.on{color:var(--paper)}
+.pg{border-top:1px dashed #e2d6c2}
+.pg-head{display:flex;align-items:center;gap:10px;width:100%;padding:.6em .7em;font:700 .95rem var(--display);text-align:left;border-radius:8px}
+.pg-head:hover{background:var(--paper2)}
+.pg-head .dot{width:12px;height:12px;border-radius:4px;border:1.5px solid var(--ink);background:var(--cc,var(--c0));flex:none}
+.pg-name{flex:1}
+.pg-head .n{font:700 .75rem var(--sans);color:var(--soft)}
+.pg-head .chev{transform:rotate(-45deg);width:7px;height:7px;color:var(--soft)}
+.pg.open .pg-head .chev{transform:rotate(45deg) translate(-1px,-1px)}
+.pg-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .34s var(--ease-out)}
+.pg.open .pg-body{grid-template-rows:1fr}
+.pg-body>div{overflow:hidden;min-height:0;padding-left:8px}
+.pg.open .pg-body>div{padding-bottom:6px}
+.pick-empty{margin:.2em .7em .6em;color:var(--soft);font-size:.85rem}
+.link-add{display:grid;gap:8px;margin:8px 0}
+.link-add .ghost{justify-self:start}
+
+/* ---------- preview + first run ---------- */
+.preview-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--c2);border:var(--b);border-radius:12px;box-shadow:var(--sh-sm);padding:8px 8px 8px 14px;font-weight:700;font-size:.88rem;margin:4px 0 6px}
+.preview-bar button{background:var(--ink);color:var(--paper);border-radius:8px;padding:.35em .9em;font-weight:700}
+.welcome{padding:20px 20px 22px;margin-top:10px;box-shadow:7px 7px 0 var(--ink);position:relative;overflow:hidden}
+.welcome::before{content:"";position:absolute;inset:0 0 auto 0;height:10px;background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3),var(--c4),var(--c5));border-bottom:var(--b)}
+.welcome .eyebrow{margin-top:10px}
+.welcome h2{margin:.25em 0 .4em;font-size:1.9rem}
+.welcome p{margin:.4em 0}
+.welcome .example{font-style:italic;color:var(--soft)}
+.welcome form{margin-top:14px}
+.welcome .title-edit{border:var(--b);border-radius:12px;background:#fff;padding:10px 12px;font-size:1.3rem;margin-bottom:12px}
+.welcome .title-edit:focus{box-shadow:var(--sh-sm);background:#fff}
+.how{list-style:none;padding:0;margin:22px 0;display:grid;gap:10px;counter-reset:how}
+.how li{color:var(--mist);padding-left:40px;position:relative;counter-increment:how}
+.how li::before{content:counter(how);position:absolute;left:0;top:-1px;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:var(--paper);color:var(--ink);border:var(--b);font:800 .85rem/1 var(--display)}
+.how strong{color:var(--paper)}
