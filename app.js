@@ -1,6 +1,6 @@
 /* Mystic Method — v1.
    One page, no build step. Data lives in Supabase (per-account, row-level
-   security) or, in demo mode, in this browser's localStorage. */
+   security) or, in demo mode, in this browser’s localStorage. */
 (() => {
 'use strict';
 
@@ -8,13 +8,16 @@ const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'feelings'];
 const TOP = 5;            // how many priorities get the spotlight
-const DROPS_SHOWN = 3;    // drops shown under each priority
 const ENERGIES = ['Focus', 'Create', 'Connect', 'Move', 'Rest', 'Reflect'];
 const FEELINGS = ['Excited', 'Joyful', 'Grateful', 'Peaceful', 'Angry', 'Afraid', 'Sad', 'Restless', 'Overwhelmed'];
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* Typographic quotes, always: ’ “ ” ‘ instead of straight ' and ". */
+const smart = s => String(s ?? '')
+  .replace(/(^|[\s(\[{\u2014\u2013/-])'/g, '$1\u2018').replace(/'/g, '\u2019')
+  .replace(/(^|[\s(\[{\u2018\u2014\u2013/-])"/g, '$1\u201C').replace(/"/g, '\u201D');
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -143,18 +146,20 @@ async function rankAt(cur, n) {
 const app = $('#app');
 
 function render(opts = {}) {
+  if (opts.skip) return;
   if (!store) return renderAuth();
+  if (S.detail && !byId(S.detail)) S.detail = null;
   const views = { priorities: viewPriorities, circles: viewCircles, week: viewWeek, feelings: viewFeelings };
   app.innerHTML = `
     <header class="top">
       <div class="brand">Mystic <em>Method</em></div>
       <button class="ghost small" data-act="menu" aria-label="Account">${store.kind === 'demo' ? 'Demo' : '☰'}</button>
     </header>
-    <main class="view view-${S.view}">${views[S.view]()}</main>
-    <button class="fab" data-act="quick-add" aria-label="Add">+</button>
+    <main class="view view-${S.detail ? 'detail' : S.view}">${S.detail ? viewCurrent(S.detail) : views[S.view]()}</main>
+    ${S.detail ? '' : '<button class="fab" data-act="quick-add" aria-label="Add">+</button>'}
     <nav class="tabs">
       ${[['priorities', 'Priorities', '◆'], ['circles', 'Circles', '◎'], ['week', 'Week', '▦'], ['feelings', 'Feelings', '♡']]
-        .map(([v, label, icon]) => `<button data-act="view" data-v="${v}" class="${S.view === v ? 'on' : ''}"><span>${icon}</span>${label}</button>`).join('')}
+        .map(([v, label, icon]) => `<button data-act="view" data-v="${v}" class="${S.view === v && !S.detail ? 'on' : ''}"><span>${icon}</span>${label}</button>`).join('')}
     </nav>`;
   if (S.sheet && opts.sheet !== false) renderSheet();
 }
@@ -176,15 +181,15 @@ function dropRow(d, opts = {}) {
 }
 
 function priorityCard(cur, big) {
-  const drops = openDrops(cur.id), shown = drops.slice(0, DROPS_SHOWN), more = drops.length - shown.length;
+  const n = openDrops(cur.id).length, kids = children(cur.id).length;
   const parent = cur.parent_id && byId(cur.parent_id);
-  return `<article class="pcard ${big ? 'big' : ''}">
+  const stats = [n ? `${n} drop${n === 1 ? '' : 's'}` : 'No drops yet', kids ? `${kids} within` : ''].filter(Boolean).join(' · ');
+  return `<article class="pcard ${big ? 'big' : ''} c${(cur.circles || []).slice().sort()[0] || 0}" data-act="open-current" data-id="${cur.id}" tabindex="0" role="button">
     <div class="rank">${cur.priority}</div>
     <div class="pbody">
-      <button class="ptitle" data-act="open-current" data-id="${cur.id}">${esc(cur.title)}</button>
-      <div class="pmeta">${chips(cur)}${parent ? `<span class="under">within ${esc(parent.title)}</span>` : ''}</div>
-      ${shown.length ? `<ul class="drops">${shown.map(d => dropRow(d)).join('')}</ul>` : `<p class="soft">No drops yet. <button class="link" data-act="open-current" data-id="${cur.id}">What’s one small step?</button></p>`}
-      ${more > 0 ? `<button class="link more" data-act="open-current" data-id="${cur.id}">${more} more</button>` : ''}
+      ${parent ? `<div class="crumb">${esc(parent.title)}</div>` : ''}
+      <div class="ptitle">${esc(cur.title)}</div>
+      <div class="pmeta">${chips(cur)}<span class="stat">${stats}</span></div>
     </div>
     <div class="move">
       <button data-act="rank-up" data-id="${cur.id}" aria-label="Move up" ${cur.priority === 1 ? 'disabled' : ''}>↑</button>
@@ -201,7 +206,7 @@ function viewPriorities() {
     <p class="lede">The Currents that matter most right now. A new #1 moves everything else down.</p>
     ${top.length ? top.map(c => priorityCard(c, true)).join('') : `<div class="empty">Nothing ranked yet. Add a Current, then give it a rank.</div>`}
     ${rest.length ? `<h2>Also flowing</h2>${rest.map(c => priorityCard(c, false)).join('')}` : ''}
-    ${unranked.length ? `<h2>Not ranked</h2><ul class="plain">${unranked.map(c => `
+    ${unranked.length ? `<h2>Not ranked</h2><ul class="plain tile">${unranked.map(c => `
       <li class="row"><button class="link" data-act="open-current" data-id="${c.id}">${esc(c.title)}</button>
       <button class="ghost small" data-act="rank-pick" data-id="${c.id}">Rank</button></li>`).join('')}</ul>` : ''}
     ${restingList()}`;
@@ -228,14 +233,14 @@ function viewCircles() {
     <p class="lede">Five circles of a life. Each has a vision; each holds Currents.</p>
     ${[...S.circles].sort((a, b) => a.position - b.position).map(ci => {
       const list = active.filter(c => (c.circles || []).includes(ci.position));
-      return `<section class="circle c${ci.position}">
-        <div class="circle-head"><span class="dot"></span><h2>${esc(ci.name)}</h2>
+      return `<section class="circle tile c${ci.position}">
+        <div class="circle-head"><span class="num">${ci.position}</span><h2>${esc(ci.name)}</h2><span class="count">${list.length}</span>
           <button class="ghost small" data-act="add-current-in" data-pos="${ci.position}">+ Current</button></div>
         <textarea class="vision" rows="2" placeholder="My vision for ${esc(ci.name)}…" data-edit="circles" data-id="${ci.id}" data-field="vision">${esc(ci.vision)}</textarea>
         ${list.length ? `<ul class="tree">${treeIn(list, null)}</ul>` : `<p class="soft">No Currents here yet.</p>`}
       </section>`;
     }).join('')}
-    ${loose.length ? `<section class="circle"><h2>Not in a circle yet</h2><ul class="tree">${loose.map(c => `<li><button class="link tree-item" data-act="open-current" data-id="${c.id}">${esc(c.title)}</button></li>`).join('')}</ul></section>` : ''}`;
+    ${loose.length ? `<section class="circle tile"><h2>Not in a circle yet</h2><ul class="tree">${loose.map(c => `<li><button class="link tree-item" data-act="open-current" data-id="${c.id}">${esc(c.title)}</button></li>`).join('')}</ul></section>` : ''}`;
 }
 
 function viewWeek() {
@@ -261,9 +266,9 @@ function viewWeek() {
         </section>`;
       }).join('')}
     </div>
-    ${lingering.length ? `<section class="tray"><h2>Still here when you’re ready</h2><p class="soft">From earlier days. No rush: give them a new day or set them down.</p>
+    ${lingering.length ? `<section class="tray tile"><h2>Still here when you’re ready</h2><p class="soft">From earlier days. No rush: give them a new day or set them down.</p>
       <ul class="drops">${lingering.map(x => dropRow(x, { showCurrent: true })).join('')}</ul></section>` : ''}
-    <section class="tray"><h2>Not placed yet</h2><p class="soft">Open Drops with no day, highest priorities first. Tap one to give it a day.</p>
+    <section class="tray tile"><h2>Not placed yet</h2><p class="soft">Open Drops with no day, highest priorities first. Tap one to give it a day.</p>
       ${tray.length ? `<ul class="drops">${tray.map(x => dropRow(x, { showCurrent: true })).join('')}</ul>` : `<p class="soft">Everything has a day.</p>`}
     </section>`;
 }
@@ -274,7 +279,7 @@ function viewFeelings() {
     <h1>Feelings</h1>
     <p class="lede">Every feeling carries a message. Notice it, hear it, and let its energy move you.</p>
     <button class="primary wide" data-act="new-feeling">Capture a feeling</button>
-    <div class="card soon"><strong>Guided meditations</strong><span>Coming soon: a short practice matched to what you’re feeling.</span></div>
+    <div class="tile soon"><strong>Guided meditations</strong><span>Coming soon: a short practice matched to what you’re feeling.</span></div>
     ${list.length ? list.map(f => {
       const cur = f.current_id && byId(f.current_id);
       return `<article class="feeling" data-act="open-feeling" data-id="${f.id}">
@@ -287,13 +292,21 @@ function viewFeelings() {
     }).join('') : `<div class="empty">Nothing captured yet.</div>`}`;
 }
 
+/* ---------- navigation ---------- */
+function goto(id) {
+  closeSheet();
+  if (id && id !== S.detail) history.pushState({ detail: id }, '');
+  S.detail = id; render(); scrollTo(0, 0);
+}
+addEventListener('popstate', e => { closeSheet(); S.detail = (e.state && e.state.detail) || null; render(); scrollTo(0, 0); });
+
 /* ---------- sheets ---------- */
 const sheetEl = $('#sheet');
 function openSheet(s) { S.sheet = s; render(); }
 function closeSheet() { S.sheet = null; sheetEl.hidden = true; sheetEl.innerHTML = ''; document.body.classList.remove('locked'); }
 
 function renderSheet() {
-  const s = S.sheet, fns = { current: sheetCurrent, drop: sheetDrop, quick: sheetQuick, feeling: sheetFeeling, menu: sheetMenu, rank: sheetRank };
+  const s = S.sheet, fns = { drop: sheetDrop, quick: sheetQuick, feeling: sheetFeeling, menu: sheetMenu, rank: sheetRank };
   const keep = document.activeElement && sheetEl.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
   const scroll = $('.panel', sheetEl)?.scrollTop || 0;
   const body = fns[s.type](s);
@@ -312,63 +325,77 @@ function currentOptions(selected, exclude = new Set(), none = 'None') {
 }
 function descendants(id, acc = new Set()) { children(id).forEach(k => { if (!acc.has(k.id)) { acc.add(k.id); descendants(k.id, acc); } }); return acc; }
 
-function sheetCurrent({ id }) {
-  const c = byId(id); if (!c) return null;
+function lineage(c) { const out = []; let p = c.parent_id && byId(c.parent_id); while (p && out.length < 6) { out.unshift(p); p = p.parent_id && byId(p.parent_id); } return out; }
+
+function viewCurrent(id) {
+  const c = byId(id); if (!c) return '';
   const drops = openDrops(c.id), done = S.drops.filter(d => d.current_id === c.id && d.done_at), down = S.drops.filter(d => d.current_id === c.id && d.set_down_at && !d.done_at);
-  const kids = children(c.id), parent = c.parent_id && byId(c.parent_id);
+  const kids = children(c.id);
   const links = S.links.filter(l => l.from_id === c.id || l.to_id === c.id);
   const ex = descendants(c.id); ex.add(c.id);
-  const linkLabel = l => l.kind === 'related' ? 'Related to' : (l.from_id === c.id ? 'Comes before' : 'Comes after');
+  const linkLabel = l => l.kind === 'related' ? 'Related' : (l.from_id === c.id ? 'Leads to' : 'Comes after');
   const feelings = S.feelings.filter(f => f.current_id === c.id);
-  return `
-    <p class="eyebrow">Current${c.priority ? ` · Priority ${c.priority}` : ''}</p>
-    <textarea class="title-edit" rows="2" data-edit="currents" data-id="${c.id}" data-field="title" data-focus="title">${esc(c.title)}</textarea>
-    <textarea class="desc" rows="3" placeholder="Describe it as if it’s already true. How does it feel?" data-edit="currents" data-id="${c.id}" data-field="description" data-focus="desc">${esc(c.description)}</textarea>
+  const cc = (c.circles || []).slice().sort()[0] || 0;
+  return `<div class="detail c${cc}">
+    <div class="dnav"><button class="ghost small" data-act="back">‹ Back</button>${c.priority ? `<span class="rank-pill">Priority ${c.priority}</span>` : ''}</div>
 
-    <h3>Drops</h3>
-    <ul class="drops">${drops.map(d => dropRow(d)).join('')}</ul>
-    <form class="inline-add" data-form="add-drop" data-current="${c.id}"><input name="title" placeholder="Add a drop…" data-focus="add-drop" autocomplete="off"><button class="ghost small">Add</button></form>
-    ${done.length ? `<details class="quiet"><summary>Done (${done.length})</summary><ul class="drops">${done.map(d => dropRow(d)).join('')}</ul></details>` : ''}
-    ${down.length ? `<details class="quiet"><summary>Set down (${down.length})</summary><ul class="plain">${down.map(d => `<li class="row"><span>${esc(d.title)}</span><button class="link" data-act="pick-up" data-id="${d.id}">Pick back up</button></li>`).join('')}</ul></details>` : ''}
+    <header class="hero tile">
+      ${lineage(c).length ? `<nav class="crumbs">${lineage(c).map(p => `<button class="link" data-act="open-current" data-id="${p.id}">${esc(p.title)}</button>`).join('<span>›</span>')}</nav>` : ''}
+      <textarea class="title-edit" rows="2" data-edit="currents" data-id="${c.id}" data-field="title" aria-label="Title">${esc(c.title)}</textarea>
+      <textarea class="desc" rows="3" placeholder="Describe it as if it’s already true. How does it feel?" data-edit="currents" data-id="${c.id}" data-field="description" aria-label="Description">${esc(c.description)}</textarea>
+      <div class="pmeta">${chips(c)}${c.status !== 'active' ? `<span class="chip">${c.status}</span>` : ''}</div>
+    </header>
 
-    <h3>Circles</h3>
-    <div class="toggles">${[...S.circles].sort((a, b) => a.position - b.position).map(ci =>
-      `<button class="chip c${ci.position} ${(c.circles || []).includes(ci.position) ? 'on' : 'off'}" data-act="toggle-circle" data-id="${c.id}" data-pos="${ci.position}">${esc(ci.name)}</button>`).join('')}</div>
+    <section class="tile block">
+      <div class="block-head"><h2>Drops</h2><span class="count">${drops.length}</span></div>
+      ${drops.length ? `<ul class="drops">${drops.map(d => dropRow(d)).join('')}</ul>` : `<p class="soft">What’s one small step?</p>`}
+      <form class="inline-add" data-form="add-drop" data-current="${c.id}"><input name="title" placeholder="Add a drop…" data-focus="add-drop" autocomplete="off"><button class="ghost small">Add</button></form>
+      ${done.length ? `<details class="quiet"><summary>Done (${done.length})</summary><ul class="drops">${done.map(d => dropRow(d)).join('')}</ul></details>` : ''}
+      ${down.length ? `<details class="quiet"><summary>Set down (${down.length})</summary><ul class="plain">${down.map(d => `<li class="row"><span>${esc(d.title)}</span><button class="link" data-act="pick-up" data-id="${d.id}">Pick back up</button></li>`).join('')}</ul></details>` : ''}
+    </section>
 
-    <h3>Priority</h3>
-    <div class="row">
-      <select data-act-change="set-rank" data-id="${c.id}">
-        <option value="">Not ranked</option>
-        ${[...Array(ranked().filter(x => x.id !== c.id).length + 1)].map((_, i) => `<option value="${i + 1}" ${c.priority === i + 1 ? 'selected' : ''}>#${i + 1}</option>`).join('')}
-      </select>
-      <select data-edit="currents" data-id="${c.id}" data-field="status">
-        ${['active', 'resting', 'complete'].map(s => `<option ${c.status === s ? 'selected' : ''}>${s}</option>`).join('')}
-      </select>
-    </div>
+    <section class="tile block">
+      <div class="block-head"><h2>Within this Current</h2><span class="count">${kids.length}</span></div>
+      ${kids.length ? `<ul class="minis">${kids.map(k => `<li class="mini c${(k.circles || []).slice().sort()[0] || 0}" data-act="open-current" data-id="${k.id}" role="button" tabindex="0">${k.priority ? `<span class="badge">${k.priority}</span>` : ''}<span>${esc(k.title)}</span><span class="go">›</span></li>`).join('')}</ul>` : ''}
+      <form class="inline-add" data-form="add-child" data-current="${c.id}"><input name="title" placeholder="What else would carry this forward?" data-focus="add-child" autocomplete="off"><button class="ghost small">Add</button></form>
+    </section>
 
-    <h3>Within</h3>
-    <select data-edit="currents" data-id="${c.id}" data-field="parent_id">${currentOptions(c.parent_id, ex, 'Stands on its own')}</select>
-    ${parent ? `<p class="soft">Part of <button class="link" data-act="open-current" data-id="${parent.id}">${esc(parent.title)}</button></p>` : ''}
+    <section class="tile block">
+      <div class="block-head"><h2>Connected</h2><span class="count">${links.length}</span></div>
+      ${links.length ? `<ul class="minis">${links.map(l => { const o = byId(l.from_id === c.id ? l.to_id : l.from_id); return o ? `<li class="mini c${(o.circles || []).slice().sort()[0] || 0}" data-act="open-current" data-id="${o.id}" role="button" tabindex="0"><span class="kind">${linkLabel(l)}</span><span>${esc(o.title)}</span><button class="x" data-act="unlink" data-id="${l.id}" aria-label="Remove link">×</button></li>` : ''; }).join('')}</ul>` : ''}
+      <form class="inline-add" data-form="add-link" data-current="${c.id}">
+        <select name="kind"><option value="related">Related to</option><option value="before">Leads to</option><option value="after">Comes after</option></select>
+        <select name="other">${currentOptions('', new Set([c.id]), 'Choose a Current')}</select>
+        <button class="ghost small">Link</button>
+      </form>
+    </section>
 
-    <h3>Currents within this one</h3>
-    ${kids.length ? `<ul class="plain">${kids.map(k => `<li><button class="link" data-act="open-current" data-id="${k.id}">${esc(k.title)}</button></li>`).join('')}</ul>` : ''}
-    <form class="inline-add" data-form="add-child" data-current="${c.id}"><input name="title" placeholder="What else would carry this forward?" data-focus="add-child" autocomplete="off"><button class="ghost small">Add</button></form>
+    <section class="tile block">
+      <div class="block-head"><h2>Feelings</h2></div>
+      <label class="field"><span>What do I want to feel?</span><textarea rows="2" data-edit="currents" data-id="${c.id}" data-field="feeling_want">${esc(c.feeling_want)}</textarea></label>
+      <label class="field"><span>What feeling is in the way?</span><textarea rows="2" data-edit="currents" data-id="${c.id}" data-field="feeling_in_way">${esc(c.feeling_in_way)}</textarea></label>
+      ${feelings.length ? `<ul class="minis">${feelings.map(f => `<li class="mini" data-act="open-feeling" data-id="${f.id}" role="button" tabindex="0"><strong>${esc(f.feeling)}</strong><span class="soft">${DATE.format(new Date(f.created_at))}</span><span class="go">›</span></li>`).join('')}</ul>` : ''}
+      <button class="ghost small" data-act="new-feeling" data-current="${c.id}">Capture a feeling about this</button>
+    </section>
 
-    <h3>Related</h3>
-    ${links.length ? `<ul class="plain">${links.map(l => { const o = byId(l.from_id === c.id ? l.to_id : l.from_id); return o ? `<li class="row"><span><span class="soft">${linkLabel(l)}</span> <button class="link" data-act="open-current" data-id="${o.id}">${esc(o.title)}</button></span><button class="link soft" data-act="unlink" data-id="${l.id}">remove</button></li>` : ''; }).join('')}</ul>` : ''}
-    <form class="inline-add" data-form="add-link" data-current="${c.id}">
-      <select name="kind"><option value="related">Related to</option><option value="before">Comes before</option><option value="after">Comes after</option></select>
-      <select name="other">${currentOptions('', new Set([c.id]), 'Choose a Current')}</select>
-      <button class="ghost small">Link</button>
-    </form>
-
-    <h3>Feelings</h3>
-    <label class="field"><span>What do I want to feel?</span><textarea rows="2" data-edit="currents" data-id="${c.id}" data-field="feeling_want" data-focus="fw">${esc(c.feeling_want)}</textarea></label>
-    <label class="field"><span>What feeling is in the way?</span><textarea rows="2" data-edit="currents" data-id="${c.id}" data-field="feeling_in_way" data-focus="fi">${esc(c.feeling_in_way)}</textarea></label>
-    ${feelings.length ? `<ul class="plain">${feelings.map(f => `<li><button class="link" data-act="open-feeling" data-id="${f.id}">${esc(f.feeling)} · ${DATE.format(new Date(f.created_at))}</button></li>`).join('')}</ul>` : ''}
-    <button class="ghost small" data-act="new-feeling" data-current="${c.id}">Capture a feeling about this</button>
-
-    <div class="danger"><button class="link soft" data-act="delete-current" data-id="${c.id}">Delete this Current</button></div>`;
+    <section class="tile block settings">
+      <div class="block-head"><h2>Settings</h2></div>
+      <h3>Circles</h3>
+      <div class="toggles">${[...S.circles].sort((a, b) => a.position - b.position).map(ci =>
+        `<button class="chip c${ci.position} ${(c.circles || []).includes(ci.position) ? 'on' : 'off'}" data-act="toggle-circle" data-id="${c.id}" data-pos="${ci.position}">${esc(ci.name)}</button>`).join('')}</div>
+      <div class="two">
+        <label class="field"><span>Priority</span><select data-act-change="set-rank" data-id="${c.id}">
+          <option value="">Not ranked</option>
+          ${[...Array(ranked().filter(x => x.id !== c.id).length + 1)].map((_, i) => `<option value="${i + 1}" ${c.priority === i + 1 ? 'selected' : ''}>#${i + 1}</option>`).join('')}
+        </select></label>
+        <label class="field"><span>Status</span><select data-edit="currents" data-id="${c.id}" data-field="status">
+          ${['active', 'resting', 'complete'].map(st => `<option ${c.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+        </select></label>
+      </div>
+      <label class="field"><span>Part of</span><select data-edit="currents" data-id="${c.id}" data-field="parent_id">${currentOptions(c.parent_id, ex, 'Stands on its own')}</select></label>
+      <div class="danger"><button class="link soft" data-act="delete-current" data-id="${c.id}">Delete this Current</button></div>
+    </section>
+  </div>`;
 }
 
 function sheetDrop({ id }) {
@@ -473,15 +500,16 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act, id = el.dataset.id;
   const cur = id && byId(id), drop = id && S.drops.find(d => d.id === id);
-  if (el.tagName === 'ARTICLE' && e.target.closest('button,a,input')) return;
+  if (el.tagName === 'ARTICLE' && e.target.closest('button,a,input') !== null && e.target.closest('button,a,input') !== el) return;
   switch (a) {
-    case 'view': S.view = el.dataset.v; closeSheet(); render(); scrollTo(0, 0); break;
+    case 'view': S.view = el.dataset.v; S.detail = null; history.replaceState({}, ''); closeSheet(); render(); scrollTo(0, 0); break;
+    case 'back': history.state && history.state.detail ? history.back() : goto(null); break;
     case 'close': if (e.target === el || el.classList.contains('close')) closeSheet(); break;
     case 'menu': openSheet({ type: 'menu' }); break;
     case 'quick-add': openSheet({ type: 'quick', kind: S.view === 'circles' ? 'current' : 'drop' }); break;
     case 'add-current-in': openSheet({ type: 'quick', kind: 'current', pos: el.dataset.pos }); break;
     case 'add-drop-on': openSheet({ type: 'quick', kind: 'drop', day: el.dataset.day }); break;
-    case 'open-current': openSheet({ type: 'current', id }); break;
+    case 'open-current': goto(id); break;
     case 'open-drop': openSheet({ type: 'drop', id }); break;
     case 'open-feeling': openSheet({ type: 'feeling', id }); break;
     case 'new-feeling': openSheet({ type: 'feeling', current: el.dataset.current }); break;
@@ -492,7 +520,7 @@ document.addEventListener('click', async e => {
     case 'pick-up': await patch('drops', drop, { set_down_at: null }); break;
     case 'promote': {
       const made = await add('currents', { title: drop.title, description: drop.notes || '', parent_id: drop.current_id || null, circles: drop.current_id ? [...(byId(drop.current_id)?.circles || [])] : [] });
-      if (made) { await del('drops', drop); openSheet({ type: 'current', id: made.id }); }
+      if (made) { closeSheet(); await del('drops', drop); goto(made.id); }
       break;
     }
     case 'delete-drop': if (confirm('Delete this drop?')) { await del('drops', drop); closeSheet(); } break;
@@ -501,7 +529,7 @@ document.addEventListener('click', async e => {
         S.drops.forEach(d => { if (d.current_id === id) d.current_id = null; });
         S.currents.forEach(c => { if (c.parent_id === id) c.parent_id = null; });
         S.links = S.links.filter(l => l.from_id !== id && l.to_id !== id);
-        closeSheet(); await del('currents', cur); await rankAt({ id: '' }, null);
+        closeSheet(); S.detail = null; history.replaceState({}, ''); await del('currents', cur); await rankAt({ id: '' }, null);
       }
       break;
     case 'delete-feeling': if (confirm('Delete this entry?')) { await del('feelings', S.feelings.find(f => f.id === id)); closeSheet(); } break;
@@ -544,13 +572,17 @@ document.addEventListener('change', async e => {
   if (!el.dataset.edit) return;
   const row = S[el.dataset.edit].find(x => x.id === el.dataset.id); if (!row) return;
   let v = el.value; const field = el.dataset.field;
+  if (el.tagName === 'TEXTAREA' || el.type === 'text') v = smart(v);
   if (field === 'title') { v = v.trim(); if (!v) { el.value = row.title; return; } }
   if (['parent_id', 'current_id', 'scheduled_on'].includes(field)) v = v || null;
   if (row[field] === v) return;
-  await patch(el.dataset.edit, row, { [field]: v }, { sheet: ['parent_id', 'scheduled_on', 'current_id'].includes(field) });
+  if (el.tagName === 'TEXTAREA' || el.type === 'text') el.value = v;
+  const structural = ['parent_id', 'scheduled_on', 'current_id', 'status'].includes(field);
+  await patch(el.dataset.edit, row, { [field]: v }, structural ? {} : (S.detail || S.view === 'circles') ? { skip: true } : { sheet: false });
 });
 
 document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button][data-act]')) { e.preventDefault(); e.target.click(); return; }
   if (e.key === 'Escape' && S.sheet) closeSheet();
   if (e.key === 'Enter' && !e.shiftKey && e.target.matches('textarea.title-edit')) { e.preventDefault(); e.target.closest('form') ? e.target.closest('form').requestSubmit() : e.target.blur(); }
 });
@@ -558,7 +590,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('submit', async e => {
   const f = e.target, kind = f.dataset.form; if (!kind) return;
   e.preventDefault();
-  const v = name => (f.elements[name]?.value || '').trim();
+  const v = name => { const el = f.elements[name]; const x = (el?.value || '').trim(); return el && (el.tagName === 'TEXTAREA' || el.type === 'text') ? smart(x) : x; };
   if (kind === 'magic') {
     const email = v('email'); if (!email) return;
     const btn = $('button.primary', f); btn.disabled = true;
@@ -585,7 +617,7 @@ document.addEventListener('submit', async e => {
       const parent = current && byId(current);
       const circles = f.elements.pos ? [+f.elements.pos.value] : parent ? [...(parent.circles || [])] : [];
       const made = await add('currents', { title, parent_id: current, circles });
-      if (made) openSheet({ type: 'current', id: made.id });
+      if (made) goto(made.id);
     } else {
       await add('drops', { title, current_id: current, scheduled_on: v('day') || null, position: current ? openDrops(current).length : 0 });
       toast('Drop added.');
@@ -597,11 +629,16 @@ document.addEventListener('submit', async e => {
     closeSheet();
     if (existing) await patch('feelings', existing, row); else { await add('feelings', row); toast('Captured.'); }
   }
-  if (kind === 'add-drop' || kind === 'add-child' || kind === 'add-link') setTimeout(() => $(`[data-focus="${kind}"]`, sheetEl)?.focus(), 0);
+  if (kind === 'add-drop' || kind === 'add-child' || kind === 'add-link') setTimeout(() => $(`[data-focus="${kind}"]`)?.focus(), 0);
 });
 
-/* Typing in the quick-add switches the placeholder with the kind. */
+/* Typing in the quick-add switches the placeholder with the kind;
+   straight quotes become curly ones as you type. */
 document.addEventListener('input', e => {
+  const t = e.target;
+  if ((t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && (t.type === 'text' || !t.getAttribute('type')))) && /['"]/.test(t.value)) {
+    const a = t.selectionStart, b = t.selectionEnd; t.value = smart(t.value); t.setSelectionRange(a, b);
+  }
   if (e.target.name === 'kind' && S.sheet?.type === 'quick') {
     const ta = $('textarea[name="title"]', sheetEl); S.sheet.kind = e.target.value;
     ta.placeholder = e.target.value === 'current' ? 'Name it as if it’s already true…' : 'One small action…';

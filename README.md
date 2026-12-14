@@ -5,13 +5,13 @@ See Your Destination, Visualize the Path, Feel the Transformation, Follow Your S
 
 ## Lexicon
 
-- **Currents**: the things you're moving toward (A → B). Name them in the present tense, as if already true. They nest (parent / child) and link to each other (related, or one comes before another).
+- **Currents**: the things you’re moving toward (A → B). Name them in the present tense, as if already true. They nest (parent / child) and link to each other (related, or one comes before another).
 - **Drops**: single actions inside a Current. A Drop can grow into a Current of its own.
 - **Circles**: Self, Ohana, Collective, After Glow, Kumara. Each has a vision; a Current can live in several.
 - **Priorities**: a ranked list of Currents. The top five get the spotlight; a new #1 moves everything else down.
-- **Feelings**: capture what you feel, what it's telling you, and how its energy can move you forward.
+- **Feelings**: capture what you feel, what it’s telling you, and how its energy can move you forward.
 
-Nothing is ever "overdue". Unfinished Drops wait until you're ready, and you can set one down at any time.
+Nothing is ever “overdue”. Unfinished Drops wait until you’re ready, and you can set one down at any time.
 
 ## How it works
 
@@ -26,3 +26,7 @@ Nothing is ever "overdue". Unfinished Drops wait until you're ready, and you can
 python3 -m http.server 8790
 # open http://localhost:8790/?demo
 ```
+
+## House rules
+
+- **Typographic quotes, always.** Use ’ ‘ “ ” in all copy, never straight ' or " (and never the foot or inch marks ′ ″). The app converts straight quotes as you type and again when it saves.
