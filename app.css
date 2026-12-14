@@ -251,3 +251,6 @@ ul.tree ul.tree{padding-left:16px;border-left:2px solid var(--cc,var(--ink));mar
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .settings h3{font-size:.8rem;color:var(--soft);margin:.6em 0 .5em}
 .settings .danger{margin-left:16px}
+
+/* boxes size to their text (see fit() in app.js) */
+textarea.title-edit,textarea.desc,textarea.vision{overflow:hidden;resize:none}

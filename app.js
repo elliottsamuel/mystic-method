@@ -161,6 +161,7 @@ function render(opts = {}) {
       ${[['priorities', 'Priorities', '◆'], ['circles', 'Circles', '◎'], ['week', 'Week', '▦'], ['feelings', 'Feelings', '♡']]
         .map(([v, label, icon]) => `<button data-act="view" data-v="${v}" class="${S.view === v && !S.detail ? 'on' : ''}"><span>${icon}</span>${label}</button>`).join('')}
     </nav>`;
+  fit(app);
   if (S.sheet && opts.sheet !== false) renderSheet();
 }
 
@@ -292,6 +293,14 @@ function viewFeelings() {
     }).join('') : `<div class="empty">Nothing captured yet.</div>`}`;
 }
 
+/* Title and description boxes grow to fit their whole text. */
+function fit(root = document) {
+  root.querySelectorAll('textarea.title-edit, textarea.desc, textarea.vision').forEach(t => {
+    t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px';
+  });
+}
+addEventListener('resize', () => fit());
+
 /* ---------- navigation ---------- */
 function goto(id) {
   closeSheet();
@@ -314,6 +323,7 @@ function renderSheet() {
   sheetEl.innerHTML = `<div class="scrim" data-act="close"></div><div class="panel" role="dialog" aria-modal="true">
     <button class="close" data-act="close" aria-label="Close">×</button>${body}</div>`;
   sheetEl.hidden = false; document.body.classList.add('locked');
+  fit(sheetEl);
   $('.panel', sheetEl).scrollTop = scroll;
   const f = keep ? $(`[data-focus="${keep}"]`, sheetEl) : $('[autofocus]', sheetEl);
   if (f && matchMedia('(hover: hover)').matches) f.focus();
@@ -636,6 +646,7 @@ document.addEventListener('submit', async e => {
    straight quotes become curly ones as you type. */
 document.addEventListener('input', e => {
   const t = e.target;
+  if (t.matches('textarea.title-edit, textarea.desc, textarea.vision')) requestAnimationFrame(() => fit(t.parentNode));
   if ((t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && (t.type === 'text' || !t.getAttribute('type')))) && /['"]/.test(t.value)) {
     const a = t.selectionStart, b = t.selectionEnd; t.value = smart(t.value); t.setSelectionRange(a, b);
   }
