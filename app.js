@@ -1,0 +1,633 @@
+/* Mystic Method — v1.
+   One page, no build step. Data lives in Supabase (per-account, row-level
+   security) or, in demo mode, in this browser's localStorage. */
+(() => {
+'use strict';
+
+const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
+const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
+const TABLES = ['circles', 'currents', 'drops', 'links', 'feelings'];
+const TOP = 5;            // how many priorities get the spotlight
+const DROPS_SHOWN = 3;    // drops shown under each priority
+const ENERGIES = ['Focus', 'Create', 'Connect', 'Move', 'Rest', 'Reflect'];
+const FEELINGS = ['Excited', 'Joyful', 'Grateful', 'Peaceful', 'Angry', 'Afraid', 'Sad', 'Restless', 'Overwhelmed'];
+
+/* ---------- helpers ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const mondayOf = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return addDays(x, -((x.getDay() + 6) % 7)); };
+const today = () => ymd(new Date());
+const nowIso = () => new Date().toISOString();
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(36).slice(2) + Date.now().toString(36));
+const DAY = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+const DATE = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+const LONG = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 3200);
+}
+
+/* ---------- stores ---------- */
+function supaStore(client) {
+  const ok = ({ data, error }) => { if (error) throw error; return data; };
+  return {
+    kind: 'cloud',
+    async load() {
+      const res = await Promise.all(TABLES.map(t => client.from(t).select('*')));
+      const out = {}; TABLES.forEach((t, i) => (out[t] = ok(res[i]) || [])); return out;
+    },
+    async insert(t, row) { return ok(await client.from(t).insert(row).select().single()); },
+    async update(t, id, patch) { ok(await client.from(t).update(patch).eq('id', id)); },
+    async remove(t, id) { ok(await client.from(t).delete().eq('id', id)); },
+  };
+}
+
+function demoStore() {
+  const KEY = 'mm-demo-v1';
+  let db = JSON.parse(localStorage.getItem(KEY) || 'null') || demoSeed();
+  const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+  save();
+  return {
+    kind: 'demo',
+    async load() { return JSON.parse(JSON.stringify(db)); },
+    async insert(t, row) { const r = { id: uid(), created_at: nowIso(), ...row }; db[t].push(r); save(); return { ...r }; },
+    async update(t, id, patch) { const r = db[t].find(x => x.id === id); if (r) Object.assign(r, patch); save(); },
+    async remove(t, id) { db[t] = db[t].filter(x => x.id !== id); save(); },
+    reset() { localStorage.removeItem(KEY); },
+  };
+}
+
+function demoSeed() {
+  const c = (title, o = {}) => ({ id: uid(), title, description: '', parent_id: null, circles: [], priority: null, status: 'active', feeling_want: '', feeling_in_way: '', created_at: nowIso(), ...o });
+  const health = c('I feel strong and alive in my body', { circles: [1], priority: 2, description: 'Energy to do the work I love, every day.' });
+  const home = c('Our home is calm, warm and full of laughter', { circles: [2], priority: 3 });
+  const work = c('I’m doing work I love with people I love', { circles: [3], priority: 1, description: 'Adding real value to the world and being generously paid for it.' });
+  const launch = c('My new program is full and thriving', { circles: [3], parent_id: work.id, priority: 4 });
+  const book = c('My book is out in the world', { circles: [3, 4] });
+  const d = (title, current, o = {}) => ({ id: uid(), current_id: current && current.id, title, notes: '', position: 0, scheduled_on: null, energy: null, done_at: null, set_down_at: null, created_at: nowIso(), ...o });
+  const t = today();
+  return {
+    circles: [
+      [1, 'Self', 'I feel at home in my body, my mind and my spirit.'],
+      [2, 'Ohana', 'The people closest to me feel seen and loved.'],
+      [3, 'Collective', 'My work lifts the people it touches.'],
+      [4, 'After Glow', 'What I leave behind keeps giving.'],
+      [5, 'Kumara', ''],
+    ].map(([position, name, vision]) => ({ id: uid(), position, name, vision })),
+    currents: [health, home, work, launch, book],
+    drops: [
+      d('Walk at sunrise', health, { scheduled_on: t, energy: 'Move' }),
+      d('Book a check-up', health),
+      d('Family dinner, phones away', home, { scheduled_on: ymd(addDays(new Date(), 2)), energy: 'Connect' }),
+      d('Write the launch email', launch, { energy: 'Create' }),
+      d('Call three past clients', launch, { energy: 'Connect' }),
+      d('Outline the sales page', launch),
+      d('Draft chapter one', book),
+    ],
+    links: [{ id: uid(), from_id: launch.id, to_id: book.id, kind: 'feeds' }],
+    feelings: [],
+  };
+}
+
+/* ---------- state ---------- */
+const S = { circles: [], currents: [], drops: [], links: [], feelings: [], view: 'priorities', week: mondayOf(new Date()), user: null, sheet: null };
+let store = null, client = null;
+
+const byId = id => S.currents.find(c => c.id === id);
+const circleName = pos => (S.circles.find(c => c.position === pos) || {}).name || '';
+const openDrops = cid => S.drops.filter(d => d.current_id === cid && !d.done_at && !d.set_down_at)
+  .sort((a, b) => a.position - b.position || String(a.created_at).localeCompare(String(b.created_at)));
+const ranked = () => S.currents.filter(c => c.priority != null && c.status !== 'complete').sort((a, b) => a.priority - b.priority);
+const children = id => S.currents.filter(c => c.parent_id === id);
+
+async function run(fn) {
+  try { await fn(); } catch (e) { console.error(e); toast('Couldn’t save that. ' + (e.message || '')); await reload(); }
+}
+async function reload() { Object.assign(S, await store.load()); render(); }
+
+async function patch(table, row, changes, opts) {
+  Object.assign(row, changes);
+  if (table === 'currents' || table === 'circles') changes = { ...changes, updated_at: nowIso() };
+  render(opts);
+  await run(() => store.update(table, row.id, changes));
+}
+async function add(table, row) {
+  let saved;
+  await run(async () => { saved = await store.insert(table, row); S[table].push(saved); });
+  render();
+  return saved;
+}
+async function del(table, row) {
+  S[table] = S[table].filter(x => x !== row); render();
+  await run(() => store.remove(table, row.id));
+}
+
+/* Place a Current at rank n (1-based), pushing the others down; n = null unranks it. */
+async function rankAt(cur, n) {
+  const list = ranked().filter(c => c.id !== cur.id);
+  if (n != null) { n = Math.max(1, Math.min(n, list.length + 1)); list.splice(n - 1, 0, cur); }
+  const changed = [];
+  list.forEach((c, i) => { if (c.priority !== i + 1) { c.priority = i + 1; changed.push(c); } });
+  if (n == null && cur.priority != null) { cur.priority = null; changed.push(cur); }
+  render();
+  await run(() => Promise.all(changed.map(c => store.update('currents', c.id, { priority: c.priority }))));
+}
+
+/* ---------- rendering ---------- */
+const app = $('#app');
+
+function render(opts = {}) {
+  if (!store) return renderAuth();
+  const views = { priorities: viewPriorities, circles: viewCircles, week: viewWeek, feelings: viewFeelings };
+  app.innerHTML = `
+    <header class="top">
+      <div class="brand">Mystic <em>Method</em></div>
+      <button class="ghost small" data-act="menu" aria-label="Account">${store.kind === 'demo' ? 'Demo' : '☰'}</button>
+    </header>
+    <main class="view view-${S.view}">${views[S.view]()}</main>
+    <button class="fab" data-act="quick-add" aria-label="Add">+</button>
+    <nav class="tabs">
+      ${[['priorities', 'Priorities', '◆'], ['circles', 'Circles', '◎'], ['week', 'Week', '▦'], ['feelings', 'Feelings', '♡']]
+        .map(([v, label, icon]) => `<button data-act="view" data-v="${v}" class="${S.view === v ? 'on' : ''}"><span>${icon}</span>${label}</button>`).join('')}
+    </nav>`;
+  if (S.sheet && opts.sheet !== false) renderSheet();
+}
+
+function chips(cur) {
+  return (cur.circles || []).sort().map(p => `<span class="chip c${p}">${esc(circleName(p))}</span>`).join('');
+}
+
+function dropRow(d, opts = {}) {
+  const cur = d.current_id && byId(d.current_id);
+  const when = d.scheduled_on ? (d.scheduled_on === today() ? 'Today' : DAY.format(parseYmd(d.scheduled_on)) + ' ' + DATE.format(parseYmd(d.scheduled_on))) : '';
+  return `<li class="drop ${d.done_at ? 'done' : ''}">
+    <button class="check" data-act="toggle-drop" data-id="${d.id}" aria-label="${d.done_at ? 'Mark not done' : 'Mark done'}">${d.done_at ? '✓' : ''}</button>
+    <button class="drop-title" data-act="open-drop" data-id="${d.id}">
+      ${esc(d.title)}
+      <span class="meta">${opts.showCurrent && cur ? `<span>${esc(cur.title)}</span>` : ''}${when && !opts.hideWhen ? `<span>${esc(when)}</span>` : ''}${d.energy ? `<span class="energy">${esc(d.energy)}</span>` : ''}</span>
+    </button>
+  </li>`;
+}
+
+function priorityCard(cur, big) {
+  const drops = openDrops(cur.id), shown = drops.slice(0, DROPS_SHOWN), more = drops.length - shown.length;
+  const parent = cur.parent_id && byId(cur.parent_id);
+  return `<article class="pcard ${big ? 'big' : ''}">
+    <div class="rank">${cur.priority}</div>
+    <div class="pbody">
+      <button class="ptitle" data-act="open-current" data-id="${cur.id}">${esc(cur.title)}</button>
+      <div class="pmeta">${chips(cur)}${parent ? `<span class="under">within ${esc(parent.title)}</span>` : ''}</div>
+      ${shown.length ? `<ul class="drops">${shown.map(d => dropRow(d)).join('')}</ul>` : `<p class="soft">No drops yet. <button class="link" data-act="open-current" data-id="${cur.id}">What’s one small step?</button></p>`}
+      ${more > 0 ? `<button class="link more" data-act="open-current" data-id="${cur.id}">${more} more</button>` : ''}
+    </div>
+    <div class="move">
+      <button data-act="rank-up" data-id="${cur.id}" aria-label="Move up" ${cur.priority === 1 ? 'disabled' : ''}>↑</button>
+      <button data-act="rank-down" data-id="${cur.id}" aria-label="Move down">↓</button>
+    </div>
+  </article>`;
+}
+
+function viewPriorities() {
+  const list = ranked(), top = list.slice(0, TOP), rest = list.slice(TOP);
+  const unranked = S.currents.filter(c => c.priority == null && c.status === 'active');
+  return `
+    <h1>Priorities</h1>
+    <p class="lede">The Currents that matter most right now. A new #1 moves everything else down.</p>
+    ${top.length ? top.map(c => priorityCard(c, true)).join('') : `<div class="empty">Nothing ranked yet. Add a Current, then give it a rank.</div>`}
+    ${rest.length ? `<h2>Also flowing</h2>${rest.map(c => priorityCard(c, false)).join('')}` : ''}
+    ${unranked.length ? `<h2>Not ranked</h2><ul class="plain">${unranked.map(c => `
+      <li class="row"><button class="link" data-act="open-current" data-id="${c.id}">${esc(c.title)}</button>
+      <button class="ghost small" data-act="rank-pick" data-id="${c.id}">Rank</button></li>`).join('')}</ul>` : ''}
+    ${restingList()}`;
+}
+
+function restingList() {
+  const r = S.currents.filter(c => c.status !== 'active');
+  if (!r.length) return '';
+  return `<details class="quiet"><summary>Resting and complete (${r.length})</summary><ul class="plain">${r.map(c =>
+    `<li class="row"><button class="link" data-act="open-current" data-id="${c.id}">${esc(c.title)}</button><span class="soft">${c.status}</span></li>`).join('')}</ul></details>`;
+}
+
+function treeIn(list, parentId) {
+  const level = parentId ? list.filter(c => c.parent_id === parentId) : list.filter(c => !list.some(p => p.id === c.parent_id));
+  return level.map(c => `<li><button class="link tree-item" data-act="open-current" data-id="${c.id}">${c.priority ? `<span class="badge">${c.priority}</span>` : ''}${esc(c.title)}</button>
+      ${list.some(k => k.parent_id === c.id) ? `<ul class="tree">${treeIn(list, c.id)}</ul>` : ''}</li>`).join('');
+}
+
+function viewCircles() {
+  const active = S.currents.filter(c => c.status !== 'complete');
+  const loose = active.filter(c => !(c.circles || []).length);
+  return `
+    <h1>Circles</h1>
+    <p class="lede">Five circles of a life. Each has a vision; each holds Currents.</p>
+    ${[...S.circles].sort((a, b) => a.position - b.position).map(ci => {
+      const list = active.filter(c => (c.circles || []).includes(ci.position));
+      return `<section class="circle c${ci.position}">
+        <div class="circle-head"><span class="dot"></span><h2>${esc(ci.name)}</h2>
+          <button class="ghost small" data-act="add-current-in" data-pos="${ci.position}">+ Current</button></div>
+        <textarea class="vision" rows="2" placeholder="My vision for ${esc(ci.name)}…" data-edit="circles" data-id="${ci.id}" data-field="vision">${esc(ci.vision)}</textarea>
+        ${list.length ? `<ul class="tree">${treeIn(list, null)}</ul>` : `<p class="soft">No Currents here yet.</p>`}
+      </section>`;
+    }).join('')}
+    ${loose.length ? `<section class="circle"><h2>Not in a circle yet</h2><ul class="tree">${loose.map(c => `<li><button class="link tree-item" data-act="open-current" data-id="${c.id}">${esc(c.title)}</button></li>`).join('')}</ul></section>` : ''}`;
+}
+
+function viewWeek() {
+  const start = S.week, days = [...Array(7)].map((_, i) => addDays(start, i)), t = today();
+  const open = S.drops.filter(d => !d.set_down_at);
+  const rankOf = d => { const c = d.current_id && byId(d.current_id); return c && c.priority != null ? c.priority : 999; };
+  const tray = open.filter(d => !d.scheduled_on && !d.done_at).sort((a, b) => rankOf(a) - rankOf(b));
+  const lingering = open.filter(d => d.scheduled_on && d.scheduled_on < ymd(start) && !d.done_at);
+  return `
+    <div class="week-head">
+      <button class="ghost" data-act="week" data-n="-7" aria-label="Previous week">‹</button>
+      <h1>${DATE.format(start)} – ${DATE.format(addDays(start, 6))}</h1>
+      <button class="ghost" data-act="week" data-n="7" aria-label="Next week">›</button>
+    </div>
+    ${ymd(start) !== ymd(mondayOf(new Date())) ? `<p class="center"><button class="link" data-act="week" data-n="0">Back to this week</button></p>` : ''}
+    <div class="days">
+      ${days.map(d => {
+        const k = ymd(d), list = open.filter(x => x.scheduled_on === k);
+        return `<section class="day ${k === t ? 'today' : ''} ${k < t ? 'past' : ''}" data-day="${k}">
+          <h3>${DAY.format(d)} <span>${DATE.format(d)}</span></h3>
+          <ul class="drops">${list.map(x => dropRow(x, { showCurrent: true, hideWhen: true })).join('')}</ul>
+          <button class="add-here" data-act="add-drop-on" data-day="${k}">+ add</button>
+        </section>`;
+      }).join('')}
+    </div>
+    ${lingering.length ? `<section class="tray"><h2>Still here when you’re ready</h2><p class="soft">From earlier days. No rush: give them a new day or set them down.</p>
+      <ul class="drops">${lingering.map(x => dropRow(x, { showCurrent: true })).join('')}</ul></section>` : ''}
+    <section class="tray"><h2>Not placed yet</h2><p class="soft">Open Drops with no day, highest priorities first. Tap one to give it a day.</p>
+      ${tray.length ? `<ul class="drops">${tray.map(x => dropRow(x, { showCurrent: true })).join('')}</ul>` : `<p class="soft">Everything has a day.</p>`}
+    </section>`;
+}
+
+function viewFeelings() {
+  const list = [...S.feelings].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  return `
+    <h1>Feelings</h1>
+    <p class="lede">Every feeling carries a message. Notice it, hear it, and let its energy move you.</p>
+    <button class="primary wide" data-act="new-feeling">Capture a feeling</button>
+    <div class="card soon"><strong>Guided meditations</strong><span>Coming soon: a short practice matched to what you’re feeling.</span></div>
+    ${list.length ? list.map(f => {
+      const cur = f.current_id && byId(f.current_id);
+      return `<article class="feeling" data-act="open-feeling" data-id="${f.id}">
+        <div class="frow"><strong>${esc(f.feeling)}</strong>${f.intensity ? `<span class="dots">${'●'.repeat(f.intensity)}${'○'.repeat(5 - f.intensity)}</span>` : ''}
+          <span class="soft">${DATE.format(new Date(f.created_at))}</span></div>
+        ${f.message ? `<p><em>It’s telling me:</em> ${esc(f.message)}</p>` : ''}
+        ${f.use_it ? `<p><em>I’ll use it to:</em> ${esc(f.use_it)}</p>` : ''}
+        ${cur ? `<p class="soft">About: ${esc(cur.title)}</p>` : ''}
+      </article>`;
+    }).join('') : `<div class="empty">Nothing captured yet.</div>`}`;
+}
+
+/* ---------- sheets ---------- */
+const sheetEl = $('#sheet');
+function openSheet(s) { S.sheet = s; render(); }
+function closeSheet() { S.sheet = null; sheetEl.hidden = true; sheetEl.innerHTML = ''; document.body.classList.remove('locked'); }
+
+function renderSheet() {
+  const s = S.sheet, fns = { current: sheetCurrent, drop: sheetDrop, quick: sheetQuick, feeling: sheetFeeling, menu: sheetMenu, rank: sheetRank };
+  const keep = document.activeElement && sheetEl.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
+  const scroll = $('.panel', sheetEl)?.scrollTop || 0;
+  const body = fns[s.type](s);
+  if (body == null) return closeSheet();
+  sheetEl.innerHTML = `<div class="scrim" data-act="close"></div><div class="panel" role="dialog" aria-modal="true">
+    <button class="close" data-act="close" aria-label="Close">×</button>${body}</div>`;
+  sheetEl.hidden = false; document.body.classList.add('locked');
+  $('.panel', sheetEl).scrollTop = scroll;
+  const f = keep ? $(`[data-focus="${keep}"]`, sheetEl) : $('[autofocus]', sheetEl);
+  if (f && matchMedia('(hover: hover)').matches) f.focus();
+}
+
+function currentOptions(selected, exclude = new Set(), none = 'None') {
+  return `<option value="">${none}</option>` + S.currents.filter(c => !exclude.has(c.id))
+    .map(c => `<option value="${c.id}" ${c.id === selected ? 'selected' : ''}>${esc(c.title)}</option>`).join('');
+}
+function descendants(id, acc = new Set()) { children(id).forEach(k => { if (!acc.has(k.id)) { acc.add(k.id); descendants(k.id, acc); } }); return acc; }
+
+function sheetCurrent({ id }) {
+  const c = byId(id); if (!c) return null;
+  const drops = openDrops(c.id), done = S.drops.filter(d => d.current_id === c.id && d.done_at), down = S.drops.filter(d => d.current_id === c.id && d.set_down_at && !d.done_at);
+  const kids = children(c.id), parent = c.parent_id && byId(c.parent_id);
+  const links = S.links.filter(l => l.from_id === c.id || l.to_id === c.id);
+  const ex = descendants(c.id); ex.add(c.id);
+  const linkLabel = l => l.kind === 'related' ? 'Related to' : (l.from_id === c.id ? 'Comes before' : 'Comes after');
+  const feelings = S.feelings.filter(f => f.current_id === c.id);
+  return `
+    <p class="eyebrow">Current${c.priority ? ` · Priority ${c.priority}` : ''}</p>
+    <textarea class="title-edit" rows="2" data-edit="currents" data-id="${c.id}" data-field="title" data-focus="title">${esc(c.title)}</textarea>
+    <textarea class="desc" rows="3" placeholder="Describe it as if it’s already true. How does it feel?" data-edit="currents" data-id="${c.id}" data-field="description" data-focus="desc">${esc(c.description)}</textarea>
+
+    <h3>Drops</h3>
+    <ul class="drops">${drops.map(d => dropRow(d)).join('')}</ul>
+    <form class="inline-add" data-form="add-drop" data-current="${c.id}"><input name="title" placeholder="Add a drop…" data-focus="add-drop" autocomplete="off"><button class="ghost small">Add</button></form>
+    ${done.length ? `<details class="quiet"><summary>Done (${done.length})</summary><ul class="drops">${done.map(d => dropRow(d)).join('')}</ul></details>` : ''}
+    ${down.length ? `<details class="quiet"><summary>Set down (${down.length})</summary><ul class="plain">${down.map(d => `<li class="row"><span>${esc(d.title)}</span><button class="link" data-act="pick-up" data-id="${d.id}">Pick back up</button></li>`).join('')}</ul></details>` : ''}
+
+    <h3>Circles</h3>
+    <div class="toggles">${[...S.circles].sort((a, b) => a.position - b.position).map(ci =>
+      `<button class="chip c${ci.position} ${(c.circles || []).includes(ci.position) ? 'on' : 'off'}" data-act="toggle-circle" data-id="${c.id}" data-pos="${ci.position}">${esc(ci.name)}</button>`).join('')}</div>
+
+    <h3>Priority</h3>
+    <div class="row">
+      <select data-act-change="set-rank" data-id="${c.id}">
+        <option value="">Not ranked</option>
+        ${[...Array(ranked().filter(x => x.id !== c.id).length + 1)].map((_, i) => `<option value="${i + 1}" ${c.priority === i + 1 ? 'selected' : ''}>#${i + 1}</option>`).join('')}
+      </select>
+      <select data-edit="currents" data-id="${c.id}" data-field="status">
+        ${['active', 'resting', 'complete'].map(s => `<option ${c.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+      </select>
+    </div>
+
+    <h3>Within</h3>
+    <select data-edit="currents" data-id="${c.id}" data-field="parent_id">${currentOptions(c.parent_id, ex, 'Stands on its own')}</select>
+    ${parent ? `<p class="soft">Part of <button class="link" data-act="open-current" data-id="${parent.id}">${esc(parent.title)}</button></p>` : ''}
+
+    <h3>Currents within this one</h3>
+    ${kids.length ? `<ul class="plain">${kids.map(k => `<li><button class="link" data-act="open-current" data-id="${k.id}">${esc(k.title)}</button></li>`).join('')}</ul>` : ''}
+    <form class="inline-add" data-form="add-child" data-current="${c.id}"><input name="title" placeholder="What else would carry this forward?" data-focus="add-child" autocomplete="off"><button class="ghost small">Add</button></form>
+
+    <h3>Related</h3>
+    ${links.length ? `<ul class="plain">${links.map(l => { const o = byId(l.from_id === c.id ? l.to_id : l.from_id); return o ? `<li class="row"><span><span class="soft">${linkLabel(l)}</span> <button class="link" data-act="open-current" data-id="${o.id}">${esc(o.title)}</button></span><button class="link soft" data-act="unlink" data-id="${l.id}">remove</button></li>` : ''; }).join('')}</ul>` : ''}
+    <form class="inline-add" data-form="add-link" data-current="${c.id}">
+      <select name="kind"><option value="related">Related to</option><option value="before">Comes before</option><option value="after">Comes after</option></select>
+      <select name="other">${currentOptions('', new Set([c.id]), 'Choose a Current')}</select>
+      <button class="ghost small">Link</button>
+    </form>
+
+    <h3>Feelings</h3>
+    <label class="field"><span>What do I want to feel?</span><textarea rows="2" data-edit="currents" data-id="${c.id}" data-field="feeling_want" data-focus="fw">${esc(c.feeling_want)}</textarea></label>
+    <label class="field"><span>What feeling is in the way?</span><textarea rows="2" data-edit="currents" data-id="${c.id}" data-field="feeling_in_way" data-focus="fi">${esc(c.feeling_in_way)}</textarea></label>
+    ${feelings.length ? `<ul class="plain">${feelings.map(f => `<li><button class="link" data-act="open-feeling" data-id="${f.id}">${esc(f.feeling)} · ${DATE.format(new Date(f.created_at))}</button></li>`).join('')}</ul>` : ''}
+    <button class="ghost small" data-act="new-feeling" data-current="${c.id}">Capture a feeling about this</button>
+
+    <div class="danger"><button class="link soft" data-act="delete-current" data-id="${c.id}">Delete this Current</button></div>`;
+}
+
+function sheetDrop({ id }) {
+  const d = S.drops.find(x => x.id === id); if (!d) return null;
+  const t = today(), tm = ymd(addDays(new Date(), 1));
+  return `
+    <p class="eyebrow">Drop</p>
+    <textarea class="title-edit" rows="2" data-edit="drops" data-id="${d.id}" data-field="title" data-focus="title">${esc(d.title)}</textarea>
+    <textarea class="desc" rows="2" placeholder="Notes" data-edit="drops" data-id="${d.id}" data-field="notes" data-focus="notes">${esc(d.notes)}</textarea>
+    <h3>When</h3>
+    <div class="toggles">
+      <button class="chip ${d.scheduled_on === t ? 'on' : 'off'}" data-act="drop-day" data-id="${d.id}" data-day="${t}">Today</button>
+      <button class="chip ${d.scheduled_on === tm ? 'on' : 'off'}" data-act="drop-day" data-id="${d.id}" data-day="${tm}">Tomorrow</button>
+      <input type="date" value="${d.scheduled_on || ''}" data-edit="drops" data-id="${d.id}" data-field="scheduled_on">
+      ${d.scheduled_on ? `<button class="chip off" data-act="drop-day" data-id="${d.id}" data-day="">No day</button>` : ''}
+    </div>
+    <h3>Energy</h3>
+    <div class="toggles">${ENERGIES.map(e => `<button class="chip ${d.energy === e ? 'on' : 'off'}" data-act="drop-energy" data-id="${d.id}" data-energy="${e}">${e}</button>`).join('')}</div>
+    <h3>Current</h3>
+    <select data-edit="drops" data-id="${d.id}" data-field="current_id">${currentOptions(d.current_id, new Set(), 'Not part of a Current')}</select>
+    <div class="actions">
+      <button class="primary" data-act="toggle-drop" data-id="${d.id}">${d.done_at ? 'Not done yet' : 'Done'}</button>
+      <button class="ghost" data-act="promote" data-id="${d.id}">Grow into a Current</button>
+      <button class="ghost" data-act="set-down" data-id="${d.id}">Set down</button>
+    </div>
+    <p class="soft small">Setting a drop down isn’t failing. It just isn’t yours to carry right now.</p>
+    <div class="danger"><button class="link soft" data-act="delete-drop" data-id="${d.id}">Delete</button></div>`;
+}
+
+function sheetQuick(s) {
+  return `
+    <p class="eyebrow">Add</p>
+    <form data-form="quick">
+      <div class="toggles seg">
+        <label><input type="radio" name="kind" value="drop" ${s.kind !== 'current' ? 'checked' : ''}><span>Drop</span></label>
+        <label><input type="radio" name="kind" value="current" ${s.kind === 'current' ? 'checked' : ''}><span>Current</span></label>
+      </div>
+      <textarea name="title" rows="2" class="title-edit" placeholder="${s.kind === 'current' ? 'Name it as if it’s already true…' : 'One small action…'}" autofocus data-focus="q"></textarea>
+      <label class="field"><span>Part of</span><select name="current">${currentOptions(s.current || '', new Set(), 'Nothing yet')}</select></label>
+      ${s.day ? `<input type="hidden" name="day" value="${s.day}"><p class="soft">For ${LONG.format(parseYmd(s.day))}</p>` : ''}
+      ${s.pos ? `<input type="hidden" name="pos" value="${s.pos}"><p class="soft">In ${esc(circleName(+s.pos))}</p>` : ''}
+      <button class="primary wide">Add</button>
+    </form>`;
+}
+
+function sheetFeeling(s) {
+  const f = s.id ? S.feelings.find(x => x.id === s.id) : null;
+  const v = f || { feeling: '', intensity: 3, message: '', use_it: '', current_id: s.current || '' };
+  return `
+    <p class="eyebrow">${f ? DATE.format(new Date(f.created_at)) : 'A feeling'}</p>
+    <form data-form="feeling" data-id="${f ? f.id : ''}">
+      <h3>What are you feeling?</h3>
+      <div class="toggles">${FEELINGS.map(x => `<label class="chip-r"><input type="radio" name="pick" value="${x}" ${v.feeling === x ? 'checked' : ''}><span>${x}</span></label>`).join('')}</div>
+      <input name="feeling" placeholder="Or name it yourself" value="${FEELINGS.includes(v.feeling) ? '' : esc(v.feeling)}">
+      <h3>How strong?</h3>
+      <input type="range" name="intensity" min="1" max="5" value="${v.intensity || 3}">
+      <label class="field"><span>What is it telling you?</span><textarea name="message" rows="3">${esc(v.message)}</textarea></label>
+      <label class="field"><span>How can its energy move you forward?</span><textarea name="use_it" rows="3">${esc(v.use_it)}</textarea></label>
+      <label class="field"><span>About</span><select name="current">${currentOptions(v.current_id || '', new Set(), 'Life in general')}</select></label>
+      <button class="primary wide">${f ? 'Save' : 'Capture'}</button>
+      ${f ? `<div class="danger"><button type="button" class="link soft" data-act="delete-feeling" data-id="${f.id}">Delete</button></div>` : ''}
+    </form>`;
+}
+
+function sheetRank({ id }) {
+  const c = byId(id); if (!c) return null;
+  const n = ranked().length;
+  return `<p class="eyebrow">Rank</p><h2 class="sheet-title">${esc(c.title)}</h2>
+    <div class="toggles">${[...Array(n + 1)].map((_, i) => `<button class="chip off" data-act="rank-set" data-id="${c.id}" data-n="${i + 1}">#${i + 1}</button>`).join('')}</div>
+    <p class="soft">Everything at or below the rank you pick moves down one.</p>`;
+}
+
+function sheetMenu() {
+  return `<p class="eyebrow">${store.kind === 'demo' ? 'Demo mode' : 'Account'}</p>
+    ${store.kind === 'demo' ? `<p>You’re trying Mystic Method with sample data stored only in this browser.</p>
+      <div class="actions"><button class="primary" data-act="leave-demo">Sign in for real</button><button class="ghost" data-act="reset-demo">Reset sample data</button></div>`
+    : `<p class="soft">${esc(S.user?.email || '')}</p><div class="actions"><button class="ghost" data-act="sign-out">Sign out</button></div>`}`;
+}
+
+/* ---------- auth screen ---------- */
+function renderAuth(msg) {
+  closeSheet();
+  app.innerHTML = `
+    <div class="auth">
+      <div class="brand big">Mystic <em>Method</em></div>
+      <p class="lede">See it. Feel it. Follow it. Be yourself.</p>
+      <form data-form="magic" class="card">
+        <label class="field"><span>Email</span><input type="email" name="email" required autocomplete="email" placeholder="you@example.com"></label>
+        <button class="primary wide">Email me a sign-in link</button>
+        <details class="quiet"><summary>Use a password instead</summary>
+          <label class="field"><span>Password</span><input type="password" name="password" autocomplete="current-password" minlength="8"></label>
+          <div class="actions"><button type="button" class="ghost" data-act="pw-in">Sign in</button><button type="button" class="ghost" data-act="pw-up">Create account</button></div>
+        </details>
+        ${msg ? `<p class="note">${msg}</p>` : ''}
+      </form>
+      <button class="link" data-act="demo">Just looking? Try it with sample data</button>
+    </div>`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, id = el.dataset.id;
+  const cur = id && byId(id), drop = id && S.drops.find(d => d.id === id);
+  if (el.tagName === 'ARTICLE' && e.target.closest('button,a,input')) return;
+  switch (a) {
+    case 'view': S.view = el.dataset.v; closeSheet(); render(); scrollTo(0, 0); break;
+    case 'close': if (e.target === el || el.classList.contains('close')) closeSheet(); break;
+    case 'menu': openSheet({ type: 'menu' }); break;
+    case 'quick-add': openSheet({ type: 'quick', kind: S.view === 'circles' ? 'current' : 'drop' }); break;
+    case 'add-current-in': openSheet({ type: 'quick', kind: 'current', pos: el.dataset.pos }); break;
+    case 'add-drop-on': openSheet({ type: 'quick', kind: 'drop', day: el.dataset.day }); break;
+    case 'open-current': openSheet({ type: 'current', id }); break;
+    case 'open-drop': openSheet({ type: 'drop', id }); break;
+    case 'open-feeling': openSheet({ type: 'feeling', id }); break;
+    case 'new-feeling': openSheet({ type: 'feeling', current: el.dataset.current }); break;
+    case 'toggle-drop': await patch('drops', drop, { done_at: drop.done_at ? null : nowIso() }); break;
+    case 'drop-day': await patch('drops', drop, { scheduled_on: el.dataset.day || null }); break;
+    case 'drop-energy': await patch('drops', drop, { energy: drop.energy === el.dataset.energy ? null : el.dataset.energy }); break;
+    case 'set-down': await patch('drops', drop, { set_down_at: nowIso() }); closeSheet(); toast('Set down. It’s still there if you want it back.'); break;
+    case 'pick-up': await patch('drops', drop, { set_down_at: null }); break;
+    case 'promote': {
+      const made = await add('currents', { title: drop.title, description: drop.notes || '', parent_id: drop.current_id || null, circles: drop.current_id ? [...(byId(drop.current_id)?.circles || [])] : [] });
+      if (made) { await del('drops', drop); openSheet({ type: 'current', id: made.id }); }
+      break;
+    }
+    case 'delete-drop': if (confirm('Delete this drop?')) { await del('drops', drop); closeSheet(); } break;
+    case 'delete-current':
+      if (confirm('Delete this Current? Its drops stay, unattached.')) {
+        S.drops.forEach(d => { if (d.current_id === id) d.current_id = null; });
+        S.currents.forEach(c => { if (c.parent_id === id) c.parent_id = null; });
+        S.links = S.links.filter(l => l.from_id !== id && l.to_id !== id);
+        closeSheet(); await del('currents', cur); await rankAt({ id: '' }, null);
+      }
+      break;
+    case 'delete-feeling': if (confirm('Delete this entry?')) { await del('feelings', S.feelings.find(f => f.id === id)); closeSheet(); } break;
+    case 'toggle-circle': {
+      const p = +el.dataset.pos, set = new Set(cur.circles || []);
+      set.has(p) ? set.delete(p) : set.add(p);
+      await patch('currents', cur, { circles: [...set].sort() }); break;
+    }
+    case 'rank-up': await rankAt(cur, cur.priority - 1); break;
+    case 'rank-down': await rankAt(cur, cur.priority + 1); break;
+    case 'rank-pick': openSheet({ type: 'rank', id }); break;
+    case 'rank-set': closeSheet(); await rankAt(cur, +el.dataset.n); break;
+    case 'unlink': await del('links', S.links.find(l => l.id === id)); break;
+    case 'week': S.week = el.dataset.n === '0' ? mondayOf(new Date()) : addDays(S.week, +el.dataset.n); render(); break;
+    case 'demo': history.replaceState(null, '', '?demo'); startDemo(); break;
+    case 'leave-demo': history.replaceState(null, '', location.pathname); store = null; closeSheet(); startCloud(); break;
+    case 'reset-demo': if (confirm('Reset the sample data?')) { store.reset(); closeSheet(); startDemo(); } break;
+    case 'sign-out': await client.auth.signOut(); store = null; closeSheet(); renderAuth(); break;
+    case 'pw-in': case 'pw-up': {
+      const f = el.closest('form'), email = f.email.value.trim(), password = f.password.value;
+      if (!email || password.length < 8) return renderAuthNote(f, 'Enter your email and a password of at least 8 characters.');
+      const { error } = a === 'pw-in' ? await client.auth.signInWithPassword({ email, password })
+        : await client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+      if (error) return renderAuthNote(f, esc(error.message));
+      if (a === 'pw-up') renderAuthNote(f, 'Check your email to confirm your account, then sign in here.');
+      break;
+    }
+  }
+});
+
+function renderAuthNote(form, html) {
+  let n = $('.note', form); if (!n) { n = document.createElement('p'); n.className = 'note'; form.append(n); }
+  n.innerHTML = html;
+}
+
+/* Inline edits save on change. */
+document.addEventListener('change', async e => {
+  const el = e.target;
+  if (el.dataset.actChange === 'set-rank') { const c = byId(el.dataset.id); return rankAt(c, el.value ? +el.value : null); }
+  if (!el.dataset.edit) return;
+  const row = S[el.dataset.edit].find(x => x.id === el.dataset.id); if (!row) return;
+  let v = el.value; const field = el.dataset.field;
+  if (field === 'title') { v = v.trim(); if (!v) { el.value = row.title; return; } }
+  if (['parent_id', 'current_id', 'scheduled_on'].includes(field)) v = v || null;
+  if (row[field] === v) return;
+  await patch(el.dataset.edit, row, { [field]: v }, { sheet: ['parent_id', 'scheduled_on', 'current_id'].includes(field) });
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && S.sheet) closeSheet();
+  if (e.key === 'Enter' && !e.shiftKey && e.target.matches('textarea.title-edit')) { e.preventDefault(); e.target.closest('form') ? e.target.closest('form').requestSubmit() : e.target.blur(); }
+});
+
+document.addEventListener('submit', async e => {
+  const f = e.target, kind = f.dataset.form; if (!kind) return;
+  e.preventDefault();
+  const v = name => (f.elements[name]?.value || '').trim();
+  if (kind === 'magic') {
+    const email = v('email'); if (!email) return;
+    const btn = $('button.primary', f); btn.disabled = true;
+    const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+    btn.disabled = false;
+    renderAuthNote(f, error ? esc(error.message) : 'Check your email and tap the link. It signs you in on the device where you open it.');
+  } else if (kind === 'add-drop') {
+    const title = v('title'); if (!title) return;
+    await add('drops', { title, current_id: f.dataset.current, position: openDrops(f.dataset.current).length });
+  } else if (kind === 'add-child') {
+    const title = v('title'); if (!title) return;
+    const p = byId(f.dataset.current);
+    await add('currents', { title, parent_id: p.id, circles: [...(p.circles || [])] });
+  } else if (kind === 'add-link') {
+    const other = v('other'), k = v('kind'), me = f.dataset.current; if (!other) return;
+    const [from_id, to_id, lk] = k === 'related' ? [me, other, 'related'] : k === 'before' ? [me, other, 'feeds'] : [other, me, 'feeds'];
+    if (S.links.some(l => (l.from_id === from_id && l.to_id === to_id) || (l.from_id === to_id && l.to_id === from_id))) return toast('Those are already linked.');
+    await add('links', { from_id, to_id, kind: lk });
+  } else if (kind === 'quick') {
+    const title = v('title'); if (!title) return;
+    const current = v('current') || null, isCurrent = f.elements.kind.value === 'current';
+    closeSheet();
+    if (isCurrent) {
+      const parent = current && byId(current);
+      const circles = f.elements.pos ? [+f.elements.pos.value] : parent ? [...(parent.circles || [])] : [];
+      const made = await add('currents', { title, parent_id: current, circles });
+      if (made) openSheet({ type: 'current', id: made.id });
+    } else {
+      await add('drops', { title, current_id: current, scheduled_on: v('day') || null, position: current ? openDrops(current).length : 0 });
+      toast('Drop added.');
+    }
+  } else if (kind === 'feeling') {
+    const feeling = v('feeling') || f.elements.pick.value; if (!feeling) return toast('Name the feeling first.');
+    const row = { feeling, intensity: +f.elements.intensity.value, message: v('message'), use_it: v('use_it'), current_id: v('current') || null };
+    const existing = f.dataset.id && S.feelings.find(x => x.id === f.dataset.id);
+    closeSheet();
+    if (existing) await patch('feelings', existing, row); else { await add('feelings', row); toast('Captured.'); }
+  }
+  if (kind === 'add-drop' || kind === 'add-child' || kind === 'add-link') setTimeout(() => $(`[data-focus="${kind}"]`, sheetEl)?.focus(), 0);
+});
+
+/* Typing in the quick-add switches the placeholder with the kind. */
+document.addEventListener('input', e => {
+  if (e.target.name === 'kind' && S.sheet?.type === 'quick') {
+    const ta = $('textarea[name="title"]', sheetEl); S.sheet.kind = e.target.value;
+    ta.placeholder = e.target.value === 'current' ? 'Name it as if it’s already true…' : 'One small action…';
+  }
+});
+
+/* ---------- start ---------- */
+async function startDemo() { store = demoStore(); S.user = null; await reload(); }
+
+let cloudStarted = false;
+async function startCloud() {
+  if (!client) client = supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } });
+  if (cloudStarted) { const { data } = await client.auth.getSession(); return onSession(data.session); }
+  cloudStarted = true;
+  client.auth.onAuthStateChange((_evt, session) => setTimeout(() => onSession(session), 0));
+}
+async function onSession(session) {
+  if (new URLSearchParams(location.search).has('demo')) return;
+  if (!session) { store = null; return renderAuth(); }
+  if (store && S.user?.id === session.user.id) return;
+  S.user = session.user; store = supaStore(client);
+  if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
+  app.innerHTML = '<p class="loading">Gathering your Currents…</p>';
+  try { await reload(); } catch (e) { console.error(e); toast('Couldn’t load your data. ' + (e.message || '')); }
+}
+
+if (new URLSearchParams(location.search).has('demo')) startDemo();
+else { app.innerHTML = '<p class="loading">…</p>'; startCloud(); }
+})();
