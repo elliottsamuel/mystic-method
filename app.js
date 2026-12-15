@@ -270,7 +270,7 @@ function priorityCard(cur, big) {
   const n = openDrops(cur.id).length, kids = children(cur.id).length;
   const parent = cur.parent_id && byId(cur.parent_id);
   const stats = [n ? `${n} drop${n === 1 ? '' : 's'}` : 'No drops yet', kids ? `${kids} within` : ''].filter(Boolean).join(' · ');
-  return `<article class="pcard ${big ? 'big' : ''} c${(cur.circles || []).slice().sort()[0] || 0}" data-act="open-current" data-id="${cur.id}" tabindex="0" role="button">
+  return `<article class="pcard ${big ? 'big' : ''} ${S.glow === cur.id ? 'glow' : ''} c${(cur.circles || []).slice().sort()[0] || 0}" data-act="open-current" data-id="${cur.id}" tabindex="0" role="button">
     <div class="rank">${cur.priority}</div>
     <div class="pbody">
       ${parent ? `<div class="crumb">${esc(parent.title)}</div>` : ''}
@@ -287,14 +287,10 @@ function priorityCard(cur, big) {
 
 function welcome() {
   return `<section class="welcome tile">
-    <p class="eyebrow">Step 1 · See your destination</p>
-    <h2>What are you moving toward?</h2>
-    <p>Name one thing you want, written as if it’s already true, with the feeling in it.</p>
-    <p class="example">“I’m making a living doing work that I love.”</p>
-    <form data-form="first">
-      <textarea name="title" class="title-edit" rows="2" placeholder="I’m…"></textarea>
-      <button class="primary wide">Make it my first Current</button>
-    </form>
+    <p class="eyebrow">Your first Current</p>
+    <h2>What do you want, in one part of your life?</h2>
+    <p>Name where you are, imagine where you’d love to be, and we’ll start the path between them.</p>
+    <button class="primary wide" data-act="flow-new">Start with A and B</button>
   </section>
   <ol class="how">
     <li><strong>Currents</strong> are what you’re moving toward. They can hold other Currents.</li>
@@ -729,7 +725,9 @@ function sheetQuick(s) {
         <label><input type="radio" name="kind" value="drop" ${s.kind !== 'current' ? 'checked' : ''}><span>Drop</span></label>
         <label><input type="radio" name="kind" value="current" ${s.kind === 'current' ? 'checked' : ''}><span>Current</span></label>
       </div>
-      <textarea name="title" rows="2" class="title-edit" placeholder="${s.kind === 'current' ? 'Name it as if it’s already true…' : 'One small action…'}" autofocus data-focus="q"></textarea>
+      ${s.kind === 'current' ? `<div class="flow-offer"><button type="button" class="primary wide" data-act="flow-new" data-current="${s.current || ''}" data-pos="${s.pos || ''}"><span class="abmini"><i>A</i><i>B</i></span>Start with A and B</button>
+      <p class="soft small">Or just name it, as if it’s already true:</p></div>` : ''}
+      <textarea name="title" rows="2" class="title-edit" placeholder="${s.kind === 'current' ? 'I am…' : 'One small action…'}" ${s.kind === 'current' ? '' : 'autofocus'} data-focus="q"></textarea>
       <div class="field"><span>Part of</span>${picker({ name: 'current', value: s.current || '', none: 'Nothing yet' })}</div>
       ${s.day ? `<input type="hidden" name="day" value="${s.day}">
       <div class="when-fields">
@@ -741,7 +739,7 @@ function sheetQuick(s) {
         <div class="field days-field"><span class="days-label" data-one="Also on" data-weekly="Repeat on">Also on</span>${dayChips({ on: [parseYmd(s.day).getDay()], name: 'days' })}</div>
       </div>` : ''}
       ${s.pos ? `<input type="hidden" name="pos" value="${s.pos}"><p class="soft">In ${esc(circleName(+s.pos))}</p>` : ''}
-      <button class="primary wide">Add</button>
+      <button class="${s.kind === 'current' ? 'ghost' : 'primary'} wide">Add</button>
     </form>`;
 }
 
@@ -800,7 +798,8 @@ function renderAuth(msg) {
         </details>
         ${msg ? `<p class="note">${msg}</p>` : ''}
       </form>
-      <button class="link" data-act="demo">Just looking? Try it with sample data</button>
+      <button class="link" data-act="onboard">New here? Start here</button>
+      <button class="link soft" data-act="demo">Just looking? Try it with sample data</button>
     </div>`;
 }
 
@@ -844,6 +843,8 @@ document.addEventListener('click', async e => {
     case 'add-current-in': openSheet({ type: 'quick', kind: 'current', pos: el.dataset.pos }); break;
     case 'add-drop-on': openSheet({ type: 'quick', kind: 'drop', day: el.dataset.day }); break;
     case 'open-current': goto(id, false, null); break;
+    case 'flow-new': closeSheet(true); openFlow('new', { parent: el.dataset.current || null, pos: el.dataset.pos || null }); break;
+    case 'onboard': openFlow('onboard'); break;
     case 'to-path': toPath(); break;
     case 'spark': { S.spark = ((S.spark || 0) + 1) % SPARKS.length; const sp = $('.spark'); if (sp) { sp.classList.remove('flip'); void sp.offsetWidth; sp.textContent = SPARKS[S.spark]; sp.classList.add('flip'); } $('[data-focus="brainstorm"]')?.focus(); break; }
     case 'open-drop': openSheet({ type: 'drop', id }); break;
@@ -1040,10 +1041,258 @@ document.addEventListener('input', e => {
     const a = t.selectionStart, b = t.selectionEnd; t.value = smart(t.value); t.setSelectionRange(a, b);
   }
   if (e.target.name === 'kind' && S.sheet?.type === 'quick') {
-    const ta = $('textarea[name="title"]', sheetEl); S.sheet.kind = e.target.value;
-    ta.placeholder = e.target.value === 'current' ? 'Name it as if it’s already true…' : 'One small action…';
+    S.sheet.kind = e.target.value; renderSheet();
   }
 });
+
+/* ---------- the guided flow: onboarding, and a lighter version for each new Current ---------- */
+const AREAS = ['Work', 'Money', 'Love', 'Family', 'Health', 'Creativity', 'Home', 'Spirit'];
+const PENDING = 'mm-onboard';
+const flowEl = $('#flow');
+let F = null;                          // { mode, steps, i, data, busy }
+
+const ONBOARD = ['hello', 'how', 'area', 'a', 'ra', 'b', 'rb', 'method', 'account'];
+const FINISH = ['headline'];
+const NEWONE = ['a', 'b', 'headline'];
+
+function pendingGet() { try { return JSON.parse(localStorage.getItem(PENDING) || 'null'); } catch (e) { return null; } }
+function pendingSet(v) { try { v ? localStorage.setItem(PENDING, JSON.stringify(v)) : localStorage.removeItem(PENDING); } catch (e) {} }
+
+function openFlow(mode, data = {}, at = 0) {
+  const steps = mode === 'onboard' ? ONBOARD : mode === 'finish' ? FINISH : NEWONE;
+  F = { mode, steps, i: at, data: { area: '', a: '', b: '', ...data }, dir: 1 };
+  flowEl.hidden = false; document.body.classList.add('locked');
+  drawFlow(true);
+}
+function closeFlow() {
+  if (!F) return;
+  flowEl.classList.add('leaving');
+  setTimeout(() => { flowEl.hidden = true; flowEl.classList.remove('leaving'); flowEl.innerHTML = ''; document.body.classList.remove('locked'); }, reduce.matches ? 0 : 420);
+  F = null;
+}
+function flowGo(n) {
+  if (!F) return;
+  const next = F.i + n;
+  if (next < 0) { if (F.mode === 'new') closeFlow(); return; }
+  if (next >= F.steps.length) return;
+  F.dir = n; F.i = next; drawFlow();
+}
+
+/* AI reflections, with a gentle written fallback when the service is unavailable */
+async function reflect(kind, d) {
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 9000);
+    const r = await fetch(`${SB_URL}/functions/v1/reflect`, { method: 'POST', signal: ctl.signal,
+      headers: { 'Content-Type': 'application/json', apikey: SB_KEY }, body: JSON.stringify({ kind, area: d.area, a: d.a, b: d.b }) });
+    clearTimeout(t);
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    if (kind === 'headline') return (j.options || []).map(smart).filter(Boolean);
+    return smart(j.text || '');
+  } catch (e) {
+    if (kind === 'headline') return headlineFallback(d.b);
+    return kind === 'a'
+      ? 'Thank you for being honest. Naming where you are, without judgment, is where every real change begins.'
+      : 'That’s worth wanting. The space between where you are and this picture is exactly where your path begins.';
+  }
+}
+function headlineFallback(b) {
+  const s = (b || '').trim().replace(/[.!]+$/, '');
+  const out = [];
+  if (/^(i am|i’m|i have|my)\b/i.test(s) && s.split(/\s+/).length <= 12) out.push(s[0].toUpperCase() + s.slice(1));
+  return out;
+}
+
+const dotsHtml = () => F.mode === 'finish' ? '' : `<div class="fdots" aria-hidden="true">${F.steps.map((_, k) => `<i class="${k < F.i ? 'past' : k === F.i ? 'on' : ''}"></i>`).join('')}</div>`;
+const areaWord = () => F.data.area && F.data.area !== 'Something else' ? F.data.area.toLowerCase() : 'this part of your life';
+
+const SCREENS = {
+  hello: () => `
+    <div class="fart"><span class="orb"></span><span class="ring r1"></span><span class="ring r2"></span></div>
+    <p class="feyebrow rv">Mystic Method</p>
+    <h1 class="fbig rv">A new way to reach <em>your goals.</em></h1>
+    <p class="fsub rv">Gentler. Wiser. Closer to who you are.</p>
+    <div class="fact rv"><button class="fbtn" data-flow="next">Begin <span aria-hidden="true">→</span></button>
+    ${F.mode === 'onboard' ? '<button class="flink" data-flow="signin">I already have an account</button>' : ''}</div>`,
+  how: () => `
+    <h1 class="fbig rv">Not by pushing harder.</h1>
+    <p class="fsub rv">By listening to three quiet guides you already have.</p>
+    <div class="guides rv">
+      ${[['intuition', 'Intuition', 'The quiet knowing beneath your thoughts.'], ['spirit', 'Spiritual guidance', 'The sense of being led by something bigger.'], ['heart', 'Emotional intelligence', 'Your feelings, as messengers, not obstacles.']]
+        .map(([k, t, s], n) => `<button class="guide g${n}" data-flow="light" aria-pressed="false" style="--d:${n * 120}ms"><span class="gorb"></span><b>${t}</b><small>${s}</small></button>`).join('')}
+    </div>
+    <p class="fhint rv">Tap each one.</p>
+    <div class="fact rv"><button class="fbtn" data-flow="next">Continue <span aria-hidden="true">→</span></button></div>`,
+  area: () => `
+    <h1 class="fbig rv">Bring to mind one area of your life where you <em>want something.</em></h1>
+    <div class="areas rv">${[...AREAS, 'Something else'].map((x, n) => `<button class="area ${F.data.area === x ? 'on' : ''}" data-flow="area" data-v="${x}" style="--d:${n * 45}ms">${x}</button>`).join('')}</div>`,
+  a: () => `
+    <div class="badge a rv">A</div>
+    <h1 class="fbig rv">${F.mode === 'new' ? 'Where are you <em>right now?</em>' : 'This is your <em>Point A.</em>'}</h1>
+    <p class="fsub rv">${F.mode === 'new' ? 'Describe it in a sentence. Honest, not harsh.' : `It’s where you are right now in ${esc(areaWord())}. Describe it in a sentence. Honest, not harsh.`}</p>
+    <form class="fform rv" data-flow-form="a"><textarea name="v" rows="2" maxlength="400" placeholder="Right now, I…">${esc(F.data.a)}</textarea>
+    <div class="fact"><button class="fbtn" ${F.data.a ? '' : 'disabled'}>Continue <span aria-hidden="true">→</span></button></div></form>`,
+  ra: () => reflectScreen('a'),
+  b: () => `
+    <div class="badge b rv">B</div>
+    <h1 class="fbig rv">${F.mode === 'new' ? 'Now, imagine <em>anything is possible.</em>' : 'This is your <em>Point B.</em>'}</h1>
+    <p class="fsub rv">If you could wave a magic wand, what would ${esc(areaWord())} look like?</p>
+    <form class="fform rv" data-flow-form="b"><textarea name="v" rows="3" maxlength="400" placeholder="It looks like…">${esc(F.data.b)}</textarea>
+    <div class="fact"><button class="fbtn" ${F.data.b ? '' : 'disabled'}>Continue <span aria-hidden="true">→</span></button></div></form>`,
+  rb: () => reflectScreen('b'),
+  method: () => `
+    <p class="feyebrow rv">This is what Mystic Method is for</p>
+    <h1 class="fbig rv">Finding the <em>intuitive path</em> from A to B.</h1>
+    <ul class="withouts">${['Without working harder.', 'Without hustling.', 'Without pushing yourself to exhaustion.'].map((x, n) => `<li class="rv" style="--d:${300 + n * 260}ms">${x}</li>`).join('')}</ul>
+    <div class="fact rv" style="--d:1100ms"><button class="fbtn" data-flow="next">Let’s begin <span aria-hidden="true">→</span></button>
+      <button class="maker" data-flow="maker"><img src="img/mystic.jpg" alt="" width="40" height="40">Who made this?</button></div>`,
+  account: () => F.data.sent ? `
+    <div class="fart mail"><span class="env">✉︎</span></div>
+    <h1 class="fbig rv">Check your <em>email.</em></h1>
+    <p class="fsub rv">Tap the link we sent to <b>${esc(F.data.email)}</b>. Your A and B will be waiting.</p>
+    <div class="fact rv"><button class="flink" data-flow="resend">Use a different email</button></div>` : `
+    <h1 class="fbig rv">Let’s start <em>your path.</em></h1>
+    <p class="fsub rv">Create your free account and we’ll save this A and B as your first goal.</p>
+    <div class="mini-ab rv"><p class="a"><i>A</i>${esc(F.data.a)}</p><p class="b"><i>B</i>${esc(F.data.b)}</p></div>
+    <form class="fform rv" data-flow-form="account"><input type="email" name="email" required autocomplete="email" placeholder="you@example.com" value="${esc(F.data.email || '')}">
+    <div class="fact"><button class="fbtn">Create my account <span aria-hidden="true">→</span></button></div>
+    <p class="fnote" hidden></p></form>
+    ${store && store.kind !== 'cloud' ? '' : '<button class="flink rv" data-flow="signin">I already have an account</button>'}`,
+  headline: () => `
+    <div class="mini-ab rv"><p class="a"><i>A</i>${esc(F.data.a)}</p><p class="b"><i>B</i>${esc(F.data.b)}</p></div>
+    <h1 class="fbig rv">Now name it as if it’s <em>already true.</em></h1>
+    <p class="fsub rv">Present tense, in your own words. “I am…” or “I have…”</p>
+    <div class="ideas rv" aria-live="polite">${F.data.ideas ? F.data.ideas.map(x => `<button class="idea" data-flow="idea">${esc(x)}</button>`).join('') : '<span class="listening"><i></i><i></i><i></i></span>'}</div>
+    <form class="fform rv" data-flow-form="headline"><textarea name="v" rows="2" maxlength="140" placeholder="I am…">${esc(F.data.headline || '')}</textarea>
+    <div class="fact"><button class="fbtn" ${F.data.headline ? '' : 'disabled'}>${F.mode === 'new' ? 'Add it' : 'Make it my first goal'} <span aria-hidden="true">→</span></button></div></form>`,
+};
+
+function reflectScreen(k) {
+  const msg = F.data['r' + k];
+  return `
+    ${k === 'a' ? `<div class="echo a rv"><i>A</i><p>${esc(F.data.a)}</p></div>` : `
+    <div class="journey-art rv"><div class="echo a sm"><i>A</i><p>${esc(F.data.a)}</p></div><svg class="trail" viewBox="0 0 40 90" aria-hidden="true"><path d="M20 2 C 4 30, 36 58, 20 88"/></svg><div class="echo b"><i>B</i><p>${esc(F.data.b)}</p></div></div>`}
+    <div class="said ${msg ? 'in' : ''}" aria-live="polite">${msg ? `<p>${esc(msg)}</p>` : '<span class="listening"><i></i><i></i><i></i></span>'}</div>
+    <div class="fact rv" style="--d:${msg ? 300 : 0}ms"><button class="fbtn" data-flow="next" ${msg ? '' : 'disabled'}>Continue <span aria-hidden="true">→</span></button></div>`;
+}
+
+function makerPanel() {
+  return `<div class="maker-panel" role="dialog" aria-label="Who made this">
+    <button class="fclose" data-flow="maker-close" aria-label="Close">×</button>
+    <div class="maker-photo"><img src="img/mystic.jpg" alt="Mystic, smiling, in a black cap" width="443" height="614"></div>
+    <p class="feyebrow">Who made this</p>
+    <h2>Hi, I’m <em>Mystic.</em></h2>
+    <p>For 25 years I designed products and marketing for everyone from local shops to some of the biggest companies in the world. I helped grow an early-stage startup into a $1 billion acquisition.</p>
+    <p>I also burned myself out, badly. Finding my way back taught me a new way to reach goals, one that pairs business best practices with the teachings of the ancient mystics.</p>
+    <p><strong>Mystic Method is that way, made simple.</strong></p>
+    <button class="fbtn" data-flow="maker-close">Back to my path</button>
+  </div>`;
+}
+
+function drawFlow(first) {
+  if (!F) return;
+  const step = F.steps[F.i];
+  const canBack = F.i > 0 || F.mode === 'new';
+  flowEl.innerHTML = `
+    <div class="fwrap">
+      <div class="ftop">${canBack ? `<button class="fback" data-flow="back" aria-label="Back">←</button>` : '<span></span>'}${dotsHtml()}${F.mode !== 'onboard' ? '<button class="fclose" data-flow="close" aria-label="Close">×</button>' : '<span></span>'}</div>
+      <section class="fscreen s-${step} ${first ? 'first' : F.dir < 0 ? 'from-l' : 'from-r'}">${SCREENS[step]()}</section>
+    </div>`;
+  flowEl.querySelectorAll('.rv').forEach((el, n) => { if (!el.style.getPropertyValue('--d')) el.style.setProperty('--d', `${80 + n * 110}ms`); });
+  const ta = flowEl.querySelector('textarea, input[type=email]');
+  if (ta) { setTimeout(() => { ta.focus({ preventScroll: true }); if (ta.tagName === 'TEXTAREA') ta.setSelectionRange(ta.value.length, ta.value.length); }, first ? 500 : 380); growTa(ta); }
+  if (step === 'ra' || step === 'rb') { const k = step[1]; if (!F.data['r' + k] && !F['asking' + k]) { F['asking' + k] = 1; reflect(k, F.data).then(t => { if (!F) return; F.data['r' + k] = t; F['asking' + k] = 0; if (F.steps[F.i] === step) settleReflection(); }); } }
+  if (step === 'headline' && !F.data.ideas && !F.askingH) { F.askingH = 1; reflect('headline', F.data).then(list => { if (!F) return; F.data.ideas = list; F.askingH = 0; const box = flowEl.querySelector('.ideas'); if (box) { box.innerHTML = list.length ? list.map(x => `<button class="idea">${esc(x)}</button>`).join('') : ''; box.querySelectorAll('.idea').forEach((b, n) => { b.dataset.flow = 'idea'; b.style.setProperty('--d', `${n * 120}ms`); }); box.classList.add('ready'); } }); }
+}
+function settleReflection() {
+  const step = F.steps[F.i], k = step[1], box = flowEl.querySelector('.said'), btn = flowEl.querySelector('[data-flow="next"]');
+  if (!box) return;
+  box.classList.add('in'); box.innerHTML = `<p>${esc(F.data['r' + k])}</p>`;
+  if (btn) btn.disabled = false;
+}
+function growTa(t) { if (t.tagName !== 'TEXTAREA') return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
+
+flowEl.addEventListener('input', e => {
+  const t = e.target; if (!F) return;
+  if (/['"]/.test(t.value)) { const a = t.selectionStart; t.value = smart(t.value); t.setSelectionRange(a, a); }
+  growTa(t);
+  const f = t.closest('form'); if (!f) return;
+  const k = f.dataset.flowForm, v = t.value.trim();
+  if (k === 'a' || k === 'b') { if (F.data[k] !== smart(v)) { F.data[k] = smart(v); delete F.data['r' + k]; if (k === 'b') delete F.data.ideas; } }
+  if (k === 'headline') F.data.headline = smart(v);
+  const btn = f.querySelector('.fbtn'); if (btn && k !== 'account') btn.disabled = !v;
+});
+flowEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && e.target.tagName === 'TEXTAREA') { e.preventDefault(); e.target.closest('form').requestSubmit(); }
+  if (e.key === 'Escape' && F && F.mode === 'new') closeFlow();
+});
+flowEl.addEventListener('click', async e => {
+  const el = e.target.closest('[data-flow]'); if (!el || !F) return;
+  const a = el.dataset.flow;
+  if (a === 'next') flowGo(1);
+  else if (a === 'back') flowGo(-1);
+  else if (a === 'close') closeFlow();
+  else if (a === 'signin') { closeFlow(); renderAuth(); }
+  else if (a === 'light') { el.classList.toggle('lit'); el.setAttribute('aria-pressed', el.classList.contains('lit')); if (flowEl.querySelectorAll('.guide.lit').length === 3) flowEl.querySelector('.fhint')?.classList.add('done'); }
+  else if (a === 'area') { F.data.area = el.dataset.v; flowEl.querySelectorAll('.area').forEach(x => x.classList.toggle('on', x === el)); setTimeout(() => flowGo(1), reduce.matches ? 0 : 380); }
+  else if (a === 'idea') { const ta = flowEl.querySelector('textarea'); ta.value = el.textContent; F.data.headline = el.textContent; growTa(ta); flowEl.querySelector('.fbtn').disabled = false; flowEl.querySelectorAll('.idea').forEach(x => x.classList.toggle('on', x === el)); ta.focus(); }
+  else if (a === 'maker') { const p = document.createElement('div'); p.className = 'maker-wrap'; p.innerHTML = makerPanel(); flowEl.append(p); setTimeout(() => p.querySelector('.fbtn').focus({ preventScroll: true }), 60); }
+  else if (a === 'maker-close') { const p = flowEl.querySelector('.maker-wrap'); if (p) { p.classList.add('out'); setTimeout(() => p.remove(), reduce.matches ? 0 : 320); } }
+  else if (a === 'resend') { F.data.sent = false; drawFlow(); }
+});
+flowEl.addEventListener('submit', async e => {
+  e.preventDefault(); if (!F) return;
+  const f = e.target, k = f.dataset.flowForm, v = smart((f.elements.v || f.elements.email).value.trim());
+  if (!v) return;
+  if (k === 'a' || k === 'b') { F.data[k] = v; flowGo(1); return; }
+  if (k === 'account') {
+    const email = v, btn = f.querySelector('.fbtn'), note = f.querySelector('.fnote');
+    const save = { area: F.data.area, a: F.data.a, b: F.data.b, at: Date.now() };
+    if (!store || store.kind === 'cloud') {
+      btn.disabled = true;
+      pendingSet(save);
+      if (!client) client = supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } });
+      const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, data: { onboard: save } } });
+      btn.disabled = false;
+      if (error) { note.hidden = false; note.textContent = error.message; return; }
+      F.data.email = email; F.data.sent = true; drawFlow();
+    } else {                                    // demo or preview: no account to make, go straight on
+      F.data.email = email; F.mode = 'finish'; F.steps = FINISH; F.i = 0; F.dir = 1; drawFlow();
+    }
+    return;
+  }
+  if (k === 'headline') {
+    F.data.headline = v;
+    const d = F.data, made = await createFromFlow(d);
+    if (made) celebrate(made);
+  }
+});
+
+async function createFromFlow(d) {
+  const base = F && F.mode === 'new' ? F.data.parent : null;
+  const parent = base && byId(base);
+  const rank = ranked().length + 1;
+  const row = { title: d.headline, shifts: [{ a: d.a, b: d.b }], a_short: d.a, b_short: d.b, priority: rank,
+    parent_id: parent ? parent.id : null, circles: d.pos ? [+d.pos] : parent ? [...(parent.circles || [])] : [] };
+  return add('currents', row);
+}
+function celebrate(made) {
+  const first = F.mode !== 'new';
+  pendingSet(null);
+  if (first && client && store?.kind === 'cloud') client.auth.updateUser({ data: { onboard: null } }).catch(() => {});
+  flowEl.querySelector('.fscreen').innerHTML = `
+    <div class="fart done"><span class="orb"></span><span class="ring r1"></span><span class="ring r2"></span></div>
+    <h1 class="fbig rv">${first ? 'Your first Current is <em>flowing.</em>' : 'It’s <em>flowing.</em>'}</h1>
+    <p class="fsub rv">${esc(made.title)}</p>`;
+  flowEl.querySelectorAll('.rv').forEach((el, n) => el.style.setProperty('--d', `${120 + n * 140}ms`));
+  setTimeout(() => {
+    closeFlow();
+    S.detail = null; S.point = null; S.view = 'priorities'; S.glow = made.id; render({ enter: true }); scrollTo(0, 0);
+    const card = document.querySelector('.pcard.glow'); if (card && card.getBoundingClientRect().top > innerHeight * .5) card.scrollIntoView({ block: 'center', behavior: reduce.matches ? 'auto' : 'smooth' });
+    setTimeout(() => { S.glow = null; }, 2400);
+    toast(first ? 'Tap A or B anytime to add more. Tap + to start another.' : 'Added to your priorities.');
+  }, reduce.matches ? 600 : 1900);
+}
 
 /* ---------- start ---------- */
 async function startDemo() { store = demoStore(); S.user = null; await reload(); }
@@ -1061,17 +1310,34 @@ async function startCloud() {
 }
 async function onSession(session) {
   if (/[?&](demo|preview)\b/.test(location.search)) return;
-  if (!session) { store = null; return renderAuth(); }
+  if (!session) {
+    store = null; renderAuth();
+    let known = false; try { known = !!localStorage.getItem('mm-known'); } catch (e) {}
+    if ((!known || qs.has('onboard')) && !F) openFlow('onboard');
+    return;
+  }
+  try { localStorage.setItem('mm-known', '1'); } catch (e) {}
   if (store && S.user?.id === session.user.id) return;
   S.user = session.user; store = supaStore(client);
   if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
   app.innerHTML = '<p class="loading">Gathering your Currents…</p>';
-  try { await reload(); } catch (e) { console.error(e); toast('Couldn’t load your data. ' + (e.message || '')); }
+  try { await reload(); } catch (e) { console.error(e); toast('Couldn’t load your data. ' + (e.message || '')); return; }
+  resumeOnboarding(session.user);
+}
+/* after the email link: finish the A and B they started before signing up */
+function resumeOnboarding(user) {
+  const meta = user && user.user_metadata && user.user_metadata.onboard;
+  const p = pendingGet() || meta;
+  if (!p || !p.a || !p.b || F) return;
+  if (p.at && Date.now() - p.at > 14 * 864e5) { pendingSet(null); return; }
+  if (S.currents.some(c => shiftsOf(c).some(x => x.a === p.a && x.b === p.b))) { pendingSet(null); return; }
+  if (F) closeFlow();
+  openFlow('finish', { area: p.area || '', a: p.a, b: p.b });
 }
 
 const qs = new URLSearchParams(location.search);
-if (qs.has('preview')) startPreview(false);
-else if (qs.has('demo')) startDemo();
+if (qs.has('preview')) startPreview(false).then(() => qs.has('onboard') && openFlow('onboard'));
+else if (qs.has('demo')) startDemo().then(() => qs.has('onboard') && openFlow('onboard'));
 else { app.innerHTML = '<p class="loading">…</p>'; startCloud(); }
 /* Swipe between A and B on the journey page */
 (() => {
