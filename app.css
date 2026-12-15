@@ -533,3 +533,40 @@ details.quiet>*:not(summary){animation:rise .35s var(--ease-out)}
 .view.enter .path>li:nth-child(3){animation-delay:.1s}
 .view.enter .path>li:nth-child(n+4){animation-delay:.15s}
 .view.enter .end.b{animation-delay:.2s}
+
+/* ---------- motion, refined ----------
+   One easing for everything that glides; shared elements cross-fade early so
+   text never doubles up; pages slide a short way instead of a long one. */
+:root{--glide:cubic-bezier(.22,1,.36,1);--soft-in:cubic-bezier(.4,0,.2,1)}
+::view-transition-group(*){animation-duration:.5s;animation-timing-function:var(--glide)}
+::view-transition-group(hero),::view-transition-group(pt){animation-duration:.56s;animation-timing-function:var(--glide)}
+::view-transition-old(hero),::view-transition-old(pt){animation:vt-x-old .56s linear both}
+::view-transition-new(hero),::view-transition-new(pt){animation:vt-x-new .56s linear both}
+@keyframes vt-x-old{0%{opacity:1}35%,100%{opacity:0}}
+@keyframes vt-x-new{0%,15%{opacity:0}60%,100%{opacity:1}}
+html[data-vt=forward]::view-transition-old(root){animation:vt-o-l .3s var(--soft-in) both}
+html[data-vt=forward]::view-transition-new(root){animation:vt-i-r .52s .05s var(--glide) both}
+html[data-vt=back]::view-transition-old(root){animation:vt-o-r .3s var(--soft-in) both}
+html[data-vt=back]::view-transition-new(root){animation:vt-i-l .52s .05s var(--glide) both}
+@keyframes vt-o-l{to{opacity:0;transform:translateX(-4%)}}
+@keyframes vt-i-r{from{opacity:0;transform:translateX(6%)}}
+@keyframes vt-o-r{to{opacity:0;transform:translateX(4%)}}
+@keyframes vt-i-l{from{opacity:0;transform:translateX(-6%)}}
+html[data-vt=morph]::view-transition-old(root){animation:vt-fade-out .22s ease both}
+html[data-vt=morph]::view-transition-new(root){animation:vt-fade-in .45s .14s ease both}
+html[data-vt=tab]::view-transition-old(root){animation:vt-fade-out .18s ease both}
+html[data-vt=tab]::view-transition-new(root){animation:vt-soft-rise .48s .04s var(--glide) both}
+@keyframes vt-soft-rise{from{opacity:0;transform:translateY(10px)}}
+::view-transition-group(tabpill){animation-duration:.46s;animation-timing-function:cubic-bezier(.3,1.2,.5,1)}
+/* on the A · Path · B pages the header stays put while the content moves */
+.pointview .dnav,.pathview .dnav{view-transition-name:pnav}
+.pcontext{view-transition-name:pctx}
+::view-transition-old(seg3),::view-transition-new(seg3){animation-duration:.4s;animation-timing-function:ease}
+/* softer arrivals: a short lift, nothing that competes with the glide */
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.view.enter .fullcard,.view.enter .phero{animation:none}
+.seg3 button{transition:background .3s var(--glide),color .3s var(--glide),box-shadow .3s var(--glide)}
+.ab .pt,.end,.point,.path .stone{transition:transform .18s var(--glide),box-shadow .18s var(--glide)}
+/* shared elements: content keeps its natural size and is revealed by the growing frame, never stretched */
+::view-transition-old(hero),::view-transition-new(hero),::view-transition-old(pt),::view-transition-new(pt){width:auto;height:auto;object-fit:none;object-position:top left;inset:0 auto auto 0}
+::view-transition-image-pair(hero),::view-transition-image-pair(pt){overflow:hidden;border-radius:14px}

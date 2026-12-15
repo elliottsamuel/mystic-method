@@ -376,7 +376,7 @@ function goto(id, back = false, point = null) {
     if (!fromPoint) { kind = 'morph'; after = () => nameIt(document.querySelector(`.pcard[data-id="${from}"]`), 'hero'); }
   }
   vt(() => {
-    S.detail = id; S.point = id ? point : null; render({ enter: true });
+    S.detail = id; S.point = id ? point : null; render({ enter: kind === 'morph' });
     if (!id) scrollTo(0, S.listScroll || 0);
     else if (!point && fromPoint && id === from) scrollTo(0, S.detailScroll || 0);
     else scrollTo(0, 0);
