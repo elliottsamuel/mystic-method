@@ -570,3 +570,14 @@ html[data-vt=tab]::view-transition-new(root){animation:vt-soft-rise .48s .04s va
 /* shared elements: content keeps its natural size and is revealed by the growing frame, never stretched */
 ::view-transition-old(hero),::view-transition-new(hero),::view-transition-old(pt),::view-transition-new(pt){width:auto;height:auto;object-fit:none;object-position:top left;inset:0 auto auto 0}
 ::view-transition-image-pair(hero),::view-transition-image-pair(pt){overflow:hidden;border-radius:14px}
+
+/* ---------- time and repeat ---------- */
+.tod{display:inline-block;font:700 .74rem/1 var(--sans);font-variant-numeric:tabular-nums;background:var(--ink);color:var(--paper);border-radius:6px;padding:.28em .45em;margin-right:7px;vertical-align:2px}
+.drop.done .tod{background:var(--soft)}
+.meta .rep{font-weight:700;color:var(--plum)}
+.for-day{margin:12px 0 0;font:800 1rem/1.2 var(--display)}
+.when-fields .two,.when-edit{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:end}
+.when-fields .field,.when-edit .field{margin:8px 0}
+.field span em{font-style:normal;font-weight:400;opacity:.8}
+.panel input[type=time]{min-height:2.5em;font-variant-numeric:tabular-nums}
+.panel select{appearance:none;-webkit-appearance:none;padding-right:2em;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231b1230' stroke-width='2'/%3E%3C/svg%3E") right .7em center/12px no-repeat}

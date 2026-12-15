@@ -29,6 +29,25 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random()
 const DAY = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
 const DATE = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 const LONG = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+const TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+const fmtTime = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return TIME.format(new Date(2000, 0, 1, h, m)); };
+const ORD = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+/* repeating drops: they start on scheduled_on and come back on matching days */
+const REPEATS = { daily: 'Every day', weekdays: 'Weekdays', weekly: 'Weekly', monthly: 'Monthly' };
+function repeatOptions(day, value = '') {
+  const d = day ? parseYmd(day) : new Date();
+  const label = { '': 'Doesn’t repeat', daily: 'Every day', weekdays: 'Every weekday (Mon–Fri)', weekly: `Every week on ${new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(d)}`, monthly: `Every month on the ${ORD(d.getDate())}` };
+  return Object.keys(label).map(k => `<option value="${k}" ${k === value ? 'selected' : ''}>${label[k]}</option>`).join('');
+}
+function occursOn(d, k) {
+  if (!d.repeats) return d.scheduled_on === k;
+  if (!d.scheduled_on || k < d.scheduled_on) return false;
+  const a = parseYmd(d.scheduled_on), b = parseYmd(k);
+  return d.repeats === 'daily' || (d.repeats === 'weekdays' && b.getDay() % 6 !== 0)
+    || (d.repeats === 'weekly' && a.getDay() === b.getDay()) || (d.repeats === 'monthly' && a.getDate() === b.getDate());
+}
+const doneOn = (d, k) => d.repeats ? (d.done_dates || []).includes(k || today()) : !!d.done_at;
+const byTime = (a, b) => (a.time_of_day || '99').localeCompare(b.time_of_day || '99');
 
 let toastTimer;
 function toast(msg) {
@@ -195,12 +214,13 @@ function chips(cur) {
 
 function dropRow(d, opts = {}) {
   const cur = d.current_id && byId(d.current_id);
-  const when = d.scheduled_on ? (d.scheduled_on === today() ? 'Today' : DAY.format(parseYmd(d.scheduled_on)) + ' ' + DATE.format(parseYmd(d.scheduled_on))) : '';
-  return `<li class="drop ${d.done_at ? 'done' : ''} ${d.id === S.just ? 'just' : ''}">
-    <button class="check" data-act="toggle-drop" data-id="${d.id}" aria-label="${d.done_at ? 'Mark not done' : 'Mark done'}">${d.done_at ? '✓' : ''}</button>
+  const when = d.repeats ? '' : d.scheduled_on ? (d.scheduled_on === today() ? 'Today' : DAY.format(parseYmd(d.scheduled_on)) + ' ' + DATE.format(parseYmd(d.scheduled_on))) : '';
+  const done = doneOn(d, opts.on), justKey = d.id + (opts.on || '');
+  return `<li class="drop ${done ? 'done' : ''} ${justKey === S.just || d.id === S.just ? 'just' : ''} ${d.time_of_day ? 'timed' : ''}">
+    <button class="check" data-act="toggle-drop" data-id="${d.id}" ${opts.on ? `data-day="${opts.on}"` : ''} aria-label="${done ? 'Mark not done' : 'Mark done'}">${done ? '✓' : ''}</button>
     <button class="drop-title" data-act="open-drop" data-id="${d.id}">
-      ${esc(d.title)}
-      <span class="meta">${opts.showCurrent && cur ? `<span>${esc(cur.title)}</span>` : ''}${when && !opts.hideWhen ? `<span>${esc(when)}</span>` : ''}${d.energy ? `<span class="energy">${esc(d.energy)}</span>` : ''}</span>
+      ${d.time_of_day ? `<span class="tod">${fmtTime(d.time_of_day)}</span>` : ''}${esc(d.title)}
+      <span class="meta">${opts.showCurrent && cur ? `<span>${esc(cur.title)}</span>` : ''}${when && !opts.hideWhen ? `<span>${esc(when)}</span>` : ''}${d.repeats ? `<span class="rep">↻ ${REPEATS[d.repeats]}</span>` : ''}${d.energy ? `<span class="energy">${esc(d.energy)}</span>` : ''}</span>
     </button>
   </li>`;
 }
@@ -295,7 +315,7 @@ function viewWeek() {
   const open = S.drops.filter(d => !d.set_down_at);
   const rankOf = d => { const c = d.current_id && byId(d.current_id); return c && c.priority != null ? c.priority : 999; };
   const tray = open.filter(d => !d.scheduled_on && !d.done_at).sort((a, b) => rankOf(a) - rankOf(b));
-  const lingering = open.filter(d => d.scheduled_on && d.scheduled_on < ymd(start) && !d.done_at);
+  const lingering = open.filter(d => !d.repeats && d.scheduled_on && d.scheduled_on < ymd(start) && !d.done_at);
   return `
     <div class="week-head">
       <button class="ghost" data-act="week" data-n="-7" aria-label="Previous week">‹</button>
@@ -305,10 +325,10 @@ function viewWeek() {
     ${ymd(start) !== ymd(mondayOf(new Date())) ? `<p class="center"><button class="link" data-act="week" data-n="0">Back to this week</button></p>` : ''}
     <div class="days">
       ${days.map(d => {
-        const k = ymd(d), list = open.filter(x => x.scheduled_on === k);
+        const k = ymd(d), list = open.filter(x => occursOn(x, k)).sort(byTime);
         return `<section class="day ${k === t ? 'today' : ''} ${k < t ? 'past' : ''}" data-day="${k}">
           <h3>${DAY.format(d)} <span>${DATE.format(d)}</span></h3>
-          <ul class="drops">${list.map(x => dropRow(x, { showCurrent: true, hideWhen: true })).join('')}</ul>
+          <ul class="drops">${list.map(x => dropRow(x, { showCurrent: true, hideWhen: true, on: k })).join('')}</ul>
           <button class="add-here" data-act="add-drop-on" data-day="${k}">+ add</button>
         </section>`;
       }).join('')}
@@ -649,12 +669,16 @@ function sheetDrop({ id }) {
       <input type="date" value="${d.scheduled_on || ''}" data-edit="drops" data-id="${d.id}" data-field="scheduled_on">
       ${d.scheduled_on ? `<button class="chip off" data-act="drop-day" data-id="${d.id}" data-day="">No day</button>` : ''}
     </div>
+    ${d.scheduled_on ? `<div class="two when-edit">
+      <label class="field"><span>Time</span><input type="time" step="300" value="${esc(d.time_of_day || '')}" data-edit="drops" data-id="${d.id}" data-field="time_of_day"></label>
+      <label class="field"><span>Repeat</span><select data-edit="drops" data-id="${d.id}" data-field="repeats">${repeatOptions(d.scheduled_on, d.repeats || '')}</select></label>
+    </div>` : ''}
     <h3>Energy</h3>
     <div class="toggles">${ENERGIES.map(e => `<button class="chip ${d.energy === e ? 'on' : 'off'}" data-act="drop-energy" data-id="${d.id}" data-energy="${e}">${e}</button>`).join('')}</div>
     <h3>Current</h3>
     ${picker({ value: d.current_id, none: 'Not part of a Current', edit: { table: 'drops', id: d.id, field: 'current_id' } })}
     <div class="actions">
-      <button class="primary" data-act="toggle-drop" data-id="${d.id}">${d.done_at ? 'Not done yet' : 'Done'}</button>
+      <button class="primary" data-act="toggle-drop" data-id="${d.id}">${doneOn(d) ? 'Not done yet' : d.repeats ? 'Done today' : 'Done'}</button>
       <button class="ghost" data-act="promote" data-id="${d.id}">Grow into a Current</button>
       <button class="ghost" data-act="set-down" data-id="${d.id}">Set down</button>
     </div>
@@ -672,7 +696,14 @@ function sheetQuick(s) {
       </div>
       <textarea name="title" rows="2" class="title-edit" placeholder="${s.kind === 'current' ? 'Name it as if it’s already true…' : 'One small action…'}" autofocus data-focus="q"></textarea>
       <div class="field"><span>Part of</span>${picker({ name: 'current', value: s.current || '', none: 'Nothing yet' })}</div>
-      ${s.day ? `<input type="hidden" name="day" value="${s.day}"><p class="soft">For ${LONG.format(parseYmd(s.day))}</p>` : ''}
+      ${s.day ? `<input type="hidden" name="day" value="${s.day}">
+      <div class="when-fields">
+        <p class="for-day">${LONG.format(parseYmd(s.day))}</p>
+        <div class="two">
+          <label class="field"><span>Time <em>(optional)</em></span><input type="time" name="time" step="300"></label>
+          <label class="field"><span>Repeat</span><select name="repeats">${repeatOptions(s.day)}</select></label>
+        </div>
+      </div>` : ''}
       ${s.pos ? `<input type="hidden" name="pos" value="${s.pos}"><p class="soft">In ${esc(circleName(+s.pos))}</p>` : ''}
       <button class="primary wide">Add</button>
     </form>`;
@@ -781,8 +812,15 @@ document.addEventListener('click', async e => {
     case 'open-drop': openSheet({ type: 'drop', id }); break;
     case 'open-feeling': openSheet({ type: 'feeling', id }); break;
     case 'new-feeling': openSheet({ type: 'feeling', current: el.dataset.current }); break;
-    case 'toggle-drop': S.just = drop.done_at ? null : drop.id; await patch('drops', drop, { done_at: drop.done_at ? null : nowIso() }); S.just = null; break;
-    case 'drop-day': await patch('drops', drop, { scheduled_on: el.dataset.day || null }); break;
+    case 'toggle-drop': {
+      if (drop.repeats) {
+        const k = el.dataset.day || today(), list = drop.done_dates || [], was = list.includes(k);
+        S.just = was ? null : drop.id + (el.dataset.day || '');
+        await patch('drops', drop, { done_dates: was ? list.filter(x => x !== k) : [...list, k] });
+      } else { S.just = drop.done_at ? null : drop.id; await patch('drops', drop, { done_at: drop.done_at ? null : nowIso() }); }
+      S.just = null; break;
+    }
+    case 'drop-day': await patch('drops', drop, el.dataset.day ? { scheduled_on: el.dataset.day } : { scheduled_on: null, repeats: '', time_of_day: '' }); break;
     case 'drop-energy': await patch('drops', drop, { energy: drop.energy === el.dataset.energy ? null : el.dataset.energy }); break;
     case 'set-down': closeSheet(); await patch('drops', drop, { set_down_at: nowIso() }); toast('Set down. It’s still there if you want it back.'); break;
     case 'pick-up': await patch('drops', drop, { set_down_at: null }); break;
@@ -845,7 +883,7 @@ document.addEventListener('change', async e => {
   if (['parent_id', 'current_id', 'scheduled_on'].includes(field)) v = v || null;
   if (row[field] === v) return;
   if (el.tagName === 'TEXTAREA' || el.type === 'text') el.value = v;
-  const structural = ['parent_id', 'scheduled_on', 'current_id', 'status'].includes(field);
+  const structural = ['parent_id', 'scheduled_on', 'current_id', 'status', 'time_of_day', 'repeats'].includes(field);
   await patch(el.dataset.edit, row, { [field]: v }, structural ? {} : (S.detail || S.view === 'circles') ? { skip: true } : { sheet: false });
 });
 
@@ -917,7 +955,8 @@ document.addEventListener('submit', async e => {
       const made = await add('currents', { title, parent_id: current, circles });
       if (made) goto(made.id);
     } else {
-      await add('drops', { title, current_id: current, scheduled_on: v('day') || null, position: current ? openDrops(current).length : 0 });
+      const day = v('day') || null;
+      await add('drops', { title, current_id: current, scheduled_on: day, position: current ? openDrops(current).length : 0, ...(day ? { time_of_day: v('time'), repeats: v('repeats') } : {}) });
       toast('Drop added.');
     }
   } else if (kind === 'feeling') {
