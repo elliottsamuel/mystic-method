@@ -417,7 +417,10 @@ function goto(id, back = false, point = null) {
   } else if (id && id === from && fromPoint && !point) {    // A/B -> detail: it shrinks back
     const fc = document.querySelector('.fullcard'); if (fc) { nameIt(fc, 'pt'); kind = 'morph'; after = () => nameIt(document.querySelector(`.point.${fromPoint}`), 'pt'); }
   } else if (id && id === from && fromPoint && point) {      // already on this page
-    if (point === 'path') toPath(); return;
+    if (point === 'path') { toPath(); return; }
+    const was = fromPoint === 'b' ? 'b' : 'a'; if (point === was) return;
+    vt(() => { S.point = point; render(); if (scrollY > 120) scrollTo(0, 0); watchPath(); }, point === 'b' ? 'swap-l' : 'swap-r');
+    return;
   } else if (!from && id && point) {                         // card's A/B button grows into its page
     const t = document.querySelector(`.pcard[data-id="${id}"] .pt.${point}`);
     if (t) { nameIt(t, 'pt'); kind = 'morph'; after = () => nameIt(document.querySelector('.fullcard'), 'pt'); }
@@ -560,20 +563,24 @@ function watchPath() {
 }
 function viewJourney(id) {
   const c = byId(id); if (!c) return '';
-  const cc = (c.circles || []).slice().sort()[0] || 0, sh = shiftsOf(c);
+  const cc = (c.circles || []).slice().sort()[0] || 0, sh = shiftsOf(c), side = S.point === 'b' ? 'b' : 'a';
   const drops = openDrops(c.id), done = S.drops.filter(d => d.current_id === c.id && d.done_at).length, kids = children(c.id).filter(k => k.status !== 'complete');
   return `<div class="detail journeyview c${cc}">
     <div class="dnav"><button class="ghost small" data-act="back">‹ Back</button>
       <button class="ghost small" data-act="open-current" data-id="${c.id}">Details</button></div>
     <p class="pcontext">${esc(c.title)}</p>
 
-    <article class="tile fullcard abgrid">
-      <div class="abhead">
-        <div class="colh a"><i>A</i><div><b>Where I am</b><small>Make peace with where you are.</small></div></div>
-        <div class="colh b"><i>B</i><div><b>Where I’m going</b><small>Name it as if it’s already true.</small></div></div>
-      </div>
-      ${[...Array(MAXSHIFTS)].map((_, i) => { const pair = sh[i] || {};
-        return `<div class="abrow">${['a', 'b'].map(k => `<div class="cell ${k} ${(pair[k] || '').trim() ? 'filled' : ''}"><span class="num">${i + 1}</span><textarea class="shift-in" rows="1" data-id="${c.id}" data-shift="${i}" data-side="${k}" placeholder="${i && !((sh[i - 1] || {})[k] || '').trim() ? '' : k === 'a' ? (i ? 'Something else that’s true' : 'Something that’s true now') : (i ? 'Something else that’s true then' : 'What’s true when you arrive')}" aria-label="${k.toUpperCase()} ${i + 1}">${esc(pair[k] || '')}</textarea></div>`).join('')}</div>`; }).join('')}
+    <div class="abswitch" role="tablist" aria-label="A or B">
+      ${['a', 'b'].map(k => `<button class="${k}${k === side ? ' on' : ''}" role="tab" aria-selected="${k === side}" data-act="open-point" data-id="${c.id}" data-point="${k}"><i>${k.toUpperCase()}</i>${k === 'a' ? 'Where I am' : 'Where I’m going'}</button>`).join('')}
+    </div>
+
+    <article class="tile fullcard side ${side}">
+      <div class="colh ${side}"><i>${side.toUpperCase()}</i><div><b>${side === 'a' ? 'Where I am' : 'Where I’m going'}</b><small>${side === 'a' ? 'Make peace with where you are.' : 'Name it as if it’s already true.'}</small></div></div>
+      <ol class="sidelist">
+      ${[...Array(MAXSHIFTS)].map((_, i) => { const v = ((sh[i] || {})[side] || '').trim(), prev = i ? ((sh[i - 1] || {})[side] || '').trim() : 'x';
+        return `<li class="cell ${side} ${v ? 'filled' : ''}"><span class="num">${i + 1}</span><textarea class="shift-in" rows="1" data-id="${c.id}" data-shift="${i}" data-side="${side}" placeholder="${prev ? (side === 'a' ? (i ? 'Something else that’s true now' : 'Something that’s true now') : (i ? 'Something else that’s true then' : 'What’s true when you arrive')) : ''}" aria-label="${side.toUpperCase()} ${i + 1}">${esc((sh[i] || {})[side] || '')}</textarea></li>`; }).join('')}
+      </ol>
+      <p class="swipehint">${side === 'a' ? 'Swipe for B ›' : '‹ Swipe for A'}</p>
     </article>
 
     <section class="pathsec" id="path">
@@ -1066,4 +1073,20 @@ const qs = new URLSearchParams(location.search);
 if (qs.has('preview')) startPreview(false);
 else if (qs.has('demo')) startDemo();
 else { app.innerHTML = '<p class="loading">…</p>'; startCloud(); }
+/* Swipe between A and B on the journey page */
+(() => {
+  let x0 = null, y0 = 0;
+  document.addEventListener('touchstart', e => {
+    const t = e.target.closest && e.target.closest('.fullcard.side');
+    x0 = t && e.touches.length === 1 ? e.touches[0].clientX : null; y0 = x0 == null ? 0 : e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (x0 == null || !S.point) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const want = dx < 0 ? 'b' : 'a', side = S.point === 'b' ? 'b' : 'a';
+    if (want !== side) { history.replaceState({ detail: S.detail, point: want }, ''); goto(S.detail, true, want); }
+  }, { passive: true });
 })();
+})();
+

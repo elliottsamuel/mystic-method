@@ -655,3 +655,36 @@ html[data-vt=tab]::view-transition-new(root){animation:vt-soft-rise .48s .04s va
 .pathfab.away{opacity:0;transform:translate(-50%,16px) scale(.96);pointer-events:none}
 .view-detail:has(.journeyview){padding-bottom:70px}
 @media (max-width:360px){.colh small{display:none}}
+
+/* ---------- A and B as separate views ---------- */
+html,body{max-width:100%;overflow-x:hidden}
+@supports (overflow:clip){html,body{overflow-x:clip}}
+#app,main,.tile,.drop,.pcard{min-width:0;overflow-wrap:anywhere}
+.abswitch{display:grid;grid-template-columns:1fr 1fr;gap:5px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.16);border-radius:14px;padding:5px;margin:0 0 14px}
+.abswitch button{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 8px;border-radius:10px;color:var(--mist);font-weight:700;font-size:.86rem;line-height:1.1;min-width:0;transition:background .3s var(--glide),color .3s var(--glide),box-shadow .3s var(--glide)}
+.abswitch button i{flex:none;font:800 .85rem/1 var(--display);font-style:normal;width:22px;height:22px;display:grid;place-items:center;border-radius:6px;border:1.5px solid currentColor}
+.abswitch button.on{background:var(--paper);color:var(--ink);box-shadow:2px 2px 0 #000a}
+.abswitch button.on i{border-color:var(--ink)}
+.abswitch button.a.on i{background:var(--a)}
+.abswitch button.b.on i{background:var(--c3)}
+.fullcard.side{padding:18px 16px 12px;view-transition-name:sidecard}
+.fullcard.side.a{background:#fff1ec}
+.fullcard.side.b{background:#eafcf6}
+.fullcard.side .colh{margin-bottom:14px}
+.fullcard.side .colh small{font-size:.82rem}
+.sidelist{list-style:none;margin:0;padding:0 0 0 4px;display:grid;gap:10px}
+.sidelist .shift-in{width:100%;min-height:56px;font-size:1rem;line-height:1.35;padding:12px 12px 11px 16px;box-sizing:border-box}
+.sidelist .shift-in::placeholder{font-size:.9rem}
+.swipehint{margin:12px 0 0;text-align:center;font-size:.74rem;color:var(--soft);letter-spacing:.04em}
+@media (hover:hover){.swipehint{display:none}}
+html[data-vt^=swap]::view-transition-old(root){animation:none}
+html[data-vt^=swap]::view-transition-new(root){animation:none}
+html[data-vt=swap-l]::view-transition-old(sidecard){animation:sw-out-l .28s var(--soft-in) both}
+html[data-vt=swap-l]::view-transition-new(sidecard){animation:sw-in-r .45s var(--glide) both}
+html[data-vt=swap-r]::view-transition-old(sidecard){animation:sw-out-r .28s var(--soft-in) both}
+html[data-vt=swap-r]::view-transition-new(sidecard){animation:sw-in-l .45s var(--glide) both}
+::view-transition-group(sidecard){animation-duration:.45s;animation-timing-function:var(--glide)}
+@keyframes sw-out-l{to{opacity:0;transform:translateX(-12%)}}
+@keyframes sw-in-r{from{opacity:0;transform:translateX(12%)}}
+@keyframes sw-out-r{to{opacity:0;transform:translateX(12%)}}
+@keyframes sw-in-l{from{opacity:0;transform:translateX(-12%)}}
