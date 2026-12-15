@@ -92,7 +92,7 @@ function freshSeed() {
 
 function demoSeed() {
   const c = (title, o = {}) => ({ id: uid(), title, description: '', parent_id: null, circles: [], priority: null, status: 'active', feeling_want: '', feeling_in_way: '', a_short: '', a_lake: '', a_river: '', b_short: '', b_lake: '', b_river: '', created_at: nowIso(), ...o });
-  const health = c('I feel strong and alive in my body', { circles: [1], priority: 2, description: 'Energy to do the work I love, every day.', a_short: 'Out of shape and low on energy', b_short: 'Strong, rested, full of energy' });
+  const health = c('I feel strong and alive in my body', { circles: [1], priority: 2, description: 'Energy to do the work I love, every day.', a_short: 'Out of shape and low on energy', b_short: 'Strong, rested, full of energy', shifts: [{ a: 'Out of shape and low on energy', b: 'Strong, rested, full of energy' }, { a: 'I skip workouts when work gets busy', b: 'I move every day, whatever the day brings' }] });
   const home = c('Our home is calm, warm and full of laughter', { circles: [2], priority: 3 });
   const work = c('I’m doing work I love with people I love', { circles: [3], priority: 1, description: 'Adding real value to the world and being generously paid for it.',
     a_short: 'Talented, but stuck in a job that drains me', b_short: 'Thriving on my own terms', a_lake: 'Tired, and quietly angry that I’m not there yet.', b_lake: 'Proud, at ease, and excited to start each day.' });
@@ -225,9 +225,19 @@ function dropRow(d, opts = {}) {
   </li>`;
 }
 
+/* A and B are up to five matched pairs; old one-line A/B becomes the first pair */
+const MAXSHIFTS = 5;
+function shiftsOf(c) {
+  const sh = Array.isArray(c.shifts) ? c.shifts : [];
+  if (sh.length) return sh;
+  return c.a_short || c.b_short ? [{ a: c.a_short || '', b: c.b_short || '' }] : [];
+}
+const sideOf = (c, k) => shiftsOf(c).map(x => (x[k] || '').trim()).filter(Boolean);
+
 function abLine(c) {
-  const pt = (k, v, empty) => `<button class="pt ${k}${v ? '' : ' empty'}" data-act="open-point" data-id="${c.id}" data-point="${k}" aria-label="${k === 'a' ? 'Point A' : 'Point B'}: ${v ? esc(v) : empty}"><i>${k.toUpperCase()}</i><span>${v ? esc(v) : empty}</span><b class="go" aria-hidden="true">›</b></button>`;
-  return `<div class="ab">${pt('a', c.a_short, 'Where I am')}<span class="arr" aria-hidden="true"></span>${pt('b', c.b_short, 'Where I’m going')}</div>`;
+  const pt = (k, empty) => { const list = sideOf(c, k), v = list[0];
+    return `<button class="pt ${k}${v ? '' : ' empty'}" data-act="open-point" data-id="${c.id}" data-point="${k}" aria-label="${k === 'a' ? 'Point A' : 'Point B'}: ${v ? esc(v) : empty}"><i>${k.toUpperCase()}</i><span>${v ? esc(v) : empty}</span>${list.length > 1 ? `<em class="more">+${list.length - 1}</em>` : ''}<b class="go" aria-hidden="true">›</b></button>`; };
+  return `<div class="ab">${pt('a', 'Where I am')}<span class="arr" aria-hidden="true"></span>${pt('b', 'Where I’m going')}</div>`;
 }
 
 function priorityCard(cur, big) {
@@ -361,7 +371,7 @@ function viewFeelings() {
 
 /* Title and description boxes grow to fit their whole text. */
 function fit(root = document) {
-  root.querySelectorAll('textarea.title-edit, textarea.desc, textarea.vision, textarea.brain').forEach(t => {
+  root.querySelectorAll('textarea.title-edit, textarea.desc, textarea.vision, textarea.brain, textarea.shift-in').forEach(t => {
     t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px';
   });
 }
@@ -493,9 +503,9 @@ function lineage(c) { const out = []; let p = c.parent_id && byId(c.parent_id); 
 
 const POINT = {
   a: { label: 'Point A', title: 'Where I am', note: 'Make peace with where you are. Seeing it clearly, without judgment, is the first step.',
-    short: 'Where I am, in a few words', lake: 'How does it feel to be here? What’s underneath it?', river: 'The facts: where things stand today. What’s in place, what isn’t, the numbers.' },
+    first: 'Something that’s true right now', more: 'Another thing that’s true now', short: 'Where I am, in a few words', lake: 'How does it feel to be here? What’s underneath it?', river: 'The facts: where things stand today. What’s in place, what isn’t, the numbers.' },
   b: { label: 'Point B', title: 'Where I’m going', note: 'Name it as if it’s already true, and let yourself feel it.',
-    short: 'Where I’m going, in a few words', lake: 'How do I feel when I’m there? Who am I being?', river: 'What’s concretely true when I arrive? How will I know?' },
+    first: 'What’s true when you arrive', more: 'Another thing that’s true then', short: 'Where I’m going, in a few words', lake: 'How do I feel when I’m there? Who am I being?', river: 'What’s concretely true when I arrive? How will I know?' },
 };
 
 const PTS = ['a', 'path', 'b'];
@@ -521,23 +531,16 @@ function pnav(c, k) {
 
 function viewPoint(id, k) {
   const c = byId(id); if (!c) return '';
-  const P = POINT[k], cc = (c.circles || []).slice().sort()[0] || 0, n = openDrops(c.id).length;
+  const P = POINT[k], cc = (c.circles || []).slice().sort()[0] || 0, n = openDrops(c.id).length, sh = shiftsOf(c), other = k === 'a' ? 'b' : 'a';
   return `<div class="detail pointview c${cc} ${k}">
     ${pnav(c, k)}
     <article class="tile fullcard">
       <div class="phead"><span class="big-letter">${k.toUpperCase()}</span><div><p class="eyebrow">${P.label}</p><h1>${P.title}</h1></div></div>
       <p class="pnote">${P.note}</p>
-      <textarea class="title-edit" rows="1" placeholder="${P.short}" data-edit="currents" data-id="${c.id}" data-field="${k}_short" aria-label="${P.short}">${esc(c[k + '_short'])}</textarea>
-      <section class="layer lake">
-        <div class="layer-head"><h2>Lake</h2><span class="kindnote">The deeper truth</span></div>
-        <p class="prompt">${P.lake}</p>
-        <textarea class="desc" rows="3" data-edit="currents" data-id="${c.id}" data-field="${k}_lake" aria-label="Lake">${esc(c[k + '_lake'])}</textarea>
-      </section>
-      <section class="layer river">
-        <div class="layer-head"><h2>River</h2><span class="kindnote">The practical picture</span></div>
-        <p class="prompt">${P.river}</p>
-        <textarea class="desc" rows="3" data-edit="currents" data-id="${c.id}" data-field="${k}_river" aria-label="River">${esc(c[k + '_river'])}</textarea>
-      </section>
+      <ol class="shifts">${[...Array(MAXSHIFTS)].map((_, i) => { const pair = sh[i] || {}, mine = pair[k] || '', theirs = (pair[other] || '').trim();
+        return `<li class="${mine.trim() ? 'filled' : ''}"><span class="num">${i + 1}</span><div class="sbody">
+          <textarea class="shift-in" rows="1" data-id="${c.id}" data-shift="${i}" data-side="${k}" placeholder="${i ? P.more : P.first}" aria-label="${P.label}, ${i + 1}">${esc(mine)}</textarea>
+          ${theirs ? `<p class="pair"><i>${other.toUpperCase()}</i>${esc(theirs)}</p>` : ''}</div></li>`; }).join('')}</ol>
     </article>
     <button class="primary wide path-go" data-act="open-point" data-id="${c.id}" data-point="path"><span class="dots" aria-hidden="true"></span>Visualize the path${n ? ` · ${n} drop${n === 1 ? '' : 's'}` : ''}</button>
     <p class="swipe-hint">Swipe to move between A, the path and B</p>
@@ -548,8 +551,9 @@ function viewPath(id) {
   const c = byId(id); if (!c) return '';
   const cc = (c.circles || []).slice().sort()[0] || 0;
   const drops = openDrops(c.id), done = S.drops.filter(d => d.current_id === c.id && d.done_at).length, kids = children(c.id).filter(k => k.status !== 'complete');
-  const end = k => `<button class="tile end ${k} ${c[k + '_short'] ? '' : 'empty'}" data-act="open-point" data-id="${c.id}" data-point="${k}">
-      <i>${k.toUpperCase()}</i><span><small>${k === 'a' ? 'Where I am' : 'Where I’m going'}</small>${c[k + '_short'] ? esc(c[k + '_short']) : k === 'a' ? 'Name where you are' : 'Name where you’re going'}</span><b aria-hidden="true">›</b></button>`;
+  const end = k => { const list = sideOf(c, k);
+    return `<button class="tile end ${k} ${list.length ? '' : 'empty'}" data-act="open-point" data-id="${c.id}" data-point="${k}">
+      <i>${k.toUpperCase()}</i><span><small>${k === 'a' ? 'Where I am' : 'Where I’m going'}</small>${list.length ? (list.length === 1 ? esc(list[0]) : `<ul class="endlist">${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`) : k === 'a' ? 'Name where you are' : 'Name where you’re going'}</span><b aria-hidden="true">›</b></button>`; };
   return `<div class="detail pathview c${cc}">
     ${pnav(c, 'path')}
     ${end('a')}
@@ -594,11 +598,11 @@ function viewCurrent(id) {
 
     <section class="journey">
       ${['a', 'b'].map(k => {
-        const short = c[k + '_short'], lake = c[k + '_lake'], river = c[k + '_river'];
+        const list = sideOf(c, k), short = list[0];
         return `<button class="point tile ${k}" data-act="open-point" data-id="${c.id}" data-point="${k}">
           <span class="plabel"><i>${k.toUpperCase()}</i>${k === 'a' ? 'Where I am' : 'Where I’m going'}</span>
           <span class="pshort ${short ? '' : 'empty'}">${short ? esc(short) : k === 'a' ? 'Name where you are, honestly.' : 'Name it as if it’s already true.'}</span>
-          <span class="fills"><span class="${lake ? 'on' : ''}">Lake</span><span class="${river ? 'on' : ''}">River</span></span>
+          <span class="tally" aria-label="${list.length} of ${MAXSHIFTS}">${[...Array(MAXSHIFTS)].map((_, i) => `<i class="${i < list.length ? 'on' : ''}"></i>`).join('')}<span>${list.length} of ${MAXSHIFTS}</span></span>
         </button>`;
       }).join('<div class="bridge-arrow" aria-hidden="true"></div>')}
     </section>
@@ -875,6 +879,16 @@ function renderAuthNote(form, html) {
 document.addEventListener('change', async e => {
   const el = e.target;
   if (el.dataset.actChange === 'set-rank') { const c = byId(el.dataset.id); return rankAt(c, el.value ? +el.value : null); }
+  if (el.dataset.shift != null) {
+    const c = byId(el.dataset.id); if (!c) return;
+    const i = +el.dataset.shift, k = el.dataset.side, sh = shiftsOf(c).map(x => ({ a: x.a || '', b: x.b || '' }));
+    while (sh.length <= i) sh.push({ a: '', b: '' });
+    const v = smart(el.value).trim(); if (sh[i][k] === v) return;
+    sh[i][k] = v; el.value = v;
+    while (sh.length && !sh[sh.length - 1].a && !sh[sh.length - 1].b) sh.pop();
+    el.closest('li')?.classList.toggle('filled', !!v);
+    return patch('currents', c, { shifts: sh }, { skip: true });
+  }
   if (!el.dataset.edit) return;
   const row = S[el.dataset.edit].find(x => x.id === el.dataset.id); if (!row) return;
   let v = el.value; const field = el.dataset.field;
@@ -908,6 +922,10 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && S.point && !S.sheet && !e.target.closest('textarea,input,select')) { e.preventDefault(); stepPoint(e.key === 'ArrowRight' ? 1 : -1); return; }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button][data-act]')) { e.preventDefault(); e.target.click(); return; }
   if (e.key === 'Escape' && S.sheet) closeSheet();
+  if (e.key === 'Enter' && !e.shiftKey && e.target.matches('textarea.shift-in')) {
+    e.preventDefault(); const all = [...document.querySelectorAll('textarea.shift-in')], n = all[all.indexOf(e.target) + 1];
+    n ? n.focus() : e.target.blur(); return;
+  }
   if (e.key === 'Enter' && !e.shiftKey && e.target.matches('textarea.title-edit, textarea.brain')) { e.preventDefault(); e.target.closest('form') ? e.target.closest('form').requestSubmit() : e.target.blur(); }
 });
 
@@ -973,7 +991,7 @@ document.addEventListener('submit', async e => {
    straight quotes become curly ones as you type. */
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.matches('textarea.title-edit, textarea.desc, textarea.vision, textarea.brain')) requestAnimationFrame(() => fit(t.parentNode));
+  if (t.matches('textarea.title-edit, textarea.desc, textarea.vision, textarea.brain, textarea.shift-in')) requestAnimationFrame(() => fit(t.parentNode));
   if ((t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && (t.type === 'text' || !t.getAttribute('type')))) && /['"]/.test(t.value)) {
     const a = t.selectionStart, b = t.selectionEnd; t.value = smart(t.value); t.setSelectionRange(a, b);
   }

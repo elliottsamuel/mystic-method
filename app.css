@@ -581,3 +581,29 @@ html[data-vt=tab]::view-transition-new(root){animation:vt-soft-rise .48s .04s va
 .field span em{font-style:normal;font-weight:400;opacity:.8}
 .panel input[type=time]{min-height:2.5em;font-variant-numeric:tabular-nums}
 .panel select{appearance:none;-webkit-appearance:none;padding-right:2em;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231b1230' stroke-width='2'/%3E%3C/svg%3E") right .7em center/12px no-repeat}
+
+/* ---------- five matched pairs ---------- */
+.shifts{list-style:none;margin:16px 0 4px;padding:0;display:grid;gap:10px}
+.shifts li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
+.shifts .num{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;border:2px dashed #c9b9a0;color:#9d8f80;font:800 1rem/1 var(--display);margin-top:5px;transition:background .3s var(--glide),border-color .3s var(--glide),color .3s}
+.shifts li.filled .num{border:var(--b);color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.pointview.a .shifts li.filled .num{background:var(--a)}
+.pointview.b .shifts li.filled .num{background:var(--c3)}
+.shift-in{display:block;width:100%;resize:none;overflow:hidden;background:#fff;border:1.5px dashed #c9b9a0;border-radius:12px;padding:10px 12px;font:600 1.05rem/1.35 var(--sans);color:var(--ink)}
+.shifts li.filled .shift-in{border:var(--b);font-family:var(--display);font-weight:700}
+.shift-in::placeholder{color:#a99c8c;font-weight:400;font-style:italic}
+.shift-in:focus{outline:none;border:var(--b);box-shadow:var(--sh-sm)}
+.pair{display:flex;gap:7px;align-items:flex-start;margin:6px 2px 0;font-size:.85rem;line-height:1.3;color:var(--soft)}
+.pair i{flex:none;font:800 .66rem/1 var(--display);font-style:normal;width:17px;height:17px;display:grid;place-items:center;border-radius:5px;border:1.5px solid var(--ink);color:var(--ink);margin-top:1px}
+.pointview.a .pair i{background:var(--c3)}
+.pointview.b .pair i{background:var(--a)}
+.fullcard{min-height:0}
+.ab .pt .more{flex:none;font-style:normal;font-size:.72rem;font-weight:800;background:var(--ink);color:var(--paper);border-radius:999px;padding:.15em .5em}
+.endlist{margin:0;padding:0 0 0 1.05em;display:grid;gap:4px;font-size:1rem}
+.endlist li::marker{color:var(--soft)}
+.tally{display:flex;align-items:center;gap:4px}
+.tally i{width:9px;height:9px;border-radius:50%;border:1.5px solid #b7aacb}
+.tally i.on{background:var(--ink);border-color:var(--ink)}
+.point.a .tally i.on{background:var(--c1)}
+.point.b .tally i.on{background:var(--c3)}
+.tally span{margin-left:5px;font-size:.7rem;font-weight:700;color:var(--soft)}
