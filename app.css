@@ -607,3 +607,14 @@ html[data-vt=tab]::view-transition-new(root){animation:vt-soft-rise .48s .04s va
 .point.a .tally i.on{background:var(--c1)}
 .point.b .tally i.on{background:var(--c3)}
 .tally span{margin-left:5px;font-size:.7rem;font-weight:700;color:var(--soft)}
+
+/* ---------- days of the week ---------- */
+.daychips{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:360px}
+.dchip{position:relative;display:block;cursor:pointer}
+.dchip input{position:absolute;opacity:0;pointer-events:none}
+.dchip span{display:grid;place-items:center;aspect-ratio:1;border-radius:50%;border:var(--b);background:#fff;font:800 .95rem/1 var(--display);color:var(--ink);transition:background .2s var(--glide),transform .12s var(--glide),box-shadow .2s var(--glide)}
+.dchip input:checked+span,.dchip.on span{background:var(--ink);color:var(--paper);box-shadow:2px 2px 0 var(--hot)}
+.dchip input:focus-visible+span{outline:2px solid var(--hot);outline-offset:2px}
+.dchip:active span{transform:scale(.9)}
+.when-fields[data-rep=daily] .days-field,.when-fields[data-rep=monthly] .days-field{display:none}
+.days-field{margin-top:4px}

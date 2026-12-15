@@ -34,17 +34,41 @@ const fmtTime = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number
 const ORD = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
 /* repeating drops: they start on scheduled_on and come back on matching days */
 const REPEATS = { daily: 'Every day', weekdays: 'Weekdays', weekly: 'Weekly', monthly: 'Monthly' };
+const WEEK = [1, 2, 3, 4, 5, 6, 0];                         // Monday first; numbers are Date.getDay()
+const DOW_SHORT = n => new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(new Date(2023, 0, 1 + n));
+const DOW_1 = n => new Intl.DateTimeFormat(undefined, { weekday: 'narrow' }).format(new Date(2023, 0, 1 + n));
 function repeatOptions(day, value = '') {
   const d = day ? parseYmd(day) : new Date();
-  const label = { '': 'Doesn’t repeat', daily: 'Every day', weekdays: 'Every weekday (Mon–Fri)', weekly: `Every week on ${new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(d)}`, monthly: `Every month on the ${ORD(d.getDate())}` };
+  const label = { '': 'Doesn’t repeat', weekly: 'Every week', daily: 'Every day', monthly: `Every month on the ${ORD(d.getDate())}` };
+  if (value === 'weekdays') value = 'weekly';
   return Object.keys(label).map(k => `<option value="${k}" ${k === value ? 'selected' : ''}>${label[k]}</option>`).join('');
+}
+/* the weekdays a weekly drop comes back on */
+function daysOf(d) {
+  if (d.repeats === 'weekdays') return [1, 2, 3, 4, 5];
+  const list = (d.repeat_days || []).map(Number);
+  return list.length ? list : d.scheduled_on ? [parseYmd(d.scheduled_on).getDay()] : [];
+}
+function repeatLabel(d) {
+  if (d.repeats !== 'weekly' && d.repeats !== 'weekdays') return REPEATS[d.repeats] || '';
+  const ds = daysOf(d);
+  if (ds.length === 7) return 'Every day';
+  if (ds.length === 5 && [1, 2, 3, 4, 5].every(x => ds.includes(x))) return 'Weekdays';
+  if (ds.length === 2 && ds.includes(0) && ds.includes(6)) return 'Weekends';
+  return WEEK.filter(x => ds.includes(x)).map(DOW_SHORT).join(', ');
+}
+/* M T W T F S S chips; as form checkboxes (name) or as live toggles on a drop (id) */
+function dayChips({ on = [], name, id }) {
+  return `<div class="daychips" role="group" aria-label="Days">${WEEK.map(n => name
+    ? `<label class="dchip"><input type="checkbox" name="${name}" value="${n}" ${on.includes(n) ? 'checked' : ''}><span title="${DOW_SHORT(n)}">${DOW_1(n)}</span></label>`
+    : `<button type="button" class="dchip ${on.includes(n) ? 'on' : ''}" data-act="repeat-day" data-id="${id}" data-dow="${n}" aria-pressed="${on.includes(n)}" title="${DOW_SHORT(n)}"><span>${DOW_1(n)}</span></button>`).join('')}</div>`;
 }
 function occursOn(d, k) {
   if (!d.repeats) return d.scheduled_on === k;
   if (!d.scheduled_on || k < d.scheduled_on) return false;
   const a = parseYmd(d.scheduled_on), b = parseYmd(k);
-  return d.repeats === 'daily' || (d.repeats === 'weekdays' && b.getDay() % 6 !== 0)
-    || (d.repeats === 'weekly' && a.getDay() === b.getDay()) || (d.repeats === 'monthly' && a.getDate() === b.getDate());
+  return d.repeats === 'daily' || ((d.repeats === 'weekly' || d.repeats === 'weekdays') && daysOf(d).includes(b.getDay()))
+    || (d.repeats === 'monthly' && a.getDate() === b.getDate());
 }
 const doneOn = (d, k) => d.repeats ? (d.done_dates || []).includes(k || today()) : !!d.done_at;
 const byTime = (a, b) => (a.time_of_day || '99').localeCompare(b.time_of_day || '99');
@@ -220,7 +244,7 @@ function dropRow(d, opts = {}) {
     <button class="check" data-act="toggle-drop" data-id="${d.id}" ${opts.on ? `data-day="${opts.on}"` : ''} aria-label="${done ? 'Mark not done' : 'Mark done'}">${done ? '✓' : ''}</button>
     <button class="drop-title" data-act="open-drop" data-id="${d.id}">
       ${d.time_of_day ? `<span class="tod">${fmtTime(d.time_of_day)}</span>` : ''}${esc(d.title)}
-      <span class="meta">${opts.showCurrent && cur ? `<span>${esc(cur.title)}</span>` : ''}${when && !opts.hideWhen ? `<span>${esc(when)}</span>` : ''}${d.repeats ? `<span class="rep">↻ ${REPEATS[d.repeats]}</span>` : ''}${d.energy ? `<span class="energy">${esc(d.energy)}</span>` : ''}</span>
+      <span class="meta">${opts.showCurrent && cur ? `<span>${esc(cur.title)}</span>` : ''}${when && !opts.hideWhen ? `<span>${esc(when)}</span>` : ''}${d.repeats ? `<span class="rep">↻ ${esc(repeatLabel(d))}</span>` : ''}${d.energy ? `<span class="energy">${esc(d.energy)}</span>` : ''}</span>
     </button>
   </li>`;
 }
@@ -676,7 +700,8 @@ function sheetDrop({ id }) {
     ${d.scheduled_on ? `<div class="two when-edit">
       <label class="field"><span>Time</span><input type="time" step="300" value="${esc(d.time_of_day || '')}" data-edit="drops" data-id="${d.id}" data-field="time_of_day"></label>
       <label class="field"><span>Repeat</span><select data-edit="drops" data-id="${d.id}" data-field="repeats">${repeatOptions(d.scheduled_on, d.repeats || '')}</select></label>
-    </div>` : ''}
+    </div>
+    ${d.repeats === 'weekly' || d.repeats === 'weekdays' ? `<div class="field"><span>Repeat on</span>${dayChips({ on: daysOf(d), id: d.id })}</div>` : ''}` : ''}
     <h3>Energy</h3>
     <div class="toggles">${ENERGIES.map(e => `<button class="chip ${d.energy === e ? 'on' : 'off'}" data-act="drop-energy" data-id="${d.id}" data-energy="${e}">${e}</button>`).join('')}</div>
     <h3>Current</h3>
@@ -707,6 +732,7 @@ function sheetQuick(s) {
           <label class="field"><span>Time <em>(optional)</em></span><input type="time" name="time" step="300"></label>
           <label class="field"><span>Repeat</span><select name="repeats">${repeatOptions(s.day)}</select></label>
         </div>
+        <div class="field days-field"><span class="days-label" data-one="Also on" data-weekly="Repeat on">Also on</span>${dayChips({ on: [parseYmd(s.day).getDay()], name: 'days' })}</div>
       </div>` : ''}
       ${s.pos ? `<input type="hidden" name="pos" value="${s.pos}"><p class="soft">In ${esc(circleName(+s.pos))}</p>` : ''}
       <button class="primary wide">Add</button>
@@ -824,7 +850,13 @@ document.addEventListener('click', async e => {
       } else { S.just = drop.done_at ? null : drop.id; await patch('drops', drop, { done_at: drop.done_at ? null : nowIso() }); }
       S.just = null; break;
     }
-    case 'drop-day': await patch('drops', drop, el.dataset.day ? { scheduled_on: el.dataset.day } : { scheduled_on: null, repeats: '', time_of_day: '' }); break;
+    case 'repeat-day': {
+      const n = +el.dataset.dow, cur = daysOf(drop), next = cur.includes(n) ? cur.filter(x => x !== n) : [...cur, n];
+      if (!next.length) { toast('Keep at least one day.'); break; }
+      await patch('drops', drop, { repeats: 'weekly', repeat_days: next.sort((a, b) => a - b) });
+      break;
+    }
+    case 'drop-day': await patch('drops', drop, el.dataset.day ? { scheduled_on: el.dataset.day } : { scheduled_on: null, repeats: '', time_of_day: '', repeat_days: [] }); break;
     case 'drop-energy': await patch('drops', drop, { energy: drop.energy === el.dataset.energy ? null : el.dataset.energy }); break;
     case 'set-down': closeSheet(); await patch('drops', drop, { set_down_at: nowIso() }); toast('Set down. It’s still there if you want it back.'); break;
     case 'pick-up': await patch('drops', drop, { set_down_at: null }); break;
@@ -896,6 +928,7 @@ document.addEventListener('change', async e => {
   if (field === 'title') { v = v.trim(); if (!v) { el.value = row.title; return; } }
   if (['parent_id', 'current_id', 'scheduled_on'].includes(field)) v = v || null;
   if (row[field] === v) return;
+  if (field === 'repeats' && el.dataset.edit === 'drops') return patch('drops', row, { repeats: v, repeat_days: v === 'weekly' ? daysOf({ ...row, repeats: 'weekly' }) : [] });
   if (el.tagName === 'TEXTAREA' || el.type === 'text') el.value = v;
   const structural = ['parent_id', 'scheduled_on', 'current_id', 'status', 'time_of_day', 'repeats'].includes(field);
   await patch(el.dataset.edit, row, { [field]: v }, structural ? {} : (S.detail || S.view === 'circles') ? { skip: true } : { sheet: false });
@@ -973,9 +1006,26 @@ document.addEventListener('submit', async e => {
       const made = await add('currents', { title, parent_id: current, circles });
       if (made) goto(made.id);
     } else {
-      const day = v('day') || null;
-      await add('drops', { title, current_id: current, scheduled_on: day, position: current ? openDrops(current).length : 0, ...(day ? { time_of_day: v('time'), repeats: v('repeats') } : {}) });
-      toast('Drop added.');
+      const day = v('day') || null, base = { title, current_id: current, position: current ? openDrops(current).length : 0 };
+      if (!day) { await add('drops', { ...base, scheduled_on: null }); toast('Drop added.'); }
+      else {
+        const rp = v('repeats'), time_of_day = v('time');
+        const picked = [...f.querySelectorAll('input[name="days"]:checked')].map(x => +x.value);
+        const mon = mondayOf(parseYmd(day)), dateOf = n => ymd(addDays(mon, (n + 6) % 7));
+        if (rp === 'weekly') {
+          const days = picked.length ? picked : [parseYmd(day).getDay()];
+          const start = days.map(dateOf).sort()[0];
+          await add('drops', { ...base, scheduled_on: start, time_of_day, repeats: 'weekly', repeat_days: days });
+          toast('Repeating drop added.');
+        } else if (!rp && picked.length > 1) {
+          const dates = picked.map(dateOf).sort();
+          for (const dt of dates) await add('drops', { ...base, scheduled_on: dt, time_of_day, repeats: '' });
+          toast(`Added to ${dates.length} days.`);
+        } else {
+          await add('drops', { ...base, scheduled_on: !rp && picked.length === 1 ? dateOf(picked[0]) : day, time_of_day, repeats: rp });
+          toast('Drop added.');
+        }
+      }
     }
   } else if (kind === 'feeling') {
     const feeling = v('feeling') || f.elements.pick.value; if (!feeling) return toast('Name the feeling first.');
@@ -991,6 +1041,11 @@ document.addEventListener('submit', async e => {
    straight quotes become curly ones as you type. */
 document.addEventListener('input', e => {
   const t = e.target;
+  if (t.name === 'repeats' && t.form) {
+    const wf = t.form.querySelector('.when-fields'), lab = t.form.querySelector('.days-label');
+    if (wf) wf.dataset.rep = t.value;
+    if (lab) lab.textContent = t.value === 'weekly' ? lab.dataset.weekly : lab.dataset.one;
+  }
   if (t.matches('textarea.title-edit, textarea.desc, textarea.vision, textarea.brain, textarea.shift-in')) requestAnimationFrame(() => fit(t.parentNode));
   if ((t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && (t.type === 'text' || !t.getAttribute('type')))) && /['"]/.test(t.value)) {
     const a = t.selectionStart, b = t.selectionEnd; t.value = smart(t.value); t.setSelectionRange(a, b);
