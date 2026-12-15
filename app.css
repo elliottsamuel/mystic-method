@@ -868,3 +868,25 @@ html[data-vt=swap-r]::view-transition-new(sidecard){animation:sw-in-l .45s var(-
 .welcome.bare .primary{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:auto;padding:.9em 1.6em;font-size:1.1rem}
 @media (prefers-reduced-motion:reduce){.tri .gorb,.tri b{animation-duration:.01s}}
 .welcome.bare::before{display:none}
+
+/* ---------- speak instead of type ---------- */
+.micwrap{position:relative;display:block;width:100%}
+.brainstorm form .micwrap{flex:1;min-width:0}
+.micwrap textarea{padding-right:48px!important}
+.mic{position:absolute;right:8px;bottom:8px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--soft);background:transparent;transition:background .2s,color .2s,transform .15s}
+.mic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.mic svg rect{fill:currentColor;stroke:none}
+.mic:hover{background:#1b123012;color:var(--ink)}
+.mic:active{transform:scale(.9)}
+.micwrap.on .mic{background:var(--hot);color:var(--ink);box-shadow:0 0 0 0 #ff5c8a88;animation:micpulse 1.4s ease-out infinite}
+@keyframes micpulse{to{box-shadow:0 0 0 14px #ff5c8a00}}
+.micwrap.on textarea{box-shadow:0 0 0 3px #ff5c8a66,var(--sh-sm)!important}
+.micwrap.tidy textarea{animation:tidy 1s ease-in-out infinite}
+@keyframes tidy{50%{opacity:.55}}
+.micwrap.tidied textarea{animation:tidied .9s var(--glide,ease)}
+@keyframes tidied{from{background:#fff3c4}}
+.cell .micwrap{height:100%}
+.cell .mic{width:28px;height:28px;right:4px;bottom:4px}
+.cell .mic svg{width:16px;height:16px}
+.cell .micwrap textarea{padding-right:34px!important}
+@media (prefers-reduced-motion:reduce){.micwrap.on .mic,.micwrap.tidy textarea{animation:none}}

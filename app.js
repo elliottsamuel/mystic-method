@@ -1274,6 +1274,91 @@ function celebrate(made) {
   }, reduce.matches ? 600 : 1900);
 }
 
+/* ---------- speak instead of type: a mic on every writing field ---------- */
+const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+const MIC_FIELDS = '#flow textarea, textarea.shift-in, textarea.brain, textarea.title-edit, textarea.desc, textarea.vision, #sheet textarea';
+const MIC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
+let live = null;                       // { rec, ta, btn, before, said, stopped }
+
+function addMics(root) {
+  if (!Rec || !root.querySelectorAll) return;
+  const list = root.matches && root.matches(MIC_FIELDS) ? [root] : [...root.querySelectorAll(MIC_FIELDS)];
+  list.forEach(ta => {
+    if (ta.closest('.micwrap') || ta.dataset.nomic != null) return;
+    const wrap = document.createElement('span'); wrap.className = 'micwrap';
+    const had = document.activeElement === ta, sel = had ? [ta.selectionStart, ta.selectionEnd] : null;
+    ta.before(wrap); wrap.append(ta);
+    if (had) { ta.focus({ preventScroll: true }); ta.setSelectionRange(sel[0], sel[1]); }
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'mic'; b.setAttribute('aria-label', 'Speak instead of typing'); b.innerHTML = MIC_SVG;
+    wrap.append(b);
+  });
+}
+if (Rec) new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && addMics(n)))).observe(document.body, { childList: true, subtree: true });
+
+document.addEventListener('pointerdown', e => { if (e.target.closest('.mic')) e.preventDefault(); }, true);  // keep the field focused
+document.addEventListener('click', e => {
+  const b = e.target.closest('.mic'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const ta = b.parentNode.querySelector('textarea');
+  if (live && live.ta === ta) return live.rec.stop();
+  if (live) live.rec.stop();
+  listen(ta, b);
+}, true);
+
+function setField(ta, v) {
+  ta.value = v;
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+}
+function listen(ta, btn) {
+  const rec = new Rec();
+  rec.lang = navigator.language || 'en-US'; rec.interimResults = true; rec.continuous = true;
+  const before = ta.value.trim();
+  live = { rec, ta, btn, before, said: '' };
+  const wrap = btn.parentNode;
+  wrap.classList.add('on'); btn.setAttribute('aria-label', 'Stop');
+  rec.onresult = ev => {
+    let text = '';
+    for (let i = 0; i < ev.results.length; i++) text += ev.results[i][0].transcript;
+    live.said = text.trim();
+    setField(ta, (before ? before + ' ' : '') + live.said);
+    ta.scrollTop = ta.scrollHeight;
+  };
+  rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('Allow the microphone to speak your answers.'); };
+  rec.onend = async () => {
+    const done = live; live = null;
+    wrap.classList.remove('on'); btn.setAttribute('aria-label', 'Speak instead of typing');
+    if (!done || !done.said) return;
+    wrap.classList.add('tidy');
+    const clean = await tidy(done.said);
+    wrap.classList.remove('tidy');
+    if (ta.value.trim() !== (done.before ? done.before + ' ' : '') + done.said) return;   // they edited meanwhile
+    setField(ta, (done.before ? done.before + ' ' : '') + clean);
+    wrap.classList.add('tidied'); setTimeout(() => wrap.classList.remove('tidied'), 900);
+    ta.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  try { rec.start(); } catch (e) { live = null; wrap.classList.remove('on'); }
+  ta.focus({ preventScroll: true });
+}
+/* after speaking: fix grammar and drop the ums, with a plain fallback */
+async function tidy(text) {
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 7000);
+    const r = await fetch(`${SB_URL}/functions/v1/reflect`, { method: 'POST', signal: ctl.signal,
+      headers: { 'Content-Type': 'application/json', apikey: SB_KEY }, body: JSON.stringify({ kind: 'clean', text }) });
+    clearTimeout(t);
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    if (!j.text) throw new Error('empty');
+    return smart(j.text.trim());
+  } catch (e) {
+    let s = text.replace(/\b(um+|uh+|erm|er|ah|like,)\s*/gi, '').replace(/\s{2,}/g, ' ').trim();
+    s = s.charAt(0).toUpperCase() + s.slice(1);
+    s = s.replace(/\bi\b/g, 'I').replace(/\bi’m\b|\bi'm\b/gi, 'I’m');
+    if (s && !/[.!?…]$/.test(s) && s.split(' ').length > 3) s += '.';
+    return smart(s);
+  }
+}
+
 /* ---------- start ---------- */
 async function startDemo() { store = demoStore(); S.user = null; await reload(); }
 async function startPreview(fresh) {
