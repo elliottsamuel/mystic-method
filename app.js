@@ -72,10 +72,11 @@ function freshSeed() {
 }
 
 function demoSeed() {
-  const c = (title, o = {}) => ({ id: uid(), title, description: '', parent_id: null, circles: [], priority: null, status: 'active', feeling_want: '', feeling_in_way: '', created_at: nowIso(), ...o });
-  const health = c('I feel strong and alive in my body', { circles: [1], priority: 2, description: 'Energy to do the work I love, every day.' });
+  const c = (title, o = {}) => ({ id: uid(), title, description: '', parent_id: null, circles: [], priority: null, status: 'active', feeling_want: '', feeling_in_way: '', a_short: '', a_lake: '', a_river: '', b_short: '', b_lake: '', b_river: '', created_at: nowIso(), ...o });
+  const health = c('I feel strong and alive in my body', { circles: [1], priority: 2, description: 'Energy to do the work I love, every day.', a_short: 'Out of shape and low on energy', b_short: 'Strong, rested, full of energy' });
   const home = c('Our home is calm, warm and full of laughter', { circles: [2], priority: 3 });
-  const work = c('I’m doing work I love with people I love', { circles: [3], priority: 1, description: 'Adding real value to the world and being generously paid for it.' });
+  const work = c('I’m doing work I love with people I love', { circles: [3], priority: 1, description: 'Adding real value to the world and being generously paid for it.',
+    a_short: 'Talented, but stuck in a job that drains me', b_short: 'Thriving on my own terms', a_lake: 'Tired, and quietly angry that I’m not there yet.', b_lake: 'Proud, at ease, and excited to start each day.' });
   const launch = c('My new program is full and thriving', { circles: [3], parent_id: work.id, priority: 4 });
   const book = c('My book is out in the world', { circles: [3, 4] });
   const d = (title, current, o = {}) => ({ id: uid(), current_id: current && current.id, title, notes: '', position: 0, scheduled_on: null, energy: null, done_at: null, set_down_at: null, created_at: nowIso(), ...o });
@@ -104,7 +105,7 @@ function demoSeed() {
 }
 
 /* ---------- state ---------- */
-const S = { circles: [], currents: [], drops: [], links: [], feelings: [], view: 'priorities', week: mondayOf(new Date()), user: null, sheet: null };
+const S = { circles: [], currents: [], drops: [], links: [], feelings: [], view: 'priorities', point: null, week: mondayOf(new Date()), user: null, sheet: null };
 let store = null, client = null;
 
 const byId = id => S.currents.find(c => c.id === id);
@@ -170,7 +171,7 @@ function render(opts = {}) {
   if (opts.skip) return;
   if (opts.sheetOnly && store && app.querySelector('main')) return renderSheet();
   if (!store) return renderAuth();
-  if (S.detail && !byId(S.detail)) S.detail = null;
+  if (S.detail && !byId(S.detail)) { S.detail = null; S.point = null; }
   const views = { priorities: viewPriorities, circles: viewCircles, week: viewWeek, feelings: viewFeelings };
   app.innerHTML = `
     <header class="top">
@@ -178,7 +179,7 @@ function render(opts = {}) {
       <button class="ghost small" data-act="menu" aria-label="Account">${store.kind === 'demo' ? 'Demo' : store.kind === 'preview' ? 'Preview' : '☰'}</button>
     </header>
     ${store.kind === 'preview' ? `<div class="preview-bar"><span>Preview: a brand-new account</span><button data-act="exit-preview">Exit</button></div>` : ''}
-    <main class="view view-${S.detail ? 'detail' : S.view}${opts.enter ? ' enter' : ''}">${S.detail ? viewCurrent(S.detail) : views[S.view]()}</main>
+    <main class="view view-${S.detail ? 'detail' : S.view}${opts.enter ? ' enter' : ''}">${S.detail ? (S.point ? viewPoint(S.detail, S.point) : viewCurrent(S.detail)) : views[S.view]()}</main>
     ${S.detail || !S.currents.length ? '' : '<button class="fab" data-act="quick-add" aria-label="Add">+</button>'}
     <nav class="tabs">
       ${[['priorities', 'Priorities', '◆'], ['circles', 'Circles', '◎'], ['week', 'Week', '▦'], ['feelings', 'Feelings', '♡']]
@@ -204,6 +205,11 @@ function dropRow(d, opts = {}) {
   </li>`;
 }
 
+function abLine(c) {
+  const pt = (k, v, empty) => `<span class="pt ${k}${v ? '' : ' empty'}"><i>${k.toUpperCase()}</i><span>${v ? esc(v) : empty}</span></span>`;
+  return `<div class="ab">${pt('a', c.a_short, 'Where I am')}<span class="arr" aria-hidden="true"></span>${pt('b', c.b_short, 'Where I’m going')}</div>`;
+}
+
 function priorityCard(cur, big) {
   const n = openDrops(cur.id).length, kids = children(cur.id).length;
   const parent = cur.parent_id && byId(cur.parent_id);
@@ -213,6 +219,7 @@ function priorityCard(cur, big) {
     <div class="pbody">
       ${parent ? `<div class="crumb">${esc(parent.title)}</div>` : ''}
       <div class="ptitle">${esc(cur.title)}</div>
+      ${abLine(cur)}
       <div class="pmeta">${chips(cur)}<span class="stat">${stats}</span></div>
     </div>
     <div class="move">
@@ -341,27 +348,35 @@ function fit(root = document) {
 addEventListener('resize', () => fit());
 
 /* ---------- navigation ---------- */
-function goto(id, back = false) {
-  const from = S.detail;
-  if (id === from) return;
+function goto(id, back = false, point = null) {
+  const from = S.detail, fromPoint = S.point;
+  if (id === from && point === fromPoint) return;
   closeSheet(true);
-  if (!back && id) history.pushState({ detail: id }, '');
+  if (!back && id) history.pushState({ detail: id, point }, '');
   if (!from) S.listScroll = scrollY;
-  let kind = back || !id ? 'back' : 'forward';
-  if (!from && id) {
+  if (from && !fromPoint && point) S.detailScroll = scrollY;
+  let kind = back || !id ? 'back' : 'forward', after = null;
+  if (id && id === from && !fromPoint && point) {           // detail -> A/B: the tile grows into the page
+    const t = document.querySelector(`.point.${point}`); if (t) { nameIt(t, 'pt'); kind = 'morph'; after = () => nameIt(document.querySelector('.phero'), 'pt'); }
+  } else if (id && id === from && fromPoint && !point) {    // A/B -> detail: it shrinks back
+    nameIt(document.querySelector('.phero'), 'pt'); kind = 'morph'; after = () => nameIt(document.querySelector(`.point.${fromPoint}`), 'pt');
+  } else if (id && id === from && fromPoint && point) {      // A <-> B
+    kind = point === 'b' ? 'forward' : 'back';
+  } else if (!from && id) {
     const src = document.querySelector(`.pcard[data-id="${id}"]`) || document.querySelector(`#app [data-act="open-current"][data-id="${id}"]`);
     if (src) { nameIt(src, 'hero'); kind = 'morph'; }
+  } else if (!id && from) {
+    if (!fromPoint) { kind = 'morph'; after = () => nameIt(document.querySelector(`.pcard[data-id="${from}"]`), 'hero'); }
   }
   vt(() => {
-    S.detail = id; render({ enter: true });
-    if (!id) {
-      scrollTo(0, S.listScroll || 0);
-      const dst = from && document.querySelector(`.pcard[data-id="${from}"]`);
-      if (dst) { nameIt(dst, 'hero'); }
-    } else scrollTo(0, 0);
-  }, !id && from && document.querySelector(`.pcard[data-id="${from}"]`) ? 'morph' : kind);
+    S.detail = id; S.point = id ? point : null; render({ enter: true });
+    if (!id) scrollTo(0, S.listScroll || 0);
+    else if (!point && fromPoint && id === from) scrollTo(0, S.detailScroll || 0);
+    else scrollTo(0, 0);
+    if (after) after();
+  }, kind);
 }
-addEventListener('popstate', e => goto((e.state && e.state.detail) || null, true));
+addEventListener('popstate', e => goto((e.state && e.state.detail) || null, true, (e.state && e.state.point) || null));
 
 /* ---------- sheets ---------- */
 const sheetEl = $('#sheet');
@@ -449,6 +464,38 @@ function descendants(id, acc = new Set()) { children(id).forEach(k => { if (!acc
 
 function lineage(c) { const out = []; let p = c.parent_id && byId(c.parent_id); while (p && out.length < 6) { out.unshift(p); p = p.parent_id && byId(p.parent_id); } return out; }
 
+const POINT = {
+  a: { label: 'Point A', title: 'Where I am', note: 'Make peace with where you are. Seeing it clearly, without judgment, is the first step.',
+    short: 'Where I am, in a few words', lake: 'How does it feel to be here? What’s underneath it?', river: 'The facts: where things stand today. What’s in place, what isn’t, the numbers.' },
+  b: { label: 'Point B', title: 'Where I’m going', note: 'Name it as if it’s already true, and let yourself feel it.',
+    short: 'Where I’m going, in a few words', lake: 'How do I feel when I’m there? Who am I being?', river: 'What’s concretely true when I arrive? How will I know?' },
+};
+
+function viewPoint(id, k) {
+  const c = byId(id); if (!c) return '';
+  const P = POINT[k], other = k === 'a' ? 'b' : 'a', cc = (c.circles || []).slice().sort()[0] || 0;
+  return `<div class="detail pointview c${cc} ${k}">
+    <div class="dnav"><button class="ghost small" data-act="back">‹ ${esc(c.title.length > 28 ? c.title.slice(0, 26) + '…' : c.title)}</button>
+      <button class="ghost small" data-act="open-point" data-id="${c.id}" data-point="${other}">${other === 'b' ? 'B ›' : '‹ A'}</button></div>
+    <header class="tile phero">
+      <div class="phead"><span class="big-letter">${k.toUpperCase()}</span><div><p class="eyebrow">${P.label}</p><h1>${P.title}</h1></div></div>
+      <p class="pnote">${P.note}</p>
+      <textarea class="title-edit" rows="1" placeholder="${P.short}" data-edit="currents" data-id="${c.id}" data-field="${k}_short" aria-label="${P.short}">${esc(c[k + '_short'])}</textarea>
+    </header>
+    <section class="tile block lake">
+      <div class="block-head"><h2>Lake</h2><span class="kindnote">The deeper truth</span></div>
+      <p class="prompt">${P.lake}</p>
+      <textarea class="desc" rows="4" data-edit="currents" data-id="${c.id}" data-field="${k}_lake" aria-label="Lake">${esc(c[k + '_lake'])}</textarea>
+    </section>
+    <section class="tile block river">
+      <div class="block-head"><h2>River</h2><span class="kindnote">The practical picture</span></div>
+      <p class="prompt">${P.river}</p>
+      <textarea class="desc" rows="4" data-edit="currents" data-id="${c.id}" data-field="${k}_river" aria-label="River">${esc(c[k + '_river'])}</textarea>
+    </section>
+    <button class="primary wide next-point" data-act="open-point" data-id="${c.id}" data-point="${other}">${k === 'a' ? 'Now, where am I going? B ›' : '‹ Back to where I am, A'}</button>
+  </div>`;
+}
+
 function viewCurrent(id) {
   const c = byId(id); if (!c) return '';
   const drops = openDrops(c.id), done = S.drops.filter(d => d.current_id === c.id && d.done_at), down = S.drops.filter(d => d.current_id === c.id && d.set_down_at && !d.done_at);
@@ -467,6 +514,24 @@ function viewCurrent(id) {
       <textarea class="desc" rows="3" placeholder="Describe it as if it’s already true. How does it feel?" data-edit="currents" data-id="${c.id}" data-field="description" aria-label="Description">${esc(c.description)}</textarea>
       <div class="pmeta">${chips(c)}${c.status !== 'active' ? `<span class="chip">${c.status}</span>` : ''}</div>
     </header>
+
+    <section class="journey">
+      ${['a', 'b'].map(k => {
+        const short = c[k + '_short'], lake = c[k + '_lake'], river = c[k + '_river'];
+        return `<button class="point tile ${k}" data-act="open-point" data-id="${c.id}" data-point="${k}">
+          <span class="plabel"><i>${k.toUpperCase()}</i>${k === 'a' ? 'Where I am' : 'Where I’m going'}</span>
+          <span class="pshort ${short ? '' : 'empty'}">${short ? esc(short) : k === 'a' ? 'Name where you are, honestly.' : 'Name it as if it’s already true.'}</span>
+          <span class="fills"><span class="${lake ? 'on' : ''}">Lake</span><span class="${river ? 'on' : ''}">River</span></span>
+        </button>`;
+      }).join('<div class="bridge-arrow" aria-hidden="true"></div>')}
+    </section>
+
+    <section class="tile block bridge">
+      <div class="block-head"><h2>The bridge</h2><span class="count">${feelings.length}</span></div>
+      <p class="soft">Your feelings carry you from A to B. Notice what’s here, hear what it’s telling you, and let it move you.</p>
+      ${feelings.length ? `<ul class="minis">${feelings.map(f => `<li class="mini" data-act="open-feeling" data-id="${f.id}" role="button" tabindex="0"><strong>${esc(f.feeling)}</strong><span class="soft">${DATE.format(new Date(f.created_at))}</span><span class="go">›</span></li>`).join('')}</ul>` : ''}
+      <button class="ghost small" data-act="new-feeling" data-current="${c.id}">Capture a feeling about this</button>
+    </section>
 
     <section class="tile block">
       <div class="block-head"><h2>Drops</h2><span class="count">${drops.length}</span></div>
@@ -490,14 +555,6 @@ function viewCurrent(id) {
         ${picker({ name: 'other', exclude: new Set([c.id]), none: 'Choose a Current' })}
         <button class="ghost small">Link</button>
       </form>
-    </section>
-
-    <section class="tile block">
-      <div class="block-head"><h2>Feelings</h2></div>
-      <label class="field"><span>What do I want to feel?</span><textarea rows="2" data-edit="currents" data-id="${c.id}" data-field="feeling_want">${esc(c.feeling_want)}</textarea></label>
-      <label class="field"><span>What feeling is in the way?</span><textarea rows="2" data-edit="currents" data-id="${c.id}" data-field="feeling_in_way">${esc(c.feeling_in_way)}</textarea></label>
-      ${feelings.length ? `<ul class="minis">${feelings.map(f => `<li class="mini" data-act="open-feeling" data-id="${f.id}" role="button" tabindex="0"><strong>${esc(f.feeling)}</strong><span class="soft">${DATE.format(new Date(f.created_at))}</span><span class="go">›</span></li>`).join('')}</ul>` : ''}
-      <button class="ghost small" data-act="new-feeling" data-current="${c.id}">Capture a feeling about this</button>
     </section>
 
     <section class="tile block settings">
@@ -650,8 +707,9 @@ document.addEventListener('click', async e => {
       }
       break;
     }
-    case 'view': if (S.view === el.dataset.v && !S.detail) { scrollTo({ top: 0, behavior: 'smooth' }); break; } closeSheet(true); history.replaceState({}, ''); vt(() => { S.view = el.dataset.v; S.detail = null; render({ enter: true }); scrollTo(0, 0); }, 'tab'); break;
-    case 'back': history.state && history.state.detail ? history.back() : goto(null, true); break;
+    case 'view': if (S.view === el.dataset.v && !S.detail) { scrollTo({ top: 0, behavior: 'smooth' }); break; } closeSheet(true); history.replaceState({}, ''); vt(() => { S.view = el.dataset.v; S.detail = null; S.point = null; render({ enter: true }); scrollTo(0, 0); }, 'tab'); break;
+    case 'back': history.state && history.state.detail ? history.back() : goto(S.point ? S.detail : null, true); break;
+    case 'open-point': if (S.point && S.detail === id) { history.replaceState({ detail: id, point: el.dataset.point }, ''); goto(id, true, el.dataset.point); } else goto(id, false, el.dataset.point); break;
     case 'close': if (e.target === el || el.classList.contains('close')) closeSheet(); break;
     case 'menu': openSheet({ type: 'menu' }); break;
     case 'preview': history.pushState(null, '', '?preview'); closeSheet(true); await startPreview(true); break;
@@ -660,7 +718,7 @@ document.addEventListener('click', async e => {
     case 'quick-add': openSheet({ type: 'quick', kind: S.view === 'circles' ? 'current' : 'drop' }); break;
     case 'add-current-in': openSheet({ type: 'quick', kind: 'current', pos: el.dataset.pos }); break;
     case 'add-drop-on': openSheet({ type: 'quick', kind: 'drop', day: el.dataset.day }); break;
-    case 'open-current': goto(id); break;
+    case 'open-current': goto(id, false, null); break;
     case 'open-drop': openSheet({ type: 'drop', id }); break;
     case 'open-feeling': openSheet({ type: 'feeling', id }); break;
     case 'new-feeling': openSheet({ type: 'feeling', current: el.dataset.current }); break;
