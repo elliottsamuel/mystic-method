@@ -890,3 +890,13 @@ html[data-vt=swap-r]::view-transition-new(sidecard){animation:sw-in-l .45s var(-
 .cell .mic svg{width:16px;height:16px}
 .cell .micwrap textarea{padding-right:34px!important}
 @media (prefers-reduced-motion:reduce){.micwrap.on .mic,.micwrap.tidy textarea{animation:none}}
+/* the mic, easier to spot */
+.mic{width:38px;height:38px;right:7px;bottom:7px;background:var(--plum);color:#fff;border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.mic svg{width:20px;height:20px}
+.mic:hover{background:#6d3dbd;color:#fff}
+.micwrap textarea{padding-right:54px!important}
+.micwrap textarea{min-height:56px}
+.cell .mic{width:30px;height:30px;right:5px;bottom:5px;box-shadow:1.5px 1.5px 0 var(--ink)}
+.cell .mic svg{width:16px;height:16px}
+.cell .micwrap textarea{padding-right:40px!important}
+.micwrap.on .mic{background:var(--hot);color:var(--ink)}
