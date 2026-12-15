@@ -226,7 +226,7 @@ function render(opts = {}) {
     ${S.detail || !S.currents.length ? '' : '<button class="fab" data-act="quick-add" aria-label="Add">+</button>'}
     ${S.point ? '<button class="pathfab" data-act="to-path"><span class="dots" aria-hidden="true"></span>Visualize the path<span aria-hidden="true">↓</span></button>' : ''}
     <nav class="tabs">
-      ${[['priorities', 'Priorities', '◆'], ['circles', 'Circles', '◎'], ['week', 'Week', '▦'], ['feelings', 'Feelings', '♡']]
+      ${[['priorities', 'Priorities', '◆'], ['circles', 'Circles', '◎'], ['week', 'Week', '▦']]
         .map(([v, label, icon]) => `<button data-act="view" data-v="${v}" class="${S.view === v && !S.detail ? 'on' : ''}">${S.view === v && !S.detail ? '<i class="pill"></i>' : ''}<span>${icon}</span>${label}</button>`).join('')}
     </nav>`;
   fit(app);
