@@ -222,13 +222,15 @@ function render(opts = {}) {
       <button class="ghost small" data-act="menu" aria-label="Account">${store.kind === 'demo' ? 'Demo' : store.kind === 'preview' ? 'Preview' : '☰'}</button>
     </header>
     ${store.kind === 'preview' ? `<div class="preview-bar"><span>Preview: a brand-new account</span><button data-act="exit-preview">Exit</button></div>` : ''}
-    <main class="view view-${S.detail ? 'detail' : S.view}${opts.enter ? ' enter' : ''}">${S.detail ? (S.point === 'path' ? viewPath(S.detail) : S.point ? viewPoint(S.detail, S.point) : viewCurrent(S.detail)) : views[S.view]()}</main>
+    <main class="view view-${S.detail ? 'detail' : S.view}${opts.enter ? ' enter' : ''}">${S.detail ? (S.point ? viewJourney(S.detail) : viewCurrent(S.detail)) : views[S.view]()}</main>
     ${S.detail || !S.currents.length ? '' : '<button class="fab" data-act="quick-add" aria-label="Add">+</button>'}
+    ${S.point ? '<button class="pathfab" data-act="to-path"><span class="dots" aria-hidden="true"></span>Visualize the path<span aria-hidden="true">↓</span></button>' : ''}
     <nav class="tabs">
       ${[['priorities', 'Priorities', '◆'], ['circles', 'Circles', '◎'], ['week', 'Week', '▦'], ['feelings', 'Feelings', '♡']]
         .map(([v, label, icon]) => `<button data-act="view" data-v="${v}" class="${S.view === v && !S.detail ? 'on' : ''}">${S.view === v && !S.detail ? '<i class="pill"></i>' : ''}<span>${icon}</span>${label}</button>`).join('')}
     </nav>`;
   fit(app);
+  if (S.point) watchPath();
   if (S.sheet && opts.sheet !== false) renderSheet();
 }
 
@@ -414,8 +416,8 @@ function goto(id, back = false, point = null) {
     const t = document.querySelector(`.point.${point}`); if (t) { nameIt(t, 'pt'); kind = 'morph'; after = () => nameIt(document.querySelector('.fullcard'), 'pt'); }
   } else if (id && id === from && fromPoint && !point) {    // A/B -> detail: it shrinks back
     const fc = document.querySelector('.fullcard'); if (fc) { nameIt(fc, 'pt'); kind = 'morph'; after = () => nameIt(document.querySelector(`.point.${fromPoint}`), 'pt'); }
-  } else if (id && id === from && fromPoint && point) {      // A <-> Path <-> B
-    kind = PTS.indexOf(point) > PTS.indexOf(fromPoint) ? 'forward' : 'back';
+  } else if (id && id === from && fromPoint && point) {      // already on this page
+    if (point === 'path') toPath(); return;
   } else if (!from && id && point) {                         // card's A/B button grows into its page
     const t = document.querySelector(`.pcard[data-id="${id}"] .pt.${point}`);
     if (t) { nameIt(t, 'pt'); kind = 'morph'; after = () => nameIt(document.querySelector('.fullcard'), 'pt'); }
@@ -435,7 +437,9 @@ function goto(id, back = false, point = null) {
     else if (!point && fromPoint && id === from) scrollTo(0, S.detailScroll || 0);
     else scrollTo(0, 0);
     if (after) after();
+    watchPath();
   }, kind);
+  if (point === 'path') setTimeout(toPath, 420);
 }
 addEventListener('popstate', e => goto((e.state && e.state.detail) || null, true, (e.state && e.state.point) || null));
 
@@ -546,58 +550,53 @@ const SPARKS = [
   'What could you stop doing to make room for this?',
 ];
 
-function pnav(c, k) {
-  return `<div class="dnav"><button class="ghost small" data-act="back">‹ Back</button>
+function toPath() { const el = $('#path'); if (el) el.scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' }); }
+let pathObs;
+function watchPath() {
+  if (pathObs) pathObs.disconnect();
+  const el = $('#path'), fab = $('.pathfab'); if (!el || !fab || !('IntersectionObserver' in window)) return;
+  pathObs = new IntersectionObserver(([en]) => fab.classList.toggle('away', en.isIntersecting), { rootMargin: '0px 0px -30% 0px' });
+  pathObs.observe(el);
+}
+function viewJourney(id) {
+  const c = byId(id); if (!c) return '';
+  const cc = (c.circles || []).slice().sort()[0] || 0, sh = shiftsOf(c);
+  const drops = openDrops(c.id), done = S.drops.filter(d => d.current_id === c.id && d.done_at).length, kids = children(c.id).filter(k => k.status !== 'complete');
+  return `<div class="detail journeyview c${cc}">
+    <div class="dnav"><button class="ghost small" data-act="back">‹ Back</button>
       <button class="ghost small" data-act="open-current" data-id="${c.id}">Details</button></div>
     <p class="pcontext">${esc(c.title)}</p>
-    <nav class="seg3" aria-label="A, path, B">${PTS.map(p => `<button class="${p === k ? 'on' : ''}" data-act="open-point" data-id="${c.id}" data-point="${p}" ${p === k ? 'aria-current="page"' : ''}>${p === 'path' ? '<span class="dots" aria-hidden="true"></span>Path' : `<i>${p.toUpperCase()}</i>${p === 'a' ? 'Where I am' : 'Where I’m going'}`}</button>`).join('')}</nav>`;
-}
 
-function viewPoint(id, k) {
-  const c = byId(id); if (!c) return '';
-  const P = POINT[k], cc = (c.circles || []).slice().sort()[0] || 0, n = openDrops(c.id).length, sh = shiftsOf(c), other = k === 'a' ? 'b' : 'a';
-  return `<div class="detail pointview c${cc} ${k}">
-    ${pnav(c, k)}
-    <article class="tile fullcard">
-      <div class="phead"><span class="big-letter">${k.toUpperCase()}</span><div><p class="eyebrow">${P.label}</p><h1>${P.title}</h1></div></div>
-      <p class="pnote">${P.note}</p>
-      <ol class="shifts">${[...Array(MAXSHIFTS)].map((_, i) => { const pair = sh[i] || {}, mine = pair[k] || '', theirs = (pair[other] || '').trim();
-        return `<li class="${mine.trim() ? 'filled' : ''}"><span class="num">${i + 1}</span><div class="sbody">
-          <textarea class="shift-in" rows="1" data-id="${c.id}" data-shift="${i}" data-side="${k}" placeholder="${i ? P.more : P.first}" aria-label="${P.label}, ${i + 1}">${esc(mine)}</textarea>
-          ${theirs ? `<p class="pair"><i>${other.toUpperCase()}</i>${esc(theirs)}</p>` : ''}</div></li>`; }).join('')}</ol>
+    <article class="tile fullcard abgrid">
+      <div class="abhead">
+        <div class="colh a"><i>A</i><div><b>Where I am</b><small>Make peace with where you are.</small></div></div>
+        <div class="colh b"><i>B</i><div><b>Where I’m going</b><small>Name it as if it’s already true.</small></div></div>
+      </div>
+      ${[...Array(MAXSHIFTS)].map((_, i) => { const pair = sh[i] || {};
+        return `<div class="abrow">${['a', 'b'].map(k => `<div class="cell ${k} ${(pair[k] || '').trim() ? 'filled' : ''}"><span class="num">${i + 1}</span><textarea class="shift-in" rows="1" data-id="${c.id}" data-shift="${i}" data-side="${k}" placeholder="${i && !((sh[i - 1] || {})[k] || '').trim() ? '' : k === 'a' ? (i ? 'Something else that’s true' : 'Something that’s true now') : (i ? 'Something else that’s true then' : 'What’s true when you arrive')}" aria-label="${k.toUpperCase()} ${i + 1}">${esc(pair[k] || '')}</textarea></div>`).join('')}</div>`; }).join('')}
     </article>
-    <button class="primary wide path-go" data-act="open-point" data-id="${c.id}" data-point="path"><span class="dots" aria-hidden="true"></span>Visualize the path${n ? ` · ${n} drop${n === 1 ? '' : 's'}` : ''}</button>
-    <p class="swipe-hint">Swipe to move between A, the path and B</p>
-  </div>`;
-}
 
-function viewPath(id) {
-  const c = byId(id); if (!c) return '';
-  const cc = (c.circles || []).slice().sort()[0] || 0;
-  const drops = openDrops(c.id), done = S.drops.filter(d => d.current_id === c.id && d.done_at).length, kids = children(c.id).filter(k => k.status !== 'complete');
-  const end = k => { const list = sideOf(c, k);
-    return `<button class="tile end ${k} ${list.length ? '' : 'empty'}" data-act="open-point" data-id="${c.id}" data-point="${k}">
-      <i>${k.toUpperCase()}</i><span><small>${k === 'a' ? 'Where I am' : 'Where I’m going'}</small>${list.length ? (list.length === 1 ? esc(list[0]) : `<ul class="endlist">${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`) : k === 'a' ? 'Name where you are' : 'Name where you’re going'}</span><b aria-hidden="true">›</b></button>`; };
-  return `<div class="detail pathview c${cc}">
-    ${pnav(c, 'path')}
-    ${end('a')}
-    <ol class="path">
-      ${done ? `<li class="traveled">✓ ${done} step${done === 1 ? '' : 's'} already taken</li>` : ''}
-      ${drops.map(d => dropRow(d).replace('class="drop ', `class="drop stone${S.fresh && S.fresh.has(d.id) ? ' new' : ''} `)).join('')}
-      ${kids.map(k => `<li class="stone big" data-act="open-current" data-id="${k.id}" role="button" tabindex="0"><span class="kind">Current</span><span class="kt">${esc(k.title)}</span><b aria-hidden="true">›</b></li>`).join('')}
-      <li class="brainstorm">
-        <div class="tile">
-          <div class="bs-head"><h2>Brainstorm drops</h2><button class="ghost small" data-act="spark" aria-label="Another prompt">↻</button></div>
-          <p class="spark" aria-live="polite">${SPARKS[(S.spark || 0) % SPARKS.length]}</p>
-          <form data-form="brainstorm" data-current="${c.id}">
-            <textarea class="brain" name="title" rows="1" placeholder="An idea, a step, anything…" data-focus="brainstorm" aria-label="New drop"></textarea>
-            <button class="primary">Add</button>
-          </form>
-          <p class="bs-tip">Enter adds it to the path. Paste a list to add several at once.</p>
-        </div>
-      </li>
-    </ol>
-    ${end('b')}
+    <section class="pathsec" id="path">
+      <h2 class="sec-h"><span class="dots" aria-hidden="true"></span>The path</h2>
+      <div class="mark a"><i>A</i><span>Where I am</span></div>
+      <ol class="path">
+        ${done ? `<li class="traveled">✓ ${done} step${done === 1 ? '' : 's'} already taken</li>` : ''}
+        ${drops.map(d => dropRow(d).replace('class="drop ', `class="drop stone${S.fresh && S.fresh.has(d.id) ? ' new' : ''} `)).join('')}
+        ${kids.map(k => `<li class="stone big" data-act="open-current" data-id="${k.id}" role="button" tabindex="0"><span class="kind">Current</span><span class="kt">${esc(k.title)}</span><b aria-hidden="true">›</b></li>`).join('')}
+        <li class="brainstorm">
+          <div class="tile">
+            <div class="bs-head"><h2>Brainstorm drops</h2><button class="ghost small" data-act="spark" aria-label="Another prompt">↻</button></div>
+            <p class="spark" aria-live="polite">${SPARKS[(S.spark || 0) % SPARKS.length]}</p>
+            <form data-form="brainstorm" data-current="${c.id}">
+              <textarea class="brain" name="title" rows="1" placeholder="An idea, a step, anything…" data-focus="brainstorm" aria-label="New drop"></textarea>
+              <button class="primary">Add</button>
+            </form>
+            <p class="bs-tip">Enter adds it to the path. Paste a list to add several at once.</p>
+          </div>
+        </li>
+      </ol>
+      <div class="mark b"><i>B</i><span>Where I’m going</span></div>
+    </section>
   </div>`;
 }
 
@@ -838,6 +837,7 @@ document.addEventListener('click', async e => {
     case 'add-current-in': openSheet({ type: 'quick', kind: 'current', pos: el.dataset.pos }); break;
     case 'add-drop-on': openSheet({ type: 'quick', kind: 'drop', day: el.dataset.day }); break;
     case 'open-current': goto(id, false, null); break;
+    case 'to-path': toPath(); break;
     case 'spark': { S.spark = ((S.spark || 0) + 1) % SPARKS.length; const sp = $('.spark'); if (sp) { sp.classList.remove('flip'); void sp.offsetWidth; sp.textContent = SPARKS[S.spark]; sp.classList.add('flip'); } $('[data-focus="brainstorm"]')?.focus(); break; }
     case 'open-drop': openSheet({ type: 'drop', id }); break;
     case 'open-feeling': openSheet({ type: 'feeling', id }); break;
@@ -934,25 +934,7 @@ document.addEventListener('change', async e => {
   await patch(el.dataset.edit, row, { [field]: v }, structural ? {} : (S.detail || S.view === 'circles') ? { skip: true } : { sheet: false });
 });
 
-/* A, the path and B sit side by side: swipe or use the arrow keys to move between them */
-function stepPoint(dir) {
-  if (!S.detail || !S.point) return;
-  const next = PTS[PTS.indexOf(S.point) + dir]; if (!next) return;
-  history.replaceState({ detail: S.detail, point: next }, ''); goto(S.detail, true, next);
-}
-let swipe = null;
-document.addEventListener('touchstart', e => {
-  swipe = S.point && !S.sheet && e.touches.length === 1 && !e.target.closest('textarea,input,select,.picker') ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null;
-}, { passive: true });
-document.addEventListener('touchend', e => {
-  if (!swipe) return;
-  const dx = e.changedTouches[0].clientX - swipe.x, dy = e.changedTouches[0].clientY - swipe.y, quick = Date.now() - swipe.t < 600;
-  swipe = null;
-  if (quick && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) stepPoint(dx < 0 ? 1 : -1);
-}, { passive: true });
-
 document.addEventListener('keydown', e => {
-  if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && S.point && !S.sheet && !e.target.closest('textarea,input,select')) { e.preventDefault(); stepPoint(e.key === 'ArrowRight' ? 1 : -1); return; }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button][data-act]')) { e.preventDefault(); e.target.click(); return; }
   if (e.key === 'Escape' && S.sheet) closeSheet();
   if (e.key === 'Enter' && !e.shiftKey && e.target.matches('textarea.shift-in')) {
