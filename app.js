@@ -286,17 +286,10 @@ function priorityCard(cur, big) {
 }
 
 function welcome() {
-  return `<section class="welcome tile">
-    <p class="eyebrow">Your first Current</p>
-    <h2>What do you want, in one part of your life?</h2>
-    <p>Name where you are, imagine where you’d love to be, and we’ll start the path between them.</p>
-    <button class="primary wide" data-act="flow-new">Start with A and B</button>
-  </section>
-  <ol class="how">
-    <li><strong>Currents</strong> are what you’re moving toward. They can hold other Currents.</li>
-    <li><strong>Drops</strong> are the single steps that move a Current forward.</li>
-    <li><strong>Circles</strong> are the five areas of your life a Current can live in.</li>
-  </ol>`;
+  return `<section class="welcome bare">
+    <h2>What do you <em>want?</em></h2>
+    <button class="primary wide" data-act="flow-new"><span class="abmini"><i>A</i><i>B</i></span>Start here</button>
+  </section>`;
 }
 
 function viewPriorities() {
@@ -836,8 +829,8 @@ document.addEventListener('click', async e => {
     case 'open-point': if (S.point && S.detail === id) { history.replaceState({ detail: id, point: el.dataset.point }, ''); goto(id, true, el.dataset.point); } else goto(id, false, el.dataset.point); break;
     case 'close': if (e.target === el || el.classList.contains('close')) closeSheet(); break;
     case 'menu': openSheet({ type: 'menu' }); break;
-    case 'preview': history.pushState(null, '', '?preview'); closeSheet(true); await startPreview(true); break;
-    case 'restart-preview': closeSheet(true); await startPreview(true); break;
+    case 'preview': history.pushState(null, '', '?preview'); closeSheet(true); await startPreview(true); openFlow('onboard'); break;
+    case 'restart-preview': closeSheet(true); await startPreview(true); openFlow('onboard'); break;
     case 'exit-preview': location.href = location.pathname; break;
     case 'quick-add': openSheet({ type: 'quick', kind: S.view === 'circles' ? 'current' : 'drop' }); break;
     case 'add-current-in': openSheet({ type: 'quick', kind: 'current', pos: el.dataset.pos }); break;
@@ -1092,8 +1085,8 @@ async function reflect(kind, d) {
   } catch (e) {
     if (kind === 'headline') return headlineFallback(d.b);
     return kind === 'a'
-      ? 'Thank you for being honest. Naming where you are, without judgment, is where every real change begins.'
-      : 'That’s worth wanting. The space between where you are and this picture is exactly where your path begins.';
+      ? 'Thank you for being honest. That’s where real change begins.'
+      : 'That’s worth wanting. Your path starts here.';
   }
 }
 function headlineFallback(b) {
@@ -1109,62 +1102,49 @@ const areaWord = () => F.data.area && F.data.area !== 'Something else' ? F.data.
 const SCREENS = {
   hello: () => `
     <div class="fart"><span class="orb"></span><span class="ring r1"></span><span class="ring r2"></span></div>
-    <p class="feyebrow rv">Mystic Method</p>
-    <h1 class="fbig rv">A new way to reach <em>your goals.</em></h1>
-    <p class="fsub rv">Gentler. Wiser. Closer to who you are.</p>
-    <div class="fact rv"><button class="fbtn" data-flow="next">Begin <span aria-hidden="true">→</span></button>
-    ${F.mode === 'onboard' ? '<button class="flink" data-flow="signin">I already have an account</button>' : ''}</div>`,
+    <h1 class="fbig rv">Reach your goals <em>without the hustle.</em></h1>
+    <div class="fact rv"><button class="fbtn" data-flow="next">Begin <span aria-hidden="true">→</span></button></div>
+    ${!store ? '<button class="flink fcorner" data-flow="signin">Sign in</button>' : ''}`,
   how: () => `
-    <h1 class="fbig rv">Not by pushing harder.</h1>
-    <p class="fsub rv">By listening to three quiet guides you already have.</p>
-    <div class="guides rv">
-      ${[['intuition', 'Intuition', 'The quiet knowing beneath your thoughts.'], ['spirit', 'Spiritual guidance', 'The sense of being led by something bigger.'], ['heart', 'Emotional intelligence', 'Your feelings, as messengers, not obstacles.']]
-        .map(([k, t, s], n) => `<button class="guide g${n}" data-flow="light" aria-pressed="false" style="--d:${n * 120}ms"><span class="gorb"></span><b>${t}</b><small>${s}</small></button>`).join('')}
-    </div>
-    <p class="fhint rv">Tap each one.</p>
-    <div class="fact rv"><button class="fbtn" data-flow="next">Continue <span aria-hidden="true">→</span></button></div>`,
+    <h1 class="fbig rv">Let your <em>inner guidance</em> lead.</h1>
+    <div class="trio rv">${['Intuition', 'Spirit', 'Heart'].map((t, n) => `<div class="tri g${n}" style="--d:${500 + n * 450}ms"><span class="gorb"></span><b>${t}</b></div>`).join('')}</div>
+    <div class="fact rv" style="--d:1900ms"><button class="fbtn" data-flow="next">Continue <span aria-hidden="true">→</span></button></div>`,
   area: () => `
-    <h1 class="fbig rv">Bring to mind one area of your life where you <em>want something.</em></h1>
+    <h1 class="fbig rv">Pick one area where you <em>want more.</em></h1>
     <div class="areas rv">${[...AREAS, 'Something else'].map((x, n) => `<button class="area ${F.data.area === x ? 'on' : ''}" data-flow="area" data-v="${x}" style="--d:${n * 45}ms">${x}</button>`).join('')}</div>`,
   a: () => `
     <div class="badge a rv">A</div>
-    <h1 class="fbig rv">${F.mode === 'new' ? 'Where are you <em>right now?</em>' : 'This is your <em>Point A.</em>'}</h1>
-    <p class="fsub rv">${F.mode === 'new' ? 'Describe it in a sentence. Honest, not harsh.' : `It’s where you are right now in ${esc(areaWord())}. Describe it in a sentence. Honest, not harsh.`}</p>
+    <h1 class="fbig rv">Where are you <em>now?</em></h1>
     <form class="fform rv" data-flow-form="a"><textarea name="v" rows="2" maxlength="400" placeholder="Right now, I…">${esc(F.data.a)}</textarea>
     <div class="fact"><button class="fbtn" ${F.data.a ? '' : 'disabled'}>Continue <span aria-hidden="true">→</span></button></div></form>`,
   ra: () => reflectScreen('a'),
   b: () => `
     <div class="badge b rv">B</div>
-    <h1 class="fbig rv">${F.mode === 'new' ? 'Now, imagine <em>anything is possible.</em>' : 'This is your <em>Point B.</em>'}</h1>
-    <p class="fsub rv">If you could wave a magic wand, what would ${esc(areaWord())} look like?</p>
-    <form class="fform rv" data-flow-form="b"><textarea name="v" rows="3" maxlength="400" placeholder="It looks like…">${esc(F.data.b)}</textarea>
+    <h1 class="fbig rv">Where do you <em>want to be?</em></h1>
+    <p class="fsub rv">Anything is possible.</p>
+    <form class="fform rv" data-flow-form="b"><textarea name="v" rows="2" maxlength="400" placeholder="Ideally, I…">${esc(F.data.b)}</textarea>
     <div class="fact"><button class="fbtn" ${F.data.b ? '' : 'disabled'}>Continue <span aria-hidden="true">→</span></button></div></form>`,
   rb: () => reflectScreen('b'),
   method: () => `
-    <p class="feyebrow rv">This is what Mystic Method is for</p>
-    <h1 class="fbig rv">Finding the <em>intuitive path</em> from A to B.</h1>
-    <ul class="withouts">${['Without working harder.', 'Without hustling.', 'Without pushing yourself to exhaustion.'].map((x, n) => `<li class="rv" style="--d:${300 + n * 260}ms">${x}</li>`).join('')}</ul>
-    <div class="fact rv" style="--d:1100ms"><button class="fbtn" data-flow="next">Let’s begin <span aria-hidden="true">→</span></button>
+    <div class="pathart rv" aria-hidden="true"><i class="a">A</i><svg viewBox="0 0 120 40"><path d="M4 20 C 34 -6, 86 46, 116 20"/></svg><i class="b">B</i></div>
+    <h1 class="fbig rv">We’ll find the <em>easy path</em> there.</h1>
+    <p class="fsub rv">No hustle. No burnout.</p>
+    <div class="fact rv"><button class="fbtn" data-flow="next">Let’s go <span aria-hidden="true">→</span></button>
       <button class="maker" data-flow="maker"><img src="img/mystic.jpg" alt="" width="40" height="40">Who made this?</button></div>`,
   account: () => F.data.sent ? `
     <div class="fart mail"><span class="env">✉︎</span></div>
     <h1 class="fbig rv">Check your <em>email.</em></h1>
-    <p class="fsub rv">Tap the link we sent to <b>${esc(F.data.email)}</b>. Your A and B will be waiting.</p>
+    <p class="fsub rv">Tap the link we sent you.</p>
     <div class="fact rv"><button class="flink" data-flow="resend">Use a different email</button></div>` : `
-    <h1 class="fbig rv">Let’s start <em>your path.</em></h1>
-    <p class="fsub rv">Create your free account and we’ll save this A and B as your first goal.</p>
-    <div class="mini-ab rv"><p class="a"><i>A</i>${esc(F.data.a)}</p><p class="b"><i>B</i>${esc(F.data.b)}</p></div>
-    <form class="fform rv" data-flow-form="account"><input type="email" name="email" required autocomplete="email" placeholder="you@example.com" value="${esc(F.data.email || '')}">
-    <div class="fact"><button class="fbtn">Create my account <span aria-hidden="true">→</span></button></div>
-    <p class="fnote" hidden></p></form>
-    ${store && store.kind !== 'cloud' ? '' : '<button class="flink rv" data-flow="signin">I already have an account</button>'}`,
+    <h1 class="fbig rv">Save your <em>path.</em></h1>
+    <form class="fform rv" data-flow-form="account"><input type="email" name="email" required autocomplete="email" placeholder="Your email" value="${esc(F.data.email || '')}">
+    <div class="fact"><button class="fbtn">Create free account <span aria-hidden="true">→</span></button></div>
+    <p class="fnote" hidden></p></form>`,
   headline: () => `
-    <div class="mini-ab rv"><p class="a"><i>A</i>${esc(F.data.a)}</p><p class="b"><i>B</i>${esc(F.data.b)}</p></div>
-    <h1 class="fbig rv">Now name it as if it’s <em>already true.</em></h1>
-    <p class="fsub rv">Present tense, in your own words. “I am…” or “I have…”</p>
+    <h1 class="fbig rv">Say it like it’s <em>already true.</em></h1>
     <div class="ideas rv" aria-live="polite">${F.data.ideas ? F.data.ideas.map(x => `<button class="idea" data-flow="idea">${esc(x)}</button>`).join('') : '<span class="listening"><i></i><i></i><i></i></span>'}</div>
     <form class="fform rv" data-flow-form="headline"><textarea name="v" rows="2" maxlength="140" placeholder="I am…">${esc(F.data.headline || '')}</textarea>
-    <div class="fact"><button class="fbtn" ${F.data.headline ? '' : 'disabled'}>${F.mode === 'new' ? 'Add it' : 'Make it my first goal'} <span aria-hidden="true">→</span></button></div></form>`,
+    <div class="fact"><button class="fbtn" ${F.data.headline ? '' : 'disabled'}>Done <span aria-hidden="true">→</span></button></div></form>`,
 };
 
 function reflectScreen(k) {
@@ -1195,7 +1175,7 @@ function drawFlow(first) {
   const canBack = F.i > 0 || F.mode === 'new';
   flowEl.innerHTML = `
     <div class="fwrap">
-      <div class="ftop">${canBack ? `<button class="fback" data-flow="back" aria-label="Back">←</button>` : '<span></span>'}${dotsHtml()}${F.mode !== 'onboard' ? '<button class="fclose" data-flow="close" aria-label="Close">×</button>' : '<span></span>'}</div>
+      <div class="ftop">${canBack ? `<button class="fback" data-flow="back" aria-label="Back">←</button>` : '<span></span>'}${dotsHtml()}${F.mode !== 'onboard' || store ? '<button class="fclose" data-flow="close" aria-label="Close">×</button>' : '<span></span>'}</div>
       <section class="fscreen s-${step} ${first ? 'first' : F.dir < 0 ? 'from-l' : 'from-r'}">${SCREENS[step]()}</section>
     </div>`;
   flowEl.querySelectorAll('.rv').forEach((el, n) => { if (!el.style.getPropertyValue('--d')) el.style.setProperty('--d', `${80 + n * 110}ms`); });
@@ -1272,7 +1252,7 @@ async function createFromFlow(d) {
   const base = F && F.mode === 'new' ? F.data.parent : null;
   const parent = base && byId(base);
   const rank = ranked().length + 1;
-  const row = { title: d.headline, shifts: [{ a: d.a, b: d.b }], a_short: d.a, b_short: d.b, priority: rank,
+  const row = { title: d.headline, status: 'active', shifts: [{ a: d.a, b: d.b }], a_short: d.a, b_short: d.b, priority: rank,
     parent_id: parent ? parent.id : null, circles: d.pos ? [+d.pos] : parent ? [...(parent.circles || [])] : [] };
   return add('currents', row);
 }
@@ -1290,7 +1270,7 @@ function celebrate(made) {
     S.detail = null; S.point = null; S.view = 'priorities'; S.glow = made.id; render({ enter: true }); scrollTo(0, 0);
     const card = document.querySelector('.pcard.glow'); if (card && card.getBoundingClientRect().top > innerHeight * .5) card.scrollIntoView({ block: 'center', behavior: reduce.matches ? 'auto' : 'smooth' });
     setTimeout(() => { S.glow = null; }, 2400);
-    toast(first ? 'Tap A or B anytime to add more. Tap + to start another.' : 'Added to your priorities.');
+    toast(first ? 'Your first goal is set.' : 'Added.');
   }, reduce.matches ? 600 : 1900);
 }
 
@@ -1336,7 +1316,7 @@ function resumeOnboarding(user) {
 }
 
 const qs = new URLSearchParams(location.search);
-if (qs.has('preview')) startPreview(false).then(() => qs.has('onboard') && openFlow('onboard'));
+if (qs.has('preview')) startPreview(false).then(() => (qs.has('onboard') || !S.currents.length) && openFlow('onboard'));
 else if (qs.has('demo')) startDemo().then(() => qs.has('onboard') && openFlow('onboard'));
 else { app.innerHTML = '<p class="loading">…</p>'; startCloud(); }
 /* Swipe between A and B on the journey page */

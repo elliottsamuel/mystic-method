@@ -843,3 +843,28 @@ html[data-vt=swap-r]::view-transition-new(sidecard){animation:sw-in-l .45s var(-
 .flow-offer p{margin:14px 0 6px}
 @media (prefers-reduced-motion:reduce){.flow,.fscreen,.rv,.area,.idea,.said.in p,.maker-panel,.maker-wrap{animation:none!important}.fart .orb,.fart .ring,.trail path{animation:none}}
 .ideas.ready:empty{min-height:0;margin:0}
+
+/* simpler, two-second screens */
+.s-hello{text-align:center;align-items:center}
+.s-hello .fart{margin:0 auto 40px;width:150px;height:150px}
+.s-hello .fart .orb{inset:34px}
+.s-hello .fact{align-items:center}
+.fcorner{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom))}
+.fwrap{position:relative}
+.trio{display:flex;justify-content:space-between;gap:10px;margin-top:44px}
+.tri{flex:1;display:grid;justify-items:center;gap:12px}
+.tri .gorb{width:62px;height:62px;border-radius:50%;background:#ffffff18;animation:lightup .9s var(--glide,ease) var(--d) both}
+.tri b{font:800 1.1rem/1 var(--display);color:var(--paper);animation:rv .6s var(--glide,ease) var(--d) both}
+.tri.g0 .gorb{--glow:var(--c5)}.tri.g1 .gorb{--glow:var(--c2)}.tri.g2 .gorb{--glow:var(--hot)}
+@keyframes lightup{from{background:#ffffff18;box-shadow:none;transform:scale(.8)}to{background:radial-gradient(circle at 35% 30%,#fff,var(--glow));box-shadow:0 0 34px var(--glow);transform:scale(1)}}
+.pathart{display:flex;align-items:center;gap:6px;margin-bottom:30px}
+.pathart i{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font:800 1.3rem/1 var(--display);font-style:normal;color:var(--ink);border:var(--b);box-shadow:3px 3px 0 #000}
+.pathart i.a{background:var(--a,#ffb4a2)}.pathart i.b{background:var(--c3)}
+.pathart svg{width:120px;height:40px}
+.pathart path{fill:none;stroke:var(--c2);stroke-width:3;stroke-linecap:round;stroke-dasharray:2 10;animation:march 1.4s linear infinite}
+.welcome.bare{background:none;border:0;box-shadow:none;padding:8vh 0 0;text-align:center}
+.welcome.bare h2{color:var(--paper);font-size:clamp(2.4rem,10vw,3.4rem);margin:0 0 28px}
+.welcome.bare h2 em{font-style:normal;color:var(--c2)}
+.welcome.bare .primary{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:auto;padding:.9em 1.6em;font-size:1.1rem}
+@media (prefers-reduced-motion:reduce){.tri .gorb,.tri b{animation-duration:.01s}}
+.welcome.bare::before{display:none}
