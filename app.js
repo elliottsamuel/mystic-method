@@ -1113,13 +1113,13 @@ const SCREENS = {
     <h1 class="fbig rv">Pick one area where you <em>want more.</em></h1>
     <div class="areas rv">${[...AREAS, 'Something else'].map((x, n) => `<button class="area ${F.data.area === x ? 'on' : ''}" data-flow="area" data-v="${x}" style="--d:${n * 45}ms">${x}</button>`).join('')}</div>`,
   a: () => `
-    <div class="badge a rv">A</div>
+    <div class="fbadge a rv">A</div>
     <h1 class="fbig rv">Where are you <em>now?</em></h1>
     <form class="fform rv" data-flow-form="a"><textarea name="v" rows="2" maxlength="400" placeholder="Right now, I…">${esc(F.data.a)}</textarea>
     <div class="fact"><button class="fbtn" ${F.data.a ? '' : 'disabled'}>Continue <span aria-hidden="true">→</span></button></div></form>`,
   ra: () => reflectScreen('a'),
   b: () => `
-    <div class="badge b rv">B</div>
+    <div class="fbadge b rv">B</div>
     <h1 class="fbig rv">Where do you <em>want to be?</em></h1>
     <p class="fsub rv">Anything is possible.</p>
     <form class="fform rv" data-flow-form="b"><textarea name="v" rows="2" maxlength="400" placeholder="Ideally, I…">${esc(F.data.b)}</textarea>

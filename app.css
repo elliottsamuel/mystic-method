@@ -768,9 +768,9 @@ html[data-vt=swap-r]::view-transition-new(sidecard){animation:sw-in-l .45s var(-
 .area.on{background:var(--paper);color:var(--ink);border-color:var(--paper);box-shadow:3px 3px 0 #000}
 
 /* A and B */
-.badge{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;font:800 2rem/1 var(--display);color:var(--ink);border:var(--b);box-shadow:4px 4px 0 #000;margin-bottom:26px}
-.badge.a{background:var(--a,#ffb4a2)}
-.badge.b{background:var(--c3)}
+.fbadge{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;font:800 2rem/1 var(--display);color:var(--ink);border:var(--b);box-shadow:4px 4px 0 #000;margin-bottom:26px}
+.fbadge.a{background:var(--a,#ffb4a2)}
+.fbadge.b{background:var(--c3)}
 .fform{margin-top:26px}
 .fform textarea,.fform input{width:100%;border:var(--b);border-radius:16px;background:var(--paper);color:var(--ink);padding:16px 18px;font:600 1.2rem/1.35 var(--display);resize:none;box-shadow:4px 4px 0 #000;transition:box-shadow .2s,transform .2s}
 .fform input{font:500 1.1rem/1.3 var(--sans)}
