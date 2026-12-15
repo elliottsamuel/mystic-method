@@ -900,3 +900,39 @@ html[data-vt=swap-r]::view-transition-new(sidecard){animation:sw-in-l .45s var(-
 .cell .mic svg{width:16px;height:16px}
 .cell .micwrap textarea{padding-right:40px!important}
 .micwrap.on .mic{background:var(--hot);color:var(--ink)}
+
+/* mic sits inside fields that carry their own margin (circle visions) */
+.micwrap:has(>textarea.vision){width:calc(100% - 24px);margin:12px}
+.micwrap>textarea.vision{width:100%;margin:0}
+
+/* floating add button, same treatment as Visualize the path */
+.addfab .plus{display:grid;place-items:center;width:24px;height:24px;margin-left:-4px;border-radius:50%;background:var(--ink);color:var(--c2);font:800 1.15rem/1 var(--sans)}
+.addfab{background:var(--c2)}
+#app{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+
+/* tasks */
+.tdate{color:var(--mist);margin:0 0 -.2em}
+.view>h2.sub{font-size:1rem;color:var(--mist);margin:22px 0 8px}
+.tasks{list-style:none;margin:0;padding:0}
+.tcard{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;background:var(--paper);border:var(--b);border-radius:var(--r);box-shadow:var(--sh-sm);margin:0 0 12px;overflow:hidden}
+.tcard.big{box-shadow:var(--sh);margin-bottom:16px}
+.trank{display:grid;place-items:center;align-self:stretch;width:44px;border-right:var(--b);background:var(--c2);font:800 1.2rem/1 var(--display)}
+.tcard.big .trank{width:58px;font-size:2rem}
+.tbody{padding:12px 8px 12px 14px;min-width:0}
+.ttitle{display:block;text-align:left;font:700 1.08rem/1.2 var(--display);color:var(--ink);overflow-wrap:anywhere}
+.tcard.big .ttitle{font-size:1.3rem;font-weight:800}
+.ttitle .tod{font:700 .78rem var(--sans);color:var(--plum);margin-right:6px}
+.twhen{font:600 .74rem var(--sans);color:var(--soft);white-space:nowrap}
+.tcur{display:inline-flex;align-items:center;gap:6px;margin-top:7px;max-width:100%;padding:3px 9px 3px 6px;border:1.5px solid var(--ink);border-radius:999px;background:var(--paper2);font-size:.8rem;font-weight:600;color:var(--ink);text-align:left}
+.tcur i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--cc,var(--c0));border:1.5px solid var(--ink)}
+.tcur b{color:var(--soft);font-weight:800}
+.tcard .check{width:32px;height:32px;margin:0 4px;font-size:1rem}
+.tcard .move{padding:8px 10px 8px 6px}
+.tcard .move button{width:28px;height:28px}
+.tcard.done .ttitle{text-decoration:line-through;color:var(--soft)}
+.pickrow{display:flex;align-items:flex-start;gap:10px;padding:5px 0}
+.pickrow .drop-title{flex:1;min-width:0}
+.rankit{flex:none;width:26px;height:26px;border-radius:50%;border:var(--b);background:var(--c2);font-weight:800;box-shadow:2px 2px 0 var(--ink);display:grid;place-items:center}
+.prio{font-weight:800;color:var(--plum)}
+.donetoday summary{cursor:pointer;font-weight:700}
+.ranks .chip{min-width:40px;justify-content:center}

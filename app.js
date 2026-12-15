@@ -192,6 +192,27 @@ async function rankAt(cur, n) {
   await run(() => Promise.all(changed.map(c => store.update('currents', c.id, { priority: c.priority }))));
 }
 
+/* Tasks have their own ranking, unique across every priority: placing one at n pushes the rest down. */
+const taskOpen = d => !d.set_down_at && (d.repeats || !d.done_at);
+const rankedTasks = () => S.drops.filter(d => d.priority != null && taskOpen(d)).sort((a, b) => a.priority - b.priority);
+async function taskRankAt(d, n) {
+  const list = rankedTasks().filter(x => x.id !== d.id);
+  if (n != null) { n = Math.max(1, Math.min(n, list.length + 1)); list.splice(n - 1, 0, d); }
+  const changed = [];
+  list.forEach((x, i) => { if (x.priority !== i + 1) { x.priority = i + 1; changed.push(x); } });
+  if (n == null && d.priority != null) { d.priority = null; changed.push(d); }
+  const named = () => document.querySelectorAll('.tcard').forEach(e => nameIt(e, 't' + e.dataset.id));
+  if (!S.detail && S.view === 'drops' && !S.sheet) { named(); vt(() => { render(); named(); }, 'reorder'); } else render();
+  await run(() => Promise.all(changed.map(x => store.update('drops', x.id, { priority: x.priority }))));
+}
+/* after a task is done, set down or deleted: close the gap in the ranking */
+async function tidyTasks() {
+  const changed = [];
+  S.drops.forEach(d => { if (d.priority != null && !taskOpen(d)) { d.priority = null; changed.push(d); } });
+  rankedTasks().forEach((d, i) => { if (d.priority !== i + 1) { d.priority = i + 1; changed.push(d); } });
+  if (changed.length) { render({ sheet: false }); await run(() => Promise.all(changed.map(d => store.update('drops', d.id, { priority: d.priority })))); }
+}
+
 /* ---------- rendering ---------- */
 const app = $('#app');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -215,7 +236,7 @@ function render(opts = {}) {
   if (opts.sheetOnly && store && app.querySelector('main')) return renderSheet();
   if (!store) return renderAuth();
   if (S.detail && !byId(S.detail)) { S.detail = null; S.point = null; }
-  const views = { priorities: viewPriorities, circles: viewCircles, week: viewWeek, feelings: viewFeelings };
+  const views = { priorities: viewPriorities, circles: viewCircles, week: viewWeek, feelings: viewFeelings, drops: viewTasks };
   app.innerHTML = `
     <header class="top">
       <div class="brand">Mystic <em>Method</em></div>
@@ -223,10 +244,10 @@ function render(opts = {}) {
     </header>
     ${store.kind === 'preview' ? `<div class="preview-bar"><span>Preview: a brand-new account</span><button data-act="exit-preview">Exit</button></div>` : ''}
     <main class="view view-${S.detail ? 'detail' : S.view}${opts.enter ? ' enter' : ''}">${S.detail ? (S.point ? viewJourney(S.detail) : viewCurrent(S.detail)) : views[S.view]()}</main>
-    ${S.detail || !S.currents.length ? '' : '<button class="fab" data-act="quick-add" aria-label="Add">+</button>'}
+    ${S.detail || !S.currents.length ? '' : `<button class="pathfab addfab" data-act="quick-add"><span class="plus" aria-hidden="true">+</span>${{ priorities: 'Add a priority', circles: 'Add a priority', drops: 'Add a task', week: 'Add a task' }[S.view] || 'Add'}</button>`}
     ${S.point ? '<button class="pathfab" data-act="to-path"><span class="dots" aria-hidden="true"></span>Visualize the path<span aria-hidden="true">↓</span></button>' : ''}
     <nav class="tabs">
-      ${[['priorities', 'Priorities', '◆'], ['circles', 'Circles', '◎'], ['week', 'Week', '▦']]
+      ${[['priorities', 'Priorities', '◆'], ['drops', 'Tasks', '✓'], ['circles', 'Circles', '◎'], ['week', 'Week', '▦']]
         .map(([v, label, icon]) => `<button data-act="view" data-v="${v}" class="${S.view === v && !S.detail ? 'on' : ''}">${S.view === v && !S.detail ? '<i class="pill"></i>' : ''}<span>${icon}</span>${label}</button>`).join('')}
     </nav>`;
   fit(app);
@@ -246,7 +267,7 @@ function dropRow(d, opts = {}) {
     <button class="check" data-act="toggle-drop" data-id="${d.id}" ${opts.on ? `data-day="${opts.on}"` : ''} aria-label="${done ? 'Mark not done' : 'Mark done'}">${done ? '✓' : ''}</button>
     <button class="drop-title" data-act="open-drop" data-id="${d.id}">
       ${d.time_of_day ? `<span class="tod">${fmtTime(d.time_of_day)}</span>` : ''}${esc(d.title)}
-      <span class="meta">${opts.showCurrent && cur ? `<span>${esc(cur.title)}</span>` : ''}${when && !opts.hideWhen ? `<span>${esc(when)}</span>` : ''}${d.repeats ? `<span class="rep">↻ ${esc(repeatLabel(d))}</span>` : ''}${d.energy ? `<span class="energy">${esc(d.energy)}</span>` : ''}</span>
+      <span class="meta">${d.priority != null && taskOpen(d) ? `<span class="prio">#${d.priority}</span>` : ''}${opts.showCurrent && cur ? `<span>${esc(cur.title)}</span>` : ''}${when && !opts.hideWhen ? `<span>${esc(when)}</span>` : ''}${d.repeats ? `<span class="rep">↻ ${esc(repeatLabel(d))}</span>` : ''}${d.energy ? `<span class="energy">${esc(d.energy)}</span>` : ''}</span>
     </button>
   </li>`;
 }
@@ -269,7 +290,7 @@ function abLine(c) {
 function priorityCard(cur, big) {
   const n = openDrops(cur.id).length, kids = children(cur.id).length;
   const parent = cur.parent_id && byId(cur.parent_id);
-  const stats = [n ? `${n} drop${n === 1 ? '' : 's'}` : 'No drops yet', kids ? `${kids} within` : ''].filter(Boolean).join(' · ');
+  const stats = [n ? `${n} task${n === 1 ? '' : 's'}` : 'No tasks yet', kids ? `${kids} within` : ''].filter(Boolean).join(' · ');
   return `<article class="pcard ${big ? 'big' : ''} ${S.glow === cur.id ? 'glow' : ''} c${(cur.circles || []).slice().sort()[0] || 0}" data-act="open-current" data-id="${cur.id}" tabindex="0" role="button">
     <div class="rank">${cur.priority}</div>
     <div class="pbody">
@@ -297,7 +318,7 @@ function viewPriorities() {
   const unranked = S.currents.filter(c => c.priority == null && c.status === 'active');
   return `
     <h1>Priorities</h1>
-    ${!S.currents.length ? welcome() : top.length ? top.map(c => priorityCard(c, true)).join('') : `<div class="empty">Nothing ranked yet. Open a Current and give it a rank.</div>`}
+    ${!S.currents.length ? welcome() : top.length ? top.map(c => priorityCard(c, true)).join('') : `<div class="empty">Nothing ranked yet. Open one and give it a rank.</div>`}
     ${rest.length ? `<h2>Also flowing</h2>${rest.map(c => priorityCard(c, false)).join('')}` : ''}
     ${unranked.length ? `<h2>Not ranked</h2><ul class="plain tile">${unranked.map(c => `
       <li class="row"><button class="link" data-act="open-current" data-id="${c.id}">${esc(c.title)}</button>
@@ -327,12 +348,49 @@ function viewCircles() {
       const list = active.filter(c => (c.circles || []).includes(ci.position));
       return `<section class="circle tile c${ci.position}">
         <div class="circle-head"><span class="num">${ci.position}</span><h2>${esc(ci.name)}</h2><span class="count">${list.length}</span>
-          <button class="ghost small" data-act="add-current-in" data-pos="${ci.position}">+ Current</button></div>
+          <button class="ghost small" data-act="add-current-in" data-pos="${ci.position}">+ Priority</button></div>
         <textarea class="vision" rows="2" placeholder="My vision for ${esc(ci.name)}…" data-edit="circles" data-id="${ci.id}" data-field="vision">${esc(ci.vision)}</textarea>
-        ${list.length ? `<ul class="tree">${treeIn(list, null)}</ul>` : `<p class="soft">No Currents here yet.</p>`}
+        ${list.length ? `<ul class="tree">${treeIn(list, null)}</ul>` : `<p class="soft">No priorities here yet.</p>`}
       </section>`;
     }).join('')}
     ${loose.length ? `<section class="circle tile"><h2>Not in a circle yet</h2><ul class="tree">${loose.map(c => `<li><button class="link tree-item" data-act="open-current" data-id="${c.id}">${esc(c.title)}</button></li>`).join('')}</ul></section>` : ''}`;
+}
+
+function taskCard(d, big) {
+  const cur = d.current_id && byId(d.current_id), t = today(), done = doneOn(d, t);
+  const when = d.repeats ? '↻ ' + repeatLabel(d) : d.scheduled_on && d.scheduled_on !== t ? DAY.format(parseYmd(d.scheduled_on)) + ' ' + DATE.format(parseYmd(d.scheduled_on)) : '';
+  return `<li class="tcard ${big ? 'big' : ''} ${done ? 'done' : ''} ${d.id === S.just ? 'just' : ''}" data-id="${d.id}">
+    <div class="trank">${d.priority}</div>
+    <div class="tbody">
+      <button class="ttitle" data-act="open-drop" data-id="${d.id}">${d.time_of_day ? `<span class="tod">${fmtTime(d.time_of_day)}</span>` : ''}${esc(d.title)}${when ? ` <span class="twhen">${esc(when)}</span>` : ''}</button>
+      ${cur ? `<button class="tcur c${(cur.circles || []).slice().sort()[0] || 0}" data-act="open-current" data-id="${cur.id}"><i aria-hidden="true"></i>${esc(cur.title)}<b aria-hidden="true">›</b></button>` : ''}
+    </div>
+    <button class="check" data-act="toggle-drop" data-id="${d.id}" data-day="${t}" aria-label="${done ? 'Mark not done' : 'Mark done'}">${done ? '✓' : ''}</button>
+    <div class="move">
+      <button data-act="task-up" data-id="${d.id}" aria-label="Move up" ${d.priority === 1 ? 'disabled' : ''}>↑</button>
+      <button data-act="task-down" data-id="${d.id}" aria-label="Move down">↓</button>
+    </div>
+  </li>`;
+}
+
+function viewTasks() {
+  const t = today(), list = rankedTasks(), top = list.slice(0, TOP), rest = list.slice(TOP);
+  const rankOf = d => { const c = d.current_id && byId(d.current_id); return c && c.priority != null ? c.priority : 999; };
+  const loose = S.drops.filter(d => d.priority == null && taskOpen(d) && !doneOn(d, t));
+  const todays = loose.filter(d => occursOn(d, t)).sort(byTime);
+  const others = loose.filter(d => !occursOn(d, t) && (!d.scheduled_on || d.scheduled_on < t || d.repeats)).sort((a, b) => rankOf(a) - rankOf(b) || (a.position || 0) - (b.position || 0));
+  const shown = S.allTasks ? others : others.slice(0, 6);
+  const doneToday = S.drops.filter(d => d.repeats ? doneOn(d, t) && d.priority == null : d.done_at && ymd(new Date(d.done_at)) === t);
+  const pick = d => `<li class="pickrow"><button class="rankit" data-act="task-rank" data-id="${d.id}" aria-label="Add to my top tasks">+</button>${dropRow(d, { showCurrent: true }).replace(/^<li[^>]*>|<\/li>$/g, '').trim()}</li>`;
+  return `
+    <p class="eyebrow tdate">${LONG.format(new Date())}</p>
+    <h1>Tasks</h1>
+    ${top.length ? `<ul class="tasks">${top.map(d => taskCard(d, true)).join('')}</ul>` : `<div class="empty">Tap <b>+</b> on a task below to make it a top task.</div>`}
+    ${rest.length ? `<h2 class="sub">Next up</h2><ul class="tasks">${rest.map(d => taskCard(d)).join('')}</ul>` : ''}
+    ${todays.length ? `<section class="tray tile"><h2>Also today</h2><ul class="drops picks">${todays.map(pick).join('')}</ul></section>` : ''}
+    ${others.length ? `<section class="tray tile"><h2>From your priorities</h2><ul class="drops picks">${shown.map(pick).join('')}</ul>
+      ${others.length > shown.length ? `<button class="link" data-act="all-tasks">Show all ${others.length}</button>` : ''}</section>` : ''}
+    ${doneToday.length ? `<details class="tray tile donetoday"><summary>Done today · ${doneToday.length}</summary><ul class="drops">${doneToday.map(d => dropRow(d, { showCurrent: true, on: t })).join('')}</ul></details>` : ''}`;
 }
 
 function viewWeek() {
@@ -360,7 +418,7 @@ function viewWeek() {
     </div>
     ${lingering.length ? `<section class="tray tile"><h2>Still here when you’re ready</h2><p class="soft">From earlier days. No rush: give them a new day or set them down.</p>
       <ul class="drops">${lingering.map(x => dropRow(x, { showCurrent: true })).join('')}</ul></section>` : ''}
-    <section class="tray tile"><h2>Not placed yet</h2><p class="soft">Open Drops with no day, highest priorities first. Tap one to give it a day.</p>
+    <section class="tray tile"><h2>Not placed yet</h2><p class="soft">Open tasks with no day, highest priorities first. Tap one to give it a day.</p>
       ${tray.length ? `<ul class="drops">${tray.map(x => dropRow(x, { showCurrent: true })).join('')}</ul>` : `<p class="soft">Everything has a day.</p>`}
     </section>`;
 }
@@ -578,13 +636,13 @@ function viewJourney(id) {
       <ol class="path">
         ${done ? `<li class="traveled">✓ ${done} step${done === 1 ? '' : 's'} already taken</li>` : ''}
         ${drops.map(d => dropRow(d).replace('class="drop ', `class="drop stone${S.fresh && S.fresh.has(d.id) ? ' new' : ''} `)).join('')}
-        ${kids.map(k => `<li class="stone big" data-act="open-current" data-id="${k.id}" role="button" tabindex="0"><span class="kind">Current</span><span class="kt">${esc(k.title)}</span><b aria-hidden="true">›</b></li>`).join('')}
+        ${kids.map(k => `<li class="stone big" data-act="open-current" data-id="${k.id}" role="button" tabindex="0"><span class="kind">Priority</span><span class="kt">${esc(k.title)}</span><b aria-hidden="true">›</b></li>`).join('')}
         <li class="brainstorm">
           <div class="tile">
-            <div class="bs-head"><h2>Brainstorm drops</h2><button class="ghost small" data-act="spark" aria-label="Another prompt">↻</button></div>
+            <div class="bs-head"><h2>Brainstorm tasks</h2><button class="ghost small" data-act="spark" aria-label="Another prompt">↻</button></div>
             <p class="spark" aria-live="polite">${SPARKS[(S.spark || 0) % SPARKS.length]}</p>
             <form data-form="brainstorm" data-current="${c.id}">
-              <textarea class="brain" name="title" rows="1" placeholder="An idea, a step, anything…" data-focus="brainstorm" aria-label="New drop"></textarea>
+              <textarea class="brain" name="title" rows="1" placeholder="An idea, a step, anything…" data-focus="brainstorm" aria-label="New task"></textarea>
               <button class="primary">Add</button>
             </form>
             <p class="bs-tip">Enter adds it to the path. Paste a list to add several at once.</p>
@@ -635,15 +693,15 @@ function viewCurrent(id) {
     </section>
 
     <section class="tile block">
-      <div class="block-head"><h2>Drops</h2><span class="count">${drops.length}</span></div>
+      <div class="block-head"><h2>Tasks</h2><span class="count">${drops.length}</span></div>
       ${drops.length ? `<ul class="drops">${drops.map(d => dropRow(d)).join('')}</ul>` : `<p class="soft">What’s one small step?</p>`}
-      <form class="inline-add" data-form="add-drop" data-current="${c.id}"><input name="title" placeholder="Add a drop…" data-focus="add-drop" autocomplete="off"><button class="ghost small">Add</button></form>
+      <form class="inline-add" data-form="add-drop" data-current="${c.id}"><input name="title" placeholder="Add a task…" data-focus="add-drop" autocomplete="off"><button class="ghost small">Add</button></form>
       ${done.length ? `<details class="quiet"><summary>Done (${done.length})</summary><ul class="drops">${done.map(d => dropRow(d)).join('')}</ul></details>` : ''}
       ${down.length ? `<details class="quiet"><summary>Set down (${down.length})</summary><ul class="plain">${down.map(d => `<li class="row"><span>${esc(d.title)}</span><button class="link" data-act="pick-up" data-id="${d.id}">Pick back up</button></li>`).join('')}</ul></details>` : ''}
     </section>
 
     <section class="tile block">
-      <div class="block-head"><h2>Within this Current</h2><span class="count">${kids.length}</span></div>
+      <div class="block-head"><h2>Within this priority</h2><span class="count">${kids.length}</span></div>
       ${kids.length ? `<ul class="minis">${kids.map(k => `<li class="mini c${(k.circles || []).slice().sort()[0] || 0}" data-act="open-current" data-id="${k.id}" role="button" tabindex="0">${k.priority ? `<span class="badge">${k.priority}</span>` : ''}<span>${esc(k.title)}</span><span class="go">›</span></li>`).join('')}</ul>` : ''}
       <form class="inline-add" data-form="add-child" data-current="${c.id}"><input name="title" placeholder="What else would carry this forward?" data-focus="add-child" autocomplete="off"><button class="ghost small">Add</button></form>
     </section>
@@ -653,7 +711,7 @@ function viewCurrent(id) {
       ${links.length ? `<ul class="minis">${links.map(l => { const o = byId(l.from_id === c.id ? l.to_id : l.from_id); return o ? `<li class="mini c${(o.circles || []).slice().sort()[0] || 0}" data-act="open-current" data-id="${o.id}" role="button" tabindex="0"><span class="kind">${linkLabel(l)}</span><span>${esc(o.title)}</span><button class="x" data-act="unlink" data-id="${l.id}" aria-label="Remove link">×</button></li>` : ''; }).join('')}</ul>` : ''}
       <form class="link-add" data-form="add-link" data-current="${c.id}">
         <select name="kind"><option value="related">Related to</option><option value="before">Leads to</option><option value="after">Comes after</option></select>
-        ${picker({ name: 'other', exclude: new Set([c.id]), none: 'Choose a Current' })}
+        ${picker({ name: 'other', exclude: new Set([c.id]), none: 'Choose a priority' })}
         <button class="ghost small">Link</button>
       </form>
     </section>
@@ -673,7 +731,7 @@ function viewCurrent(id) {
         </select></label>
       </div>
       <div class="field"><span>Part of</span>${picker({ value: c.parent_id, exclude: ex, none: 'Stands on its own', edit: { table: 'currents', id: c.id, field: 'parent_id' } })}</div>
-      <div class="danger"><button class="link soft" data-act="delete-current" data-id="${c.id}">Delete this Current</button></div>
+      <div class="danger"><button class="link soft" data-act="delete-current" data-id="${c.id}">Delete this priority</button></div>
     </section>
   </div>`;
 }
@@ -682,9 +740,12 @@ function sheetDrop({ id }) {
   const d = S.drops.find(x => x.id === id); if (!d) return null;
   const t = today(), tm = ymd(addDays(new Date(), 1));
   return `
-    <p class="eyebrow">Drop</p>
+    <p class="eyebrow">Task</p>
     <textarea class="title-edit" rows="2" data-edit="drops" data-id="${d.id}" data-field="title" data-focus="title">${esc(d.title)}</textarea>
     <textarea class="desc" rows="2" placeholder="Notes" data-edit="drops" data-id="${d.id}" data-field="notes" data-focus="notes">${esc(d.notes)}</textarea>
+    <h3>Rank</h3>
+    <div class="toggles ranks">${[...Array(Math.min(rankedTasks().filter(x => x.id !== d.id).length + 1, 10))].map((_, i) => `<button class="chip ${d.priority === i + 1 ? 'on' : 'off'}" data-act="task-rank" data-id="${d.id}" data-n="${i + 1}">${i + 1}</button>`).join('')}
+      ${d.priority != null ? `<button class="chip off" data-act="task-rank" data-id="${d.id}" data-n="">None</button>` : ''}</div>
     <h3>When</h3>
     <div class="toggles">
       <button class="chip ${d.scheduled_on === t ? 'on' : 'off'}" data-act="drop-day" data-id="${d.id}" data-day="${t}">Today</button>
@@ -699,14 +760,14 @@ function sheetDrop({ id }) {
     ${d.repeats === 'weekly' || d.repeats === 'weekdays' ? `<div class="field"><span>Repeat on</span>${dayChips({ on: daysOf(d), id: d.id })}</div>` : ''}` : ''}
     <h3>Energy</h3>
     <div class="toggles">${ENERGIES.map(e => `<button class="chip ${d.energy === e ? 'on' : 'off'}" data-act="drop-energy" data-id="${d.id}" data-energy="${e}">${e}</button>`).join('')}</div>
-    <h3>Current</h3>
-    ${picker({ value: d.current_id, none: 'Not part of a Current', edit: { table: 'drops', id: d.id, field: 'current_id' } })}
+    <h3>Priority</h3>
+    ${picker({ value: d.current_id, none: 'Not part of a priority', edit: { table: 'drops', id: d.id, field: 'current_id' } })}
     <div class="actions">
       <button class="primary" data-act="toggle-drop" data-id="${d.id}">${doneOn(d) ? 'Not done yet' : d.repeats ? 'Done today' : 'Done'}</button>
-      <button class="ghost" data-act="promote" data-id="${d.id}">Grow into a Current</button>
+      <button class="ghost" data-act="promote" data-id="${d.id}">Grow into a priority</button>
       <button class="ghost" data-act="set-down" data-id="${d.id}">Set down</button>
     </div>
-    <p class="soft small">Setting a drop down isn’t failing. It just isn’t yours to carry right now.</p>
+    <p class="soft small">Setting a task down isn’t failing. It just isn’t yours to carry right now.</p>
     <div class="danger"><button class="link soft" data-act="delete-drop" data-id="${d.id}">Delete</button></div>`;
 }
 
@@ -715,8 +776,8 @@ function sheetQuick(s) {
     <p class="eyebrow">Add</p>
     <form data-form="quick">
       <div class="toggles seg">
-        <label><input type="radio" name="kind" value="drop" ${s.kind !== 'current' ? 'checked' : ''}><span>Drop</span></label>
-        <label><input type="radio" name="kind" value="current" ${s.kind === 'current' ? 'checked' : ''}><span>Current</span></label>
+        <label><input type="radio" name="kind" value="drop" ${s.kind !== 'current' ? 'checked' : ''}><span>Task</span></label>
+        <label><input type="radio" name="kind" value="current" ${s.kind === 'current' ? 'checked' : ''}><span>Priority</span></label>
       </div>
       ${s.kind === 'current' ? `<div class="flow-offer"><button type="button" class="primary wide" data-act="flow-new" data-current="${s.current || ''}" data-pos="${s.pos || ''}"><span class="abmini"><i>A</i><i>B</i></span>Start with A and B</button>
       <p class="soft small">Or just name it, as if it’s already true:</p></div>` : ''}
@@ -731,6 +792,7 @@ function sheetQuick(s) {
         </div>
         <div class="field days-field"><span class="days-label" data-one="Also on" data-weekly="Repeat on">Also on</span>${dayChips({ on: [parseYmd(s.day).getDay()], name: 'days' })}</div>
       </div>` : ''}
+      ${s.rank ? `<input type="hidden" name="rank" value="1">` : ''}
       ${s.pos ? `<input type="hidden" name="pos" value="${s.pos}"><p class="soft">In ${esc(circleName(+s.pos))}</p>` : ''}
       <button class="${s.kind === 'current' ? 'ghost' : 'primary'} wide">Add</button>
     </form>`;
@@ -765,14 +827,14 @@ function sheetRank({ id }) {
 
 function sheetMenu() {
   if (store.kind === 'preview') return `<p class="eyebrow">Preview</p>
-    <p>You’re seeing Mystic Method the way a brand-new member first sees it. Nothing here touches your own Currents.</p>
+    <p>You’re seeing Mystic Method the way a brand-new member first sees it. Nothing here touches your own priorities.</p>
     <div class="actions"><button class="primary" data-act="exit-preview">Back to my account</button><button class="ghost" data-act="restart-preview">Start the preview over</button></div>`;
   return `<p class="eyebrow">${store.kind === 'demo' ? 'Demo mode' : 'Account'}</p>
     ${store.kind === 'demo' ? `<p>You’re trying Mystic Method with sample data stored only in this browser.</p>
       <div class="actions"><button class="primary" data-act="leave-demo">Sign in for real</button><button class="ghost" data-act="reset-demo">Reset sample data</button></div>`
     : `<p class="soft">${esc(S.user?.email || '')}</p>
       <div class="actions"><button class="ghost" data-act="preview">Preview the first-time experience</button><button class="ghost" data-act="sign-out">Sign out</button></div>
-      <p class="soft small">The preview opens an empty, practice account in this browser. Your own Currents stay exactly as they are.</p>`}`;
+      <p class="soft small">The preview opens an empty, practice account in this browser. Your own priorities stay exactly as they are.</p>`}`;
 }
 
 /* ---------- auth screen ---------- */
@@ -832,7 +894,7 @@ document.addEventListener('click', async e => {
     case 'preview': history.pushState(null, '', '?preview'); closeSheet(true); await startPreview(true); openFlow('onboard'); break;
     case 'restart-preview': closeSheet(true); await startPreview(true); openFlow('onboard'); break;
     case 'exit-preview': location.href = location.pathname; break;
-    case 'quick-add': openSheet({ type: 'quick', kind: S.view === 'circles' ? 'current' : 'drop' }); break;
+    case 'quick-add': openSheet({ type: 'quick', kind: S.view === 'circles' || S.view === 'priorities' ? 'current' : 'drop', rank: S.view === 'priorities' || S.view === 'drops' ? '1' : '', day: S.view === 'drops' ? today() : '' }); break;
     case 'add-current-in': openSheet({ type: 'quick', kind: 'current', pos: el.dataset.pos }); break;
     case 'add-drop-on': openSheet({ type: 'quick', kind: 'drop', day: el.dataset.day }); break;
     case 'open-current': goto(id, false, null); break;
@@ -841,6 +903,10 @@ document.addEventListener('click', async e => {
     case 'to-path': toPath(); break;
     case 'spark': { S.spark = ((S.spark || 0) + 1) % SPARKS.length; const sp = $('.spark'); if (sp) { sp.classList.remove('flip'); void sp.offsetWidth; sp.textContent = SPARKS[S.spark]; sp.classList.add('flip'); } $('[data-focus="brainstorm"]')?.focus(); break; }
     case 'open-drop': openSheet({ type: 'drop', id }); break;
+    case 'task-up': await taskRankAt(drop, drop.priority - 1); break;
+    case 'task-down': await taskRankAt(drop, drop.priority + 1); break;
+    case 'task-rank': { const n = el.dataset.n; await taskRankAt(drop, n === undefined ? rankedTasks().length + 1 : n === '' ? null : +n); if (n === undefined) toast(`Now #${drop.priority}.`); break; }
+    case 'all-tasks': S.allTasks = true; render(); break;
     case 'open-feeling': openSheet({ type: 'feeling', id }); break;
     case 'new-feeling': openSheet({ type: 'feeling', current: el.dataset.current }); break;
     case 'toggle-drop': {
@@ -849,7 +915,7 @@ document.addEventListener('click', async e => {
         S.just = was ? null : drop.id + (el.dataset.day || '');
         await patch('drops', drop, { done_dates: was ? list.filter(x => x !== k) : [...list, k] });
       } else { S.just = drop.done_at ? null : drop.id; await patch('drops', drop, { done_at: drop.done_at ? null : nowIso() }); }
-      S.just = null; break;
+      S.just = null; if (drop.done_at && drop.priority != null) setTimeout(tidyTasks, 700); break;
     }
     case 'repeat-day': {
       const n = +el.dataset.dow, cur = daysOf(drop), next = cur.includes(n) ? cur.filter(x => x !== n) : [...cur, n];
@@ -859,16 +925,16 @@ document.addEventListener('click', async e => {
     }
     case 'drop-day': await patch('drops', drop, el.dataset.day ? { scheduled_on: el.dataset.day } : { scheduled_on: null, repeats: '', time_of_day: '', repeat_days: [] }); break;
     case 'drop-energy': await patch('drops', drop, { energy: drop.energy === el.dataset.energy ? null : el.dataset.energy }); break;
-    case 'set-down': closeSheet(); await patch('drops', drop, { set_down_at: nowIso() }); toast('Set down. It’s still there if you want it back.'); break;
+    case 'set-down': closeSheet(); await patch('drops', drop, { set_down_at: nowIso() }); toast('Set down. It’s still there if you want it back.'); tidyTasks(); break;
     case 'pick-up': await patch('drops', drop, { set_down_at: null }); break;
     case 'promote': {
       const made = await add('currents', { title: drop.title, description: drop.notes || '', parent_id: drop.current_id || null, circles: drop.current_id ? [...(byId(drop.current_id)?.circles || [])] : [] });
       if (made) { closeSheet(); await del('drops', drop); goto(made.id); }
       break;
     }
-    case 'delete-drop': if (confirm('Delete this drop?')) { await del('drops', drop); closeSheet(); } break;
+    case 'delete-drop': if (confirm('Delete this task?')) { await del('drops', drop); closeSheet(); tidyTasks(); } break;
     case 'delete-current':
-      if (confirm('Delete this Current? Its drops stay, unattached.')) {
+      if (confirm('Delete this priority? Its tasks stay, unattached.')) {
         S.drops.forEach(d => { if (d.current_id === id) d.current_id = null; });
         S.currents.forEach(c => { if (c.parent_id === id) c.parent_id = null; });
         S.links = S.links.filter(l => l.from_id !== id && l.to_id !== id);
@@ -969,7 +1035,7 @@ document.addEventListener('submit', async e => {
     const made = [], start = openDrops(cid).length;
     for (let i = 0; i < lines.length; i++) { const r = await add('drops', { title: lines[i], current_id: cid, position: start + i }); if (r) made.push(r.id); }
     S.fresh = new Set(made); render(); S.fresh = null;
-    if (made.length > 1) toast(`${made.length} drops added to the path.`);
+    if (made.length > 1) toast(`${made.length} tasks added to the path.`);
   } else if (kind === 'add-child') {
     const title = v('title'); if (!title) return;
     const p = byId(f.dataset.current);
@@ -986,11 +1052,11 @@ document.addEventListener('submit', async e => {
     if (isCurrent) {
       const parent = current && byId(current);
       const circles = f.elements.pos ? [+f.elements.pos.value] : parent ? [...(parent.circles || [])] : [];
-      const made = await add('currents', { title, parent_id: current, circles });
+      const made = await add('currents', { title, parent_id: current, circles, status: 'active', ...(v('rank') ? { priority: ranked().length + 1 } : {}) });
       if (made) goto(made.id);
     } else {
-      const day = v('day') || null, base = { title, current_id: current, position: current ? openDrops(current).length : 0 };
-      if (!day) { await add('drops', { ...base, scheduled_on: null }); toast('Drop added.'); }
+      const day = v('day') || null, base = { title, current_id: current, position: current ? openDrops(current).length : 0, ...(v('rank') ? { priority: rankedTasks().length + 1 } : {}) };
+      if (!day) { await add('drops', { ...base, scheduled_on: null }); toast('Task added.'); }
       else {
         const rp = v('repeats'), time_of_day = v('time');
         const picked = [...f.querySelectorAll('input[name="days"]:checked')].map(x => +x.value);
@@ -999,14 +1065,14 @@ document.addEventListener('submit', async e => {
           const days = picked.length ? picked : [parseYmd(day).getDay()];
           const start = days.map(dateOf).sort()[0];
           await add('drops', { ...base, scheduled_on: start, time_of_day, repeats: 'weekly', repeat_days: days });
-          toast('Repeating drop added.');
+          toast('Repeating task added.');
         } else if (!rp && picked.length > 1) {
           const dates = picked.map(dateOf).sort();
           for (const dt of dates) await add('drops', { ...base, scheduled_on: dt, time_of_day, repeats: '' });
-          toast(`Added to ${dates.length} days.`);
+          toast(`Added to ${dates.length} days.`); tidyTasks();
         } else {
           await add('drops', { ...base, scheduled_on: !rp && picked.length === 1 ? dateOf(picked[0]) : day, time_of_day, repeats: rp });
-          toast('Drop added.');
+          toast('Task added.');
         }
       }
     }
@@ -1262,7 +1328,7 @@ function celebrate(made) {
   if (first && client && store?.kind === 'cloud') client.auth.updateUser({ data: { onboard: null } }).catch(() => {});
   flowEl.querySelector('.fscreen').innerHTML = `
     <div class="fart done"><span class="orb"></span><span class="ring r1"></span><span class="ring r2"></span></div>
-    <h1 class="fbig rv">${first ? 'Your first Current is <em>flowing.</em>' : 'It’s <em>flowing.</em>'}</h1>
+    <h1 class="fbig rv">${first ? 'Your first priority is <em>set.</em>' : 'It’s <em>set.</em>'}</h1>
     <p class="fsub rv">${esc(made.title)}</p>`;
   flowEl.querySelectorAll('.rv').forEach((el, n) => el.style.setProperty('--d', `${120 + n * 140}ms`));
   setTimeout(() => {
@@ -1385,7 +1451,7 @@ async function onSession(session) {
   if (store && S.user?.id === session.user.id) return;
   S.user = session.user; store = supaStore(client);
   if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
-  app.innerHTML = '<p class="loading">Gathering your Currents…</p>';
+  app.innerHTML = '<p class="loading">Gathering your priorities…</p>';
   try { await reload(); } catch (e) { console.error(e); toast('Couldn’t load your data. ' + (e.message || '')); return; }
   resumeOnboarding(session.user);
 }
