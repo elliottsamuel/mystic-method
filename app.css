@@ -936,3 +936,35 @@ html[data-vt=swap-r]::view-transition-new(sidecard){animation:sw-in-l .45s var(-
 .prio{font-weight:800;color:var(--plum)}
 .donetoday summary{cursor:pointer;font-weight:700}
 .ranks .chip{min-width:40px;justify-content:center}
+
+/* ---------- life journey: the big A → B above the Circles ---------- */
+.life{position:relative;padding:0;overflow:hidden;background:var(--paper)}
+.life::before{content:"";display:block;height:10px;background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3),var(--c4),var(--c5));border-bottom:var(--b)}
+.life-eyebrow{margin:12px 16px 4px;font:700 .72rem/1 var(--sans);text-transform:uppercase;letter-spacing:.1em;color:var(--soft)}
+.life.empty{padding-bottom:16px}
+.life.empty h2{margin:6px 16px 6px;font-size:1.45rem}
+.life.empty .soft{margin:0 16px 14px}
+.life.empty .primary{margin:0 16px}
+.lp{display:flex;flex-direction:column;gap:8px;width:calc(100% - 24px);margin:8px 12px 0;padding:12px 14px;text-align:left;border:var(--b);border-radius:12px;cursor:pointer;color:var(--ink);font:inherit;box-shadow:var(--sh-sm);transition:transform .1s,box-shadow .1s}
+.lp:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.lp.b{background:#eafcf6}
+.lp.a{background:#fff1ec;margin-top:10px}
+.lp.b .plabel i{background:var(--c3)}
+.lp.a .plabel i{background:var(--a)}
+.lshort{font:800 1.12rem/1.25 var(--display)}
+.lp.a .lshort{font-size:1rem}
+.lshort.blank{font:italic 400 .95rem/1.3 var(--sans);color:var(--soft)}
+.life-note{margin:12px 16px 14px;font:italic .92rem/1.35 var(--sans);color:var(--soft)}
+.life-note.in-journey{margin:-4px 4px 12px}
+.past-a{display:block;margin:0 4px 18px;font-size:.92rem}
+.circles-under{position:relative;padding-left:14px;border-left:2px dashed #c9b9a0;margin-left:10px}
+.circle-head{gap:8px}
+.circle-toggle{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:0;margin:0;background:none;border:0;cursor:pointer;color:inherit;font:inherit;text-align:left}
+.circle-toggle h2{margin:0;flex:1;font-size:1.3rem}
+.circle-toggle .chev{width:9px;height:9px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(-45deg);margin:0 6px 0 2px;transition:transform .2s var(--ease-out)}
+.circle.open .circle-toggle .chev{transform:rotate(45deg)}
+.circle:not(.open) .circle-head{border-bottom:0}
+.vision-peek{margin:0;padding:8px 14px 12px;font:italic .95rem/1.35 var(--sans);color:var(--soft);border-top:var(--b);background:var(--paper2)}
+.a-history{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.a-history .when{display:block;font:700 .75rem/1 var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--soft);margin-bottom:6px}
+.a-history ul{margin:0;padding-left:1.1rem;display:grid;gap:4px}

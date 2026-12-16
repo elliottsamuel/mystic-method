@@ -7,8 +7,10 @@ See Your Destination, Visualize the Path, Feel the Transformation, Follow Your S
 
 - **Currents**: the things you’re moving toward (A → B). Name them in the present tense, as if already true. They nest (parent / child) and link to each other (related, or one comes before another).
 - **Drops**: single actions inside a Current. A Drop can grow into a Current of its own.
-- **Circles**: Self, Ohana, Collective, After Glow, Kumara. Each has a vision; a Current can live in several.
+- **My journey**: the big A → B of your life, above the Circles. Every Circle, priority and task is a step on it. It’s never ranked as a priority.
+- **Circles**: Self, Ohana, Collective, After Glow, Kumara. Each has a vision and opens to show its priorities; a Current can live in several.
 - **Priorities**: a ranked list of Currents. The top five get the spotlight; a new #1 moves everything else down.
+- **Earlier A’s**: when you update a Point A, the version before it is kept (one per sitting), so you can look back at where you were.
 - **Feelings**: capture what you feel, what it’s telling you, and how its energy can move you forward.
 
 Nothing is ever “overdue”. Unfinished Drops wait until you’re ready, and you can set one down at any time.

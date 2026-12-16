@@ -151,7 +151,8 @@ function demoSeed() {
 const S = { circles: [], currents: [], drops: [], links: [], feelings: [], view: 'priorities', point: null, week: mondayOf(new Date()), user: null, sheet: null };
 let store = null, client = null;
 
-const byId = id => S.currents.find(c => c.id === id);
+const byId = id => S.currents.find(c => c.id === id) || (S.life && S.life.id === id ? S.life : undefined);
+const isLife = c => !!c && c.kind === 'life';
 const circleName = pos => (S.circles.find(c => c.position === pos) || {}).name || '';
 const openDrops = cid => S.drops.filter(d => d.current_id === cid && !d.done_at && !d.set_down_at)
   .sort((a, b) => a.position - b.position || String(a.created_at).localeCompare(String(b.created_at)));
@@ -161,7 +162,13 @@ const children = id => S.currents.filter(c => c.parent_id === id);
 async function run(fn) {
   try { await fn(); } catch (e) { console.error(e); toast('Couldn’t save that. ' + (e.message || '')); await reload(); }
 }
-async function reload() { Object.assign(S, await store.load()); render(); }
+/* the life journey (kind 'life') sits above the Circles and is never a priority, so it's kept out of S.currents */
+async function reload() {
+  const data = await store.load();
+  S.life = (data.currents || []).find(isLife) || null;
+  data.currents = (data.currents || []).filter(c => !isLife(c));
+  Object.assign(S, data); render();
+}
 
 async function patch(table, row, changes, opts) {
   Object.assign(row, changes);
@@ -245,7 +252,7 @@ function render(opts = {}) {
     ${store.kind === 'preview' ? `<div class="preview-bar"><span>Preview: a brand-new account</span><button data-act="exit-preview">Exit</button></div>` : ''}
     <main class="view view-${S.detail ? 'detail' : S.view}${opts.enter ? ' enter' : ''}">${S.detail ? (S.point ? viewJourney(S.detail) : viewCurrent(S.detail)) : views[S.view]()}</main>
     ${S.detail || !S.currents.length ? '' : `<button class="pathfab addfab" data-act="quick-add"><span class="plus" aria-hidden="true">+</span>${{ priorities: 'Add a priority', circles: 'Add a priority', drops: 'Add a task', week: 'Add a task' }[S.view] || 'Add'}</button>`}
-    ${S.point ? '<button class="pathfab" data-act="to-path"><span class="dots" aria-hidden="true"></span>Visualize the path<span aria-hidden="true">↓</span></button>' : ''}
+    ${S.point && !isLife(byId(S.detail)) ? '<button class="pathfab" data-act="to-path"><span class="dots" aria-hidden="true"></span>Visualize the path<span aria-hidden="true">↓</span></button>' : ''}
     <nav class="tabs">
       ${[['priorities', 'Priorities', '◆'], ['drops', 'Tasks', '✓'], ['circles', 'Circles', '◎'], ['week', 'Week', '▦']]
         .map(([v, label, icon]) => `<button data-act="view" data-v="${v}" class="${S.view === v && !S.detail ? 'on' : ''}">${S.view === v && !S.detail ? '<i class="pill"></i>' : ''}<span>${icon}</span>${label}</button>`).join('')}
@@ -274,6 +281,7 @@ function dropRow(d, opts = {}) {
 
 /* A and B are up to five matched pairs; old one-line A/B becomes the first pair */
 const MAXSHIFTS = 5;
+const SITTING = 6 * 3600e3;   // A edits closer together than this are one sitting
 function shiftsOf(c) {
   const sh = Array.isArray(c.shifts) ? c.shifts : [];
   if (sh.length) return sh;
@@ -339,21 +347,45 @@ function treeIn(list, parentId) {
       ${list.some(k => k.parent_id === c.id) ? `<ul class="tree">${treeIn(list, c.id)}</ul>` : ''}</li>`).join('');
 }
 
+const OPEN_KEY = 'mm-circles-open';
+const openCircles = () => { try { return new Set(JSON.parse(localStorage.getItem(OPEN_KEY) || '[]')); } catch (e) { return new Set(); } };
+function lifeTile() {
+  const l = S.life;
+  if (!l) return `<section class="life tile empty">
+      <p class="life-eyebrow">My journey</p>
+      <h2>Where are you now, and where are you going?</h2>
+      <p class="soft">The big A → B of your life. Every Circle, priority and task is a step on this path.</p>
+      <button class="primary" data-act="start-life">Begin</button>
+    </section>`;
+  const a = sideOf(l, 'a'), b = sideOf(l, 'b');
+  return `<section class="life tile">
+      <p class="life-eyebrow">My journey</p>
+      <button class="lp b" data-act="open-point" data-id="${l.id}" data-point="b"><span class="plabel"><i>B</i>Where I’m going</span>
+        <span class="lshort ${b[0] ? '' : 'blank'}">${b[0] ? esc(b[0]) : 'Name it as if it’s already true.'}</span></button>
+      <button class="lp a" data-act="open-point" data-id="${l.id}" data-point="a"><span class="plabel"><i>A</i>Where I am</span>
+        <span class="lshort ${a[0] ? '' : 'blank'}">${a[0] ? esc(a[0]) : 'Name where you are, honestly.'}</span></button>
+      <p class="life-note">Everything below is a step on this journey.</p>
+    </section>`;
+}
 function viewCircles() {
   const active = S.currents.filter(c => c.status !== 'complete');
-  const loose = active.filter(c => !(c.circles || []).length);
+  const loose = active.filter(c => !(c.circles || []).length), open = openCircles();
   return `
     <h1>Circles</h1>
+    ${lifeTile()}
+    <div class="circles-under">
     ${[...S.circles].sort((a, b) => a.position - b.position).map(ci => {
-      const list = active.filter(c => (c.circles || []).includes(ci.position));
-      return `<section class="circle tile c${ci.position}">
-        <div class="circle-head"><span class="num">${ci.position}</span><h2>${esc(ci.name)}</h2><span class="count">${list.length}</span>
-          <button class="ghost small" data-act="add-current-in" data-pos="${ci.position}">+ Priority</button></div>
-        <textarea class="vision" rows="2" placeholder="My vision for ${esc(ci.name)}…" data-edit="circles" data-id="${ci.id}" data-field="vision">${esc(ci.vision)}</textarea>
-        ${list.length ? `<ul class="tree">${treeIn(list, null)}</ul>` : `<p class="soft">No priorities here yet.</p>`}
+      const list = active.filter(c => (c.circles || []).includes(ci.position)), on = open.has(ci.position);
+      return `<section class="circle tile c${ci.position}${on ? ' open' : ''}">
+        <div class="circle-head"><button class="circle-toggle" data-act="toggle-open" data-pos="${ci.position}" aria-expanded="${on}"><span class="num">${ci.position}</span><h2>${esc(ci.name)}</h2><span class="count">${list.length}</span><span class="chev" aria-hidden="true"></span></button>
+          ${on ? `<button class="ghost small" data-act="add-current-in" data-pos="${ci.position}">+ Priority</button>` : ''}</div>
+        ${on ? `<textarea class="vision" rows="2" placeholder="My vision for ${esc(ci.name)}…" data-edit="circles" data-id="${ci.id}" data-field="vision">${esc(ci.vision)}</textarea>
+        ${list.length ? `<ul class="tree">${treeIn(list, null)}</ul>` : `<p class="soft">No priorities here yet.</p>`}`
+        : ci.vision ? `<p class="vision-peek">${esc(ci.vision)}</p>` : ''}
       </section>`;
     }).join('')}
-    ${loose.length ? `<section class="circle tile"><h2>Not in a circle yet</h2><ul class="tree">${loose.map(c => `<li><button class="link tree-item" data-act="open-current" data-id="${c.id}">${esc(c.title)}</button></li>`).join('')}</ul></section>` : ''}`;
+    ${loose.length ? `<section class="circle tile"><h2>Not in a circle yet</h2><ul class="tree">${loose.map(c => `<li><button class="link tree-item" data-act="open-current" data-id="${c.id}">${esc(c.title)}</button></li>`).join('')}</ul></section>` : ''}
+    </div>`;
 }
 
 function taskCard(d, big) {
@@ -469,7 +501,7 @@ function goto(id, back = false, point = null) {
     vt(() => { S.point = point; render(); if (scrollY > 120) scrollTo(0, 0); watchPath(); }, point === 'b' ? 'swap-l' : 'swap-r');
     return;
   } else if (!from && id && point) {                         // card's A/B button grows into its page
-    const t = document.querySelector(`.pcard[data-id="${id}"] .pt.${point}`);
+    const t = document.querySelector(`.pcard[data-id="${id}"] .pt.${point}`) || document.querySelector(`.life .lp.${point}`);
     if (t) { nameIt(t, 'pt'); kind = 'morph'; after = () => nameIt(document.querySelector('.fullcard'), 'pt'); }
   } else if (!from && id) {
     const src = document.querySelector(`.pcard[data-id="${id}"]`) || document.querySelector(`#app [data-act="open-current"][data-id="${id}"]`);
@@ -477,7 +509,7 @@ function goto(id, back = false, point = null) {
   } else if (!id && from) {
     if (fromPoint && fromPoint !== 'path' && document.querySelector('.fullcard')) {
       nameIt(document.querySelector('.fullcard'), 'pt'); kind = 'morph';
-      after = () => nameIt(document.querySelector(`.pcard[data-id="${from}"] .pt.${fromPoint}`), 'pt');
+      after = () => nameIt(document.querySelector(`.pcard[data-id="${from}"] .pt.${fromPoint}`) || document.querySelector(`.life .lp.${fromPoint}`), 'pt');
     }
     if (!fromPoint) { kind = 'morph'; after = () => nameIt(document.querySelector(`.pcard[data-id="${from}"]`), 'hero'); }
   }
@@ -528,7 +560,7 @@ const endDrag = () => {
 addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
 
 function renderSheet() {
-  const s = S.sheet, fns = { drop: sheetDrop, quick: sheetQuick, feeling: sheetFeeling, menu: sheetMenu, rank: sheetRank };
+  const s = S.sheet, fns = { drop: sheetDrop, quick: sheetQuick, feeling: sheetFeeling, menu: sheetMenu, rank: sheetRank, history: sheetHistory };
   const keep = document.activeElement && sheetEl.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
   const scroll = $('.panel', sheetEl)?.scrollTop || 0;
   const body = fns[s.type](s);
@@ -614,8 +646,8 @@ function viewJourney(id) {
   const drops = openDrops(c.id), done = S.drops.filter(d => d.current_id === c.id && d.done_at).length, kids = children(c.id).filter(k => k.status !== 'complete');
   return `<div class="detail journeyview c${cc}">
     <div class="dnav"><button class="ghost small" data-act="back">‹ Back</button>
-      <button class="ghost small" data-act="open-current" data-id="${c.id}">Details</button></div>
-    <p class="pcontext">${esc(c.title)}</p>
+      ${isLife(c) ? '' : `<button class="ghost small" data-act="open-current" data-id="${c.id}">Details</button>`}</div>
+    <p class="pcontext">${isLife(c) ? 'My journey' : esc(c.title)}</p>
 
     <div class="abswitch" role="tablist" aria-label="A or B">
       ${['a', 'b'].map(k => `<button class="${k}${k === side ? ' on' : ''}" role="tab" aria-selected="${k === side}" data-act="open-point" data-id="${c.id}" data-point="${k}"><i>${k.toUpperCase()}</i>${k === 'a' ? 'Where I am' : 'Where I’m going'}</button>`).join('')}
@@ -629,7 +661,9 @@ function viewJourney(id) {
       </ol>
       <p class="swipehint">${side === 'a' ? 'Swipe for B ›' : '‹ Swipe for A'}</p>
     </article>
-
+    ${isLife(c) ? `<p class="life-note in-journey">${side === 'a' ? 'This is one step on the journey. Update it as you go.' : 'This is where it’s all heading.'}</p>` : ''}
+    ${side === 'a' && (c.a_history || []).length ? `<button class="link soft past-a" data-act="a-history" data-id="${c.id}">Earlier A’s (${c.a_history.length})</button>` : ''}
+    ${isLife(c) ? '' : `
     <section class="pathsec" id="path">
       <h2 class="sec-h"><span class="dots" aria-hidden="true"></span>The path</h2>
       <div class="mark a"><i>A</i><span>Where I am</span></div>
@@ -650,7 +684,7 @@ function viewJourney(id) {
         </li>
       </ol>
       <div class="mark b"><i>B</i><span>Where I’m going</span></div>
-    </section>
+    </section>`}
   </div>`;
 }
 
@@ -825,6 +859,13 @@ function sheetRank({ id }) {
     <p class="soft">Everything at or below the rank you pick moves down one.</p>`;
 }
 
+function sheetHistory({ id }) {
+  const c = byId(id); if (!c || !(c.a_history || []).length) return null;
+  return `<p class="eyebrow">Point A, over time</p><h2 class="sheet-title">Earlier A’s</h2>
+    <ol class="a-history">${[...c.a_history].reverse().map(h => `<li><span class="when">${LONG.format(new Date(h.at))}</span>
+      <ul>${(h.a || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></li>`).join('')}</ol>`;
+}
+
 function sheetMenu() {
   if (store.kind === 'preview') return `<p class="eyebrow">Preview</p>
     <p>You’re seeing Mystic Method the way a brand-new member first sees it. Nothing here touches your own priorities.</p>
@@ -887,7 +928,14 @@ document.addEventListener('click', async e => {
       break;
     }
     case 'view': if (S.view === el.dataset.v && !S.detail) { scrollTo({ top: 0, behavior: 'smooth' }); break; } closeSheet(true); history.replaceState({}, ''); vt(() => { S.view = el.dataset.v; S.detail = null; S.point = null; render({ enter: true }); scrollTo(0, 0); }, 'tab'); break;
-    case 'back': history.state && history.state.detail ? history.back() : goto(S.point ? S.detail : null, true); break;
+    case 'back': history.state && history.state.detail ? history.back() : goto(S.point && !isLife(byId(S.detail)) ? S.detail : null, true); break;
+    case 'toggle-open': { const o = openCircles(), n = +el.dataset.pos; o.has(n) ? o.delete(n) : o.add(n); try { localStorage.setItem(OPEN_KEY, JSON.stringify([...o])); } catch (x) {} render(); break; }
+    case 'a-history': openSheet({ type: 'history', id }); break;
+    case 'start-life': {
+      let made; await run(async () => { made = await store.insert('currents', { title: 'My journey', kind: 'life', shifts: [], a_history: [] }); });
+      if (made) { S.life = made; goto(made.id, false, 'a'); }
+      break;
+    }
     case 'open-point': if (S.point && S.detail === id) { history.replaceState({ detail: id, point: el.dataset.point }, ''); goto(id, true, el.dataset.point); } else goto(id, false, el.dataset.point); break;
     case 'close': if (e.target === el || el.classList.contains('close')) closeSheet(); break;
     case 'menu': openSheet({ type: 'menu' }); break;
@@ -986,7 +1034,12 @@ document.addEventListener('change', async e => {
     sh[i][k] = v; el.value = v;
     while (sh.length && !sh[sh.length - 1].a && !sh[sh.length - 1].b) sh.pop();
     el.closest('li')?.classList.toggle('filled', !!v);
-    return patch('currents', c, { shifts: sh }, { skip: true });
+    const changes = { shifts: sh };
+    if (k === 'a') {   // keep the A as it was before this sitting; edits within a few hours count as one
+      const before = sideOf(c, 'a'), hist = c.a_history || [], last = hist[hist.length - 1];
+      if (before.length && (!last || Date.now() - Date.parse(last.at) > SITTING)) changes.a_history = [...hist, { at: nowIso(), a: before }];
+    }
+    return patch('currents', c, changes, { skip: true });
   }
   if (!el.dataset.edit) return;
   const row = S[el.dataset.edit].find(x => x.id === el.dataset.id); if (!row) return;
