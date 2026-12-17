@@ -5,7 +5,7 @@ See Your Destination, Visualize the Path, Feel the Transformation, Follow Your S
 
 ## Lexicon
 
-- **B and A**: every priority starts with B, where you’re going: one clear picture of what you’re creating, as if it’s already true (Step 1, See Your Destination). Then A, where you are now: your starting point, which opens onto the path to B (Step 2, Visualize the Path). Each side has a River, the picture (what you see), and a Lake, the feeling (how it feels to be there, or here). Each has a headline, which the cards show, and a description. Changes are logged once a day per field (the last version that day), and the Log shows what each has been over time.
+- **B and A**: every priority starts with B, where you’re going: one clear picture of what you’re creating, as if it’s already true (Step 1, See Your Destination). Then A, where you are now: your starting point, which opens onto the path to B (Step 2, Visualize the Path). Each side has one headline, which the cards show, and up to five bullets. Each bullet can be marked River, the picture (what’s happening, what you see), or Lake, the feeling (what you feel, and what’s underneath it). Changes are logged once a day, and the Log shows each side over time.
 - **Currents**: the things you’re moving toward (A → B). Name them in the present tense, as if already true. They nest (parent / child) and link to each other (related, or one comes before another).
 - **Drops**: single actions inside a Current. A Drop can grow into a Current of its own.
 - **My journey**: the big A → B of your life, above the Circles. Every Circle, priority and task is a step on it. It’s never ranked as a priority.

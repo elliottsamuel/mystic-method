@@ -1010,3 +1010,28 @@ textarea.pt-text.lakefield.pt-desc{min-height:90px;font-size:1rem}
 .a-history .htext p{margin:3px 0 0;white-space:pre-wrap;color:var(--ink2,inherit);opacity:.85}
 .a-history li.now{padding-bottom:12px;border-bottom:1.5px dashed #c9bfd9}
 .a-history .cleared{margin:0;font-style:italic}
+/* One headline and up to five bullets, each tagged River or Lake */
+.bullets{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.bul{display:flex;gap:8px;align-items:flex-start}
+.kindbtn{flex:none;width:38px;height:38px;margin-top:2px;border:1.5px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.kindbtn .dot{width:7px;height:7px;border-radius:50%;background:var(--ink);opacity:.35}
+.kindbtn svg,.ki svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bul.river .kindbtn,.kindopt.river .ki,.lbul li.river .ki{background:#d6f2e6}
+.bul.lake .kindbtn,.kindopt.lake .ki,.lbul li.lake .ki{background:#cfe6ff}
+textarea.pt-text.pt-item,textarea.pt-text.b.pt-item{flex:1;min-height:0;font:500 1rem/1.4 var(--sans);padding:.55em .75em}
+.bul.lake textarea.pt-text.pt-item{background:#f2f8ff;font-style:italic}
+.bul-hint{margin:10px 2px 0;font-size:.82rem;color:var(--soft)}
+.kind-quote{margin:2px 0 10px;font-style:italic;color:var(--soft)}
+.kinds{display:grid;gap:10px;margin:8px 0 12px}
+.kindopt{display:flex;gap:12px;align-items:center;text-align:left;padding:12px 14px;border:1.5px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);box-shadow:2px 2px 0 var(--ink);cursor:pointer;font:inherit}
+.kindopt.on{box-shadow:0 0 0 3px var(--c3),2px 2px 0 var(--ink)}
+.kindopt .ki{flex:none;width:42px;height:42px;border-radius:10px;border:1.5px solid var(--ink);display:grid;place-items:center}
+.kindopt b{display:block;font:800 1.05rem/1.2 var(--display)}
+.kindopt small{display:block;margin-top:2px;font-size:.9rem;line-height:1.35;color:var(--soft)}
+.a-history .lhead{display:block;font-weight:800;margin-bottom:6px}
+.lbul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.lbul li{display:flex;gap:8px;align-items:flex-start;line-height:1.4}
+.lbul .ki{flex:none;width:24px;height:24px;border-radius:6px;border:1.5px solid var(--ink);display:grid;place-items:center}
+.lbul .ki svg{width:15px;height:15px}
+.lbul li:not(.river):not(.lake) .ki{border-style:dashed;opacity:.45}
+.a-history .lbul{padding:0}

@@ -565,7 +565,7 @@ const endDrag = () => {
 addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
 
 function renderSheet() {
-  const s = S.sheet, fns = { drop: sheetDrop, quick: sheetQuick, feeling: sheetFeeling, menu: sheetMenu, rank: sheetRank, history: sheetHistory };
+  const s = S.sheet, fns = { drop: sheetDrop, quick: sheetQuick, feeling: sheetFeeling, menu: sheetMenu, rank: sheetRank, history: sheetHistory, kind: sheetKind };
   const keep = document.activeElement && sheetEl.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
   const scroll = $('.panel', sheetEl)?.scrollTop || 0;
   const body = fns[s.type](s);
@@ -665,8 +665,7 @@ function viewJourney(id) {
     <p class="stepline">${side === 'b' ? '<b>Step 1</b> · See your destination' : '<b>Step 2</b> · Visualize the path'}</p>
     <article class="tile fullcard side snapcard ${side}">
       <div class="colh ${side}"><i>${side.toUpperCase()}</i><div><b>${side === 'a' ? 'Where I am' : 'Where I’m going'}</b><small>${side === 'a' ? 'Your starting point. Make peace with where you are.' : 'What you’re creating, as if it’s already true.'}</small></div></div>
-      ${partHtml(c, side, 'river')}
-      ${partHtml(c, side, 'lake')}
+      ${bulletsHtml(c, side)}
       <div class="snapmeta">${when && any ? `<span>${side === 'a' ? 'Last reflected' : 'Updated'} ${ago(when)}</span>` : '<span></span>'}
         ${hist.length || any ? `<button class="link soft logbtn" data-act="history" data-id="${c.id}" data-side="${side}">Log</button>` : ''}</div>
     </article>
@@ -867,21 +866,71 @@ function sheetRank({ id }) {
     <p class="soft">Everything at or below the rank you pick moves down one.</p>`;
 }
 
-const PARTS = {
-  b: { river: ['What I see', 'What I see, in a line', 'Picture it already real. What else do you see?'],
-       lake: ['How it feels to be there', 'How it feels, in a line', 'How do you feel? Who are you being?'] },
-  a: { river: ['What’s true right now', 'What’s true, in a line', 'Where are you, right now? What’s in place, what isn’t?'],
-       lake: ['How it feels to be here', 'How it feels, in a line', 'What are you feeling? What’s underneath it?'] } };
-const partVal = (c, k, p) => p === 'lake' ? (c[k + '_lake'] || '').trim() : snap(c, k);
+const KINDS = {
+  river: { name: 'River', what: 'The picture. What’s happening, what you see, what’s true.',
+    svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5c3-3 6 3 9 0s6 3 9 0M3 15.5c3-3 6 3 9 0s6 3 9 0"/></svg>' },
+  lake: { name: 'Lake', what: 'The feeling. What you feel, and what’s underneath it.',
+    svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13" rx="9" ry="5"/><path d="M8.5 13h7"/></svg>' } };
+const headOf = (c, k) => snap(c, k).split('\n')[0];
+/* A side’s bullets; older rows read their River detail lines, then their Lake lines */
+function itemsOf(c, k) {
+  if (Array.isArray(c[k + '_items'])) return c[k + '_items'];
+  const lake = (c[k + '_lake'] || '').trim();
+  return [...snap(c, k).split('\n').slice(1).map(t => ({ text: t.trim(), kind: 'river' })),
+          ...(lake ? lake.split('\n') : []).map(t => ({ text: t.trim(), kind: 'lake' }))].filter(x => x.text);
+}
 
-/* River and Lake: each a headline (its first line, what cards show) and a description */
-function partHtml(c, side, p) {
-  const [h, ...r] = partVal(c, side, p).split('\n'), [lab, ph1, ph2] = PARTS[side][p], name = p === 'lake' ? 'Lake' : 'River', lk = p === 'lake' ? 'lakefield ' : '';
-  return `<div class="part ${p}">
-    <div class="rl ${p}"><span class="flow-k">${name}</span><span class="flow-h">${lab}</span></div>
-    <textarea class="pt-text pt-head ${lk}${side}" data-nomic data-id="${c.id}" data-side="${side}" data-part="${p}" rows="1" aria-label="${name} headline" placeholder="${ph1}">${esc(h || '')}</textarea>
-    <textarea class="pt-text pt-desc ${lk}${side}" data-id="${c.id}" data-side="${side}" data-part="${p}" rows="3" aria-label="${name} description" placeholder="${ph2}">${esc(r.join('\n').trim())}</textarea>
-  </div>`;
+function bulletsHtml(c, side) {
+  const items = itemsOf(c, side), n = Math.max(5, items.length), tagged = items.some(x => x.kind);
+  return `<textarea class="pt-text pt-head ${side}" data-nomic data-id="${c.id}" data-side="${side}" rows="1" aria-label="Headline" placeholder="${side === 'a' ? 'Where I am, in a line' : 'Where I’m going, in a line'}">${esc(headOf(c, side))}</textarea>
+    <ol class="bullets">
+    ${Array.from({ length: n }, (_, i) => { const it = items[i] || { text: '', kind: null }, K = KINDS[it.kind];
+      return `<li class="bul ${it.kind || ''}" data-kind="${it.kind || ''}">
+        <button type="button" class="kindbtn" data-act="pick-kind" data-id="${c.id}" data-side="${side}" data-i="${i}" aria-label="${K ? K.name + '. Change' : 'River or Lake?'}">${K ? K.svg : '<span class="dot"></span>'}</button>
+        <textarea class="pt-text pt-item ${side}" data-nomic data-id="${c.id}" data-side="${side}" data-i="${i}" rows="1" aria-label="Bullet ${i + 1}" placeholder="${i ? '' : side === 'a' ? 'Something true right now' : 'Something you see, or feel, there'}">${esc(it.text)}</textarea></li>`; }).join('')}
+    </ol>
+    ${tagged ? '' : '<p class="bul-hint">Tap the dot beside a bullet to mark it River or Lake.</p>'}`;
+}
+
+function readSide(card) {
+  const one = v => smart(v).replace(/\s*\n+\s*/g, ' ').trim();
+  const head = one(card.querySelector('.pt-head').value);
+  const items = [...card.querySelectorAll('li.bul')].map(li => ({ text: one(li.querySelector('.pt-item').value), kind: li.dataset.kind || null }));
+  card.querySelector('.pt-head').value = head;
+  card.querySelectorAll('li.bul').forEach((li, i) => { li.querySelector('.pt-item').value = items[i].text; });
+  return { head, items };
+}
+
+/* Save a side. The log keeps one entry per day: later changes that day update it. */
+function saveSide(c, k, head, items, rerender) {
+  items = items.map(x => ({ text: x.text || '', kind: x.kind || null }));
+  while (items.length && !items[items.length - 1].text && !items[items.length - 1].kind) items.pop();
+  const prev = { head: headOf(c, k), items: itemsOf(c, k).filter(x => x.text) };
+  const same = (h, i) => h === prev.head && JSON.stringify(i.filter(x => x.text)) === JSON.stringify(prev.items);
+  if (same(head, items) && JSON.stringify(items) === JSON.stringify(c[k + '_items'] || null)) return;
+  const now = nowIso(), hist = (c[k + '_history'] || []).slice(), wasAt = c[k + '_updated_at'] || now;
+  const logged = hist.some(h => h.items && same(h.head, h.items));
+  const seed = (prev.head || prev.items.length) && !logged && ymd(new Date(wasAt)) !== today();
+  if (seed) hist.push({ at: wasAt, head: prev.head, items: prev.items });
+  const entry = { at: now, head, items: items.filter(x => x.text) };
+  let li = -1; hist.forEach((x, n) => { if (x.items) li = n; });
+  if (!same(head, items) || !logged) {
+    if (li >= 0 && !seed && ymd(new Date(hist[li].at)) === today()) hist[li] = entry; else hist.push(entry);
+  }
+  const changes = { [k + '_text']: [head, ...items.map(x => x.text).filter(Boolean)].join('\n'),
+    [k + '_lake']: items.filter(x => x.kind === 'lake' && x.text).map(x => x.text).join('\n'),
+    [k + '_items']: items, [k + '_updated_at']: now, [k + '_history']: hist };
+  return patch('currents', c, changes, rerender ? undefined : { skip: true });
+}
+
+function sheetKind({ id, side, i }) {
+  const c = byId(id); if (!c) return null;
+  const it = itemsOf(c, side)[i] || {}, cur = it.kind || '';
+  return `<p class="eyebrow">Bullet ${+i + 1}</p><h2 class="sheet-title">River or Lake?</h2>
+    ${it.text ? `<p class="kind-quote">${esc(it.text)}</p>` : ''}
+    <div class="kinds">${['river', 'lake'].map(k => `<button class="kindopt ${k}${cur === k ? ' on' : ''}" data-act="set-kind" data-id="${id}" data-side="${side}" data-i="${i}" data-kind="${k}">
+      <span class="ki">${KINDS[k].svg}</span><span><b>${KINDS[k].name}</b><small>${KINDS[k].what}</small></span></button>`).join('')}</div>
+    ${cur ? `<button class="link soft" data-act="set-kind" data-id="${id}" data-side="${side}" data-i="${i}" data-kind="">Remove the tag</button>` : ''}`;
 }
 
 function logPart(name, v, lake) {
@@ -890,6 +939,8 @@ function logPart(name, v, lake) {
   return `<div class="htext${lake ? ' lake' : ''}"><span class="flow-k">${name}</span><div><b>${esc(h)}</b>${d ? `<p>${esc(d)}</p>` : ''}</div></div>`;
 }
 function logItem(h) {
+  if (h.items) return `${h.head ? `<b class="lhead">${esc(h.head)}</b>` : ''}<ul class="lbul">${h.items.map(x =>
+    `<li class="${x.kind || ''}"><span class="ki">${x.kind ? KINDS[x.kind].svg : ''}</span><span>${esc(x.text)}</span></li>`).join('')}</ul>`;
   if (h.part) return logPart(h.part === 'lake' ? 'Lake' : 'River', h.text || '', h.part === 'lake') || `<p class="soft cleared">${h.part === 'lake' ? 'Lake' : 'River'} cleared</p>`;
   return logPart('River', histText(h), false) + logPart('Lake', h.lake || '', true);
 }
@@ -897,9 +948,9 @@ function logItem(h) {
 function sheetHistory({ id, side = 'a' }) {
   const c = byId(id); if (!c) return null;
   const raw = c[side + '_history'] || [], at = c[side + '_updated_at'] || nowIso();
-  // a value from before logging began shows as its own entry, dated when it was last updated
-  const unlogged = ['river', 'lake'].map(p => ({ at, part: p, text: partVal(c, side, p) }))
-    .filter(x => x.text && !raw.some(h => h.part === x.part && h.text === x.text));
+  // what’s there now shows as its own entry until it’s been logged
+  const cur = { at, head: headOf(c, side), items: itemsOf(c, side).filter(x => x.text) };
+  const unlogged = (cur.head || cur.items.length) && !raw.some(h => h.items && h.head === cur.head && JSON.stringify(h.items) === JSON.stringify(cur.items)) ? [cur] : [];
   const hist = [...raw, ...unlogged].sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
   return `<p class="eyebrow">Point ${side.toUpperCase()} log</p><h2 class="sheet-title">${side === 'a' ? 'Where I am' : 'Where I’m going'}, over time</h2>
     <ol class="a-history">
@@ -972,6 +1023,14 @@ document.addEventListener('click', async e => {
     case 'back': history.state && history.state.detail ? history.back() : goto(S.point && !isLife(byId(S.detail)) ? S.detail : null, true); break;
     case 'toggle-open': { const o = openCircles(), n = +el.dataset.pos; o.has(n) ? o.delete(n) : o.add(n); try { localStorage.setItem(OPEN_KEY, JSON.stringify([...o])); } catch (x) {} render(); break; }
     case 'history': openSheet({ type: 'history', id, side: el.dataset.side || 'a' }); break;
+    case 'pick-kind': openSheet({ type: 'kind', id, side: el.dataset.side, i: +el.dataset.i }); break;
+    case 'set-kind': {
+      const c = byId(id); if (!c) break;
+      const k = el.dataset.side, i = +el.dataset.i, items = itemsOf(c, k).map(x => ({ ...x }));
+      while (items.length <= i) items.push({ text: '', kind: null });
+      items[i].kind = el.dataset.kind || null;
+      closeSheet(); saveSide(c, k, headOf(c, k), items, true); break;
+    }
     case 'start-life': {
       let made; await run(async () => { made = await store.insert('currents', { title: 'My journey', kind: 'life', shifts: [], a_text: '', b_text: '', a_history: [], b_history: [] }); });
       if (made) { S.life = made; goto(made.id, false, 'b'); }
@@ -1064,29 +1123,22 @@ function renderAuthNote(form, html) {
 }
 
 /* Inline edits save on change. */
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing || !t.matches || !t.matches('textarea.pt-head, textarea.pt-item')) return;
+  e.preventDefault();
+  const all = [...t.closest('.snapcard').querySelectorAll('textarea.pt-head, textarea.pt-item')], nx = all[all.indexOf(t) + 1];
+  if (!nx) return t.blur();
+  nx.focus(); nx.setSelectionRange(nx.value.length, nx.value.length);
+});
+
 document.addEventListener('change', async e => {
   const el = e.target;
   if (el.dataset.actChange === 'set-rank') { const c = byId(el.dataset.id); return rankAt(c, el.value ? +el.value : null); }
   if (el.matches('textarea.pt-text')) {
-    const c = byId(el.dataset.id), box = el.closest('.part'); if (!c || !box) return;
-    const k = el.dataset.side, p = el.dataset.part, hd = box.querySelector('.pt-head'), dt = box.querySelector('.pt-desc');
-    const h = smart(hd.value).replace(/\s*\n+\s*/g, ' ').trim(), d = smart(dt.value).trim();
-    hd.value = h; dt.value = d;
-    const v = [h, d].filter(Boolean).join('\n'), was = partVal(c, k, p);
-    if (v === was) return;
-    const now = nowIso(), hist = (c[k + '_history'] || []).slice();
-    // what was there before logging began goes in once, dated when it was last updated
-    const wasAt = c[k + '_updated_at'] || now;
-    const seed = !!was && !hist.some(x => x.part === p && x.text === was) && ymd(new Date(wasAt)) !== today();
-    if (seed) hist.push({ at: wasAt, part: p, text: was });
-    // one log entry per field per day: later changes the same day update that day’s entry
-    let li = -1; hist.forEach((x, n) => { if (x.part === p) li = n; });
-    if (li >= 0 && !seed && ymd(new Date(hist[li].at)) === today()) hist[li] = { at: now, part: p, text: v };
-    else hist.push({ at: now, part: p, text: v });
-    const changes = { [p === 'lake' ? k + '_lake' : k + '_text']: v, [k + '_updated_at']: now, [k + '_history']: hist };
-    if (p === 'lake' && c[k + '_text'] == null) changes[k + '_text'] = snap(c, k);   // older rows: keep their lines as the River
-    const r = patch('currents', c, changes, { skip: true });
-    return r;
+    const c = byId(el.dataset.id), card = el.closest('.snapcard'); if (!c || !card) return;
+    const { head, items } = readSide(card);
+    return saveSide(c, el.dataset.side, head, items);
   }
   if (el.dataset.shift != null) {
     const c = byId(el.dataset.id); if (!c) return;
