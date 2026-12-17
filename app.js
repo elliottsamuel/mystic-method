@@ -482,10 +482,11 @@ function viewFeelings() {
 /* Title and description boxes grow to fit their whole text. */
 function fit(root = document) {
   root.querySelectorAll('textarea.title-edit, textarea.desc, textarea.vision, textarea.brain, textarea.shift-in, textarea.pt-text').forEach(t => {
-    t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px';
+    t.style.height = 'auto'; t.style.height = t.scrollHeight + t.offsetHeight - t.clientHeight + 'px';
   });
 }
 addEventListener('resize', () => fit());
+if (document.fonts) document.fonts.ready.then(() => fit());   // wider web fonts can add a line
 
 /* ---------- navigation ---------- */
 function goto(id, back = false, point = null) {
@@ -879,7 +880,7 @@ function partHtml(c, side, p) {
   const [h, ...r] = partVal(c, side, p).split('\n'), [lab, ph1, ph2] = PARTS[side][p], name = p === 'lake' ? 'Lake' : 'River', lk = p === 'lake' ? 'lakefield ' : '';
   return `<div class="part ${p}">
     <div class="rl ${p}"><span class="flow-k">${name}</span><span class="flow-h">${lab}</span></div>
-    <textarea class="pt-text pt-head ${lk}${side}" data-id="${c.id}" data-side="${side}" data-part="${p}" rows="1" aria-label="${name} headline" placeholder="${ph1}">${esc(h || '')}</textarea>
+    <textarea class="pt-text pt-head ${lk}${side}" data-nomic data-id="${c.id}" data-side="${side}" data-part="${p}" rows="1" aria-label="${name} headline" placeholder="${ph1}">${esc(h || '')}</textarea>
     <textarea class="pt-text pt-desc ${lk}${side}" data-id="${c.id}" data-side="${side}" data-part="${p}" rows="3" aria-label="${name} description" placeholder="${ph2}">${esc(r.join('\n').trim())}</textarea>
   </div>`;
 }
@@ -1369,7 +1370,7 @@ function settleReflection() {
   box.classList.add('in'); box.innerHTML = `<p>${esc(F.data['r' + k])}</p>`;
   if (btn) btn.disabled = false;
 }
-function growTa(t) { if (t.tagName !== 'TEXTAREA') return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
+function growTa(t) { if (t.tagName !== 'TEXTAREA') return; t.style.height = 'auto'; t.style.height = t.scrollHeight + t.offsetHeight - t.clientHeight + 'px'; }
 
 flowEl.addEventListener('input', e => {
   const t = e.target; if (!F) return;
@@ -1455,7 +1456,7 @@ function celebrate(made) {
 
 /* ---------- speak instead of type: a mic on every writing field ---------- */
 const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-const MIC_FIELDS = '#flow textarea, textarea.shift-in, textarea.pt-text, textarea.brain, textarea.title-edit, textarea.desc, textarea.vision, #sheet textarea';
+const MIC_FIELDS = '#flow textarea, textarea.shift-in, textarea.pt-text, textarea.brain, textarea.desc, textarea.vision, #sheet textarea';
 const MIC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
 let live = null;                       // { rec, ta, btn, before, said, stopped }
 
@@ -1470,6 +1471,7 @@ function addMics(root) {
     if (had) { ta.focus({ preventScroll: true }); ta.setSelectionRange(sel[0], sel[1]); }
     const b = document.createElement('button'); b.type = 'button'; b.className = 'mic'; b.setAttribute('aria-label', 'Speak instead of typing'); b.innerHTML = MIC_SVG;
     wrap.append(b);
+    if (ta.offsetParent) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + ta.offsetHeight - ta.clientHeight + 'px'; }   // the mic narrows the field
   });
 }
 if (Rec) new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && addMics(n)))).observe(document.body, { childList: true, subtree: true });
