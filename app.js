@@ -252,7 +252,7 @@ function render(opts = {}) {
     ${store.kind === 'preview' ? `<div class="preview-bar"><span>Preview: a brand-new account</span><button data-act="exit-preview">Exit</button></div>` : ''}
     <main class="view view-${S.detail ? 'detail' : S.view}${opts.enter ? ' enter' : ''}">${S.detail ? (S.point ? viewJourney(S.detail) : viewCurrent(S.detail)) : views[S.view]()}</main>
     ${S.detail || !S.currents.length ? '' : `<button class="pathfab addfab" data-act="quick-add"><span class="plus" aria-hidden="true">+</span>${{ priorities: 'Add a priority', circles: 'Add a priority', drops: 'Add a task', week: 'Add a task' }[S.view] || 'Add'}</button>`}
-    ${S.point && !isLife(byId(S.detail)) ? '<button class="pathfab" data-act="to-path"><span class="dots" aria-hidden="true"></span>Visualize the path<span aria-hidden="true">↓</span></button>' : ''}
+    ${S.point && S.point !== 'b' && !isLife(byId(S.detail)) ? '<button class="pathfab" data-act="to-path"><span class="dots" aria-hidden="true"></span>Visualize the path<span aria-hidden="true">↓</span></button>' : ''}
     <nav class="tabs">
       ${[['priorities', 'Priorities', '◆'], ['drops', 'Tasks', '✓'], ['circles', 'Circles', '◎'], ['week', 'Week', '▦']]
         .map(([v, label, icon]) => `<button data-act="view" data-v="${v}" class="${S.view === v && !S.detail ? 'on' : ''}">${S.view === v && !S.detail ? '<i class="pill"></i>' : ''}<span>${icon}</span>${label}</button>`).join('')}
@@ -288,11 +288,15 @@ function shiftsOf(c) {
   return c.a_short || c.b_short ? [{ a: c.a_short || '', b: c.b_short || '' }] : [];
 }
 const sideOf = (c, k) => shiftsOf(c).map(x => (x[k] || '').trim()).filter(Boolean);
+/* A and B are one snapshot each (older rows kept up to five lines; those read as one per line) */
+const snap = (c, k) => (c[k + '_text'] != null ? String(c[k + '_text']) : sideOf(c, k).join('\n')).trim();
+const snapLine = (c, k) => snap(c, k).split('\n')[0];
+const histText = h => h.text != null ? h.text : (h.a || h.b || []).join('\n');
 
 function abLine(c) {
-  const pt = (k, empty) => { const list = sideOf(c, k), v = list[0];
-    return `<button class="pt ${k}${v ? '' : ' empty'}" data-act="open-point" data-id="${c.id}" data-point="${k}" aria-label="${k === 'a' ? 'Point A' : 'Point B'}: ${v ? esc(v) : empty}"><i>${k.toUpperCase()}</i><span>${v ? esc(v) : empty}</span>${list.length > 1 ? `<em class="more">+${list.length - 1}</em>` : ''}<b class="go" aria-hidden="true">›</b></button>`; };
-  return `<div class="ab">${pt('a', 'Where I am')}<span class="arr" aria-hidden="true"></span>${pt('b', 'Where I’m going')}</div>`;
+  const pt = (k, empty) => { const v = snapLine(c, k);
+    return `<button class="pt ${k}${v ? '' : ' empty'}" data-act="open-point" data-id="${c.id}" data-point="${k}" aria-label="${k === 'a' ? 'Point A' : 'Point B'}: ${v ? esc(v) : empty}"><i>${k.toUpperCase()}</i><span>${v ? esc(v) : empty}</span><b class="go" aria-hidden="true">›</b></button>`; };
+  return `<div class="ab">${pt('b', 'Where I’m going')}<span class="arr" aria-hidden="true"></span>${pt('a', 'Where I am')}</div>`;
 }
 
 function priorityCard(cur, big) {
@@ -357,7 +361,7 @@ function lifeTile() {
       <p class="soft">The big A → B of your life. Every Circle, priority and task is a step on this path.</p>
       <button class="primary" data-act="start-life">Begin</button>
     </section>`;
-  const a = sideOf(l, 'a'), b = sideOf(l, 'b');
+  const a = [snapLine(l, 'a')].filter(Boolean), b = [snapLine(l, 'b')].filter(Boolean);
   return `<section class="life tile">
       <p class="life-eyebrow">My journey</p>
       <button class="lp b" data-act="open-point" data-id="${l.id}" data-point="b"><span class="plabel"><i>B</i>Where I’m going</span>
@@ -476,7 +480,7 @@ function viewFeelings() {
 
 /* Title and description boxes grow to fit their whole text. */
 function fit(root = document) {
-  root.querySelectorAll('textarea.title-edit, textarea.desc, textarea.vision, textarea.brain, textarea.shift-in').forEach(t => {
+  root.querySelectorAll('textarea.title-edit, textarea.desc, textarea.vision, textarea.brain, textarea.shift-in, textarea.pt-text').forEach(t => {
     t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px';
   });
 }
@@ -640,30 +644,33 @@ function watchPath() {
   pathObs = new IntersectionObserver(([en]) => fab.classList.toggle('away', en.isIntersecting), { rootMargin: '0px 0px -30% 0px' });
   pathObs.observe(el);
 }
+const ago = iso => { if (!iso) return ''; const d = new Date(iso), days = Math.round((new Date(today()) - new Date(ymd(d))) / 864e5);
+  return days === 0 ? 'today' : days === 1 ? 'yesterday' : `on ${DATE.format(d)}`; };
 function viewJourney(id) {
   const c = byId(id); if (!c) return '';
-  const cc = (c.circles || []).slice().sort()[0] || 0, sh = shiftsOf(c), side = S.point === 'b' ? 'b' : 'a';
+  const cc = (c.circles || []).slice().sort()[0] || 0, side = S.point === 'b' ? 'b' : 'a';
   const drops = openDrops(c.id), done = S.drops.filter(d => d.current_id === c.id && d.done_at).length, kids = children(c.id).filter(k => k.status !== 'complete');
+  const text = snap(c, side), hist = c[side + '_history'] || [], when = c[side + '_updated_at'];
+  const bLine = snapLine(c, 'b');
   return `<div class="detail journeyview c${cc}">
     <div class="dnav"><button class="ghost small" data-act="back">‹ Back</button>
       ${isLife(c) ? '' : `<button class="ghost small" data-act="open-current" data-id="${c.id}">Details</button>`}</div>
     <p class="pcontext">${isLife(c) ? 'My journey' : esc(c.title)}</p>
 
-    <div class="abswitch" role="tablist" aria-label="A or B">
-      ${['a', 'b'].map(k => `<button class="${k}${k === side ? ' on' : ''}" role="tab" aria-selected="${k === side}" data-act="open-point" data-id="${c.id}" data-point="${k}"><i>${k.toUpperCase()}</i>${k === 'a' ? 'Where I am' : 'Where I’m going'}</button>`).join('')}
+    <div class="abswitch" role="tablist" aria-label="B or A">
+      ${['b', 'a'].map(k => `<button class="${k}${k === side ? ' on' : ''}" role="tab" aria-selected="${k === side}" data-act="open-point" data-id="${c.id}" data-point="${k}"><i>${k.toUpperCase()}</i>${k === 'a' ? 'Where I am' : 'Where I’m going'}</button>`).join('')}
     </div>
 
-    <article class="tile fullcard side ${side}">
-      <div class="colh ${side}"><i>${side.toUpperCase()}</i><div><b>${side === 'a' ? 'Where I am' : 'Where I’m going'}</b><small>${side === 'a' ? 'Make peace with where you are.' : 'Name it as if it’s already true.'}</small></div></div>
-      <ol class="sidelist">
-      ${[...Array(MAXSHIFTS)].map((_, i) => { const v = ((sh[i] || {})[side] || '').trim(), prev = i ? ((sh[i - 1] || {})[side] || '').trim() : 'x';
-        return `<li class="cell ${side} ${v ? 'filled' : ''}"><span class="num">${i + 1}</span><textarea class="shift-in" rows="1" data-id="${c.id}" data-shift="${i}" data-side="${side}" placeholder="${prev ? (side === 'a' ? (i ? 'Something else that’s true now' : 'Something that’s true now') : (i ? 'Something else that’s true then' : 'What’s true when you arrive')) : ''}" aria-label="${side.toUpperCase()} ${i + 1}">${esc((sh[i] || {})[side] || '')}</textarea></li>`; }).join('')}
-      </ol>
-      <p class="swipehint">${side === 'a' ? 'Swipe for B ›' : '‹ Swipe for A'}</p>
+    <p class="stepline">${side === 'b' ? '<b>Step 1</b> · See your destination' : '<b>Step 2</b> · Visualize the path'}</p>
+    <article class="tile fullcard side snapcard ${side}">
+      <div class="colh ${side}"><i>${side.toUpperCase()}</i><div><b>${side === 'a' ? 'Where I am' : 'Where I’m going'}</b><small>${side === 'a' ? 'Your starting point. Make peace with where you are.' : 'The picture of what you’re creating, as if it’s already true.'}</small></div></div>
+      <textarea class="pt-text ${side}" data-id="${c.id}" data-side="${side}" rows="4" aria-label="${side === 'a' ? 'Where I am' : 'Where I’m going'}" placeholder="${side === 'a' ? 'Where are you, right now? What’s true today?' : 'What do you see when it’s real? How does it feel to be there?'}">${esc(text)}</textarea>
+      <div class="snapmeta">${when && text ? `<span>${side === 'a' ? 'Last reflected' : 'Updated'} ${ago(when)}</span>` : '<span></span>'}
+        ${hist.length ? `<button class="link soft" data-act="history" data-id="${c.id}" data-side="${side}">Earlier ${side.toUpperCase()}’s (${hist.length})</button>` : ''}</div>
     </article>
     ${isLife(c) ? `<p class="life-note in-journey">${side === 'a' ? 'This is one step on the journey. Update it as you go.' : 'This is where it’s all heading.'}</p>` : ''}
-    ${side === 'a' && (c.a_history || []).length ? `<button class="link soft past-a" data-act="a-history" data-id="${c.id}">Earlier A’s (${c.a_history.length})</button>` : ''}
-    ${isLife(c) ? '' : `
+    ${side === 'b' ? `<button class="ghost wide next-a" data-act="open-point" data-id="${c.id}" data-point="a">Now, where am I? <span aria-hidden="true">→</span></button>` : ''}
+    ${side === 'a' && !isLife(c) ? `
     <section class="pathsec" id="path">
       <h2 class="sec-h"><span class="dots" aria-hidden="true"></span>The path</h2>
       <div class="mark a"><i>A</i><span>Where I am</span></div>
@@ -683,8 +690,8 @@ function viewJourney(id) {
           </div>
         </li>
       </ol>
-      <div class="mark b"><i>B</i><span>Where I’m going</span></div>
-    </section>`}
+      <button class="mark b" data-act="open-point" data-id="${c.id}" data-point="b"><i>B</i><span>${bLine ? esc(bLine) : 'Where I’m going'}</span></button>
+    </section>` : ''}
   </div>`;
 }
 
@@ -708,14 +715,13 @@ function viewCurrent(id) {
     </header>
 
     <section class="journey">
-      ${['a', 'b'].map(k => {
-        const list = sideOf(c, k), short = list[0];
+      ${['b', 'a'].map(k => {
+        const short = snapLine(c, k);
         return `<button class="point tile ${k}" data-act="open-point" data-id="${c.id}" data-point="${k}">
           <span class="plabel"><i>${k.toUpperCase()}</i>${k === 'a' ? 'Where I am' : 'Where I’m going'}</span>
           <span class="pshort ${short ? '' : 'empty'}">${short ? esc(short) : k === 'a' ? 'Name where you are, honestly.' : 'Name it as if it’s already true.'}</span>
-          <span class="tally" aria-label="${list.length} of ${MAXSHIFTS}">${[...Array(MAXSHIFTS)].map((_, i) => `<i class="${i < list.length ? 'on' : ''}"></i>`).join('')}<span>${list.length} of ${MAXSHIFTS}</span></span>
         </button>`;
-      }).join('<div class="bridge-arrow" aria-hidden="true"></div>')}
+      }).join('<div class="bridge-arrow rev" aria-hidden="true"></div>')}
     </section>
     <button class="ghost wide path-btn" data-act="open-point" data-id="${c.id}" data-point="path"><span class="dots" aria-hidden="true"></span>Visualize the path</button>
 
@@ -859,11 +865,11 @@ function sheetRank({ id }) {
     <p class="soft">Everything at or below the rank you pick moves down one.</p>`;
 }
 
-function sheetHistory({ id }) {
-  const c = byId(id); if (!c || !(c.a_history || []).length) return null;
-  return `<p class="eyebrow">Point A, over time</p><h2 class="sheet-title">Earlier A’s</h2>
-    <ol class="a-history">${[...c.a_history].reverse().map(h => `<li><span class="when">${LONG.format(new Date(h.at))}</span>
-      <ul>${(h.a || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></li>`).join('')}</ol>`;
+function sheetHistory({ id, side = 'a' }) {
+  const c = byId(id), hist = c && c[side + '_history']; if (!hist || !hist.length) return null;
+  return `<p class="eyebrow">Point ${side.toUpperCase()}, over time</p><h2 class="sheet-title">Earlier ${side.toUpperCase()}’s</h2>
+    <ol class="a-history">${[...hist].reverse().map(h => `<li><span class="when">${LONG.format(new Date(h.at))}</span>
+      <p class="htext">${esc(histText(h))}</p></li>`).join('')}</ol>`;
 }
 
 function sheetMenu() {
@@ -930,10 +936,10 @@ document.addEventListener('click', async e => {
     case 'view': if (S.view === el.dataset.v && !S.detail) { scrollTo({ top: 0, behavior: 'smooth' }); break; } closeSheet(true); history.replaceState({}, ''); vt(() => { S.view = el.dataset.v; S.detail = null; S.point = null; render({ enter: true }); scrollTo(0, 0); }, 'tab'); break;
     case 'back': history.state && history.state.detail ? history.back() : goto(S.point && !isLife(byId(S.detail)) ? S.detail : null, true); break;
     case 'toggle-open': { const o = openCircles(), n = +el.dataset.pos; o.has(n) ? o.delete(n) : o.add(n); try { localStorage.setItem(OPEN_KEY, JSON.stringify([...o])); } catch (x) {} render(); break; }
-    case 'a-history': openSheet({ type: 'history', id }); break;
+    case 'history': openSheet({ type: 'history', id, side: el.dataset.side || 'a' }); break;
     case 'start-life': {
-      let made; await run(async () => { made = await store.insert('currents', { title: 'My journey', kind: 'life', shifts: [], a_history: [] }); });
-      if (made) { S.life = made; goto(made.id, false, 'a'); }
+      let made; await run(async () => { made = await store.insert('currents', { title: 'My journey', kind: 'life', shifts: [], a_text: '', b_text: '', a_history: [], b_history: [] }); });
+      if (made) { S.life = made; goto(made.id, false, 'b'); }
       break;
     }
     case 'open-point': if (S.point && S.detail === id) { history.replaceState({ detail: id, point: el.dataset.point }, ''); goto(id, true, el.dataset.point); } else goto(id, false, el.dataset.point); break;
@@ -1026,6 +1032,16 @@ function renderAuthNote(form, html) {
 document.addEventListener('change', async e => {
   const el = e.target;
   if (el.dataset.actChange === 'set-rank') { const c = byId(el.dataset.id); return rankAt(c, el.value ? +el.value : null); }
+  if (el.matches('textarea.pt-text')) {
+    const c = byId(el.dataset.id); if (!c) return;
+    const k = el.dataset.side, v = smart(el.value).trim(), before = snap(c, k);
+    if (v === before) return;
+    el.value = v;
+    const hist = c[k + '_history'] || [], last = hist[hist.length - 1];
+    const changes = { [k + '_text']: v, [k + '_updated_at']: nowIso() };
+    if (before && (!last || Date.now() - Date.parse(last.at) > SITTING)) changes[k + '_history'] = [...hist, { at: nowIso(), text: before }];
+    return patch('currents', c, changes, { skip: true });
+  }
   if (el.dataset.shift != null) {
     const c = byId(el.dataset.id); if (!c) return;
     const i = +el.dataset.shift, k = el.dataset.side, sh = shiftsOf(c).map(x => ({ a: x.a || '', b: x.b || '' }));
@@ -1148,7 +1164,7 @@ document.addEventListener('input', e => {
     if (wf) wf.dataset.rep = t.value;
     if (lab) lab.textContent = t.value === 'weekly' ? lab.dataset.weekly : lab.dataset.one;
   }
-  if (t.matches('textarea.title-edit, textarea.desc, textarea.vision, textarea.brain, textarea.shift-in')) requestAnimationFrame(() => fit(t.parentNode));
+  if (t.matches('textarea.title-edit, textarea.desc, textarea.vision, textarea.brain, textarea.shift-in, textarea.pt-text')) requestAnimationFrame(() => fit(t.parentNode));
   if ((t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && (t.type === 'text' || !t.getAttribute('type')))) && /['"]/.test(t.value)) {
     const a = t.selectionStart, b = t.selectionEnd; t.value = smart(t.value); t.setSelectionRange(a, b);
   }
@@ -1371,7 +1387,7 @@ async function createFromFlow(d) {
   const base = F && F.mode === 'new' ? F.data.parent : null;
   const parent = base && byId(base);
   const rank = ranked().length + 1;
-  const row = { title: d.headline, status: 'active', shifts: [{ a: d.a, b: d.b }], a_short: d.a, b_short: d.b, priority: rank,
+  const row = { title: d.headline, status: 'active', shifts: [{ a: d.a, b: d.b }], a_short: d.a, b_short: d.b, a_text: d.a, b_text: d.b, a_updated_at: nowIso(), b_updated_at: nowIso(), priority: rank,
     parent_id: parent ? parent.id : null, circles: d.pos ? [+d.pos] : parent ? [...(parent.circles || [])] : [] };
   return add('currents', row);
 }
@@ -1395,7 +1411,7 @@ function celebrate(made) {
 
 /* ---------- speak instead of type: a mic on every writing field ---------- */
 const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-const MIC_FIELDS = '#flow textarea, textarea.shift-in, textarea.brain, textarea.title-edit, textarea.desc, textarea.vision, #sheet textarea';
+const MIC_FIELDS = '#flow textarea, textarea.shift-in, textarea.pt-text, textarea.brain, textarea.title-edit, textarea.desc, textarea.vision, #sheet textarea';
 const MIC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
 let live = null;                       // { rec, ta, btn, before, said, stopped }
 

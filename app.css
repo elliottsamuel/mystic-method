@@ -968,3 +968,21 @@ html[data-vt=swap-r]::view-transition-new(sidecard){animation:sw-in-l .45s var(-
 .a-history{list-style:none;margin:0;padding:0;display:grid;gap:14px}
 .a-history .when{display:block;font:700 .75rem/1 var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--soft);margin-bottom:6px}
 .a-history ul{margin:0;padding-left:1.1rem;display:grid;gap:4px}
+
+/* ---------- A and B as one snapshot each ---------- */
+.bridge-arrow.rev{transform:scaleX(-1)}
+.stepline{margin:-4px 2px 10px;color:var(--mist);font-size:.82rem;letter-spacing:.02em}
+.stepline b{font:800 .82rem/1 var(--display);color:var(--paper)}
+.snapcard{min-height:0}
+.snapcard .colh{margin-bottom:12px}
+textarea.pt-text{display:block;width:100%;box-sizing:border-box;min-height:150px;resize:none;overflow:hidden;background:#fff;border:var(--b);border-radius:14px;padding:14px 16px;color:var(--ink);
+  font:700 1.22rem/1.42 var(--display);white-space:pre-wrap}
+textarea.pt-text.b{min-height:230px;font-size:1.32rem}
+textarea.pt-text::placeholder{font:italic 400 1rem/1.4 var(--sans);color:#9d8f80}
+textarea.pt-text:focus{outline:none;box-shadow:var(--sh-sm)}
+.snapmeta{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:.8rem;color:var(--soft)}
+.snapmeta .link{font-size:.85rem}
+.next-a{display:flex;justify-content:center;gap:8px;margin:4px 0 24px}
+button.mark{background:none;border:0;cursor:pointer;text-align:left;width:100%}
+button.mark span{text-transform:none;letter-spacing:0;font:700 .95rem/1.25 var(--display)}
+.a-history .htext{margin:0;white-space:pre-wrap;line-height:1.4}
