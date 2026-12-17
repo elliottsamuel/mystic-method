@@ -650,7 +650,7 @@ function viewJourney(id) {
   const c = byId(id); if (!c) return '';
   const cc = (c.circles || []).slice().sort()[0] || 0, side = S.point === 'b' ? 'b' : 'a';
   const drops = openDrops(c.id), done = S.drops.filter(d => d.current_id === c.id && d.done_at).length, kids = children(c.id).filter(k => k.status !== 'complete');
-  const text = snap(c, side), hist = c[side + '_history'] || [], when = c[side + '_updated_at'], any = text || (c[side + '_lake'] || '').trim();
+  const text = snap(c, side), head = text.split('\n')[0], rest = text.split('\n').slice(1).join('\n').trim(), hist = c[side + '_history'] || [], when = c[side + '_updated_at'], any = text || (c[side + '_lake'] || '').trim();
   const bLine = snapLine(c, 'b');
   return `<div class="detail journeyview c${cc}">
     <div class="dnav"><button class="ghost small" data-act="back">‹ Back</button>
@@ -664,8 +664,10 @@ function viewJourney(id) {
     <p class="stepline">${side === 'b' ? '<b>Step 1</b> · See your destination' : '<b>Step 2</b> · Visualize the path'}</p>
     <article class="tile fullcard side snapcard ${side}">
       <div class="colh ${side}"><i>${side.toUpperCase()}</i><div><b>${side === 'a' ? 'Where I am' : 'Where I’m going'}</b><small>${side === 'a' ? 'Your starting point. Make peace with where you are.' : 'What you’re creating, as if it’s already true.'}</small></div></div>
+      <label class="headk" for="pt-head-${side}">In a line</label>
+      <textarea id="pt-head-${side}" class="pt-text pt-head ${side}" data-id="${c.id}" data-side="${side}" data-field="head" rows="1" placeholder="${side === 'a' ? 'Where you are, in a few words' : 'Where you’re going, in a few words'}">${esc(head)}</textarea>
       <div class="rl river"><span class="flow-k">River</span><span class="flow-h">${side === 'a' ? 'What’s true right now' : 'What I see'}</span></div>
-      <textarea class="pt-text ${side}" data-id="${c.id}" data-side="${side}" data-field="text" rows="3" aria-label="${side === 'a' ? 'River: what’s true right now' : 'River: what I see'}" placeholder="${side === 'a' ? 'Where are you, right now? What’s in place, what isn’t?' : 'Picture it already real. What do you see?'}">${esc(text)}</textarea>
+      <textarea class="pt-text ${side}" data-id="${c.id}" data-side="${side}" data-field="text" rows="3" aria-label="${side === 'a' ? 'River: what’s true right now' : 'River: what I see'}" placeholder="${side === 'a' ? 'Where are you, right now? What’s in place, what isn’t?' : 'Picture it already real. What do you see?'}">${esc(rest)}</textarea>
       <div class="rl lake"><span class="flow-k">Lake</span><span class="flow-h">${side === 'a' ? 'How it feels to be here' : 'How it feels to be there'}</span></div>
       <textarea class="pt-text lakefield ${side}" data-id="${c.id}" data-side="${side}" data-field="lake" rows="3" aria-label="${side === 'a' ? 'Lake: how it feels to be here' : 'Lake: how it feels to be there'}" placeholder="${side === 'a' ? 'What are you feeling? What’s underneath it?' : 'How do you feel? Who are you being?'}">${esc(c[side + '_lake'] || '')}</textarea>
       <div class="snapmeta">${when && any ? `<span>${side === 'a' ? 'Last reflected' : 'Updated'} ${ago(when)}</span>` : '<span></span>'}
@@ -1038,10 +1040,17 @@ document.addEventListener('change', async e => {
   if (el.dataset.actChange === 'set-rank') { const c = byId(el.dataset.id); return rankAt(c, el.value ? +el.value : null); }
   if (el.matches('textarea.pt-text')) {
     const c = byId(el.dataset.id); if (!c) return;
-    const k = el.dataset.side, lake = el.dataset.field === 'lake', v = smart(el.value).trim();
+    const k = el.dataset.side, lake = el.dataset.field === 'lake', card = el.closest('.snapcard');
+    let v = smart(el.value).trim();
+    if (!lake && card) {   // the River is stored as one text: the summary line, then the detail
+      const hd = card.querySelector('.pt-head'), dt = card.querySelector('textarea.pt-text[data-field="text"]');
+      const h = smart(hd.value).replace(/\s*\n+\s*/g, ' ').trim(), d = smart(dt.value).trim();
+      hd.value = h; dt.value = d;
+      v = [h, d].filter(Boolean).join('\n');
+    }
     const was = { text: snap(c, k), lake: (c[k + '_lake'] || '').trim() };
     if (v === (lake ? was.lake : was.text)) return;
-    el.value = v;
+    if (lake) el.value = v;
     const hist = c[k + '_history'] || [], last = hist[hist.length - 1];
     const changes = { [lake ? k + '_lake' : k + '_text']: v, [k + '_updated_at']: nowIso() };
     if (lake && c[k + '_text'] == null) changes[k + '_text'] = was.text;   // older rows: keep their lines as the River
