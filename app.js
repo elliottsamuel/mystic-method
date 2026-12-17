@@ -281,7 +281,6 @@ function dropRow(d, opts = {}) {
 
 /* A and B are up to five matched pairs; old one-line A/B becomes the first pair */
 const MAXSHIFTS = 5;
-const LOG_GAP = 10 * 60e3;   // quick corrections within this replace the last log entry
 const SITTING = 6 * 3600e3;   // A edits closer together than this are one sitting
 function shiftsOf(c) {
   const sh = Array.isArray(c.shifts) ? c.shifts : [];
@@ -1077,10 +1076,12 @@ document.addEventListener('change', async e => {
     if (v === was) return;
     const now = nowIso(), hist = (c[k + '_history'] || []).slice();
     // what was there before logging began goes in once, dated when it was last updated
-    const seed = !!was && !hist.some(x => x.part === p && x.text === was);
-    if (seed) hist.push({ at: c[k + '_updated_at'] || now, part: p, text: was });
-    const last = hist[hist.length - 1];
-    if (last && last.part === p && last.text === was && Date.now() - Date.parse(last.at) < LOG_GAP && !seed) hist[hist.length - 1] = { at: now, part: p, text: v };
+    const wasAt = c[k + '_updated_at'] || now;
+    const seed = !!was && !hist.some(x => x.part === p && x.text === was) && ymd(new Date(wasAt)) !== today();
+    if (seed) hist.push({ at: wasAt, part: p, text: was });
+    // one log entry per field per day: later changes the same day update that day’s entry
+    let li = -1; hist.forEach((x, n) => { if (x.part === p) li = n; });
+    if (li >= 0 && !seed && ymd(new Date(hist[li].at)) === today()) hist[li] = { at: now, part: p, text: v };
     else hist.push({ at: now, part: p, text: v });
     const changes = { [p === 'lake' ? k + '_lake' : k + '_text']: v, [k + '_updated_at']: now, [k + '_history']: hist };
     if (p === 'lake' && c[k + '_text'] == null) changes[k + '_text'] = snap(c, k);   // older rows: keep their lines as the River
