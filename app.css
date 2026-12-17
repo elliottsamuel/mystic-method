@@ -986,3 +986,15 @@ textarea.pt-text:focus{outline:none;box-shadow:var(--sh-sm)}
 button.mark{background:none;border:0;cursor:pointer;text-align:left;width:100%}
 button.mark span{text-transform:none;letter-spacing:0;font:700 .95rem/1.25 var(--display)}
 .a-history .htext{margin:0;white-space:pre-wrap;line-height:1.4}
+/* River (the picture) and Lake (the feeling) on each side */
+.rl{display:flex;align-items:baseline;gap:8px;margin:14px 2px 7px}
+.colh + .rl{margin-top:4px}
+.flow-k{font:800 .68rem/1 var(--sans);text-transform:uppercase;letter-spacing:.12em;padding:.35em .6em;border-radius:6px;border:1.5px solid var(--ink);background:var(--paper)}
+.rl.lake .flow-k{background:#cfe6ff}
+.flow-h{font:600 .88rem/1.2 var(--sans);color:var(--soft)}
+textarea.pt-text.b:not(.lakefield){min-height:170px}
+textarea.pt-text.lakefield{min-height:110px;background:#f2f8ff;font:italic 500 1.08rem/1.45 var(--sans)}
+textarea.pt-text.lakefield.b{font-size:1.12rem}
+.a-history .htext{display:flex;gap:8px;align-items:flex-start;margin:0 0 6px}
+.a-history .htext .flow-k{flex:none;margin-top:2px;min-width:5.2em;text-align:center}
+.a-history .htext.lake .flow-k{background:#cfe6ff}

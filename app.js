@@ -650,7 +650,7 @@ function viewJourney(id) {
   const c = byId(id); if (!c) return '';
   const cc = (c.circles || []).slice().sort()[0] || 0, side = S.point === 'b' ? 'b' : 'a';
   const drops = openDrops(c.id), done = S.drops.filter(d => d.current_id === c.id && d.done_at).length, kids = children(c.id).filter(k => k.status !== 'complete');
-  const text = snap(c, side), hist = c[side + '_history'] || [], when = c[side + '_updated_at'];
+  const text = snap(c, side), hist = c[side + '_history'] || [], when = c[side + '_updated_at'], any = text || (c[side + '_lake'] || '').trim();
   const bLine = snapLine(c, 'b');
   return `<div class="detail journeyview c${cc}">
     <div class="dnav"><button class="ghost small" data-act="back">‹ Back</button>
@@ -663,9 +663,12 @@ function viewJourney(id) {
 
     <p class="stepline">${side === 'b' ? '<b>Step 1</b> · See your destination' : '<b>Step 2</b> · Visualize the path'}</p>
     <article class="tile fullcard side snapcard ${side}">
-      <div class="colh ${side}"><i>${side.toUpperCase()}</i><div><b>${side === 'a' ? 'Where I am' : 'Where I’m going'}</b><small>${side === 'a' ? 'Your starting point. Make peace with where you are.' : 'The picture of what you’re creating, as if it’s already true.'}</small></div></div>
-      <textarea class="pt-text ${side}" data-id="${c.id}" data-side="${side}" rows="4" aria-label="${side === 'a' ? 'Where I am' : 'Where I’m going'}" placeholder="${side === 'a' ? 'Where are you, right now? What’s true today?' : 'What do you see when it’s real? How does it feel to be there?'}">${esc(text)}</textarea>
-      <div class="snapmeta">${when && text ? `<span>${side === 'a' ? 'Last reflected' : 'Updated'} ${ago(when)}</span>` : '<span></span>'}
+      <div class="colh ${side}"><i>${side.toUpperCase()}</i><div><b>${side === 'a' ? 'Where I am' : 'Where I’m going'}</b><small>${side === 'a' ? 'Your starting point. Make peace with where you are.' : 'What you’re creating, as if it’s already true.'}</small></div></div>
+      <div class="rl river"><span class="flow-k">River</span><span class="flow-h">${side === 'a' ? 'What’s true right now' : 'What I see'}</span></div>
+      <textarea class="pt-text ${side}" data-id="${c.id}" data-side="${side}" data-field="text" rows="3" aria-label="${side === 'a' ? 'River: what’s true right now' : 'River: what I see'}" placeholder="${side === 'a' ? 'Where are you, right now? What’s in place, what isn’t?' : 'Picture it already real. What do you see?'}">${esc(text)}</textarea>
+      <div class="rl lake"><span class="flow-k">Lake</span><span class="flow-h">${side === 'a' ? 'How it feels to be here' : 'How it feels to be there'}</span></div>
+      <textarea class="pt-text lakefield ${side}" data-id="${c.id}" data-side="${side}" data-field="lake" rows="3" aria-label="${side === 'a' ? 'Lake: how it feels to be here' : 'Lake: how it feels to be there'}" placeholder="${side === 'a' ? 'What are you feeling? What’s underneath it?' : 'How do you feel? Who are you being?'}">${esc(c[side + '_lake'] || '')}</textarea>
+      <div class="snapmeta">${when && any ? `<span>${side === 'a' ? 'Last reflected' : 'Updated'} ${ago(when)}</span>` : '<span></span>'}
         ${hist.length ? `<button class="link soft" data-act="history" data-id="${c.id}" data-side="${side}">Earlier ${side.toUpperCase()}’s (${hist.length})</button>` : ''}</div>
     </article>
     ${isLife(c) ? `<p class="life-note in-journey">${side === 'a' ? 'This is one step on the journey. Update it as you go.' : 'This is where it’s all heading.'}</p>` : ''}
@@ -869,7 +872,8 @@ function sheetHistory({ id, side = 'a' }) {
   const c = byId(id), hist = c && c[side + '_history']; if (!hist || !hist.length) return null;
   return `<p class="eyebrow">Point ${side.toUpperCase()}, over time</p><h2 class="sheet-title">Earlier ${side.toUpperCase()}’s</h2>
     <ol class="a-history">${[...hist].reverse().map(h => `<li><span class="when">${LONG.format(new Date(h.at))}</span>
-      <p class="htext">${esc(histText(h))}</p></li>`).join('')}</ol>`;
+      ${histText(h) ? `<p class="htext"><span class="flow-k">River</span>${esc(histText(h))}</p>` : ''}
+      ${h.lake ? `<p class="htext lake"><span class="flow-k">Lake</span>${esc(h.lake)}</p>` : ''}</li>`).join('')}</ol>`;
 }
 
 function sheetMenu() {
@@ -1034,12 +1038,14 @@ document.addEventListener('change', async e => {
   if (el.dataset.actChange === 'set-rank') { const c = byId(el.dataset.id); return rankAt(c, el.value ? +el.value : null); }
   if (el.matches('textarea.pt-text')) {
     const c = byId(el.dataset.id); if (!c) return;
-    const k = el.dataset.side, v = smart(el.value).trim(), before = snap(c, k);
-    if (v === before) return;
+    const k = el.dataset.side, lake = el.dataset.field === 'lake', v = smart(el.value).trim();
+    const was = { text: snap(c, k), lake: (c[k + '_lake'] || '').trim() };
+    if (v === (lake ? was.lake : was.text)) return;
     el.value = v;
     const hist = c[k + '_history'] || [], last = hist[hist.length - 1];
-    const changes = { [k + '_text']: v, [k + '_updated_at']: nowIso() };
-    if (before && (!last || Date.now() - Date.parse(last.at) > SITTING)) changes[k + '_history'] = [...hist, { at: nowIso(), text: before }];
+    const changes = { [lake ? k + '_lake' : k + '_text']: v, [k + '_updated_at']: nowIso() };
+    if (lake && c[k + '_text'] == null) changes[k + '_text'] = was.text;   // older rows: keep their lines as the River
+    if ((was.text || was.lake) && (!last || Date.now() - Date.parse(last.at) > SITTING)) changes[k + '_history'] = [...hist, { at: nowIso(), ...was }];
     return patch('currents', c, changes, { skip: true });
   }
   if (el.dataset.shift != null) {
