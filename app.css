@@ -998,10 +998,17 @@ textarea.pt-text.lakefield.b{font-size:1.12rem}
 .a-history .htext{display:flex;gap:8px;align-items:flex-start;margin:0 0 6px}
 .a-history .htext .flow-k{flex:none;margin-top:2px;min-width:5.2em;text-align:center}
 .a-history .htext.lake .flow-k{background:#cfe6ff}
-/* One-line summary of each side: what the cards show */
-.headk{display:block;margin:12px 2px 6px;font:800 .68rem/1 var(--sans);text-transform:uppercase;letter-spacing:.12em;color:var(--soft)}
-textarea.pt-text.pt-head{min-height:0;font:800 1.2rem/1.3 var(--display);padding:.6em .8em}
-textarea.pt-text.b.pt-head{min-height:0}
+/* River and Lake: a headline (what cards show) and a description */
+.part + .part{margin-top:4px}
+textarea.pt-text.pt-head,textarea.pt-text.b.pt-head{min-height:0;font:800 1.15rem/1.3 var(--display);padding:.6em .8em;margin-bottom:8px}
+textarea.pt-text.lakefield.pt-head{font:italic 700 1.1rem/1.35 var(--sans);background:#f2f8ff}
+textarea.pt-text.pt-desc:not(.lakefield){font:500 1.02rem/1.5 var(--sans)}
+textarea.pt-text.b.pt-desc:not(.lakefield){min-height:120px}
+textarea.pt-text.lakefield.pt-desc{min-height:90px;font-size:1rem}
 .ab .pt>span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .pshort{overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
-textarea.pt-text[data-field="text"]{font:500 1.05rem/1.5 var(--sans)}
+.a-history .htext>div{min-width:0}
+.a-history .htext b{display:block;font-weight:700}
+.a-history .htext p{margin:3px 0 0;white-space:pre-wrap;color:var(--ink2,inherit);opacity:.85}
+.a-history li.now{padding-bottom:12px;border-bottom:1.5px dashed #c9bfd9}
+.a-history .cleared{margin:0;font-style:italic}

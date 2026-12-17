@@ -281,6 +281,7 @@ function dropRow(d, opts = {}) {
 
 /* A and B are up to five matched pairs; old one-line A/B becomes the first pair */
 const MAXSHIFTS = 5;
+const LOG_GAP = 10 * 60e3;   // quick corrections within this replace the last log entry
 const SITTING = 6 * 3600e3;   // A edits closer together than this are one sitting
 function shiftsOf(c) {
   const sh = Array.isArray(c.shifts) ? c.shifts : [];
@@ -650,7 +651,7 @@ function viewJourney(id) {
   const c = byId(id); if (!c) return '';
   const cc = (c.circles || []).slice().sort()[0] || 0, side = S.point === 'b' ? 'b' : 'a';
   const drops = openDrops(c.id), done = S.drops.filter(d => d.current_id === c.id && d.done_at).length, kids = children(c.id).filter(k => k.status !== 'complete');
-  const text = snap(c, side), head = text.split('\n')[0], rest = text.split('\n').slice(1).join('\n').trim(), hist = c[side + '_history'] || [], when = c[side + '_updated_at'], any = text || (c[side + '_lake'] || '').trim();
+  const text = snap(c, side), hist = c[side + '_history'] || [], when = c[side + '_updated_at'], any = text || (c[side + '_lake'] || '').trim();
   const bLine = snapLine(c, 'b');
   return `<div class="detail journeyview c${cc}">
     <div class="dnav"><button class="ghost small" data-act="back">‹ Back</button>
@@ -664,14 +665,10 @@ function viewJourney(id) {
     <p class="stepline">${side === 'b' ? '<b>Step 1</b> · See your destination' : '<b>Step 2</b> · Visualize the path'}</p>
     <article class="tile fullcard side snapcard ${side}">
       <div class="colh ${side}"><i>${side.toUpperCase()}</i><div><b>${side === 'a' ? 'Where I am' : 'Where I’m going'}</b><small>${side === 'a' ? 'Your starting point. Make peace with where you are.' : 'What you’re creating, as if it’s already true.'}</small></div></div>
-      <label class="headk" for="pt-head-${side}">In a line</label>
-      <textarea id="pt-head-${side}" class="pt-text pt-head ${side}" data-id="${c.id}" data-side="${side}" data-field="head" rows="1" placeholder="${side === 'a' ? 'Where you are, in a few words' : 'Where you’re going, in a few words'}">${esc(head)}</textarea>
-      <div class="rl river"><span class="flow-k">River</span><span class="flow-h">${side === 'a' ? 'What’s true right now' : 'What I see'}</span></div>
-      <textarea class="pt-text ${side}" data-id="${c.id}" data-side="${side}" data-field="text" rows="3" aria-label="${side === 'a' ? 'River: what’s true right now' : 'River: what I see'}" placeholder="${side === 'a' ? 'Where are you, right now? What’s in place, what isn’t?' : 'Picture it already real. What do you see?'}">${esc(rest)}</textarea>
-      <div class="rl lake"><span class="flow-k">Lake</span><span class="flow-h">${side === 'a' ? 'How it feels to be here' : 'How it feels to be there'}</span></div>
-      <textarea class="pt-text lakefield ${side}" data-id="${c.id}" data-side="${side}" data-field="lake" rows="3" aria-label="${side === 'a' ? 'Lake: how it feels to be here' : 'Lake: how it feels to be there'}" placeholder="${side === 'a' ? 'What are you feeling? What’s underneath it?' : 'How do you feel? Who are you being?'}">${esc(c[side + '_lake'] || '')}</textarea>
+      ${partHtml(c, side, 'river')}
+      ${partHtml(c, side, 'lake')}
       <div class="snapmeta">${when && any ? `<span>${side === 'a' ? 'Last reflected' : 'Updated'} ${ago(when)}</span>` : '<span></span>'}
-        ${hist.length ? `<button class="link soft" data-act="history" data-id="${c.id}" data-side="${side}">Earlier ${side.toUpperCase()}’s (${hist.length})</button>` : ''}</div>
+        ${hist.length || any ? `<button class="link soft logbtn" data-act="history" data-id="${c.id}" data-side="${side}">Log</button>` : ''}</div>
     </article>
     ${isLife(c) ? `<p class="life-note in-journey">${side === 'a' ? 'This is one step on the journey. Update it as you go.' : 'This is where it’s all heading.'}</p>` : ''}
     ${side === 'b' ? `<button class="ghost wide next-a" data-act="open-point" data-id="${c.id}" data-point="a">Now, where am I? <span aria-hidden="true">→</span></button>` : ''}
@@ -870,12 +867,44 @@ function sheetRank({ id }) {
     <p class="soft">Everything at or below the rank you pick moves down one.</p>`;
 }
 
+const PARTS = {
+  b: { river: ['What I see', 'What I see, in a line', 'Picture it already real. What else do you see?'],
+       lake: ['How it feels to be there', 'How it feels, in a line', 'How do you feel? Who are you being?'] },
+  a: { river: ['What’s true right now', 'What’s true, in a line', 'Where are you, right now? What’s in place, what isn’t?'],
+       lake: ['How it feels to be here', 'How it feels, in a line', 'What are you feeling? What’s underneath it?'] } };
+const partVal = (c, k, p) => p === 'lake' ? (c[k + '_lake'] || '').trim() : snap(c, k);
+
+/* River and Lake: each a headline (its first line, what cards show) and a description */
+function partHtml(c, side, p) {
+  const [h, ...r] = partVal(c, side, p).split('\n'), [lab, ph1, ph2] = PARTS[side][p], name = p === 'lake' ? 'Lake' : 'River', lk = p === 'lake' ? 'lakefield ' : '';
+  return `<div class="part ${p}">
+    <div class="rl ${p}"><span class="flow-k">${name}</span><span class="flow-h">${lab}</span></div>
+    <textarea class="pt-text pt-head ${lk}${side}" data-id="${c.id}" data-side="${side}" data-part="${p}" rows="1" aria-label="${name} headline" placeholder="${ph1}">${esc(h || '')}</textarea>
+    <textarea class="pt-text pt-desc ${lk}${side}" data-id="${c.id}" data-side="${side}" data-part="${p}" rows="3" aria-label="${name} description" placeholder="${ph2}">${esc(r.join('\n').trim())}</textarea>
+  </div>`;
+}
+
+function logPart(name, v, lake) {
+  if (!v) return '';
+  const [h, ...r] = v.split('\n'), d = r.join('\n').trim();
+  return `<div class="htext${lake ? ' lake' : ''}"><span class="flow-k">${name}</span><div><b>${esc(h)}</b>${d ? `<p>${esc(d)}</p>` : ''}</div></div>`;
+}
+function logItem(h) {
+  if (h.part) return logPart(h.part === 'lake' ? 'Lake' : 'River', h.text || '', h.part === 'lake') || `<p class="soft cleared">${h.part === 'lake' ? 'Lake' : 'River'} cleared</p>`;
+  return logPart('River', histText(h), false) + logPart('Lake', h.lake || '', true);
+}
+
 function sheetHistory({ id, side = 'a' }) {
-  const c = byId(id), hist = c && c[side + '_history']; if (!hist || !hist.length) return null;
-  return `<p class="eyebrow">Point ${side.toUpperCase()}, over time</p><h2 class="sheet-title">Earlier ${side.toUpperCase()}’s</h2>
-    <ol class="a-history">${[...hist].reverse().map(h => `<li><span class="when">${LONG.format(new Date(h.at))}</span>
-      ${histText(h) ? `<p class="htext"><span class="flow-k">River</span>${esc(histText(h))}</p>` : ''}
-      ${h.lake ? `<p class="htext lake"><span class="flow-k">Lake</span>${esc(h.lake)}</p>` : ''}</li>`).join('')}</ol>`;
+  const c = byId(id); if (!c) return null;
+  const raw = c[side + '_history'] || [], at = c[side + '_updated_at'] || nowIso();
+  // a value from before logging began shows as its own entry, dated when it was last updated
+  const unlogged = ['river', 'lake'].map(p => ({ at, part: p, text: partVal(c, side, p) }))
+    .filter(x => x.text && !raw.some(h => h.part === x.part && h.text === x.text));
+  const hist = [...raw, ...unlogged].sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
+  return `<p class="eyebrow">Point ${side.toUpperCase()} log</p><h2 class="sheet-title">${side === 'a' ? 'Where I am' : 'Where I’m going'}, over time</h2>
+    <ol class="a-history">
+      ${hist.map(h => `<li><span class="when">${LONG.format(new Date(h.at))} · ${TIME.format(new Date(h.at))}</span>${logItem(h)}</li>`).join('')}</ol>
+    ${hist.length ? '' : '<p class="soft">Each time you change a field, what you wrote is saved here with the date.</p>'}`;
 }
 
 function sheetMenu() {
@@ -1039,23 +1068,23 @@ document.addEventListener('change', async e => {
   const el = e.target;
   if (el.dataset.actChange === 'set-rank') { const c = byId(el.dataset.id); return rankAt(c, el.value ? +el.value : null); }
   if (el.matches('textarea.pt-text')) {
-    const c = byId(el.dataset.id); if (!c) return;
-    const k = el.dataset.side, lake = el.dataset.field === 'lake', card = el.closest('.snapcard');
-    let v = smart(el.value).trim();
-    if (!lake && card) {   // the River is stored as one text: the summary line, then the detail
-      const hd = card.querySelector('.pt-head'), dt = card.querySelector('textarea.pt-text[data-field="text"]');
-      const h = smart(hd.value).replace(/\s*\n+\s*/g, ' ').trim(), d = smart(dt.value).trim();
-      hd.value = h; dt.value = d;
-      v = [h, d].filter(Boolean).join('\n');
-    }
-    const was = { text: snap(c, k), lake: (c[k + '_lake'] || '').trim() };
-    if (v === (lake ? was.lake : was.text)) return;
-    if (lake) el.value = v;
-    const hist = c[k + '_history'] || [], last = hist[hist.length - 1];
-    const changes = { [lake ? k + '_lake' : k + '_text']: v, [k + '_updated_at']: nowIso() };
-    if (lake && c[k + '_text'] == null) changes[k + '_text'] = was.text;   // older rows: keep their lines as the River
-    if ((was.text || was.lake) && (!last || Date.now() - Date.parse(last.at) > SITTING)) changes[k + '_history'] = [...hist, { at: nowIso(), ...was }];
-    return patch('currents', c, changes, { skip: true });
+    const c = byId(el.dataset.id), box = el.closest('.part'); if (!c || !box) return;
+    const k = el.dataset.side, p = el.dataset.part, hd = box.querySelector('.pt-head'), dt = box.querySelector('.pt-desc');
+    const h = smart(hd.value).replace(/\s*\n+\s*/g, ' ').trim(), d = smart(dt.value).trim();
+    hd.value = h; dt.value = d;
+    const v = [h, d].filter(Boolean).join('\n'), was = partVal(c, k, p);
+    if (v === was) return;
+    const now = nowIso(), hist = (c[k + '_history'] || []).slice();
+    // what was there before logging began goes in once, dated when it was last updated
+    const seed = !!was && !hist.some(x => x.part === p && x.text === was);
+    if (seed) hist.push({ at: c[k + '_updated_at'] || now, part: p, text: was });
+    const last = hist[hist.length - 1];
+    if (last && last.part === p && last.text === was && Date.now() - Date.parse(last.at) < LOG_GAP && !seed) hist[hist.length - 1] = { at: now, part: p, text: v };
+    else hist.push({ at: now, part: p, text: v });
+    const changes = { [p === 'lake' ? k + '_lake' : k + '_text']: v, [k + '_updated_at']: now, [k + '_history']: hist };
+    if (p === 'lake' && c[k + '_text'] == null) changes[k + '_text'] = snap(c, k);   // older rows: keep their lines as the River
+    const r = patch('currents', c, changes, { skip: true });
+    return r;
   }
   if (el.dataset.shift != null) {
     const c = byId(el.dataset.id); if (!c) return;
