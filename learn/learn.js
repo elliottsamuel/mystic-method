@@ -92,11 +92,11 @@ const isAdmin = () => S.role === 'admin';
 
 function top() {
   const cur = PRODUCTS[S.product] || ADMIN, curImg = cur.img ? `<img src="img/${cur.img}.webp" alt="">` : '<span class="glyph">⚙</span>';
-  const item = (k, p) => { const own = !p.img || has(k);
-    return `<li><button class="opt ${S.product === k ? 'on' : ''} ${own ? '' : 'locked'}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}" ${S.product === k ? 'aria-current="true"' : ''}>
+  const item = (k, p) => {
+    return `<li><button class="opt ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}" ${S.product === k ? 'aria-current="true"' : ''}>
       <span class="th">${p.img ? `<img src="img/${p.img}.webp" alt="">` : '<span class="glyph">⚙</span>'}</span>
       <span class="tx"><b>${p.name}</b><span>${p.blurb || p.sub}</span></span>
-      <span class="st">${S.product === k ? '<i class="ck">✓</i>' : !p.img ? '' : own ? `<em>${p.free ? 'Free' : 'Yours'}</em>` : `<em class="buy">🔒 ${p.price}</em>`}</span></button></li>`; };
+      <span class="st">${S.product === k ? '<i class="ck">✓</i>' : ''}</span></button></li>`; };
   return `<div class="top"><span class="mark"><span class="sun"></span>Your library</span><button class="ghost" data-act="account">Account</button></div>
     <div class="switch" id="switch">
       <button class="cur" data-act="menu" aria-haspopup="menu" aria-expanded="false" style="--pc:${cur.c}">
