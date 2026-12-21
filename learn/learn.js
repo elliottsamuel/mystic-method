@@ -230,7 +230,7 @@ function auth(msg, sent) {
   setTheme('var(--leaf)');
   const pre = (location.hash.match(/email=([^&]+)/) || [])[1];
   const bg = '<div class="gate-bg" aria-hidden="true"><img src="img/kumara-path.webp" alt=""></div>';
-  const head = `<div class="who"><img src="img/mystic-face.webp" alt="The Midlife Mystic"></div>${BRAND}`;
+  const head = `<div class="logo"><img src="img/mm-wordmark.webp" alt="Mystic Method"><small>by The Midlife Mystic</small></div><div class="who"><img src="img/mystic-face.webp" alt=""></div>`;
   const foot = `<p class="gate-foot"><a href="https://midlife-mystic.com" target="_blank" rel="noopener">midlife-mystic.com</a></p>`;
   if (sent) return `${bg}<div class="gate fade">${head}
     <h1>Check your<br><em>email.</em></h1>
