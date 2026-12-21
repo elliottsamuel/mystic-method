@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.15';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.16';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://midlife-mystic.com/stage/course/';            // the sales page is on staging until it launches
 const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_code=FOUNDING';
@@ -193,7 +193,7 @@ function about(k) {
         <li><a href="${KUM}" target="_blank" rel="noopener" style="--pc:#FFB36B"><img src="img/kum-tree.webp" alt=""><span><b>Kūm</b><small>Guided meditation · 5 min</small></span><i>→</i></a></li>
       </ul>` : `
       <h2>Mystic Method</h2>
-      <p class="sh-lede">A simple 5-step process for clearer marketing and better products. Built on Kumara.</p>
+      <p class="sh-lede">A simple 5-step process for clearer marketing and better products.</p>
       <h3>Tested on real businesses</h3>
       <ul class="proof two"><li><b>$1B+</b><span>Helped grow a startup into a billion-dollar acquisition</span></li><li><b>25 yrs</b><span>Of marketing and product design</span></li></ul>
       <h3>Ways to practice</h3>
