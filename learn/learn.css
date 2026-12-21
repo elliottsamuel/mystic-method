@@ -431,3 +431,4 @@ dialog.acct-dlg .signout{animation-delay:.24s}
 /* Market Like a Mystic: the neon sign sits smaller on its own black, above the words */
 .ad[data-p=mlam]{background:#000}
 .ad[data-p=mlam] img{inset:8% 18% auto;width:64%;height:48%;object-fit:contain}
+.proof b{line-height:1.25;padding-bottom:.06em}
