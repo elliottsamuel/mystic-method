@@ -7,6 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
+const VERSION = 'v1.2';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://midlife-mystic.com/stage/course/';            // the sales page is on staging until it launches
 const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_code=FOUNDING';
@@ -153,10 +154,14 @@ function home() {
   setTheme('var(--orange)');
   return `<div class="meadow-bg" aria-hidden="true"><img src="img/meadow.webp" alt=""><canvas id="meadowFx"></canvas></div>
   <div class="home fade">
-    <div class="face sm"><img src="img/mystic-face.webp" alt=""></div>
-    ${BRAND}
     <h1>Welcome to <em>Mystic Meadow.</em></h1>
     <p class="lede">Choose a program from the menu at the top.</p>
+    <button class="feature" data-act="product" data-p="mystic-method">
+      <span class="ft-art"><img src="img/mm-path-wide.webp" alt=""><small>Featuring</small></span>
+      <span class="face ft-face"><img src="img/mystic-face.webp" alt=""></span>
+      <span class="ft-tx"><b>Mystic Method</b><em>from The Midlife Mystic</em><span>${PRODUCTS['mystic-method'].blurb}</span>
+        <i class="ft-go">${has('mystic-method') ? 'Open the course' : 'Take a look'} <span aria-hidden="true">→</span></i></span>
+    </button>
     <a class="kum" href="${KUM}" target="_blank" rel="noopener"><img src="img/kum-sky.webp" alt="">
       <span class="kum-tx"><small>Guided meditation · 5 min</small><b class="kw">Kūm</b><span>The first three steps of Kumara. A good way to begin each day.</span></span><i class="arr">→</i></a>
   </div>`;
@@ -389,7 +394,7 @@ document.addEventListener('click', async e => {
       <span class="label">Your programs</span>
       <ul class="mine">${owned.map(([k, p]) => `<li><button data-act="product" data-p="${k}" style="--pc:${p.c}"><img src="img/${p.img}.webp" alt=""><span><b>${p.name}</b><small>${p.sub}</small></span><i>→</i></button></li>`).join('')}</ul>
       ${isAdmin() ? '<a class="linkrow" href="../">Open the Mystic Method app <span>→</span></a>' : ''}
-      <button class="signout" value="out">Sign out</button></div>`;
+      <button class="signout" value="out">Sign out</button><p class="ver">${VERSION}</p></div>`;
     dlg.querySelectorAll('button').forEach(b => b.onclick = async () => { dlg.close(); if (b.value === 'out') { if (DEMO) { location.href = location.pathname; return; } await client.auth.signOut(); } });
     return dlg.showModal(); }
   if (act === 'pw-in' || act === 'pw-up') {
