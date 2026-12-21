@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.16';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.17';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://midlife-mystic.com/stage/course/';            // the sales page is on staging until it launches
 const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_code=FOUNDING';
@@ -56,7 +56,7 @@ const dayStr = d => d.toISOString().slice(0, 10);
 const fit = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
 
 /* ---------- state ---------- */
-const S = { user: null, role: 'member', owns: new Set(), product: null, mm: {}, km: {}, view: { day: null }, preview: false, people: null };
+const S = { user: null, avatar: null, role: 'member', owns: new Set(), product: null, mm: {}, km: {}, view: { day: null }, preview: false, people: null };
 let client = null;
 
 /* the store: Supabase for a real account, or this browser for ?demo */
@@ -74,6 +74,8 @@ const store = DEMO ? (() => {
               { user_id: 'demo2', email: 'friend@example.com', role: 'member', created_at: new Date().toISOString(), products: d.friend || [] }]; },
     async grant(uid, p, on) { const d = get(), k = uid === 'demo' ? 'owns' : 'friend'; const s = new Set(d[k] || (k === 'owns' ? ['mystic-method'] : [])); on ? s.add(p) : s.delete(p); d[k] = [...s]; put(d); },
     async setRole() {},
+    async avatar() { return get().avatar || null; },
+    async setAvatar(a) { const d = get(); d.avatar = a; put(d); },
     async story() {} };
 })() : {
   async me() { return S.user; },
@@ -90,6 +92,8 @@ const store = DEMO ? (() => {
                          : await client.from('entitlements').delete().eq('user_id', uid).eq('product', p);
     if (error) throw error; },
   async setRole(uid, role) { const { error } = await client.from('profiles').update({ role }).eq('user_id', uid); if (error) throw error; },
+  async avatar() { const { data } = await client.from('profiles').select('avatar').eq('user_id', S.user.id).maybeSingle(); return data?.avatar || null; },
+  async setAvatar(a) { const { error } = await client.rpc('set_avatar', { a }); if (error) throw error; },
   async story(row) { const { error } = await client.from('course_testimonials').insert(row); if (error) throw error; } };
 
 /* ---------- pieces ---------- */
@@ -106,7 +110,7 @@ function top() {
   return `<div class="bar" id="switch">
     <button class="homebtn" data-act="product" data-p="home" aria-label="Mystic Meadow"><span class="sun"></span></button>
     <button class="cur" data-act="menu" aria-haspopup="menu" aria-expanded="false" style="--pc:${cur.c}"><b>${label}</b><span class="chev" aria-hidden="true"></span></button>
-    <button class="me-btn" data-act="account" aria-label="Your account"><span>${init}</span></button>
+    <button class="me-btn" data-act="account" aria-label="Your account"><span data-av>${init}</span></button>
     <div class="menu" role="menu" aria-label="Your programs">
       <button class="opt mhome ${onHome ? 'on' : ''}" role="menuitem" data-act="product" data-p="home" style="--pc:var(--orange)"><img src="img/meadow.webp" alt="">
         <span class="mh-tx"><small>Home</small><b>Mystic Meadow</b></span>${onHome ? '<i class="here"><span></span>You’re here</i>' : '<i class="arr">→</i>'}</button>
@@ -166,6 +170,47 @@ function home() {
     <a class="kum" href="${KUM}" target="_blank" rel="noopener"><span class="thumb"><img src="img/kum-tree.webp" alt=""></span>
       <span class="kum-tx"><small>Guided meditation · 5 min</small><b class="kw">Kūm</b><span>The first 3 steps of Kumara. A good way to begin each day.</span></span><i class="arr">→</i></a>
   </div>`;
+}
+
+/* ---------- avatars: each person draws their own (Lorelei by Lisa Wischofsky, public domain, via DiceBear), saved as choices ---------- */
+let avMod = null;
+const loadAv = () => avMod || (avMod = import('./avatar.js?v=1'));
+function paintAvatars() { if (!S.avatar) return; loadAv().then(m => { const svg = m.avatarSvg(S.avatar); document.querySelectorAll('[data-av]').forEach(el => { el.innerHTML = svg; el.classList.add('has-av'); }); }).catch(e => console.error(e)); }
+const AV_PARTS = [['hair', 'Hair'], ['eyes', 'Eyes'], ['eyebrows', 'Brows'], ['mouth', 'Mouth'], ['nose', 'Nose'], ['head', 'Face'], ['glasses', 'Glasses', 1], ['beard', 'Beard', 1], ['earrings', 'Earrings', 1]];
+const AV_COLORS = { skin: ['Skin', ['fbe3d3', 'f5d6c0', 'e8b796', 'd29b77', 'a96e4c', '7b4a2f', '553220']],
+  hairC: ['Hair color', ['2b1d17', '4a3022', '7a4b2a', 'b07a45', 'd9b16a', 'eadbb6', 'a9a9a9', 'b5523b', 'a795ff', 'ff4f9a']],
+  bg: ['Background', ['ffb36b', 'ffd43b', 'ff4f9a', 'a795ff', '7fe0b4', '5cc8d8', 'f4ede3', '2a2236']] };
+async function avatarEditor() {
+  const m = await loadAv(), V = m.VARIANTS, rnd = a => a[Math.floor(Math.random() * a.length)];
+  const shuffle = () => { const o = {}; AV_PARTS.forEach(([k, , opt]) => { o[k] = opt && Math.random() < .7 ? null : rnd(V[k]); }); o.freckles = Math.random() < .15; Object.entries(AV_COLORS).forEach(([k, [, c]]) => { o[k] = rnd(c); }); return o; };
+  let a = S.avatar ? { ...S.avatar } : shuffle();
+  const opts = k => { const p = AV_PARTS.find(x => x[0] === k); return p[2] ? [null, ...V[k]] : V[k]; };
+  const draw = () => {
+    dlg.querySelector('.av-big').innerHTML = m.avatarSvg(a);
+    AV_PARTS.forEach(([k]) => { const o = opts(k), i = o.indexOf(a[k] ?? null); dlg.querySelector(`[data-part="${k}"] em`).textContent = a[k] ? `${i + (o[0] === null ? 0 : 1)} of ${o.length - (o[0] === null ? 1 : 0)}` : 'None'; });
+    dlg.querySelector('[data-part="freckles"] em').textContent = a.freckles ? 'On' : 'Off';
+    dlg.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', a[b.dataset.k] === b.dataset.c)); };
+  dlg.classList.remove('sheet'); dlg.classList.add('acct-dlg', 'av-dlg');
+  dlg.innerHTML = `<div class="av-ed"><button class="x" aria-label="Close"></button>
+    <div class="av-top"><span class="av-big"></span><button class="av-dice" data-av-act="shuffle">Shuffle</button></div>
+    <div class="av-rows">${AV_PARTS.map(([k, n]) => `<div class="av-row" data-part="${k}"><span>${n}</span><button data-av-act="prev" data-k="${k}" aria-label="Previous ${n}">‹</button><em></em><button data-av-act="next" data-k="${k}" aria-label="Next ${n}">›</button></div>`).join('')}
+      <div class="av-row" data-part="freckles"><span>Freckles</span><button data-av-act="frk" aria-label="Freckles">‹</button><em></em><button data-av-act="frk" aria-label="Freckles">›</button></div>
+      ${Object.entries(AV_COLORS).map(([k, [n, cs]]) => `<div class="av-sw"><span>${n}</span><div>${cs.map(c => `<button class="sw" data-av-act="color" data-k="${k}" data-c="${c}" style="--sw:#${c}" aria-label="${n} ${c}"></button>`).join('')}</div></div>`).join('')}</div>
+    <div class="av-foot"><button class="ghost" data-av-act="cancel">Cancel</button><button class="solid" data-av-act="save">Save</button></div></div>`;
+  dlg.onclick = null;
+  dlg.querySelector('.av-ed').addEventListener('click', async e => {
+    const b = e.target.closest('[data-av-act]'); if (!b) return; const act = b.dataset.avAct, k = b.dataset.k;
+    if (act === 'prev' || act === 'next') { const o = opts(k), i = o.indexOf(a[k] ?? null); a[k] = o[(i + (act === 'next' ? 1 : -1) + o.length) % o.length]; }
+    if (act === 'frk') a.freckles = !a.freckles;
+    if (act === 'color') a[k] = b.dataset.c;
+    if (act === 'shuffle') a = shuffle();
+    if (act === 'cancel') return dlg.close();
+    if (act === 'save') { b.disabled = true; b.textContent = 'Saving…';
+      try { await store.setAvatar(a); S.avatar = a; dlg.close(); paintAvatars(); flash('Avatar saved.'); }
+      catch (x) { console.error(x); b.disabled = false; b.textContent = 'Save'; flash('That didn’t save. Check your connection.'); } return; }
+    draw(); });
+  dlg.querySelector('.x').onclick = () => dlg.close();
+  draw(); if (!dlg.open) dlg.showModal();
 }
 
 /* the featured pair on home: a half sheet on each, saying what it is and where to go from here */
@@ -256,7 +301,7 @@ function watched() {
   const vid = dlg.querySelector('.vid'); if (!vid) return;
   vid.insertAdjacentHTML('beforeend', '<div class="unlocked"><b>Day 1 is unlocked.</b><button class="solid" data-act="close-dlg">Continue</button></div>');
 }
-dlg.addEventListener('close', () => { if (dlg.open) return; dlg.querySelector('video')?.pause(); dlg.classList.remove('wide', 'acct-dlg', 'sheet'); });   // (an earlier dialog’s close can arrive after the next one opened)
+dlg.addEventListener('close', () => { if (dlg.open) return; dlg.querySelector('video')?.pause(); dlg.classList.remove('wide', 'acct-dlg', 'sheet', 'av-dlg'); });   // (an earlier dialog’s close can arrive after the next one opened)
 
 /* a product they don’t have yet: what it is, why it matters, and the way in */
 function locked(k) {
@@ -398,6 +443,7 @@ function render() {
   app.innerHTML = top() + body;
   app.querySelectorAll('textarea').forEach(fit);
   if (p === 'home') meadowLife();
+  paintAvatars();
 }
 const go = p => { S.product = p; S.view.day = null; try { localStorage.setItem('mm-library-product', p); } catch (e) {} history.replaceState(null, '', '#' + p); render(); scrollTo(0, 0); };
 
@@ -439,18 +485,20 @@ document.addEventListener('click', async e => {
   if (act === 'intro-reset') { delete S.km.intro; store.saveProgress('kumara', S.km).catch(x => console.error(x)); dlg.close(); return render(); }
   if (act === 'close-dlg') return dlg.close();
   if (act === 'about') return about(el.dataset.k);
+  if (act === 'avatar') return avatarEditor();
   if (act === 'kday') { if (!S.km.intro) ask('Watch the intro first', 'Watch the intro to unlock Day 1.', 'Watch the intro', intro); return; }
   if (act === 'product') { menu(false); if (dlg.open) dlg.close(); return go(el.dataset.p); }
   if (act === 'account') {
     const email = S.user.email || '', owned = Object.entries(PRODUCTS).filter(([k]) => has(k));
     dlg.classList.add('acct-dlg');
     dlg.innerHTML = `<div class="acct"><div class="acct-sky" aria-hidden="true"><img src="img/meadow.webp" alt=""></div><button class="x" value="close" aria-label="Close"></button>
-      <div class="me"><span class="ring"><span>${esc((email[0] || '?').toUpperCase())}</span></span><b>${esc(email)}</b><small>${isAdmin() ? 'Admin' : 'Member'}</small></div>
+      <div class="me"><button class="ring" data-act="avatar" aria-label="Change your avatar"><span data-av>${esc((email[0] || '?').toUpperCase())}</span><i class="pen" aria-hidden="true"></i></button><b>${esc(email)}</b><small>${isAdmin() ? 'Admin' : 'Member'}</small></div>
       <span class="label">Your programs</span>
       <ul class="mine">${owned.map(([k, p]) => `<li><button data-act="product" data-p="${k}" style="--pc:${p.c}"><img src="img/${p.img}.webp" alt=""><span><b>${p.name}</b><small>${p.sub}</small></span><i>→</i></button></li>`).join('')}</ul>
       ${isAdmin() ? '<a class="linkrow" href="../">Open the Mystic Method app <span>→</span></a>' : ''}
       <button class="signout" value="out">Sign out</button><p class="ver">${VERSION}</p></div>`;
-    dlg.querySelectorAll('button').forEach(b => b.onclick = async () => { dlg.close(); if (b.value === 'out') { if (DEMO) { location.href = location.pathname; return; } await client.auth.signOut(); } });
+    paintAvatars();
+    dlg.querySelectorAll('button:not([data-act])').forEach(b => b.onclick = async () => { dlg.close(); if (b.value === 'out') { if (DEMO) { location.href = location.pathname; return; } await client.auth.signOut(); } });
     return dlg.showModal(); }
   if (act === 'pw-in' || act === 'pw-up') {
     const f = $('#magic'), email = f.email.value.trim(), password = f.password.value;
@@ -511,7 +559,7 @@ async function enter(user) {
   S.user = user;
   if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
   app.innerHTML = '<p class="loading">Accessing Mystic Meadow…</p>';
-  try { [S.role, S.owns, S.mm, S.km] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara')]); }
+  try { [S.role, S.owns, S.mm, S.km, S.avatar] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara'), store.avatar().catch(() => null)]); }
   catch (e) { console.error(e); app.innerHTML = '<p class="loading">Couldn’t open your library. Please refresh.</p>'; return; }
   const p = location.hash.slice(1);
   S.product = PRODUCTS[p] || (p === 'admin' && isAdmin()) ? p : 'home';

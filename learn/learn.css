@@ -434,3 +434,30 @@ dialog.acct-dlg .signout{animation-delay:.24s}
 .proof b{line-height:1.25;padding-bottom:.06em}
 .proof.two{grid-template-columns:1fr 1fr}
 dialog:focus{outline:none}
+/* avatars: drawn faces fill the rings */
+[data-av].has-av{padding:0;overflow:hidden;background:none}
+[data-av].has-av svg{width:100%;height:100%;display:block;border-radius:50%}
+button.ring{position:relative;border:0;cursor:pointer;font:inherit;color:inherit}
+.ring .pen{position:absolute;right:-2px;bottom:2px;width:24px;height:24px;border-radius:50%;background:#2a2236;border:2px solid #17121f;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.ring .pen::before{content:"";position:absolute;left:50%;top:50%;width:10px;height:3px;border-radius:1px;background:#FFD43B;transform:translate(-50%,-50%) rotate(-45deg);box-shadow:-3px 3px 0 -1px #FF8A3D}
+/* the avatar editor */
+dialog.av-dlg{max-width:420px;padding:0;max-height:92vh;max-height:92dvh;overflow:hidden}
+.av-ed{display:flex;flex-direction:column;max-height:inherit}
+.av-ed .x{right:12px;top:12px;z-index:2}
+.av-top{position:relative;display:grid;justify-items:center;gap:10px;padding:26px 20px 14px;background:radial-gradient(80% 90% at 50% 0%,rgba(255,138,61,.18),transparent 70%)}
+.av-big{width:132px;height:132px;border-radius:50%;padding:4px;background:conic-gradient(from 200deg,#FFD43B,#FF8A3D,#FF4F9A,#A795FF,#FFD43B);box-shadow:0 14px 34px -12px rgba(255,79,154,.6)}
+.av-big svg{width:100%;height:100%;display:block;border-radius:50%}
+.av-dice{padding:6px 14px;border:1px solid rgba(244,237,227,.18);border-radius:999px;background:none;color:var(--ink);font-size:.78rem;letter-spacing:.04em;cursor:pointer}
+.av-dice::before{content:"⟳ ";color:#FFB36B}
+.av-rows{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 20px 10px}
+.av-row{display:grid;grid-template-columns:1fr 36px 84px 36px;align-items:center;gap:4px;padding:7px 0;border-top:1px solid rgba(244,237,227,.06)}
+.av-row:first-child{border-top:0}
+.av-row>span,.av-sw>span{font-size:.9rem;color:var(--muted)}
+.av-row button{width:36px;height:36px;border-radius:50%;border:1px solid rgba(244,237,227,.12);background:rgba(255,255,255,.03);color:var(--ink);font-size:1.2rem;line-height:1;cursor:pointer}
+.av-row button:active{background:rgba(255,255,255,.1)}
+.av-row em{font-style:normal;text-align:center;font-size:.78rem;color:var(--soft);font-variant-numeric:tabular-nums}
+.av-sw{padding:10px 0 4px;border-top:1px solid rgba(244,237,227,.06)}
+.av-sw>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.12);background:var(--sw);cursor:pointer;transition:transform .15s}
+.sw.on{border-color:#fff;transform:scale(1.12);box-shadow:0 0 0 3px rgba(255,179,107,.45)}
+.av-foot{display:flex;gap:10px;justify-content:flex-end;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid rgba(244,237,227,.08)}
