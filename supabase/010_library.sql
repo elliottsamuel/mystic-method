@@ -73,3 +73,9 @@ create trigger on_auth_user_profile after insert on auth.users for each row exec
 
 -- accounts that already exist
 insert into public.profiles (user_id, email) select id, email from auth.users on conflict (user_id) do nothing;
+
+-- Signed-in users need table privileges; the policies above decide which rows.
+grant select, update on public.profiles to authenticated;
+grant select, insert, delete on public.entitlements to authenticated;
+grant select, insert, update, delete on public.course_progress to authenticated;
+grant execute on function public.is_admin() to authenticated;
