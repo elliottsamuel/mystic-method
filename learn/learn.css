@@ -197,3 +197,8 @@ dialog p{color:var(--muted);margin:0 0 1.2rem}
 dialog .row{justify-content:flex-end}
 .fade{animation:fadein .5s ease both}
 @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* even line breaks */
+h1,h2,h3,.tag,.opt .tx span{text-wrap:balance}
+p,li{text-wrap:pretty}
+.gate .lede,.gate-msg{text-wrap:balance}
