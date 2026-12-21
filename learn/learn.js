@@ -105,20 +105,57 @@ function top() {
     <button class="cur" data-act="menu" aria-haspopup="menu" aria-expanded="false" style="--pc:${cur.c}"><b>${label}</b><span class="chev" aria-hidden="true"></span></button>
     <button class="me-btn" data-act="account" aria-label="Your account"><span>${init}</span></button>
     <div class="menu" role="menu" aria-label="Your programs">
-      <button class="opt mhome ${onHome ? 'on' : ''}" role="menuitem" data-act="product" data-p="home"><span class="sun"></span><b>Mystic Meadow</b>${onHome ? '<i class="here"><span></span>You’re here</i>' : '<i class="arr">→</i>'}</button>
+      <button class="opt mhome ${onHome ? 'on' : ''}" role="menuitem" data-act="product" data-p="home" style="--pc:var(--orange)"><img src="img/meadow.webp" alt="">
+        <span class="mh-tx"><small>Home</small><b>Mystic Meadow</b></span>${onHome ? '<i class="here"><span></span>You’re here</i>' : '<i class="arr">→</i>'}</button>
       <div class="mhead"><span>Your programs</span></div>
       <ul class="ads">${Object.entries(PRODUCTS).map(([k, p]) => ad(k, p)).join('')}</ul>
       ${isAdmin() ? `<button class="opt madmin ${S.product === 'admin' ? 'on' : ''}" role="menuitem" data-act="product" data-p="admin">Admin · People and access</button>` : ''}</div></div>`;
 }
 
+/* the meadow, alive: fireflies drift and blink in the grass, stars twinkle, the five stones glow like embers and now and then
+   let a spark rise. Drawn over the picture, in the picture’s own coordinates, so it stays put on any screen */
+let meadowRaf = 0, meadowSize = null;
+const STONES = [[.3125, .807], [.439, .698], [.629, .747], [.654, .670], [.545, .649]];   // where the five stones sit in meadow.webp (0–1)
+function meadowLife() {
+  const cv = $('#meadowFx'); if (!cv) return;
+  const g = cv.getContext('2d'), DPR = Math.min(2, devicePixelRatio || 1), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, map = () => [0, 0, 1];
+  meadowSize = () => { W = cv.clientWidth; H = cv.clientHeight; cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const k = Math.max(W / 768, H / 1376), dx = (W - 768 * k) * .5, dy = (H - 1376 * k) * .7; map = (u, v) => [u * 768 * k + dx, v * 1376 * k + dy, k]; };
+  meadowSize();
+  const r = (a, b) => a + Math.random() * (b - a);
+  const flies = Array.from({ length: 26 }, () => ({ u: r(.02, .98), v: r(.5, .97), p: r(0, 7), s: r(.5, 1.4), z: r(1.2, 2.8) }));
+  const stars = Array.from({ length: 46 }, () => ({ u: r(0, 1), v: r(.01, .34), p: r(0, 7), s: r(.6, 1.8), z: r(.5, 1.3) }));
+  const sparks = []; let lastSpark = 0;
+  const dot = (x, y, rad, rgb, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); };
+  const frame = t => {
+    if (!cv.isConnected) return;
+    g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+    for (const st of stars) { const [x, y] = map(st.u, st.v), a = still ? .5 : Math.pow(.5 + .5 * Math.sin(t * .001 * st.s + st.p), 3); dot(x, y, st.z * 2.6, '255,246,230', .25 + .75 * a); }
+    STONES.forEach(([u, v], i) => { const [x, y, k] = map(u, v), rad = 190 * k * Math.pow(v / .8, 2), a = .16 + .08 * Math.sin(t * .0011 + i * 1.7);
+      g.save(); g.translate(x, y); g.scale(1, .42); dot(0, 0, rad, '255,150,60', a); g.restore(); });
+    if (!still && t - lastSpark > 700) { lastSpark = t; const [u, v] = STONES[Math.random() * 5 | 0], [x, y, k] = map(u + r(-.04, .04), v - .01);
+      sparks.push({ x, y, vx: r(-.12, .12), vy: -r(.25, .55), t0: t, life: r(2600, 4800), z: r(1, 2) * Math.max(.6, k * 1.4) }); }
+    for (let i = sparks.length - 1; i >= 0; i--) { const sp = sparks[i], age = (t - sp.t0) / sp.life; if (age >= 1) { sparks.splice(i, 1); continue; }
+      const x = sp.x + sp.vx * (t - sp.t0) * .06 + Math.sin((t - sp.t0) * .003 + i) * 4, y = sp.y + sp.vy * (t - sp.t0) * .06;
+      dot(x, y, sp.z * 4, '255,170,80', (1 - age) * (age < .1 ? age * 10 : 1) * .9); }
+    for (const f of flies) { const [bx, by] = map(f.u, f.v), x = bx + Math.sin(t * .00023 * f.s + f.p) * 34, y = by + Math.cos(t * .00031 * f.s + f.p * 1.3) * 18,
+      a = still ? .5 : Math.pow(Math.max(0, Math.sin(t * .0016 * f.s + f.p)), 2); if (a > .02) { dot(x, y, f.z * 4, '255,214,110', a * .55); dot(x, y, f.z * 1.1, '255,250,215', a); } }
+    g.globalCompositeOperation = 'source-over';
+    if (!still) meadowRaf = requestAnimationFrame(frame);
+  };
+  cancelAnimationFrame(meadowRaf); meadowRaf = requestAnimationFrame(frame);
+}
+addEventListener('resize', () => meadowSize && $('#meadowFx') && meadowSize());
+
 /* Home: quiet. Who they’re with, and where to go: the menu above */
 function home() {
   setTheme('var(--orange)');
-  return `<div class="meadow-bg" aria-hidden="true"><img src="img/meadow.webp" alt=""></div>
+  return `<div class="meadow-bg" aria-hidden="true"><img src="img/meadow.webp" alt=""><canvas id="meadowFx"></canvas></div>
   <div class="home fade">
     <div class="face sm"><img src="img/mystic-face.webp" alt=""></div>
     ${BRAND}
-    <h1>Welcome to the <em>Mystic Meadow.</em></h1>
+    <h1>Welcome to <em>Mystic Meadow.</em></h1>
     <p class="lede">Choose a program from the menu at the top.</p>
     <a class="kum" href="${KUM}" target="_blank" rel="noopener"><img src="img/kum-sky.webp" alt="">
       <span class="kum-tx"><small>Guided meditation · 5 min</small><b class="kw">Kūm</b><span>The first three steps of Kumara. A good way to begin each day.</span></span><i class="arr">→</i></a>
@@ -160,7 +197,7 @@ function watched() {
   const vid = dlg.querySelector('.vid'); if (!vid) return;
   vid.insertAdjacentHTML('beforeend', '<div class="unlocked"><b>Day 1 is unlocked.</b><button class="solid" data-act="close-dlg">Continue</button></div>');
 }
-dlg.addEventListener('close', () => { if (dlg.open) return; dlg.querySelector('video')?.pause(); dlg.classList.remove('wide'); });   // (an earlier dialog’s close can arrive after the next one opened)
+dlg.addEventListener('close', () => { if (dlg.open) return; dlg.querySelector('video')?.pause(); dlg.classList.remove('wide', 'acct-dlg'); });   // (an earlier dialog’s close can arrive after the next one opened)
 
 /* a product they don’t have yet: what it is, why it matters, and the way in */
 function locked(k) {
@@ -295,11 +332,13 @@ function auth(msg, sent) {
 
 /* ---------- render ---------- */
 function render() {
+  cancelAnimationFrame(meadowRaf);
   if (!S.user) { app.innerHTML = auth(); return; }
   const p = S.product;
   const body = p === 'admin' && isAdmin() ? admin() : p === 'home' ? home() : p === 'kumara' ? kumara() : !has(p) ? locked(p) : p === 'mystic-method' ? course() : mlam();
   app.innerHTML = top() + body;
   app.querySelectorAll('textarea').forEach(fit);
+  if (p === 'home') meadowLife();
 }
 const go = p => { S.product = p; S.view.day = null; try { localStorage.setItem('mm-library-product', p); } catch (e) {} history.replaceState(null, '', '#' + p); render(); scrollTo(0, 0); };
 
@@ -344,10 +383,11 @@ document.addEventListener('click', async e => {
   if (act === 'product') { menu(false); if (dlg.open) dlg.close(); return go(el.dataset.p); }
   if (act === 'account') {
     const email = S.user.email || '', owned = Object.entries(PRODUCTS).filter(([k]) => has(k));
-    dlg.innerHTML = `<div class="acct"><button class="x" value="close" aria-label="Close"></button>
-      <div class="me"><span class="init">${esc((email[0] || '?').toUpperCase())}</span><span><b>${esc(email)}</b><small>${isAdmin() ? 'Admin' : 'Member'}</small></span></div>
+    dlg.classList.add('acct-dlg');
+    dlg.innerHTML = `<div class="acct"><div class="acct-sky" aria-hidden="true"><img src="img/meadow.webp" alt=""></div><button class="x" value="close" aria-label="Close"></button>
+      <div class="me"><span class="ring"><span>${esc((email[0] || '?').toUpperCase())}</span></span><b>${esc(email)}</b><small>${isAdmin() ? 'Admin' : 'Member'}</small></div>
       <span class="label">Your programs</span>
-      <ul class="mine">${owned.map(([k, p]) => `<li><button data-act="product" data-p="${k}"><img src="img/${p.img}.webp" alt=""><span>${p.name}</span><i>→</i></button></li>`).join('')}</ul>
+      <ul class="mine">${owned.map(([k, p]) => `<li><button data-act="product" data-p="${k}" style="--pc:${p.c}"><img src="img/${p.img}.webp" alt=""><span><b>${p.name}</b><small>${p.sub}</small></span><i>→</i></button></li>`).join('')}</ul>
       ${isAdmin() ? '<a class="linkrow" href="../">Open the Mystic Method app <span>→</span></a>' : ''}
       <button class="signout" value="out">Sign out</button></div>`;
     dlg.querySelectorAll('button').forEach(b => b.onclick = async () => { dlg.close(); if (b.value === 'out') { if (DEMO) { location.href = location.pathname; return; } await client.auth.signOut(); } });
@@ -410,7 +450,7 @@ addEventListener('pagehide', () => { if (saveT) { clearTimeout(saveT); store.sav
 async function enter(user) {
   S.user = user;
   if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
-  app.innerHTML = '<p class="loading">Opening your library…</p>';
+  app.innerHTML = '<p class="loading">Accessing Mystic Meadow…</p>';
   try { [S.role, S.owns, S.mm, S.km] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara')]); }
   catch (e) { console.error(e); app.innerHTML = '<p class="loading">Couldn’t open your library. Please refresh.</p>'; return; }
   const p = location.hash.slice(1);
