@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.11';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.13';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://midlife-mystic.com/stage/course/';            // the sales page is on staging until it launches
 const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_code=FOUNDING';
@@ -17,9 +17,9 @@ const KUM = 'https://midlife-mystic.com/relax/listen/?from=meadow';   // from=me
 const KUM_INTRO = '';   // the Kumara intro video (a video file’s address). Until it’s set, the intro shows a placeholder
 
 const PRODUCTS = {
-  kumara: { name: 'Align with your desire', sub: 'Kumara · Step 1', c: 'var(--leaf)', free: true, img: 'kumara-path',
+  kumara: { name: 'Align with your desire', sub: '5-day mini course', c: 'var(--leaf)', free: true, img: 'kumara-path',
     blurb: 'Five days to get clear on what you want in 2027.' },
-  'mystic-method': { name: 'Mystic Method', sub: '5-day course', c: 'var(--clay)', img: 'mm-path-wide', price: 'Pre-order $5',
+  'mystic-method': { name: 'Mystic Method', sub: '5-day mini course', c: 'var(--clay)', img: 'mm-path-wide', price: 'Pre-order $5',
     blurb: 'A simple process for clearer marketing and better products.' },
   mlam: { name: 'Market Like a Mystic', sub: '5-week program', c: 'var(--sun)', img: 'mlam', price: 'Enroll',
     blurb: 'Five weeks with Mystic. Find a message that magnetizes.' } };
@@ -152,15 +152,15 @@ addEventListener('resize', () => meadowSize && $('#meadowFx') && meadowSize());
 /* Home: quiet. Who they’re with, and where to go: the menu above */
 function home() {
   setTheme('var(--orange)');
-  return `<div class="meadow-bg" aria-hidden="true"><img src="img/meadow.webp" alt=""><canvas id="meadowFx"></canvas></div>
+  return `<div class="meadow-bg" aria-hidden="true"><img src="img/meadow.webp" alt="" onload="this.classList.add('in')"><canvas id="meadowFx"></canvas></div>
   <div class="home fade">
-    <h1>Welcome to <em>Mystic Meadow.</em></h1>
-    <p class="lede">A place to learn, stretch, and discover.</p>
+    <div class="hero"><h1>Welcome to <em>Mystic Meadow.</em></h1>
+    <p class="lede">A place to learn, stretch, and discover.</p></div>
     <div class="fcard"><small class="ft-tag">Featuring</small>
       <div class="duo">
         <button class="fpk" data-act="about" data-k="kumara" style="--pc:var(--leaf)"><img src="img/kumara-path.webp" alt=""><span><b>Kumara</b><small>For going within</small></span></button>
         <button class="fpk" data-act="about" data-k="mm" style="--pc:#FF8A3D"><img src="img/mm-path-wide.webp" alt=""><span><b>Mystic Method</b><small>For creating</small></span></button>
-      </div><p class="fby">from The Midlife Mystic</p></div>
+      </div><button class="fby" data-act="about" data-k="me">from <span>The Midlife Mystic</span></button></div>
     <a class="kum" href="${KUM}" target="_blank" rel="noopener"><span class="thumb"><img src="img/kum-tree.webp" alt=""></span>
       <span class="kum-tx"><small>Guided meditation · 5 min</small><b class="kw">Kūm</b><span>The first 3 steps of Kumara. A good way to begin each day.</span></span><i class="arr">→</i></a>
   </div>`;
@@ -170,6 +170,15 @@ function home() {
 function about(k) {
   const km = k === 'kumara';
   dlg.classList.add('sheet');
+  if (k === 'me') {
+    dlg.innerHTML = `<div class="sh-art me-art"><img src="img/meadow.webp" alt=""><button class="x" aria-label="Close"></button></div>
+      <div class="sh-in me-in"><span class="face me-face"><img src="img/mystic-face.webp" alt=""></span>
+        <small class="sh-k" style="--pc:#FFB36B">The Midlife Mystic</small><h2>Hi, I’m Mystic.</h2>
+        <p>For 25 years I’ve helped businesses of every size figure out what to build and how to talk about it. Kumara comes from a lifetime of spiritual practice, world travel, and a love of the arts. Mystic Meadow is where I share both.</p>
+        <a class="sh-alt" href="https://midlife-mystic.com/" target="_blank" rel="noopener">More about Midlife Mystic ↗</a></div>`;
+    dlg.querySelector('.x').onclick = () => dlg.close();
+    if (!dlg.open) dlg.showModal(); else dlg.scrollTop = 0; return;
+  }
   dlg.innerHTML = `<div class="sh-art" style="--pc:${km ? 'var(--leaf)' : '#FF8A3D'}"><img src="img/${km ? 'kumara-path' : 'mm-path-wide'}.webp" alt=""><button class="x" aria-label="Close"></button></div>
     <div class="sh-in" style="--pc:${km ? 'var(--leaf)' : '#FF8A3D'}">${km ? `
       <h2>Kumara</h2>
@@ -189,7 +198,7 @@ function about(k) {
       <ul class="who4"><li>Anyone building a business</li><li>Anyone thinking about marketing</li><li>Anyone making a product or service they sell more valuable</li></ul>
       <h3>Ways to practice</h3>
       <ul class="mine">
-        <li><a href="${MM_SALES}" target="_blank" rel="noopener" style="--pc:#FF8A3D"><img src="img/mm-path-wide.webp" alt=""><span><b>Mystic Method</b><small>5-day course</small></span><i>↗</i></a></li>
+        <li><a href="${MM_SALES}" target="_blank" rel="noopener" style="--pc:#FF8A3D"><img src="img/mm-path-wide.webp" alt=""><span><b>Mystic Method</b><small>5-day mini course</small></span><i>↗</i></a></li>
         <li><a href="${MLAM_SALES}" target="_blank" rel="noopener" style="--pc:var(--sun)"><img src="img/mlam.webp" alt=""><span><b>Market Like a Mystic</b><small>5-week program</small></span><i>↗</i></a></li>
       </ul>`}
     </div>`;
