@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.20';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.21';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://midlife-mystic.com/stage/course/';            // the sales page is on staging until it launches
 const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_code=FOUNDING';
@@ -301,7 +301,7 @@ function kumara() {
       <span class="tag">Kumara · Step 1</span>
       <h1>What do you<br><em>want in 2027?</em></h1>
       <p>A 5-day mini course. One small step a day to get clear on what you want most next year, and start creating it.</p>
-      <button class="watch ${seen ? 'again' : ''}" data-act="intro"><span class="tri" aria-hidden="true"></span>${seen ? 'Watch the intro again' : 'Watch the intro'}</button></div></div>
+      <button class="watch" data-act="intro"><span class="tri" aria-hidden="true"></span>Watch the intro</button></div></div>
     <ol class="days">${[1, 2, 3, 4, 5].map(day).join('')}</ol>
     <a class="card" href="${KUM}" target="_blank" rel="noopener"><b>Kūm, a guided meditation →</b><span>The first three steps of Kumara, in about five minutes. A good way to begin each day.</span></a>`;
 }
