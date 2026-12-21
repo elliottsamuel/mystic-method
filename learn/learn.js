@@ -239,7 +239,6 @@ function auth(msg, sent) {
   return `${bg}<div class="gate fade">${head}
     <h1>Your<br><em>library.</em></h1>
     <p class="lede">Enter your email and we’ll send you a link to come in.</p>
-    <p class="newhere">New here? The same link creates your free account.</p>
     <form id="magic" class="gate-form">
       <div class="pill"><input type="email" name="email" required autocomplete="email" aria-label="Email" placeholder="Your email" value="${esc(pre ? decodeURIComponent(pre) : '')}"><button class="go" aria-label="Send me a link"><span></span></button></div>
       <details class="pw"><summary>Use a password instead</summary>
