@@ -22,6 +22,7 @@ const PRODUCTS = {
   mlam: { name: 'Market Like a Mystic', sub: '5-week program', c: 'var(--sun)', img: 'mlam', price: 'Enroll',
     blurb: 'Five weeks with Mystic. Find a message that magnetizes.' } };
 const BRAND = `<span class="brand"><b>Mystic Method</b><small>by The Midlife Mystic</small></span>`;
+const HOME = { name: 'Home', sub: 'Welcome', c: 'var(--orange)', blurb: 'Where you are, and where to go next.' };
 const ADMIN = { name: 'Admin', sub: 'People and access', c: 'var(--lav)' };
 
 const PATHS = {
@@ -92,19 +93,33 @@ const has = p => PRODUCTS[p].free || S.owns.has(p);
 const isAdmin = () => S.role === 'admin';
 
 function top() {
-  const cur = PRODUCTS[S.product] || ADMIN, curImg = cur.img ? `<img src="img/${cur.img}.webp" alt="">` : '<span class="glyph">⚙</span>';
+  const cur = PRODUCTS[S.product] || (S.product === 'home' ? HOME : ADMIN), glyph = k => k === 'home' ? '<span class="sun"></span>' : '<span class="glyph">⚙</span>', curImg = cur.img ? `<img src="img/${cur.img}.webp" alt="">` : glyph(S.product);
   const item = (k, p) => {
     return `<li><button class="opt ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}" ${S.product === k ? 'aria-current="true"' : ''}>
-      <span class="th">${p.img ? `<img src="img/${p.img}.webp" alt="">` : '<span class="glyph">⚙</span>'}</span>
+      <span class="th">${p.img ? `<img src="img/${p.img}.webp" alt="">` : glyph(k)}</span>
       <span class="tx"><b>${p.name}</b><span>${p.blurb || p.sub}</span></span>
       <span class="st">${S.product === k ? '<i class="ck">✓</i>' : ''}</span></button></li>`; };
   return `<div class="top"><span class="mark"><span class="sun"></span>${BRAND}</span><button class="ghost" data-act="account">Account</button></div>
     <div class="switch" id="switch">
-      <button class="cur" data-act="menu" aria-haspopup="menu" aria-expanded="false" style="--pc:${cur.c}">
+      <button class="cur ${S.product === 'home' ? 'hint' : ''}" data-act="menu" aria-haspopup="menu" aria-expanded="false" style="--pc:${cur.c}">
         <span class="th">${curImg}</span><span class="tx"><small>You’re in</small><b>${cur.name}</b></span><span class="chev" aria-hidden="true"></span></button>
       <div class="menu" role="menu" aria-label="Your products">
-        <ul>${Object.entries(PRODUCTS).map(([k, p]) => item(k, p)).join('')}</ul>
+        <ul>${item('home', HOME)}${Object.entries(PRODUCTS).map(([k, p]) => item(k, p)).join('')}</ul>
         ${isAdmin() ? `<ul class="adm">${item('admin', ADMIN)}</ul>` : ''}</div></div>`;
+}
+
+/* Home: where they are, and the way to everything */
+function home() {
+  setTheme('var(--orange)');
+  return `<div class="home fade">
+    <div class="pointer" aria-hidden="true"><span class="arrow"></span>Choose a program from the menu</div>
+    <div class="welcome"><div class="face sm"><img src="img/mystic-face.webp" alt=""></div>
+      <h1>Welcome to <em>your library.</em></h1>
+      <p class="lede">This is your home for everything you do with The Midlife Mystic. Your courses live here, and everything you write is saved, so you can pick up right where you left off.</p></div>
+    <span class="eyebrow">Start here</span>
+    <button class="start" data-act="product" data-p="kumara" style="--pc:var(--leaf)"><img src="img/kumara-path.webp" alt="">
+      <span class="tx"><small>Free for everyone</small><b>Kumara Step 1</b><span>Get clear on what you want in 2027, one small step a day.</span></span><span class="go-arrow">→</span></button>
+  </div>`;
 }
 
 /* Kumara Step 1: the free mini course */
@@ -230,7 +245,7 @@ function auth(msg, sent) {
   setTheme('var(--leaf)');
   const pre = (location.hash.match(/email=([^&]+)/) || [])[1];
   const bg = '<div class="gate-bg" aria-hidden="true"><img src="img/kumara-path.webp" alt=""></div>';
-  const head = `<div class="logo"><img src="img/mm-wordmark.webp" alt="Mystic Method"><small>by The Midlife Mystic</small></div><div class="who"><img src="img/mystic-face.webp" alt=""></div>`;
+  const head = `<div class="logo"><img src="img/mm-wordmark.webp" alt="Mystic Method"><small>by The Midlife Mystic</small></div><div class="face"><img src="img/mystic-face.webp" alt=""></div>`;
   const foot = `<p class="gate-foot"><a href="https://midlife-mystic.com" target="_blank" rel="noopener">midlife-mystic.com</a></p>`;
   if (sent) return `${bg}<div class="gate fade">${head}
     <h1>Check your <em>email.</em></h1>
@@ -253,7 +268,7 @@ function auth(msg, sent) {
 function render() {
   if (!S.user) { app.innerHTML = auth(); return; }
   const p = S.product;
-  const body = p === 'admin' && isAdmin() ? admin() : p === 'kumara' ? kumara() : !has(p) ? locked(p) : p === 'mystic-method' ? course() : mlam();
+  const body = p === 'admin' && isAdmin() ? admin() : p === 'home' ? home() : p === 'kumara' ? kumara() : !has(p) ? locked(p) : p === 'mystic-method' ? course() : mlam();
   app.innerHTML = top() + body;
   app.querySelectorAll('textarea').forEach(fit);
 }
@@ -353,8 +368,8 @@ async function enter(user) {
   app.innerHTML = '<p class="loading">Opening your library…</p>';
   try { [S.role, S.owns, S.mm] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method')]); }
   catch (e) { console.error(e); app.innerHTML = '<p class="loading">Couldn’t open your library. Please refresh.</p>'; return; }
-  let p = location.hash.slice(1); if (!PRODUCTS[p] && !(p === 'admin' && isAdmin())) { try { p = localStorage.getItem('mm-library-product'); } catch (e) {} }
-  S.product = PRODUCTS[p] || (p === 'admin' && isAdmin()) ? p : 'kumara';
+  const p = location.hash.slice(1);
+  S.product = PRODUCTS[p] || (p === 'admin' && isAdmin()) ? p : 'home';
   render();
 }
 if (DEMO) store.me().then(enter);

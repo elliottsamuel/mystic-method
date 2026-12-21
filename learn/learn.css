@@ -69,8 +69,8 @@ h1{font-size:clamp(2rem,8vw,2.8rem);line-height:1.08}
 .logo img{width:min(250px,64vw);height:auto;display:block;filter:drop-shadow(0 4px 18px rgba(0,0,0,.55))}
 .logo small{display:flex;align-items:center;gap:8px;font:italic 300 .95rem/1.2 var(--display);color:var(--ink);opacity:.85;margin-top:6px}
 .logo small::before,.logo small::after{content:"";width:18px;height:1px;background:currentColor;opacity:.5}
-.who{width:116px;height:116px;margin:0 auto;border-radius:50%;padding:3px;background:conic-gradient(from 200deg,#FFD43B,#FF8A3D,#FF4F9A,#A795FF,#FFD43B);box-shadow:0 10px 30px -8px rgba(255,79,154,.6)}
-.who img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:4px solid var(--bg)}
+.face{width:116px;height:116px;margin:0 auto;border-radius:50%;padding:3px;background:conic-gradient(from 200deg,#FFD43B,#FF8A3D,#FF4F9A,#A795FF,#FFD43B);box-shadow:0 10px 30px -8px rgba(255,79,154,.6)}
+.face img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:4px solid var(--bg)}
 .newhere{margin:.5rem auto 0;font-size:.9rem;color:var(--soft);text-wrap:balance}
 .gate-foot{margin:34px 0 0;font-size:.8rem;letter-spacing:.06em}
 .gate-foot a{color:var(--soft);text-decoration:none}
@@ -196,11 +196,11 @@ a.card:hover{border-color:color-mix(in srgb,var(--c) 60%,transparent)}
 
 /* admin */
 .people{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
-.person{padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--rule)}
-.person .who{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.person{padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--rule)}
+.person .who{display:grid;gap:2px}
 .person .who b{font-weight:500;overflow-wrap:anywhere}
-.person .who small{color:var(--soft);font-size:.8rem;white-space:nowrap}
-.toggles{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.person .who small{color:var(--soft);font-size:.8rem}
+.toggles{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--rule)}
 .tog{display:inline-flex;align-items:center;gap:8px;padding:.4em .85em;border-radius:999px;border:1px solid var(--rule);background:none;font-size:.85rem;color:var(--muted);cursor:pointer}
 .tog::before{content:"";width:9px;height:9px;border-radius:50%;border:1px solid currentColor}
 .tog.on{color:var(--ink);border-color:color-mix(in srgb,var(--pc) 70%,transparent);background:color-mix(in srgb,var(--pc) 18%,transparent)}
@@ -219,3 +219,26 @@ dialog .row{justify-content:flex-end}
 h1,h2,h3,.tag,.opt .tx span{text-wrap:balance}
 p,li{text-wrap:pretty}
 .gate .lede,.gate-msg{text-wrap:balance}
+
+/* home */
+.th .sun{width:22px;height:22px;box-shadow:0 0 18px 3px rgba(255,138,61,.45)}
+.cur.hint{animation:hint 2.4s ease-in-out infinite}
+@keyframes hint{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--pc) 22%,transparent),0 10px 28px -16px var(--pc)}}
+.pointer{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 0;font-size:.86rem;letter-spacing:.04em;color:var(--orange)}
+.arrow{width:2px;height:22px;background:currentColor;position:relative;border-radius:2px;animation:bob 1.6s ease-in-out infinite}
+.arrow::before{content:"";position:absolute;left:50%;top:0;width:9px;height:9px;border:solid currentColor;border-width:2px 0 0 2px;transform:translate(-50%,0) rotate(45deg)}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.welcome{text-align:center;margin-top:34px}
+.face.sm{width:84px;height:84px;margin-bottom:20px}
+.welcome h1{font-size:clamp(2rem,8.5vw,2.6rem)}
+.welcome h1 em{display:block}
+.welcome .lede{max-width:28em;margin:1rem auto 0;text-wrap:balance}
+.home .eyebrow{text-align:center;margin-top:40px}
+.start{width:100%;display:flex;align-items:center;gap:14px;padding:10px 16px 10px 10px;border-radius:20px;border:1px solid color-mix(in srgb,var(--pc) 45%,transparent);background:color-mix(in srgb,var(--pc) 9%,var(--card));text-align:left;cursor:pointer;transition:transform .2s,background .2s}
+.start:hover{transform:translateY(-2px);background:color-mix(in srgb,var(--pc) 15%,var(--card))}
+.start img{flex:none;width:84px;height:84px;border-radius:14px;object-fit:cover}
+.start .tx{flex:1;display:grid;gap:2px}
+.start small{font-size:.68rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--pc)}
+.start b{font:400 1.2rem/1.15 var(--display)}
+.start .tx span{font-size:.88rem;color:var(--muted);line-height:1.4}
+.go-arrow{font-size:1.2rem;color:var(--pc)}
