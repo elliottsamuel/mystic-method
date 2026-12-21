@@ -483,3 +483,4 @@ dialog.av-dlg{max-width:420px;padding:0;max-height:92vh;max-height:92dvh;overflo
 .meet::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,10,20,.15),rgba(14,10,20,.85))}
 .meet p{position:relative;margin:0!important;padding:14px 14px 12px;font-size:.88rem!important;line-height:1.4;color:var(--ink)!important;text-align:left}
 .meet b{font:400 1.05rem var(--display);color:#FFB36B}
+.me-in p b{font-weight:500;color:var(--ink)}
