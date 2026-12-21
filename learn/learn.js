@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.14';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.15';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://midlife-mystic.com/stage/course/';            // the sales page is on staging until it launches
 const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_code=FOUNDING';
@@ -47,6 +47,8 @@ const DAYS = [
 
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app'), dlg = $('#dlg');
+/* when a window opens, focus the window itself, not its first button (which would light up the close button) */
+dlg.tabIndex = -1; { const open = dlg.showModal.bind(dlg); dlg.showModal = () => { open(); dlg.focus({ preventScroll: true }); }; }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const smart = s => String(s ?? '').replace(/(^|[\s(\[{\u2014\u2013/-])'/g, '$1\u2018').replace(/'/g, '\u2019').replace(/(^|[\s(\[{\u2018\u2014\u2013/-])"/g, '$1\u201C').replace(/"/g, '\u201D');
 const setTheme = c => document.documentElement.style.setProperty('--c', c);
@@ -193,7 +195,7 @@ function about(k) {
       <h2>Mystic Method</h2>
       <p class="sh-lede">A simple 5-step process for clearer marketing and better products. Built on Kumara.</p>
       <h3>Tested on real businesses</h3>
-      <ul class="proof"><li><b>$1B+</b><span>Helped grow a startup into a billion-dollar acquisition</span></li><li><b>25 yrs</b><span>Of marketing and product design</span></li><li><b>Stanford</b><span>The approach has been taught there</span></li></ul>
+      <ul class="proof two"><li><b>$1B+</b><span>Helped grow a startup into a billion-dollar acquisition</span></li><li><b>25 yrs</b><span>Of marketing and product design</span></li></ul>
       <h3>Ways to practice</h3>
       <ul class="mine">
         <li><a href="${MM_SALES}" target="_blank" rel="noopener" style="--pc:#FF8A3D"><img src="img/mm-path-wide.webp" alt=""><span><b>Mystic Method</b><small>5-day mini course</small></span><i>↗</i></a></li>

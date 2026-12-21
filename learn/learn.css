@@ -432,3 +432,5 @@ dialog.acct-dlg .signout{animation-delay:.24s}
 .ad[data-p=mlam]{background:#000}
 .ad[data-p=mlam] img{inset:8% 18% auto;width:64%;height:48%;object-fit:contain}
 .proof b{line-height:1.25;padding-bottom:.06em}
+.proof.two{grid-template-columns:1fr 1fr}
+dialog:focus{outline:none}
