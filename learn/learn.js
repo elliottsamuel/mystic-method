@@ -1,0 +1,362 @@
+/* Your library: one account, several products.
+   Kumara Step 1 is free for everyone. The Mystic Method and Market Like a Mystic open when the account has them
+   (public.entitlements); otherwise they show what they are and how to get them. Admins can switch products on
+   and off for anyone. Course progress is saved to the account (public.course_progress).
+   ?demo runs it with sample data in this browser only (add &member to see it as a member without products). */
+(() => {
+'use strict';
+const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
+const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
+const DEMO = /[?&]demo\b/.test(location.search);
+const MM_SALES = 'https://midlife-mystic.com/stage/course/';            // the sales page is on staging until it launches
+const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_code=FOUNDING';
+const MLAM_SALES = 'https://marketlikeamystic.com/';
+const MLAM_BUY = 'https://marketlikeamystic.com/enroll/';
+const KUM = 'https://midlife-mystic.com/relax/listen/';
+
+const PRODUCTS = {
+  kumara: { name: 'Kumara', sub: 'Step 1 · Free', c: 'var(--leaf)', free: true, img: 'kumara-path',
+    blurb: 'A free 5-day mini course. Get clear on what you want in 2027.' },
+  'mystic-method': { name: 'Mystic Method', sub: '5-day course', c: 'var(--clay)', img: 'mm-path-wide', price: 'Pre-order $5',
+    blurb: 'A simple process for clearer marketing and better products.' },
+  mlam: { name: 'Market Like a Mystic', sub: '5-week program', c: 'var(--sun)', img: 'mlam', price: 'Enroll',
+    blurb: 'Five weeks with Mystic. Find a message that magnetizes.' } };
+const ADMIN = { name: 'Admin', sub: 'People and access', c: 'var(--lav)' };
+
+const PATHS = {
+  marketing: { img: 'path-marketing', name: 'A piece of marketing', short: 'Marketing', c: 'var(--sun)', what: 'A post, a campaign, a launch. Find the message that makes the right people lean in.', it: 'this marketing' },
+  product: { img: 'path-product', name: 'A product you’re creating', short: 'Product', c: 'var(--teal)', what: 'An offer, a program, a business. Shape it around what your people actually want.', it: 'your product' },
+  personal: { img: 'path-challenge', name: 'A personal challenge', short: 'Personal challenge', c: 'var(--clay)', what: 'A decision, a crossroads, a hard season. Find a way through you can trust.', it: 'this challenge' } };
+const DAYS = [
+  { t: 'Clarify your destination', s: 'See where you really want to go.', c: 'var(--sun)',
+    q: { personal: ['What’s the challenge, in a line?', 'If this resolved in the best possible way, what would be true?', 'How would you feel?'],
+         product: ['What are you creating, in a line?', 'When it’s out in the world and working, what’s happening?', 'How do you feel when you see it working?'],
+         marketing: ['What’s the piece of marketing, in a line?', 'When it works, what happens?', 'How do you feel when it lands?'] } },
+  { t: 'Visualize the path', s: 'See where you are, and the way from here to there.', c: 'var(--teal)',
+    q: { all: ['Where are you right now with {it}, honestly?', 'What feels in the way?', 'What could the path from here to there look like?'] } },
+  { t: 'Feel the transformation', s: 'Feel it as if it’s already done.', c: 'var(--clay)',
+    q: { all: ['Picture {it} already done. What do you see?', 'What do you feel, and where do you feel it?', 'What changes in you?'] } },
+  { t: 'Follow your strategy', s: 'Find the next step, and take it.', c: 'var(--orange)',
+    q: { all: ['What’s the simplest next step?', 'When will you take it?', 'What will you do if doubt shows up?'] } },
+  { t: 'Be yourself', s: 'Let who you are lead the way.', c: 'var(--lav)',
+    q: { all: ['Where does {it} let you be exactly who you are?', 'What would you do differently if you fully trusted yourself?', 'Looking back on these five days, what’s different?'] } } ];
+
+const $ = (s, el = document) => el.querySelector(s);
+const app = $('#app'), dlg = $('#dlg');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const smart = s => String(s ?? '').replace(/(^|[\s(\[{\u2014\u2013/-])'/g, '$1\u2018').replace(/'/g, '\u2019').replace(/(^|[\s(\[{\u2018\u2014\u2013/-])"/g, '$1\u201C').replace(/"/g, '\u201D');
+const setTheme = c => document.documentElement.style.setProperty('--c', c);
+const dayStr = d => d.toISOString().slice(0, 10);
+const fit = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+
+/* ---------- state ---------- */
+const S = { user: null, role: 'member', owns: new Set(), product: null, mm: {}, view: { day: null }, preview: false, people: null };
+let client = null;
+
+/* the store: Supabase for a real account, or this browser for ?demo */
+const store = DEMO ? (() => {
+  const K = 'mm-library-demo', get = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } }, put = d => { try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) {} };
+  const member = /[?&]member\b/.test(location.search);
+  return {
+    async me() { return { id: 'demo', email: 'you@example.com' }; },
+    async role() { return member ? 'member' : 'admin'; },
+    async owns() { const d = get(); return new Set(member ? [] : (d.owns || ['mystic-method'])); },
+    async progress(p) { return (get().progress || {})[p] || {}; },
+    async saveProgress(p, st) { const d = get(); d.progress = d.progress || {}; d.progress[p] = st; put(d); },
+    async people() { const d = get(), o = d.owns || ['mystic-method'];
+      return [{ user_id: 'demo', email: 'you@example.com', role: 'admin', created_at: new Date().toISOString(), products: o },
+              { user_id: 'demo2', email: 'friend@example.com', role: 'member', created_at: new Date().toISOString(), products: d.friend || [] }]; },
+    async grant(uid, p, on) { const d = get(), k = uid === 'demo' ? 'owns' : 'friend'; const s = new Set(d[k] || (k === 'owns' ? ['mystic-method'] : [])); on ? s.add(p) : s.delete(p); d[k] = [...s]; put(d); },
+    async setRole() {},
+    async story() {} };
+})() : {
+  async me() { return S.user; },
+  async role() { const { data } = await client.from('profiles').select('role').eq('user_id', S.user.id).maybeSingle(); return data?.role || 'member'; },
+  async owns() { const { data, error } = await client.from('entitlements').select('product').eq('user_id', S.user.id); if (error) throw error; return new Set((data || []).map(r => r.product)); },
+  async progress(p) { const { data } = await client.from('course_progress').select('state').eq('product', p).eq('user_id', S.user.id).maybeSingle(); return data?.state || {}; },
+  async saveProgress(p, st) { const { error } = await client.from('course_progress').upsert({ user_id: S.user.id, product: p, state: st, updated_at: new Date().toISOString() }, { onConflict: 'user_id,product' }); if (error) throw error; },
+  async people() {
+    const [{ data: ps, error: e1 }, { data: es, error: e2 }] = await Promise.all([client.from('profiles').select('user_id,email,role,created_at').order('created_at'), client.from('entitlements').select('user_id,product')]);
+    if (e1 || e2) throw e1 || e2;
+    return ps.map(p => ({ ...p, products: es.filter(e => e.user_id === p.user_id).map(e => e.product) })); },
+  async grant(uid, p, on) {
+    const { error } = on ? await client.from('entitlements').insert({ user_id: uid, product: p, source: 'admin', granted_by: S.user.id })
+                         : await client.from('entitlements').delete().eq('user_id', uid).eq('product', p);
+    if (error) throw error; },
+  async setRole(uid, role) { const { error } = await client.from('profiles').update({ role }).eq('user_id', uid); if (error) throw error; },
+  async story(row) { const { error } = await client.from('course_testimonials').insert(row); if (error) throw error; } };
+
+/* ---------- pieces ---------- */
+const has = p => PRODUCTS[p].free || S.owns.has(p);
+const isAdmin = () => S.role === 'admin';
+
+function top() {
+  const cur = PRODUCTS[S.product] || ADMIN, curImg = cur.img ? `<img src="img/${cur.img}.webp" alt="">` : '<span class="glyph">⚙</span>';
+  const item = (k, p) => { const own = !p.img || has(k);
+    return `<li><button class="opt ${S.product === k ? 'on' : ''} ${own ? '' : 'locked'}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}" ${S.product === k ? 'aria-current="true"' : ''}>
+      <span class="th">${p.img ? `<img src="img/${p.img}.webp" alt="">` : '<span class="glyph">⚙</span>'}</span>
+      <span class="tx"><b>${p.name}</b><span>${p.blurb || p.sub}</span></span>
+      <span class="st">${S.product === k ? '<i class="ck">✓</i>' : !p.img ? '' : own ? `<em>${p.free ? 'Free' : 'Yours'}</em>` : `<em class="buy">🔒 ${p.price}</em>`}</span></button></li>`; };
+  return `<div class="top"><span class="mark"><span class="sun"></span>Your library</span><button class="ghost" data-act="account">Account</button></div>
+    <div class="switch" id="switch">
+      <button class="cur" data-act="menu" aria-haspopup="menu" aria-expanded="false" style="--pc:${cur.c}">
+        <span class="th">${curImg}</span><span class="tx"><small>You’re in</small><b>${cur.name}</b></span><span class="chev" aria-hidden="true"></span></button>
+      <div class="menu" role="menu" aria-label="Your products">
+        <ul>${Object.entries(PRODUCTS).map(([k, p]) => item(k, p)).join('')}</ul>
+        ${isAdmin() ? `<ul class="adm">${item('admin', ADMIN)}</ul>` : ''}</div></div>`;
+}
+
+/* Kumara Step 1: the free mini course */
+function kumara() {
+  setTheme('var(--leaf)');
+  return `<div class="cover fade"><img src="img/kumara-path.webp" alt=""><div class="in">
+      <span class="tag">Kumara · Step 1 · Free</span>
+      <h1>What do you<br><em>want in 2027?</em></h1>
+      <p>A free 5-day mini course. One small step a day to get clear on what you want most next year, and start creating it.</p></div></div>
+    <ol class="days">${[1, 2, 3, 4, 5].map(n => `<li class="kday"><i>${n}</i><span><b>Day ${n}</b><span>Your lesson arrives by email</span></span><span class="chip">Soon</span></li>`).join('')}</ol>
+    <a class="card" href="${KUM}" target="_blank" rel="noopener"><b>Kūm, a guided meditation →</b><span>The first three steps of Kumara, in about five minutes. A good way to begin each day.</span></a>`;
+}
+
+/* a product they don’t have yet: what it is, why it matters, and the way in */
+function locked(k) {
+  if (k === 'mystic-method') { setTheme('var(--clay)');
+    return `<div class="cover fade"><img src="img/mm-path-wide.webp" alt=""><div class="in">
+        <span class="tag">The Mystic Method · 5-day course</span>
+        <h1>Ready to<br><em>make it real?</em></h1>
+        <p>Working hard to grow, but not sure what will actually move the needle? The Mystic Method gives you a simple process for clearer marketing and better products. One short lesson a day, applied to your own business.</p>
+        <ul class="gets"><li>Marketing that sounds like you and reaches the people it’s for, without feeling salesy</li><li>A product or offer shaped around what your people really need</li><li>A clear picture of where you want your business to go, in your own words</li><li>A way through a hard decision or personal challenge that you trust in your gut</li></ul>
+        <div class="buy"><a class="solid pinkbtn" href="${MM_BUY}" target="_blank" rel="noopener">Pre-order for $5</a><a class="ghost" href="${MM_SALES}" target="_blank" rel="noopener">See what’s inside</a></div>
+        <p class="fine">Founding price. Goes up to $50 at launch.</p></div></div>`; }
+  setTheme('var(--sun)');
+  return `<div class="cover fade"><img src="img/mlam.webp" alt=""><div class="in">
+      <span class="tag">5-week group program · Starts January 11</span>
+      <h1>Find your message.<br><em>Magnetize your most loyal fans.</em></h1>
+      <p>Five weeks with Mystic and a small group, finding the message that makes your work impossible to ignore, and a clear plan to share it on a much bigger scale.</p>
+      <ul class="gets"><li>A message that feels true to you, and lands with the people it’s for</li><li>Marketing you’re proud of, without feeling salesy</li><li>A clear plan to share your work far more widely</li></ul>
+      <div class="buy"><a class="solid pinkbtn" href="${MLAM_BUY}" target="_blank" rel="noopener">Enroll</a><a class="ghost" href="${MLAM_SALES}" target="_blank" rel="noopener">Learn more</a></div>
+      <p class="fine">Enrollment is limited.</p></div></div>`;
+}
+
+function mlam() {
+  setTheme('var(--sun)');
+  return `<div class="cover fade"><img src="img/mlam.webp" alt=""><div class="in">
+      <span class="tag">5-week group program</span>
+      <h1>You’re in.<br><em>We begin January 11.</em></h1>
+      <p>Your weekly sessions, recordings and exercises will appear here as the program begins.</p></div></div>`;
+}
+
+/* ---------- the Mystic Method course ---------- */
+const mm = () => S.mm;
+const daysIn = () => mm().start ? Math.floor((new Date(dayStr(new Date())) - new Date(mm().start)) / 864e5) : 0;
+const open = i => S.preview || mm().finished || i <= daysIn();
+const unlockOn = i => { const d = new Date(mm().start || dayStr(new Date())); d.setDate(d.getDate() + i); return d.toLocaleDateString(undefined, { weekday: 'long' }); };
+const qs = i => { const d = DAYS[i]; return (d.q[mm().path] || d.q.all).map(q => q.replace('{it}', PATHS[mm().path].it)); };
+let saveT;
+const saveMM = (soon = true) => { clearTimeout(saveT); const go = () => store.saveProgress('mystic-method', S.mm).catch(e => { console.error(e); flash('That didn’t save. Check your connection.'); }); soon ? (saveT = setTimeout(go, 600)) : go(); };
+const flash = msg => { const s = $('#saved'); if (s) s.textContent = msg; };
+
+function course() {
+  const st = mm();
+  if (!st.path) { setTheme('var(--clay)');
+    return `<span class="eyebrow">The Mystic Method · 5-day course</span>
+      <h1>What would you like to <em>work through?</em></h1>
+      <p class="lede">Choose one thing to bring through all five days.</p>
+      <div class="paths">${Object.entries(PATHS).map(([k, p]) => `<button class="pathbtn" data-act="path" data-path="${k}" style="--pc:${p.c}"><img src="img/${p.img}.webp" alt=""><strong>${p.name}</strong><span>${p.what}</span></button>`).join('')}</div>`; }
+  if (S.view.day != null) return day(S.view.day);
+  setTheme(PATHS[st.path].c);
+  const done = st.done || {};
+  return `${isAdmin() ? `<div class="previewbar"><span>${S.preview ? 'Preview: every day is open.' : 'Days unlock one a day.'}</span><button class="ghost" data-act="preview">${S.preview ? 'Show the daily unlocks' : 'Open every day'}</button></div>` : ''}
+    <div class="row" style="justify-content:space-between;margin-top:22px"><span class="eyebrow" style="margin:0">Your five days</span>
+      <button class="badge" data-act="switch" style="--pc:${PATHS[st.path].c}">${PATHS[st.path].short} · Change</button></div>
+    <h1 style="margin-top:.6rem">${st.name ? esc(st.name) : 'The Mystic <em>Method</em>'}</h1>
+    <p class="lede">${Object.keys(done).length === 5 ? 'You’ve walked all five steps. Every day stays open for you.' : 'One step a day. Take your time with each.'}</p>
+    <ol class="map">${DAYS.map((d, i) => { const o = open(i), dn = done[i + 1];
+      return `<li><button class="tile ${o ? '' : 'locked'} ${dn ? 'done' : ''}" style="--dc:${d.c}" data-act="${o ? 'day' : ''}" data-i="${i}" ${o ? '' : 'aria-disabled="true"'}>
+        <img src="img/step-${i + 1}-wide.webp" alt=""><span><span class="n">Day ${i + 1}</span><h3>${d.t}</h3><span class="st">${d.s}</span></span>
+        <span class="chip">${dn ? '✓ Done' : o ? 'Open' : 'Unlocks ' + unlockOn(i)}</span></button></li>`; }).join('')}</ol>
+    ${st.finished ? story() : ''}`;
+}
+
+function day(i) {
+  const st = mm(), d = DAYS[i], a = (st.answers || {})[i + 1] || {}, dn = (st.done || {})[i + 1];
+  setTheme(d.c);
+  const extra = i === 0 ? (st.path === 'personal'
+    ? `<div class="soonbox"><b>Coming next:</b> add the people this involves (a spouse, child, parent, co-worker, or someone by name) and map their A and B too. Yours always comes first.</div>`
+    : `<div class="soonbox"><b>Coming next:</b> design up to three customers. Choose how they look, give them a name and an age, pick their interests, and see their A and B by name.</div>`) : '';
+  return `<button class="ghost back" data-act="home">‹ All five days</button>
+    <div class="dayhero"><img src="img/step-${i + 1}-wide.webp" alt=""><div><span class="n">Day ${i + 1} of 5</span><h1>${d.t}</h1><p>${d.s}</p></div></div>
+    <div class="block"><div class="bh"><b>Watch</b><span>2.5 min</span></div><div class="video"><div><div class="play">▶</div>Video coming soon</div></div></div>
+    <div class="block"><div class="bh"><b>Read</b><span>2.5 min</span></div><p class="ph">Lesson coming soon.</p></div>
+    <div class="block"><div class="bh"><b>Reflect</b><span>As long as you need</span></div>
+      ${qs(i).map((q, n) => `<label class="q"><span>${esc(q)}</span><textarea rows="2" data-day="${i + 1}" data-n="${n}">${esc(a[n])}</textarea></label>`).join('')}
+      <p class="saved" id="saved"></p></div>
+    ${extra}
+    <button class="done-btn ${dn ? 'is-done' : ''}" data-act="done" data-i="${i}">${dn ? '✓ Day complete' : i === 4 ? 'Complete the five days' : 'Complete day ' + (i + 1)}</button>`;
+}
+
+function story() {
+  if (mm().told) return `<div class="story"><h2>Thank you for <em>sharing.</em></h2><p class="lede">It means a lot, and it helps the next person decide to begin.</p></div>`;
+  return `<form class="story" id="story">
+    <span class="eyebrow">You walked all five days</span>
+    <h2>How did it <em>go?</em></h2>
+    <p class="lede">A few words from you help me make this better, and help the next person decide to begin.</p>
+    <div class="stars" role="radiogroup" aria-label="How helpful was it?">${[1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" aria-checked="false" aria-label="${n} of 5" data-act="rate" data-n="${n}">★</button>`).join('')}</div>
+    <label class="q"><span>What changed for you over these five days?</span><textarea name="what_changed" rows="3" maxlength="3000"></textarea></label>
+    <label class="q"><span>If a friend asked about it, what would you tell them?</span><textarea name="quote" rows="2" maxlength="1000"></textarea></label>
+    <label class="q"><span>Your first name</span><input name="first_name" maxlength="80" autocomplete="given-name"></label>
+    <label class="check"><input type="checkbox" name="may_share"> Mystic may share what I wrote, with my first name.</label>
+    <button class="done-btn" type="submit">Send</button>
+    <p class="err" id="storyErr"></p>
+  </form>`;
+}
+
+/* ---------- admin: who has what ---------- */
+function admin() {
+  setTheme('var(--lav)');
+  if (!S.people) { loadPeople(); return `<span class="eyebrow">Admin</span><h1>People</h1><p class="lede">Loading…</p>`; }
+  const sellable = Object.entries(PRODUCTS).filter(([, p]) => !p.free);
+  return `<span class="eyebrow">Admin</span><h1>People <em>and products</em></h1>
+    <p class="lede">Switch a product on or off for anyone, yourself included. Kumara Step 1 is free for everyone.</p>
+    <ul class="people">${S.people.map(p => { const me = p.user_id === S.user.id;
+      return `<li class="person"><div class="who"><b>${esc(p.email || 'No email')}${me ? ' (you)' : ''}</b><small>Joined ${new Date(p.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</small></div>
+        <div class="toggles">${sellable.map(([k, pr]) => `<button class="tog ${p.products.includes(k) ? 'on' : ''}" style="--pc:${pr.c}" data-act="grant" data-uid="${p.user_id}" data-p="${k}" aria-pressed="${p.products.includes(k)}">${pr.name}</button>`).join('')}
+          <button class="tog ${p.role === 'admin' ? 'on' : ''}" style="--pc:var(--lav)" data-act="role" data-uid="${p.user_id}" ${me ? 'disabled title="You can’t change your own role"' : ''} aria-pressed="${p.role === 'admin'}">Admin</button></div></li>`; }).join('')}</ul>`;
+}
+async function loadPeople() { try { S.people = await store.people(); } catch (e) { console.error(e); S.people = []; } render(); }
+
+/* ---------- sign in ---------- */
+function auth(msg) {
+  setTheme('var(--leaf)');
+  const pre = (location.hash.match(/email=([^&]+)/) || [])[1];
+  return `<div class="auth fade">
+    <div class="top"><span class="mark"><span class="sun"></span>Your library</span></div>
+    <span class="eyebrow">Welcome</span>
+    <h1>Your space for <em>what you’re creating.</em></h1>
+    <p class="lede">Your free Kumara mini course lives here, along with anything else you join. Enter your email and we’ll send you a link to sign in. No password needed.</p>
+    <form id="magic">
+      <label class="field"><span>Email</span><input type="email" name="email" required autocomplete="email" placeholder="you@example.com" value="${esc(pre ? decodeURIComponent(pre) : '')}"></label>
+      <button class="solid">Email me a sign-in link</button>
+      <details class="quiet"><summary>Use a password instead</summary>
+        <label class="field"><span>Password</span><input type="password" name="password" autocomplete="current-password" minlength="8"></label>
+        <div class="row"><button type="button" class="ghost" data-act="pw-in">Sign in</button><button type="button" class="ghost" data-act="pw-up">Create account</button></div>
+      </details>
+      ${msg ? `<p class="note">${msg}</p>` : ''}
+    </form></div>`;
+}
+
+/* ---------- render ---------- */
+function render() {
+  if (!S.user) { app.innerHTML = auth(); return; }
+  const p = S.product;
+  const body = p === 'admin' && isAdmin() ? admin() : p === 'kumara' ? kumara() : !has(p) ? locked(p) : p === 'mystic-method' ? course() : mlam();
+  app.innerHTML = top() + body;
+  app.querySelectorAll('textarea').forEach(fit);
+}
+const go = p => { S.product = p; S.view.day = null; try { localStorage.setItem('mm-library-product', p); } catch (e) {} history.replaceState(null, '', '#' + p); render(); scrollTo(0, 0); };
+
+function ask(title, body, yes, onYes) {
+  dlg.innerHTML = `<h2>${title}</h2><p>${body}</p><div class="row"><button class="ghost" value="no">Cancel</button><button class="solid" value="yes">${yes}</button></div>`;
+  dlg.querySelectorAll('button').forEach(b => b.onclick = () => { dlg.close(); if (b.value === 'yes') onYes(); });
+  dlg.showModal();
+}
+
+/* ---------- the product menu ---------- */
+function menu(open) {
+  const sw = $('#switch'); if (!sw) return;
+  open = open ?? !sw.classList.contains('open');
+  sw.classList.toggle('open', open); $('.cur', sw).setAttribute('aria-expanded', open);
+  if (open) $('.opt.on', sw)?.focus({ preventScroll: true });
+}
+document.addEventListener('click', e => { if (!e.target.closest('#switch')) menu(false); }, true);
+document.addEventListener('keydown', e => {
+  const sw = $('#switch'); if (!sw?.classList.contains('open')) return;
+  if (e.key === 'Escape') { menu(false); $('.cur', sw).focus(); }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault();
+    const o = [...sw.querySelectorAll('.opt')], i = o.indexOf(document.activeElement);
+    o[(i + (e.key === 'ArrowDown' ? 1 : -1) + o.length) % o.length].focus(); }
+});
+
+/* ---------- events ---------- */
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el || !el.dataset.act) return;
+  const act = el.dataset.act, i = +el.dataset.i;
+  if (act === 'menu') return menu();
+  if (act === 'product') { menu(false); return go(el.dataset.p); }
+  if (act === 'account') {
+    dlg.innerHTML = `<h2>Account</h2><p>Signed in as ${esc(S.user.email || '')}.</p><div class="row">${isAdmin() ? '<a class="ghost" href="../" style="text-decoration:none">Mystic Method app</a>' : ''}<button class="ghost" value="close">Close</button><button class="solid" value="out">Sign out</button></div>`;
+    dlg.querySelectorAll('button').forEach(b => b.onclick = async () => { dlg.close(); if (b.value === 'out') { if (DEMO) { location.href = location.pathname; return; } await client.auth.signOut(); } });
+    return dlg.showModal(); }
+  if (act === 'pw-in' || act === 'pw-up') {
+    const f = $('#magic'), email = f.email.value.trim(), password = f.password.value;
+    if (!email || password.length < 8) return render2('Enter your email and a password of at least 8 characters.');
+    const { error } = act === 'pw-in' ? await client.auth.signInWithPassword({ email, password }) : await client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+    if (error) return render2(esc(error.message));
+    if (act === 'pw-up') render2('Check your email to confirm your account.');
+    return; }
+  if (act === 'path') { S.mm.path = el.dataset.path; S.mm.start = S.mm.start || dayStr(new Date()); saveMM(false); S.view.day = null; render(); scrollTo(0, 0); }
+  if (act === 'switch') ask('Switch paths?', 'You can save progress for one project at a time. Switching clears what you’ve written so far' + (S.mm.finished ? '.' : ', and the days unlock one at a time again.'), 'Switch', () => {
+    const fin = S.mm.finished, told = S.mm.told; S.mm = { finished: fin, told }; saveMM(false); S.view.day = null; render(); scrollTo(0, 0); });
+  if (act === 'day') { S.view.day = i; render(); scrollTo(0, 0); }
+  if (act === 'home') { S.view.day = null; render(); scrollTo(0, 0); }
+  if (act === 'preview') { S.preview = !S.preview; render(); }
+  if (act === 'done') { S.mm.done = S.mm.done || {}; S.mm.done[i + 1] = true; if (Object.keys(S.mm.done).length === 5) S.mm.finished = true; saveMM(false); S.view.day = null; render(); scrollTo(0, 0); }
+  if (act === 'rate') { const n = +el.dataset.n; app.querySelectorAll('[data-act=rate]').forEach(b => { b.classList.toggle('on', +b.dataset.n <= n); b.setAttribute('aria-checked', String(+b.dataset.n === n)); }); $('#story').dataset.rating = n; }
+  if (act === 'grant') {
+    const uid = el.dataset.uid, p = el.dataset.p, on = !el.classList.contains('on'); el.disabled = true;
+    try { await store.grant(uid, p, on); const person = S.people.find(x => x.user_id === uid); person.products = on ? [...person.products, p] : person.products.filter(x => x !== p);
+      if (uid === S.user.id) S.owns = await store.owns(); } catch (x) { alert('That didn’t save: ' + (x.message || x)); }
+    render(); }
+  if (act === 'role') {
+    const uid = el.dataset.uid, person = S.people.find(x => x.user_id === uid), role = person.role === 'admin' ? 'member' : 'admin';
+    ask(role === 'admin' ? 'Make an admin?' : 'Remove admin?', role === 'admin' ? `${esc(person.email)} will be able to switch products on and off for everyone.` : `${esc(person.email)} will go back to being a member.`, 'Yes', async () => {
+      try { await store.setRole(uid, role); person.role = role; } catch (x) { alert('That didn’t save: ' + (x.message || x)); } render(); }); }
+});
+function render2(msg) { app.innerHTML = auth(msg); }
+
+app.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (e.target.id === 'magic') {
+    const email = e.target.email.value.trim(), btn = e.target.querySelector('.solid'); if (!email) return;
+    btn.disabled = true; btn.textContent = 'Sending…';
+    const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+    return render2(error ? esc(error.message) : 'Check your email for a link to sign in. You can close this tab.'); }
+  if (e.target.id === 'story') {
+    const f = e.target, err = $('#storyErr'), btn = f.querySelector('button[type=submit]');
+    const row = { course: 'mystic-method-mini-course', path: S.mm.path || null, worked_on: (S.mm.name || '').slice(0, 500) || null,
+      what_changed: smart(f.what_changed.value.trim()) || null, quote: smart(f.quote.value.trim()) || null, first_name: f.first_name.value.trim() || null,
+      may_share: f.may_share.checked, rating: +f.dataset.rating || null };
+    if (!row.what_changed && !row.quote && !row.rating) { err.textContent = 'Add a few words, or tap a star.'; return; }
+    btn.disabled = true; btn.textContent = 'Sending…'; err.textContent = '';
+    try { await store.story(row); S.mm.told = true; saveMM(false); render(); }
+    catch (x) { btn.disabled = false; btn.textContent = 'Send'; err.textContent = 'That didn’t send. Please try again.'; } }
+});
+let tmr;
+app.addEventListener('input', e => {
+  const t = e.target; if (!t.matches('textarea[data-day]')) return;
+  fit(t);
+  S.mm.answers = S.mm.answers || {}; const a = S.mm.answers[t.dataset.day] = S.mm.answers[t.dataset.day] || {};
+  a[t.dataset.n] = t.value; if (t.dataset.day === '1' && t.dataset.n === '0') S.mm.name = t.value.trim();
+  saveMM(); clearTimeout(tmr); flash('Saved'); tmr = setTimeout(() => flash(''), 1500);
+});
+addEventListener('pagehide', () => { if (saveT) { clearTimeout(saveT); store.saveProgress('mystic-method', S.mm); } });
+
+/* ---------- start ---------- */
+async function enter(user) {
+  S.user = user;
+  if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
+  app.innerHTML = '<p class="loading">Opening your library…</p>';
+  try { [S.role, S.owns, S.mm] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method')]); }
+  catch (e) { console.error(e); app.innerHTML = '<p class="loading">Couldn’t open your library. Please refresh.</p>'; return; }
+  let p = location.hash.slice(1); if (!PRODUCTS[p] && !(p === 'admin' && isAdmin())) { try { p = localStorage.getItem('mm-library-product'); } catch (e) {} }
+  S.product = PRODUCTS[p] || (p === 'admin' && isAdmin()) ? p : 'kumara';
+  render();
+}
+if (DEMO) store.me().then(enter);
+else {
+  client = supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } });
+  client.auth.onAuthStateChange((_e, session) => setTimeout(() => {
+    if (!session) { S.user = null; render(); return; }
+    if (S.user?.id !== session.user.id) enter(session.user);
+  }, 0));
+}
+})();
