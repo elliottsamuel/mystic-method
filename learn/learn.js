@@ -296,15 +296,24 @@ document.addEventListener('keydown', e => {
     o[(i + (e.key === 'ArrowDown' ? 1 : -1) + o.length) % o.length].focus(); }
 });
 
+/* tap outside a dialog to close it */
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+
 /* ---------- events ---------- */
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el || !el.dataset.act) return;
   const act = el.dataset.act, i = +el.dataset.i;
   if (act === 'again') return render2();
   if (act === 'menu') return menu();
-  if (act === 'product') { menu(false); return go(el.dataset.p); }
+  if (act === 'product') { menu(false); if (dlg.open) dlg.close(); return go(el.dataset.p); }
   if (act === 'account') {
-    dlg.innerHTML = `<h2>Account</h2><p>Signed in as ${esc(S.user.email || '')}.</p><div class="row">${isAdmin() ? '<a class="ghost" href="../" style="text-decoration:none">Mystic Method app</a>' : ''}<button class="ghost" value="close">Close</button><button class="solid" value="out">Sign out</button></div>`;
+    const email = S.user.email || '', owned = Object.entries(PRODUCTS).filter(([k]) => has(k));
+    dlg.innerHTML = `<div class="acct"><button class="x" value="close" aria-label="Close"></button>
+      <div class="me"><span class="init">${esc((email[0] || '?').toUpperCase())}</span><span><b>${esc(email)}</b><small>${isAdmin() ? 'Admin' : 'Member'}</small></span></div>
+      <span class="label">Your programs</span>
+      <ul class="mine">${owned.map(([k, p]) => `<li><button data-act="product" data-p="${k}"><img src="img/${p.img}.webp" alt=""><span>${p.name}</span><i>→</i></button></li>`).join('')}</ul>
+      ${isAdmin() ? '<a class="linkrow" href="../">Open the Mystic Method app <span>→</span></a>' : ''}
+      <button class="signout" value="out">Sign out</button></div>`;
     dlg.querySelectorAll('button').forEach(b => b.onclick = async () => { dlg.close(); if (b.value === 'out') { if (DEMO) { location.href = location.pathname; return; } await client.auth.signOut(); } });
     return dlg.showModal(); }
   if (act === 'pw-in' || act === 'pw-up') {
