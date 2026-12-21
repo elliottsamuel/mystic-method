@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.7';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.8';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://midlife-mystic.com/stage/course/';            // the sales page is on staging until it launches
 const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_code=FOUNDING';
@@ -172,25 +172,38 @@ function about(k) {
   dlg.classList.add('sheet');
   dlg.innerHTML = `<div class="sh-art" style="--pc:${km ? 'var(--leaf)' : '#FF8A3D'}"><img src="img/${km ? 'kumara-path' : 'mm-path-wide'}.webp" alt=""><button class="x" aria-label="Close"></button></div>
     <div class="sh-in" style="--pc:${km ? 'var(--leaf)' : '#FF8A3D'}">${km ? `
-      <small class="sh-k">Start here</small><h2>Kumara</h2>
-      <p class="sh-lede">Going within, to get clear on what you want out of life, and create it.</p>
-      <p>Kumara is a process for going within, clarifying what you want, and manifesting it. It’s a simple framework you can use in any area of your life, which makes it the best place to start.</p>
+      <h2>Kumara</h2>
+      <p class="sh-lede">A simple way to go within, get clear on what you want, and create it.</p>
       <h3>Ways to practice</h3>
       <ul class="mine">
         <li><button data-act="product" data-p="kumara" style="--pc:var(--leaf)"><img src="img/kumara-path.webp" alt=""><span><b>Align with your desire</b><small>Step 1 · 5-day mini course</small></span><i>→</i></button></li>
         <li><a href="${KUM}" target="_blank" rel="noopener" style="--pc:#FFB36B"><img src="img/kum-tree.webp" alt=""><span><b>Kūm</b><small>Guided meditation · 5 min</small></span><i>→</i></a></li>
       </ul>` : `
-      <small class="sh-k">Built on Kumara</small><h2>Mystic Method</h2>
-      <p class="sh-lede">Kumara, put into practice.</p>
-      <p>The Mystic Method is built on Kumara. Kumara helps you get clear on what you want. The Mystic Method applies that to practical work.</p>
+      <h2>Mystic Method</h2>
+      <p class="sh-lede">Kumara, put into practical work.</p>
       <h3>Who it’s for</h3>
       <ul class="who4"><li>Anyone building a business</li><li>Anyone thinking about marketing</li><li>Anyone making a product or service they sell more valuable</li></ul>
-      <button class="sh-go" data-act="product" data-p="mystic-method">${mmOpen ? 'Open the course' : 'Take a look'} <span aria-hidden="true">→</span></button>
-      <button class="sh-alt" data-act="about" data-k="kumara">New here? Start with Kumara</button>`}
+      ${mmOpen ? '<button class="sh-go" data-act="product" data-p="mystic-method">Open the course <span aria-hidden="true">→</span></button>'
+        : `<a class="sh-go" href="${MM_SALES}" target="_blank" rel="noopener">Take a look <span aria-hidden="true">↗</span></a>`}`}
     </div>`;
   dlg.querySelector('.x').onclick = () => dlg.close();
   if (!dlg.open) dlg.showModal(); else dlg.scrollTop = 0;
 }
+/* a half sheet can be pulled down to close, from its handle or from anywhere once it’s scrolled to the top */
+(() => {
+  let y0 = 0, dy = 0, t0 = 0, on = false;
+  const reset = () => { dlg.style.transition = ''; dlg.style.transform = ''; };
+  dlg.addEventListener('touchstart', e => { if (!dlg.classList.contains('sheet') || dlg.scrollTop > 0 || e.touches.length > 1) return;
+    on = true; y0 = e.touches[0].clientY; dy = 0; t0 = performance.now(); dlg.style.transition = 'none'; }, { passive: true });
+  dlg.addEventListener('touchmove', e => { if (!on) return; dy = e.touches[0].clientY - y0;
+    if (dy <= 0) { dlg.style.transform = ''; if (dy < -8) { on = false; reset(); } return; }
+    e.preventDefault(); dlg.style.transform = `translateY(${dy}px)`; }, { passive: false });
+  const end = () => { if (!on) return; on = false; const v = dy / Math.max(1, performance.now() - t0);
+    dlg.style.transition = 'transform .25s cubic-bezier(.2,.8,.2,1)';
+    if (dy > 110 || (dy > 40 && v > .6)) { dlg.style.transform = 'translateY(100%)'; setTimeout(() => { dlg.close(); reset(); }, 230); }
+    else { dlg.style.transform = ''; setTimeout(reset, 260); } };
+  dlg.addEventListener('touchend', end); dlg.addEventListener('touchcancel', end);
+})();
 
 /* Kumara Step 1: the mini course (open to everyone) */
 function kumara() {
