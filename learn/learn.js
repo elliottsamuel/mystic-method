@@ -114,7 +114,8 @@ function top() {
 /* Home: quiet. Who they’re with, and where to go: the menu above */
 function home() {
   setTheme('var(--orange)');
-  return `<div class="home fade">
+  return `<div class="meadow-bg" aria-hidden="true"><img src="img/meadow.webp" alt=""></div>
+  <div class="home fade">
     <div class="face sm"><img src="img/mystic-face.webp" alt=""></div>
     ${BRAND}
     <h1>Welcome to the <em>Mystic Meadow.</em></h1>
