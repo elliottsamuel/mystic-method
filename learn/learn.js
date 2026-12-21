@@ -15,8 +15,8 @@ const MLAM_BUY = 'https://marketlikeamystic.com/enroll/';
 const KUM = 'https://midlife-mystic.com/relax/listen/';
 
 const PRODUCTS = {
-  kumara: { name: 'Kumara', sub: 'Step 1 · Free', c: 'var(--leaf)', free: true, img: 'kumara-path',
-    blurb: 'A free 5-day mini course. Get clear on what you want in 2027.' },
+  kumara: { name: 'Kumara', sub: 'Step 1', c: 'var(--leaf)', free: true, img: 'kumara-path',
+    blurb: 'Five days to get clear on what you want in 2027.' },
   'mystic-method': { name: 'Mystic Method', sub: '5-day course', c: 'var(--clay)', img: 'mm-path-wide', price: 'Pre-order $5',
     blurb: 'A simple process for clearer marketing and better products.' },
   mlam: { name: 'Market Like a Mystic', sub: '5-week program', c: 'var(--sun)', img: 'mlam', price: 'Enroll',
@@ -93,42 +93,40 @@ const has = p => PRODUCTS[p].free || S.owns.has(p);
 const isAdmin = () => S.role === 'admin';
 
 function top() {
-  const cur = PRODUCTS[S.product] || (S.product === 'home' ? HOME : ADMIN), glyph = k => k === 'home' ? '<span class="sun"></span>' : '<span class="glyph">⚙</span>', curImg = cur.img ? `<img src="img/${cur.img}.webp" alt="">` : glyph(S.product);
-  const item = (k, p) => {
-    return `<li><button class="opt ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}" ${S.product === k ? 'aria-current="true"' : ''}>
-      <span class="th">${p.img ? `<img src="img/${p.img}.webp" alt="">` : glyph(k)}</span>
-      <span class="tx"><b>${p.name}</b><span>${p.blurb || p.sub}</span></span>
-      <span class="st">${S.product === k ? '<i class="ck">✓</i>' : ''}</span></button></li>`; };
-  return `<div class="top"><span class="mark"><span class="sun"></span>${BRAND}</span><button class="ghost" data-act="account">Account</button></div>
-    <div class="switch" id="switch">
-      <button class="cur ${S.product === 'home' ? 'hint' : ''}" data-act="menu" aria-haspopup="menu" aria-expanded="false" style="--pc:${cur.c}">
-        <span class="th">${curImg}</span><span class="tx"><small>You’re in</small><b>${cur.name}</b></span><span class="chev" aria-hidden="true"></span></button>
-      <div class="menu" role="menu" aria-label="Your products">
-        <ul>${item('home', HOME)}${Object.entries(PRODUCTS).map(([k, p]) => item(k, p)).join('')}</ul>
-        ${isAdmin() ? `<ul class="adm">${item('admin', ADMIN)}</ul>` : ''}</div></div>`;
+  const onHome = S.product === 'home', cur = PRODUCTS[S.product] || (onHome ? HOME : ADMIN);
+  const label = onHome ? 'Choose a program' : cur.name, init = esc(((S.user?.email || '?')[0]).toUpperCase());
+  /* each program in the menu is a small poster for itself: its picture, its name, one line on what it does */
+  const ad = (k, p) => `<li><button class="opt ad ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}" ${S.product === k ? 'aria-current="true"' : ''}>
+      <img src="img/${p.img}.webp" alt=""><span class="ad-tx"><small>${p.sub}</small><b>${p.name}</b><span>${p.blurb}</span></span>
+      ${S.product === k ? '<i class="here">You’re here</i>' : ''}</button></li>`;
+  return `<div class="bar" id="switch">
+    <button class="homebtn" data-act="product" data-p="home" aria-label="Home"><span class="sun"></span></button>
+    <button class="cur" data-act="menu" aria-haspopup="menu" aria-expanded="false" style="--pc:${cur.c}"><b>${label}</b><span class="chev" aria-hidden="true"></span></button>
+    <button class="me-btn" data-act="account" aria-label="Your account"><span>${init}</span></button>
+    <div class="menu" role="menu" aria-label="Your programs">
+      <button class="opt mhome ${onHome ? 'on' : ''}" role="menuitem" data-act="product" data-p="home"><span class="sun"></span>Home</button>
+      <ul class="ads">${Object.entries(PRODUCTS).map(([k, p]) => ad(k, p)).join('')}</ul>
+      ${isAdmin() ? `<button class="opt madmin ${S.product === 'admin' ? 'on' : ''}" role="menuitem" data-act="product" data-p="admin">Admin · People and access</button>` : ''}</div></div>`;
 }
 
-/* Home: where they are, and the way to everything */
+/* Home: quiet. Who they’re with, and where to go: the menu above */
 function home() {
   setTheme('var(--orange)');
   return `<div class="home fade">
-    <div class="pointer" aria-hidden="true"><span class="arrow"></span>Choose a program from the menu</div>
-    <div class="welcome"><div class="face sm"><img src="img/mystic-face.webp" alt=""></div>
-      <h1>Welcome to <em>your library.</em></h1>
-      <p class="lede">This is your home for everything you do with The Midlife Mystic. Your courses live here, and everything you write is saved, so you can pick up right where you left off.</p></div>
-    <span class="eyebrow">Start here</span>
-    <button class="start" data-act="product" data-p="kumara" style="--pc:var(--leaf)"><img src="img/kumara-path.webp" alt="">
-      <span class="tx"><small>Free for everyone</small><b>Kumara Step 1</b><span>Get clear on what you want in 2027, one small step a day.</span></span><span class="go-arrow">→</span></button>
+    <div class="face sm"><img src="img/mystic-face.webp" alt=""></div>
+    ${BRAND}
+    <h1>Welcome to <em>your library.</em></h1>
+    <p class="lede">Choose a program from the menu at the top.</p>
   </div>`;
 }
 
-/* Kumara Step 1: the free mini course */
+/* Kumara Step 1: the mini course (open to everyone) */
 function kumara() {
   setTheme('var(--leaf)');
   return `<div class="cover fade"><img src="img/kumara-path.webp" alt=""><div class="in">
-      <span class="tag">Kumara · Step 1 · Free</span>
+      <span class="tag">Kumara · Step 1</span>
       <h1>What do you<br><em>want in 2027?</em></h1>
-      <p>A free 5-day mini course. One small step a day to get clear on what you want most next year, and start creating it.</p></div></div>
+      <p>A 5-day mini course. One small step a day to get clear on what you want most next year, and start creating it.</p></div></div>
     <ol class="days">${[1, 2, 3, 4, 5].map(n => `<li class="kday"><i>${n}</i><span><b>Day ${n}</b><span>Your lesson arrives by email</span></span><span class="chip">Soon</span></li>`).join('')}</ol>
     <a class="card" href="${KUM}" target="_blank" rel="noopener"><b>Kūm, a guided meditation →</b><span>The first three steps of Kumara, in about five minutes. A good way to begin each day.</span></a>`;
 }
