@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.17';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.18';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://midlife-mystic.com/stage/course/';            // the sales page is on staging until it launches
 const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_code=FOUNDING';
@@ -76,6 +76,7 @@ const store = DEMO ? (() => {
     async setRole() {},
     async avatar() { return get().avatar || null; },
     async setAvatar(a) { const d = get(); d.avatar = a; put(d); },
+    async uploadPhoto(blob) { return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }); },
     async story() {} };
 })() : {
   async me() { return S.user; },
@@ -94,6 +95,9 @@ const store = DEMO ? (() => {
   async setRole(uid, role) { const { error } = await client.from('profiles').update({ role }).eq('user_id', uid); if (error) throw error; },
   async avatar() { const { data } = await client.from('profiles').select('avatar').eq('user_id', S.user.id).maybeSingle(); return data?.avatar || null; },
   async setAvatar(a) { const { error } = await client.rpc('set_avatar', { a }); if (error) throw error; },
+  async uploadPhoto(blob) { const path = `${S.user.id}/avatar-${Date.now()}.jpg`;
+    const { error } = await client.storage.from('profile-avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: true }); if (error) throw error;
+    return client.storage.from('profile-avatars').getPublicUrl(path).data.publicUrl; },
   async story(row) { const { error } = await client.from('course_testimonials').insert(row); if (error) throw error; } };
 
 /* ---------- pieces ---------- */
@@ -175,7 +179,13 @@ function home() {
 /* ---------- avatars: each person draws their own (Lorelei by Lisa Wischofsky, public domain, via DiceBear), saved as choices ---------- */
 let avMod = null;
 const loadAv = () => avMod || (avMod = import('./avatar.js?v=1'));
-function paintAvatars() { if (!S.avatar) return; loadAv().then(m => { const svg = m.avatarSvg(S.avatar); document.querySelectorAll('[data-av]').forEach(el => { el.innerHTML = svg; el.classList.add('has-av'); }); }).catch(e => console.error(e)); }
+const avHtml = (m, a) => a.photo ? `<img src="${esc(a.photo)}" alt="">` : m.avatarSvg(a);
+/* a photo, made small and square in the browser before it’s sent */
+const squarePhoto = file => new Promise((res, rej) => { const img = new Image(), u = URL.createObjectURL(file);
+  img.onload = () => { const n = 360, c = document.createElement('canvas'), k = Math.min(img.width, img.height); c.width = c.height = n;
+    c.getContext('2d').drawImage(img, (img.width - k) / 2, (img.height - k) / 2, k, k, 0, 0, n, n); URL.revokeObjectURL(u); c.toBlob(b => b ? res(b) : rej(new Error('That picture didn’t work.')), 'image/jpeg', .86); };
+  img.onerror = () => rej(new Error('That picture didn’t open.')); img.src = u; });
+function paintAvatars() { if (!S.avatar) return; (S.avatar.photo ? Promise.resolve(null) : loadAv()).then(m => { const svg = avHtml(m, S.avatar); document.querySelectorAll('[data-av]').forEach(el => { el.innerHTML = svg; el.classList.add('has-av'); }); }).catch(e => console.error(e)); }
 const AV_PARTS = [['hair', 'Hair'], ['eyes', 'Eyes'], ['eyebrows', 'Brows'], ['mouth', 'Mouth'], ['nose', 'Nose'], ['head', 'Face'], ['glasses', 'Glasses', 1], ['beard', 'Beard', 1], ['earrings', 'Earrings', 1]];
 const AV_COLORS = { skin: ['Skin', ['fbe3d3', 'f5d6c0', 'e8b796', 'd29b77', 'a96e4c', '7b4a2f', '553220']],
   hairC: ['Hair color', ['2b1d17', '4a3022', '7a4b2a', 'b07a45', 'd9b16a', 'eadbb6', 'a9a9a9', 'b5523b', 'a795ff', 'ff4f9a']],
@@ -183,16 +193,20 @@ const AV_COLORS = { skin: ['Skin', ['fbe3d3', 'f5d6c0', 'e8b796', 'd29b77', 'a96
 async function avatarEditor() {
   const m = await loadAv(), V = m.VARIANTS, rnd = a => a[Math.floor(Math.random() * a.length)];
   const shuffle = () => { const o = {}; AV_PARTS.forEach(([k, , opt]) => { o[k] = opt && Math.random() < .7 ? null : rnd(V[k]); }); o.freckles = Math.random() < .15; Object.entries(AV_COLORS).forEach(([k, [, c]]) => { o[k] = rnd(c); }); return o; };
-  let a = S.avatar ? { ...S.avatar } : shuffle();
+  let a = S.avatar && !S.avatar.photo ? { ...S.avatar } : shuffle(), mode = S.avatar?.photo ? 'photo' : 'draw', photo = S.avatar?.photo || null, photoBlob = null;
   const opts = k => { const p = AV_PARTS.find(x => x[0] === k); return p[2] ? [null, ...V[k]] : V[k]; };
   const draw = () => {
-    dlg.querySelector('.av-big').innerHTML = m.avatarSvg(a);
+    dlg.querySelector('.av-ed').dataset.mode = mode;
+    dlg.querySelectorAll('.av-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+    dlg.querySelector('.av-big').innerHTML = mode === 'photo' ? (photo ? `<img src="${esc(photo)}" alt="">` : '<span class="av-empty">Your photo</span>') : m.avatarSvg(a);
     AV_PARTS.forEach(([k]) => { const o = opts(k), i = o.indexOf(a[k] ?? null); dlg.querySelector(`[data-part="${k}"] em`).textContent = a[k] ? `${i + (o[0] === null ? 0 : 1)} of ${o.length - (o[0] === null ? 1 : 0)}` : 'None'; });
     dlg.querySelector('[data-part="freckles"] em').textContent = a.freckles ? 'On' : 'Off';
     dlg.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', a[b.dataset.k] === b.dataset.c)); };
   dlg.classList.remove('sheet'); dlg.classList.add('acct-dlg', 'av-dlg');
   dlg.innerHTML = `<div class="av-ed"><button class="x" aria-label="Close"></button>
-    <div class="av-top"><span class="av-big"></span><button class="av-dice" data-av-act="shuffle">Shuffle</button></div>
+    <div class="av-top"><div class="av-tabs" role="group" aria-label="Avatar or photo"><button data-av-act="mode" data-mode="draw">Draw</button><button data-av-act="mode" data-mode="photo">Photo</button></div>
+      <span class="av-big"></span><button class="av-dice" data-av-act="shuffle">Shuffle</button>
+      <label class="av-dice av-up">Choose a photo<input type="file" accept="image/*" hidden></label></div>
     <div class="av-rows">${AV_PARTS.map(([k, n]) => `<div class="av-row" data-part="${k}"><span>${n}</span><button data-av-act="prev" data-k="${k}" aria-label="Previous ${n}">‹</button><em></em><button data-av-act="next" data-k="${k}" aria-label="Next ${n}">›</button></div>`).join('')}
       <div class="av-row" data-part="freckles"><span>Freckles</span><button data-av-act="frk" aria-label="Freckles">‹</button><em></em><button data-av-act="frk" aria-label="Freckles">›</button></div>
       ${Object.entries(AV_COLORS).map(([k, [n, cs]]) => `<div class="av-sw"><span>${n}</span><div>${cs.map(c => `<button class="sw" data-av-act="color" data-k="${k}" data-c="${c}" style="--sw:#${c}" aria-label="${n} ${c}"></button>`).join('')}</div></div>`).join('')}</div>
@@ -204,11 +218,16 @@ async function avatarEditor() {
     if (act === 'frk') a.freckles = !a.freckles;
     if (act === 'color') a[k] = b.dataset.c;
     if (act === 'shuffle') a = shuffle();
+    if (act === 'mode') mode = b.dataset.mode;
     if (act === 'cancel') return dlg.close();
     if (act === 'save') { b.disabled = true; b.textContent = 'Saving…';
-      try { await store.setAvatar(a); S.avatar = a; dlg.close(); paintAvatars(); flash('Avatar saved.'); }
+      try { let v = a;
+        if (mode === 'photo') { if (!photo) { b.disabled = false; b.textContent = 'Save'; return; } v = { photo: photoBlob ? await store.uploadPhoto(photoBlob) : photo }; }
+        await store.setAvatar(v); S.avatar = v; dlg.close(); paintAvatars(); flash('Avatar saved.'); }
       catch (x) { console.error(x); b.disabled = false; b.textContent = 'Save'; flash('That didn’t save. Check your connection.'); } return; }
     draw(); });
+  dlg.querySelector('.av-up input').onchange = async e => { const f = e.target.files[0]; if (!f) return;
+    try { photoBlob = await squarePhoto(f); photo = URL.createObjectURL(photoBlob); mode = 'photo'; draw(); } catch (x) { alert(x.message); } };
   dlg.querySelector('.x').onclick = () => dlg.close();
   draw(); if (!dlg.open) dlg.showModal();
 }
