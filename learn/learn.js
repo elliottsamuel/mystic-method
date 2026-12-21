@@ -13,9 +13,10 @@ const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_c
 const MLAM_SALES = 'https://marketlikeamystic.com/';
 const MLAM_BUY = 'https://marketlikeamystic.com/enroll/';
 const KUM = 'https://midlife-mystic.com/relax/listen/';
+const KUM_INTRO = '';   // the Kumara intro video (a video file’s address). Until it’s set, the intro shows a placeholder
 
 const PRODUCTS = {
-  kumara: { name: 'Kumara', sub: 'Step 1', c: 'var(--leaf)', free: true, img: 'kumara-path',
+  kumara: { name: 'Align with your desire', sub: 'Kumara · Step 1', c: 'var(--leaf)', free: true, img: 'kumara-path',
     blurb: 'Five days to get clear on what you want in 2027.' },
   'mystic-method': { name: 'Mystic Method', sub: '5-day course', c: 'var(--clay)', img: 'mm-path-wide', price: 'Pre-order $5',
     blurb: 'A simple process for clearer marketing and better products.' },
@@ -52,7 +53,7 @@ const dayStr = d => d.toISOString().slice(0, 10);
 const fit = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
 
 /* ---------- state ---------- */
-const S = { user: null, role: 'member', owns: new Set(), product: null, mm: {}, view: { day: null }, preview: false, people: null };
+const S = { user: null, role: 'member', owns: new Set(), product: null, mm: {}, km: {}, view: { day: null }, preview: false, people: null };
 let client = null;
 
 /* the store: Supabase for a real account, or this browser for ?demo */
@@ -98,13 +99,14 @@ function top() {
   /* each program in the menu is a small poster for itself: its picture, its name, one line on what it does */
   const ad = (k, p) => `<li><button class="opt ad ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}" ${S.product === k ? 'aria-current="true"' : ''}>
       <img src="img/${p.img}.webp" alt=""><span class="ad-tx"><small>${p.sub}</small><b>${p.name}</b><span>${p.blurb}</span></span>
-      ${S.product === k ? '<i class="here">You’re here</i>' : ''}</button></li>`;
+      ${S.product === k ? '<i class="here"><span></span>You’re here</i>' : ''}</button></li>`;
   return `<div class="bar" id="switch">
     <button class="homebtn" data-act="product" data-p="home" aria-label="Home"><span class="sun"></span></button>
     <button class="cur" data-act="menu" aria-haspopup="menu" aria-expanded="false" style="--pc:${cur.c}"><b>${label}</b><span class="chev" aria-hidden="true"></span></button>
     <button class="me-btn" data-act="account" aria-label="Your account"><span>${init}</span></button>
     <div class="menu" role="menu" aria-label="Your programs">
-      <button class="opt mhome ${onHome ? 'on' : ''}" role="menuitem" data-act="product" data-p="home"><span class="sun"></span>Home</button>
+      <button class="opt mhome ${onHome ? 'on' : ''}" role="menuitem" data-act="product" data-p="home"><span class="sun"></span><b>Home</b>${onHome ? '<i class="here"><span></span>You’re here</i>' : '<i class="arr">→</i>'}</button>
+      <div class="mhead"><span>Your programs</span></div>
       <ul class="ads">${Object.entries(PRODUCTS).map(([k, p]) => ad(k, p)).join('')}</ul>
       ${isAdmin() ? `<button class="opt madmin ${S.product === 'admin' ? 'on' : ''}" role="menuitem" data-act="product" data-p="admin">Admin · People and access</button>` : ''}</div></div>`;
 }
@@ -117,19 +119,47 @@ function home() {
     ${BRAND}
     <h1>Welcome to <em>your library.</em></h1>
     <p class="lede">Choose a program from the menu at the top.</p>
+    <a class="kum" href="${KUM}" target="_blank" rel="noopener"><img src="img/kum-sky.webp" alt="">
+      <span class="kum-tx"><small>Guided meditation · 5 min</small><b class="kw">Kūm</b><span>The first three steps of Kumara. A good way to begin each day.</span></span><i class="arr">→</i></a>
   </div>`;
 }
 
 /* Kumara Step 1: the mini course (open to everyone) */
 function kumara() {
   setTheme('var(--leaf)');
+  const seen = !!S.km.intro;
+  const day = n => n === 1
+    ? `<li><button class="kday ${seen ? 'open' : 'shut'}" data-act="kday" data-n="1"><i>1</i><span><b>Day 1</b><span>${seen ? 'Your lesson arrives by email' : 'Watch the intro to unlock'}</span></span><span class="chip">${seen ? 'Unlocked' : 'Locked'}</span></button></li>`
+    : `<li class="kday"><i>${n}</i><span><b>Day ${n}</b><span>Your lesson arrives by email</span></span><span class="chip">Soon</span></li>`;
   return `<div class="cover fade"><img src="img/kumara-path.webp" alt=""><div class="in">
       <span class="tag">Kumara · Step 1</span>
       <h1>What do you<br><em>want in 2027?</em></h1>
-      <p>A 5-day mini course. One small step a day to get clear on what you want most next year, and start creating it.</p></div></div>
-    <ol class="days">${[1, 2, 3, 4, 5].map(n => `<li class="kday"><i>${n}</i><span><b>Day ${n}</b><span>Your lesson arrives by email</span></span><span class="chip">Soon</span></li>`).join('')}</ol>
+      <p>A 5-day mini course. One small step a day to get clear on what you want most next year, and start creating it.</p>
+      <button class="watch ${seen ? 'again' : ''}" data-act="intro"><span class="tri" aria-hidden="true"></span>${seen ? 'Watch the intro again' : 'Watch the intro'}</button></div></div>
+    <ol class="days">${[1, 2, 3, 4, 5].map(day).join('')}</ol>
     <a class="card" href="${KUM}" target="_blank" rel="noopener"><b>Kūm, a guided meditation →</b><span>The first three steps of Kumara, in about five minutes. A good way to begin each day.</span></a>`;
 }
+
+/* the intro: watching it to the end unlocks Day 1 */
+function intro() {
+  dlg.classList.add('wide');
+  dlg.innerHTML = `<div class="vid"><button class="x" aria-label="Close"></button>
+    ${KUM_INTRO ? `<video src="${KUM_INTRO}" controls playsinline autoplay></video>`
+      : `<div class="vid-ph"><span class="tri" aria-hidden="true"></span><p>The intro video goes here.</p>${isAdmin() && !S.km.intro ? '<button class="ghost" data-act="intro-done">Mark as watched (admin test)</button>' : ''}</div>`}
+    ${isAdmin() && S.km.intro ? '<button class="signout" data-act="intro-reset">Lock Day 1 again (admin test)</button>' : ''}</div>`;
+  dlg.querySelector('.x').onclick = () => dlg.close();
+  const v = dlg.querySelector('video');
+  if (v) { v.addEventListener('ended', watched); v.addEventListener('timeupdate', () => { if (v.duration && v.currentTime / v.duration > .97) watched(); }); }
+  dlg.showModal();
+}
+function watched() {
+  if (S.km.intro) return;
+  S.km.intro = new Date().toISOString(); store.saveProgress('kumara', S.km).catch(e => console.error(e));
+  render();
+  const vid = dlg.querySelector('.vid'); if (!vid) return;
+  vid.insertAdjacentHTML('beforeend', '<div class="unlocked"><b>Day 1 is unlocked.</b><button class="solid" data-act="close-dlg">Continue</button></div>');
+}
+dlg.addEventListener('close', () => { if (dlg.open) return; dlg.querySelector('video')?.pause(); dlg.classList.remove('wide'); });   // (an earlier dialog’s close can arrive after the next one opened)
 
 /* a product they don’t have yet: what it is, why it matters, and the way in */
 function locked(k) {
@@ -283,6 +313,8 @@ function menu(open) {
   const sw = $('#switch'); if (!sw) return;
   open = open ?? !sw.classList.contains('open');
   sw.classList.toggle('open', open); $('.cur', sw).setAttribute('aria-expanded', open);
+  document.documentElement.classList.toggle('menu-open', open);
+  if (open) document.documentElement.style.setProperty('--menu-h', ((window.visualViewport?.height || innerHeight) - sw.getBoundingClientRect().bottom) + 'px');   // fill the screen below the bar exactly   // the page behind stays still while the menu scrolls
   if (open) $('.opt.on', sw)?.focus({ preventScroll: true });
 }
 document.addEventListener('click', e => { if (!e.target.closest('#switch')) menu(false); }, true);
@@ -303,6 +335,11 @@ document.addEventListener('click', async e => {
   const act = el.dataset.act, i = +el.dataset.i;
   if (act === 'again') return render2();
   if (act === 'menu') return menu();
+  if (act === 'intro') return intro();
+  if (act === 'intro-done') return watched();
+  if (act === 'intro-reset') { delete S.km.intro; store.saveProgress('kumara', S.km).catch(x => console.error(x)); dlg.close(); return render(); }
+  if (act === 'close-dlg') return dlg.close();
+  if (act === 'kday') { if (!S.km.intro) ask('Watch the intro first', 'Watch the intro to unlock Day 1.', 'Watch the intro', intro); return; }
   if (act === 'product') { menu(false); if (dlg.open) dlg.close(); return go(el.dataset.p); }
   if (act === 'account') {
     const email = S.user.email || '', owned = Object.entries(PRODUCTS).filter(([k]) => has(k));
@@ -373,7 +410,7 @@ async function enter(user) {
   S.user = user;
   if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
   app.innerHTML = '<p class="loading">Opening your library…</p>';
-  try { [S.role, S.owns, S.mm] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method')]); }
+  try { [S.role, S.owns, S.mm, S.km] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara')]); }
   catch (e) { console.error(e); app.innerHTML = '<p class="loading">Couldn’t open your library. Please refresh.</p>'; return; }
   const p = location.hash.slice(1);
   S.product = PRODUCTS[p] || (p === 'admin' && isAdmin()) ? p : 'home';
