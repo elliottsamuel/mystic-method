@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.18';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.19';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://midlife-mystic.com/stage/course/';            // the sales page is on staging until it launches
 const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_code=FOUNDING';
@@ -240,7 +240,12 @@ function about(k) {
     dlg.innerHTML = `<div class="sh-art me-art"><img src="img/meadow.webp" alt=""><button class="x" aria-label="Close"></button></div>
       <div class="sh-in me-in"><span class="face me-face"><img src="img/mystic-face.webp" alt=""></span>
         <small class="sh-k" style="--pc:#FFB36B">The Midlife Mystic</small><h2>Hi, I’m Mystic.</h2>
-        <p>For 25 years I’ve helped businesses of every size figure out what to build and how to talk about it. Kumara comes from a lifetime of spiritual practice, world travel, and a love of the arts. Mystic Meadow is where I share both.</p>
+        <div class="roots">
+          <div class="root" style="--pc:var(--leaf)"><img src="img/kumara-path.webp" alt=""><b>Kumara</b><span>comes from a lifetime of spiritual practice, world travel, and a love of the arts.</span></div>
+          <i class="plus" aria-hidden="true">+</i>
+          <div class="root" style="--pc:#FF8A3D"><img src="img/mm-path-wide.webp" alt=""><b>Mystic Method</b><span>comes from 25 years of marketing and product design, for businesses of every size.</span></div>
+        </div>
+        <div class="meet"><img src="img/meadow.webp" alt=""><p><b>Mystic Meadow</b> is where the two meet: spirituality and business, together.</p></div>
         <a class="sh-alt" href="https://midlife-mystic.com/" target="_blank" rel="noopener">More about Midlife Mystic ↗</a></div>`;
     dlg.querySelector('.x').onclick = () => dlg.close();
     if (!dlg.open) dlg.showModal(); else dlg.scrollTop = 0; return;

@@ -471,3 +471,15 @@ dialog.av-dlg{max-width:420px;padding:0;max-height:92vh;max-height:92dvh;overflo
 .av-ed[data-mode=photo] [data-av-act=shuffle],.av-ed[data-mode=photo] .av-rows{display:none}
 .av-up::before{content:"↑ ";color:#FFB36B}
 .av-ed[data-mode=photo] .av-top{padding-bottom:28px}
+/* the about sheet: two roots, and the meadow where they meet */
+.roots{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 0;text-align:left}
+.root{display:grid;align-content:start;gap:4px;padding:0 0 14px;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.04)}
+.root img{width:100%;height:70px;object-fit:cover;display:block;margin-bottom:6px;-webkit-mask:linear-gradient(#000 50%,transparent);mask:linear-gradient(#000 50%,transparent)}
+.root b{padding:0 12px;font:400 1.08rem/1.15 var(--display);color:color-mix(in srgb,var(--pc) 65%,#fff)}
+.root span{padding:0 12px;font-size:.8rem;line-height:1.4;color:var(--muted)}
+.roots .plus{position:absolute;left:50%;top:52px;transform:translate(-50%,-50%);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-style:normal;font-size:1.05rem;color:#1a1206;background:linear-gradient(135deg,#FFD43B,#FF8A3D,#FF4F9A);box-shadow:0 4px 14px -4px rgba(255,79,154,.7)}
+.meet{position:relative;margin:12px 0 14px;border-radius:16px;overflow:hidden;min-height:92px;display:grid;align-items:end}
+.meet img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 72%}
+.meet::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,10,20,.15),rgba(14,10,20,.85))}
+.meet p{position:relative;margin:0!important;padding:14px 14px 12px;font-size:.88rem!important;line-height:1.4;color:var(--ink)!important;text-align:left}
+.meet b{font:400 1.05rem var(--display);color:#FFB36B}
