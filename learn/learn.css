@@ -328,3 +328,4 @@ button.kum{border:0;font:inherit;color:inherit;cursor:pointer}
 .ft+.kum{margin-top:14px}
 .ft-name{font:400 1.55rem/1.15 var(--display);letter-spacing:-.01em;color:var(--ink)}
 .kum-tx .ft-by{font:italic 300 .86rem/1.35 var(--display)}
+.kum-tx .ft-tag{justify-self:start;margin-bottom:5px;padding:4px 10px;border-radius:999px;font-size:.56rem;letter-spacing:.2em;color:#FFE9C2;background:rgba(14,10,20,.5);border:1px solid rgba(255,233,194,.22)}
