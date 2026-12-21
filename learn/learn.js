@@ -21,6 +21,7 @@ const PRODUCTS = {
     blurb: 'A simple process for clearer marketing and better products.' },
   mlam: { name: 'Market Like a Mystic', sub: '5-week program', c: 'var(--sun)', img: 'mlam', price: 'Enroll',
     blurb: 'Five weeks with Mystic. Find a message that magnetizes.' } };
+const BRAND = `<span class="brand"><b>Mystic Method</b><small>by The Midlife Mystic</small></span>`;
 const ADMIN = { name: 'Admin', sub: 'People and access', c: 'var(--lav)' };
 
 const PATHS = {
@@ -97,7 +98,7 @@ function top() {
       <span class="th">${p.img ? `<img src="img/${p.img}.webp" alt="">` : '<span class="glyph">⚙</span>'}</span>
       <span class="tx"><b>${p.name}</b><span>${p.blurb || p.sub}</span></span>
       <span class="st">${S.product === k ? '<i class="ck">✓</i>' : ''}</span></button></li>`; };
-  return `<div class="top"><span class="mark"><span class="sun"></span>Your library</span><button class="ghost" data-act="account">Account</button></div>
+  return `<div class="top"><span class="mark"><span class="sun"></span>${BRAND}</span><button class="ghost" data-act="account">Account</button></div>
     <div class="switch" id="switch">
       <button class="cur" data-act="menu" aria-haspopup="menu" aria-expanded="false" style="--pc:${cur.c}">
         <span class="th">${curImg}</span><span class="tx"><small>You’re in</small><b>${cur.name}</b></span><span class="chev" aria-hidden="true"></span></button>
@@ -229,13 +230,16 @@ function auth(msg, sent) {
   setTheme('var(--leaf)');
   const pre = (location.hash.match(/email=([^&]+)/) || [])[1];
   const bg = '<div class="gate-bg" aria-hidden="true"><img src="img/kumara-path.webp" alt=""></div>';
-  if (sent) return `${bg}<div class="gate fade">
+  const head = `<div class="who"><img src="img/mystic-face.webp" alt="The Midlife Mystic"></div>${BRAND}`;
+  const foot = `<p class="gate-foot"><a href="https://midlife-mystic.com" target="_blank" rel="noopener">midlife-mystic.com</a></p>`;
+  if (sent) return `${bg}<div class="gate fade">${head}
     <h1>Check your<br><em>email.</em></h1>
     <p class="lede">${msg}</p>
-    <button class="textlink" data-act="again">Use a different email</button></div>`;
-  return `${bg}<div class="gate fade">
+    <button class="textlink" data-act="again">Use a different email</button>${foot}</div>`;
+  return `${bg}<div class="gate fade">${head}
     <h1>Your<br><em>library.</em></h1>
     <p class="lede">Enter your email and we’ll send you a link to come in.</p>
+    <p class="newhere">New here? The same link creates your free account.</p>
     <form id="magic" class="gate-form">
       <div class="pill"><input type="email" name="email" required autocomplete="email" aria-label="Email" placeholder="Your email" value="${esc(pre ? decodeURIComponent(pre) : '')}"><button class="go" aria-label="Send me a link"><span></span></button></div>
       <details class="pw"><summary>Use a password instead</summary>
@@ -243,7 +247,7 @@ function auth(msg, sent) {
         <div class="row"><button type="button" class="ghost" data-act="pw-in">Sign in</button><button type="button" class="ghost" data-act="pw-up">Create account</button></div>
       </details>
       ${msg ? `<p class="gate-msg">${msg}</p>` : ''}
-    </form></div>`;
+    </form>${foot}</div>`;
 }
 
 /* ---------- render ---------- */
