@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.8';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.11';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://midlife-mystic.com/stage/course/';            // the sales page is on staging until it launches
 const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_code=FOUNDING';
@@ -168,23 +168,30 @@ function home() {
 
 /* the featured pair on home: a half sheet on each, saying what it is and where to go from here */
 function about(k) {
-  const km = k === 'kumara', mmOpen = has('mystic-method');
+  const km = k === 'kumara';
   dlg.classList.add('sheet');
   dlg.innerHTML = `<div class="sh-art" style="--pc:${km ? 'var(--leaf)' : '#FF8A3D'}"><img src="img/${km ? 'kumara-path' : 'mm-path-wide'}.webp" alt=""><button class="x" aria-label="Close"></button></div>
     <div class="sh-in" style="--pc:${km ? 'var(--leaf)' : '#FF8A3D'}">${km ? `
       <h2>Kumara</h2>
       <p class="sh-lede">A simple way to go within, get clear on what you want, and create it.</p>
+      <h3>Informed by</h3>
+      <ul class="proof km"><li><b>Spirit</b><span>A lifetime of spiritual practice</span></li><li><b>Travel</b><span>Time spent traveling the world</span></li><li><b>Art</b><span>An appreciation of the arts</span></li></ul>
       <h3>Ways to practice</h3>
       <ul class="mine">
-        <li><button data-act="product" data-p="kumara" style="--pc:var(--leaf)"><img src="img/kumara-path.webp" alt=""><span><b>Align with your desire</b><small>Step 1 · 5-day mini course</small></span><i>→</i></button></li>
+        <li><button data-act="product" data-p="kumara" style="--pc:var(--leaf)"><img src="img/kumara-path.webp" alt=""><span><b>Align with your desire</b><small>5-day mini course</small></span><i>→</i></button></li>
         <li><a href="${KUM}" target="_blank" rel="noopener" style="--pc:#FFB36B"><img src="img/kum-tree.webp" alt=""><span><b>Kūm</b><small>Guided meditation · 5 min</small></span><i>→</i></a></li>
       </ul>` : `
       <h2>Mystic Method</h2>
-      <p class="sh-lede">Kumara, put into practical work.</p>
+      <p class="sh-lede">A simple 5-step process for clearer marketing and better products. Built on Kumara.</p>
+      <h3>Tested on real businesses</h3>
+      <ul class="proof"><li><b>$1B+</b><span>Helped grow a startup into a billion-dollar acquisition</span></li><li><b>25 yrs</b><span>Of marketing and product design</span></li><li><b>Stanford</b><span>The approach has been taught there</span></li></ul>
       <h3>Who it’s for</h3>
       <ul class="who4"><li>Anyone building a business</li><li>Anyone thinking about marketing</li><li>Anyone making a product or service they sell more valuable</li></ul>
-      ${mmOpen ? '<button class="sh-go" data-act="product" data-p="mystic-method">Open the course <span aria-hidden="true">→</span></button>'
-        : `<a class="sh-go" href="${MM_SALES}" target="_blank" rel="noopener">Take a look <span aria-hidden="true">↗</span></a>`}`}
+      <h3>Ways to practice</h3>
+      <ul class="mine">
+        <li><a href="${MM_SALES}" target="_blank" rel="noopener" style="--pc:#FF8A3D"><img src="img/mm-path-wide.webp" alt=""><span><b>Mystic Method</b><small>5-day course</small></span><i>↗</i></a></li>
+        <li><a href="${MLAM_SALES}" target="_blank" rel="noopener" style="--pc:var(--sun)"><img src="img/mlam.webp" alt=""><span><b>Market Like a Mystic</b><small>5-week program</small></span><i>↗</i></a></li>
+      </ul>`}
     </div>`;
   dlg.querySelector('.x').onclick = () => dlg.close();
   if (!dlg.open) dlg.showModal(); else dlg.scrollTop = 0;
