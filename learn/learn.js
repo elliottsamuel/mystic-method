@@ -225,22 +225,24 @@ function admin() {
 async function loadPeople() { try { S.people = await store.people(); } catch (e) { console.error(e); S.people = []; } render(); }
 
 /* ---------- sign in ---------- */
-function auth(msg) {
+function auth(msg, sent) {
   setTheme('var(--leaf)');
   const pre = (location.hash.match(/email=([^&]+)/) || [])[1];
-  return `<div class="auth fade">
-    <div class="top"><span class="mark"><span class="sun"></span>Your library</span></div>
-    <span class="eyebrow">Welcome</span>
-    <h1>Your space for <em>what you’re creating.</em></h1>
-    <p class="lede">Your free Kumara mini course lives here, along with anything else you join. Enter your email and we’ll send you a link to sign in. No password needed.</p>
-    <form id="magic">
-      <label class="field"><span>Email</span><input type="email" name="email" required autocomplete="email" placeholder="you@example.com" value="${esc(pre ? decodeURIComponent(pre) : '')}"></label>
-      <button class="solid">Email me a sign-in link</button>
-      <details class="quiet"><summary>Use a password instead</summary>
-        <label class="field"><span>Password</span><input type="password" name="password" autocomplete="current-password" minlength="8"></label>
+  const bg = '<div class="gate-bg" aria-hidden="true"><img src="img/kumara-path.webp" alt=""></div>';
+  if (sent) return `${bg}<div class="gate fade">
+    <h1>Check your<br><em>email.</em></h1>
+    <p class="lede">${msg}</p>
+    <button class="textlink" data-act="again">Use a different email</button></div>`;
+  return `${bg}<div class="gate fade">
+    <h1>Your<br><em>library.</em></h1>
+    <p class="lede">Enter your email and we’ll send you a link to come in.</p>
+    <form id="magic" class="gate-form">
+      <div class="pill"><input type="email" name="email" required autocomplete="email" aria-label="Email" placeholder="Your email" value="${esc(pre ? decodeURIComponent(pre) : '')}"><button class="go" aria-label="Send me a link"><span></span></button></div>
+      <details class="pw"><summary>Use a password instead</summary>
+        <div class="pill"><input type="password" name="password" aria-label="Password" placeholder="Password" autocomplete="current-password" minlength="8"></div>
         <div class="row"><button type="button" class="ghost" data-act="pw-in">Sign in</button><button type="button" class="ghost" data-act="pw-up">Create account</button></div>
       </details>
-      ${msg ? `<p class="note">${msg}</p>` : ''}
+      ${msg ? `<p class="gate-msg">${msg}</p>` : ''}
     </form></div>`;
 }
 
@@ -280,6 +282,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el || !el.dataset.act) return;
   const act = el.dataset.act, i = +el.dataset.i;
+  if (act === 'again') return render2();
   if (act === 'menu') return menu();
   if (act === 'product') { menu(false); return go(el.dataset.p); }
   if (act === 'account') {
@@ -291,7 +294,7 @@ document.addEventListener('click', async e => {
     if (!email || password.length < 8) return render2('Enter your email and a password of at least 8 characters.');
     const { error } = act === 'pw-in' ? await client.auth.signInWithPassword({ email, password }) : await client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
     if (error) return render2(esc(error.message));
-    if (act === 'pw-up') render2('Check your email to confirm your account.');
+    if (act === 'pw-up') render2('We sent a link to ' + esc(email) + '. Tap it to confirm your account.', true);
     return; }
   if (act === 'path') { S.mm.path = el.dataset.path; S.mm.start = S.mm.start || dayStr(new Date()); saveMM(false); S.view.day = null; render(); scrollTo(0, 0); }
   if (act === 'switch') ask('Switch paths?', 'You can save progress for one project at a time. Switching clears what you’ve written so far' + (S.mm.finished ? '.' : ', and the days unlock one at a time again.'), 'Switch', () => {
@@ -311,15 +314,15 @@ document.addEventListener('click', async e => {
     ask(role === 'admin' ? 'Make an admin?' : 'Remove admin?', role === 'admin' ? `${esc(person.email)} will be able to switch products on and off for everyone.` : `${esc(person.email)} will go back to being a member.`, 'Yes', async () => {
       try { await store.setRole(uid, role); person.role = role; } catch (x) { alert('That didn’t save: ' + (x.message || x)); } render(); }); }
 });
-function render2(msg) { app.innerHTML = auth(msg); }
+function render2(msg, sent) { app.innerHTML = auth(msg, sent); }
 
 app.addEventListener('submit', async e => {
   e.preventDefault();
   if (e.target.id === 'magic') {
-    const email = e.target.email.value.trim(), btn = e.target.querySelector('.solid'); if (!email) return;
-    btn.disabled = true; btn.textContent = 'Sending…';
+    const email = e.target.email.value.trim(), btn = e.target.querySelector('.go'); if (!email) return;
+    btn.disabled = true; btn.classList.add('busy');
     const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-    return render2(error ? esc(error.message) : 'Check your email for a link to sign in. You can close this tab.'); }
+    return error ? render2(esc(error.message)) : render2('We sent a link to ' + esc(email) + '. Tap it to come in. You can close this tab.', true); }
   if (e.target.id === 'story') {
     const f = e.target, err = $('#storyErr'), btn = f.querySelector('button[type=submit]');
     const row = { course: 'mystic-method-mini-course', path: S.mm.path || null, worked_on: (S.mm.name || '').slice(0, 500) || null,
