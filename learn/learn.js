@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.5';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.6';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://midlife-mystic.com/stage/course/';            // the sales page is on staging until it launches
 const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_code=FOUNDING';
@@ -156,11 +156,40 @@ function home() {
   <div class="home fade">
     <h1>Welcome to <em>Mystic Meadow.</em></h1>
     <p class="lede">A place to learn, stretch, and discover.</p>
-    <button class="kum ft" data-act="product" data-p="mystic-method"><span class="thumb"><img src="img/mystic-face.webp" alt=""></span>
-      <span class="kum-tx"><small class="ft-tag">Featuring</small><b class="ft-name">Mystic Method</b><span class="ft-by">from The Midlife Mystic</span></span><i class="arr">→</i></button>
+    <div class="fcard"><small class="ft-tag">Featuring</small>
+      <div class="duo">
+        <button class="fpk" data-act="about" data-k="kumara" style="--pc:var(--leaf)"><img src="img/kumara-path.webp" alt=""><span><b>Kumara</b><small>Start here</small></span></button>
+        <button class="fpk" data-act="about" data-k="mm" style="--pc:#FF8A3D"><img src="img/mm-path-wide.webp" alt=""><span><b>Mystic Method</b><small>Built on Kumara</small></span></button>
+      </div><p class="fby">from The Midlife Mystic</p></div>
     <a class="kum" href="${KUM}" target="_blank" rel="noopener"><span class="thumb"><img src="img/kum-tree.webp" alt=""></span>
       <span class="kum-tx"><small>Guided meditation · 5 min</small><b class="kw">Kūm</b><span>The first 3 steps of Kumara. A good way to begin each day.</span></span><i class="arr">→</i></a>
   </div>`;
+}
+
+/* the featured pair on home: a half sheet on each, saying what it is and where to go from here */
+function about(k) {
+  const km = k === 'kumara', mmOpen = has('mystic-method');
+  dlg.classList.add('sheet');
+  dlg.innerHTML = `<div class="sh-art" style="--pc:${km ? 'var(--leaf)' : '#FF8A3D'}"><img src="img/${km ? 'kumara-path' : 'mm-path-wide'}.webp" alt=""><button class="x" aria-label="Close"></button></div>
+    <div class="sh-in" style="--pc:${km ? 'var(--leaf)' : '#FF8A3D'}">${km ? `
+      <small class="sh-k">Start here</small><h2>Kumara</h2>
+      <p class="sh-lede">Going within, to get clear on what you want out of life, and create it.</p>
+      <p>Kumara is a process for going within, clarifying what you want, and manifesting it. It’s a simple framework you can use in any area of your life, which makes it the best place to start.</p>
+      <h3>Ways to practice</h3>
+      <ul class="mine">
+        <li><button data-act="product" data-p="kumara" style="--pc:var(--leaf)"><img src="img/kumara-path.webp" alt=""><span><b>Align with your desire</b><small>Step 1 · 5-day mini course</small></span><i>→</i></button></li>
+        <li><a href="${KUM}" target="_blank" rel="noopener" style="--pc:#FFB36B"><img src="img/kum-tree.webp" alt=""><span><b>Kūm</b><small>Guided meditation · 5 min</small></span><i>→</i></a></li>
+      </ul>` : `
+      <small class="sh-k">Built on Kumara</small><h2>Mystic Method</h2>
+      <p class="sh-lede">Kumara, put into practice.</p>
+      <p>The Mystic Method is built on Kumara. Kumara helps you get clear on what you want. The Mystic Method applies that to practical work.</p>
+      <h3>Who it’s for</h3>
+      <ul class="who4"><li>Anyone building a business</li><li>Anyone thinking about marketing</li><li>Anyone making a product or service they sell more valuable</li></ul>
+      <button class="sh-go" data-act="product" data-p="mystic-method">${mmOpen ? 'Open the course' : 'Take a look'} <span aria-hidden="true">→</span></button>
+      <button class="sh-alt" data-act="about" data-k="kumara">New here? Start with Kumara</button>`}
+    </div>`;
+  dlg.querySelector('.x').onclick = () => dlg.close();
+  if (!dlg.open) dlg.showModal(); else dlg.scrollTop = 0;
 }
 
 /* Kumara Step 1: the mini course (open to everyone) */
@@ -198,7 +227,7 @@ function watched() {
   const vid = dlg.querySelector('.vid'); if (!vid) return;
   vid.insertAdjacentHTML('beforeend', '<div class="unlocked"><b>Day 1 is unlocked.</b><button class="solid" data-act="close-dlg">Continue</button></div>');
 }
-dlg.addEventListener('close', () => { if (dlg.open) return; dlg.querySelector('video')?.pause(); dlg.classList.remove('wide', 'acct-dlg'); });   // (an earlier dialog’s close can arrive after the next one opened)
+dlg.addEventListener('close', () => { if (dlg.open) return; dlg.querySelector('video')?.pause(); dlg.classList.remove('wide', 'acct-dlg', 'sheet'); });   // (an earlier dialog’s close can arrive after the next one opened)
 
 /* a product they don’t have yet: what it is, why it matters, and the way in */
 function locked(k) {
@@ -380,6 +409,7 @@ document.addEventListener('click', async e => {
   if (act === 'intro-done') return watched();
   if (act === 'intro-reset') { delete S.km.intro; store.saveProgress('kumara', S.km).catch(x => console.error(x)); dlg.close(); return render(); }
   if (act === 'close-dlg') return dlg.close();
+  if (act === 'about') return about(el.dataset.k);
   if (act === 'kday') { if (!S.km.intro) ask('Watch the intro first', 'Watch the intro to unlock Day 1.', 'Watch the intro', intro); return; }
   if (act === 'product') { menu(false); if (dlg.open) dlg.close(); return go(el.dataset.p); }
   if (act === 'account') {
