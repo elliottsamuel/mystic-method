@@ -57,7 +57,7 @@ h1{font-size:clamp(2rem,8vw,2.8rem);line-height:1.08}
 .gate-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(22,17,27,0) 0%,rgba(22,17,27,.35) 28%,rgba(22,17,27,.72) 45%,rgba(22,17,27,.82) 62%,var(--bg) 85%)}
 @keyframes drift{to{transform:scale(1.16) translateY(-2%)}}
 .gate{position:relative;z-index:1;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:4vh 0;max-width:440px;margin:0 auto;text-align:center}
-.gate h1{font-size:clamp(2.8rem,13vw,3.8rem);line-height:1;margin-top:30px}
+.gate h1{font-size:clamp(2.2rem,10vw,2.8rem);line-height:1.1;margin-top:26px;white-space:nowrap}
 .brand{display:inline-grid;justify-items:start;line-height:1.05}
 .brand b{font:400 1.12rem/1.1 var(--display);letter-spacing:-.01em}
 .brand small{font:italic 300 .74rem/1.2 var(--display);color:var(--muted);letter-spacing:.01em}
@@ -66,7 +66,7 @@ h1{font-size:clamp(2rem,8vw,2.8rem);line-height:1.08}
 .gate .brand small{display:flex;align-items:center;gap:8px;font-size:.92rem;margin-top:3px}
 .gate .brand small::before,.gate .brand small::after{content:"";width:18px;height:1px;background:currentColor;opacity:.5}
 .logo{display:grid;justify-items:center;margin:0 auto 22px}
-.logo img{width:min(180px,48vw);height:auto;display:block;filter:drop-shadow(0 4px 18px rgba(0,0,0,.55))}
+.logo img{width:min(250px,64vw);height:auto;display:block;filter:drop-shadow(0 4px 18px rgba(0,0,0,.55))}
 .logo small{display:flex;align-items:center;gap:8px;font:italic 300 .95rem/1.2 var(--display);color:var(--ink);opacity:.85;margin-top:6px}
 .logo small::before,.logo small::after{content:"";width:18px;height:1px;background:currentColor;opacity:.5}
 .who{width:116px;height:116px;margin:0 auto;border-radius:50%;padding:3px;background:conic-gradient(from 200deg,#FFD43B,#FF8A3D,#FF4F9A,#A795FF,#FFD43B);box-shadow:0 10px 30px -8px rgba(255,79,154,.6)}

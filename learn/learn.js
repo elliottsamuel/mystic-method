@@ -233,11 +233,11 @@ function auth(msg, sent) {
   const head = `<div class="logo"><img src="img/mm-wordmark.webp" alt="Mystic Method"><small>by The Midlife Mystic</small></div><div class="who"><img src="img/mystic-face.webp" alt=""></div>`;
   const foot = `<p class="gate-foot"><a href="https://midlife-mystic.com" target="_blank" rel="noopener">midlife-mystic.com</a></p>`;
   if (sent) return `${bg}<div class="gate fade">${head}
-    <h1>Check your<br><em>email.</em></h1>
+    <h1>Check your <em>email.</em></h1>
     <p class="lede">${msg}</p>
     <button class="textlink" data-act="again">Use a different email</button>${foot}</div>`;
   return `${bg}<div class="gate fade">${head}
-    <h1>Your<br><em>library.</em></h1>
+    <h1>Your <em>library.</em></h1>
     <p class="lede">Enter your email and we’ll send you a link to come in.</p>
     <form id="magic" class="gate-form">
       <div class="pill"><input type="email" name="email" required autocomplete="email" aria-label="Email" placeholder="Your email" value="${esc(pre ? decodeURIComponent(pre) : '')}"><button class="go" aria-label="Send me a link"><span></span></button></div>
