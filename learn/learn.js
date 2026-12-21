@@ -12,7 +12,7 @@ const MM_SALES = 'https://midlife-mystic.com/stage/course/';            // the s
 const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_code=FOUNDING';
 const MLAM_SALES = 'https://marketlikeamystic.com/';
 const MLAM_BUY = 'https://marketlikeamystic.com/enroll/';
-const KUM = 'https://midlife-mystic.com/relax/listen/';
+const KUM = 'https://midlife-mystic.com/relax/listen/?from=meadow';   // from=meadow: at the end, Kūm offers the way back here
 const KUM_INTRO = '';   // the Kumara intro video (a video file’s address). Until it’s set, the intro shows a placeholder
 
 const PRODUCTS = {
@@ -23,7 +23,7 @@ const PRODUCTS = {
   mlam: { name: 'Market Like a Mystic', sub: '5-week program', c: 'var(--sun)', img: 'mlam', price: 'Enroll',
     blurb: 'Five weeks with Mystic. Find a message that magnetizes.' } };
 const BRAND = `<span class="brand"><b>Mystic Method</b><small>by The Midlife Mystic</small></span>`;
-const HOME = { name: 'Home', sub: 'Welcome', c: 'var(--orange)', blurb: 'Where you are, and where to go next.' };
+const HOME = { name: 'Mystic Meadow', sub: 'Welcome', c: 'var(--orange)', blurb: 'Where you are, and where to go next.' };
 const ADMIN = { name: 'Admin', sub: 'People and access', c: 'var(--lav)' };
 
 const PATHS = {
@@ -101,11 +101,11 @@ function top() {
       <img src="img/${p.img}.webp" alt=""><span class="ad-tx"><small>${p.sub}</small><b>${p.name}</b><span>${p.blurb}</span></span>
       ${S.product === k ? '<i class="here"><span></span>You’re here</i>' : ''}</button></li>`;
   return `<div class="bar" id="switch">
-    <button class="homebtn" data-act="product" data-p="home" aria-label="Home"><span class="sun"></span></button>
+    <button class="homebtn" data-act="product" data-p="home" aria-label="Mystic Meadow"><span class="sun"></span></button>
     <button class="cur" data-act="menu" aria-haspopup="menu" aria-expanded="false" style="--pc:${cur.c}"><b>${label}</b><span class="chev" aria-hidden="true"></span></button>
     <button class="me-btn" data-act="account" aria-label="Your account"><span>${init}</span></button>
     <div class="menu" role="menu" aria-label="Your programs">
-      <button class="opt mhome ${onHome ? 'on' : ''}" role="menuitem" data-act="product" data-p="home"><span class="sun"></span><b>Home</b>${onHome ? '<i class="here"><span></span>You’re here</i>' : '<i class="arr">→</i>'}</button>
+      <button class="opt mhome ${onHome ? 'on' : ''}" role="menuitem" data-act="product" data-p="home"><span class="sun"></span><b>Mystic Meadow</b>${onHome ? '<i class="here"><span></span>You’re here</i>' : '<i class="arr">→</i>'}</button>
       <div class="mhead"><span>Your programs</span></div>
       <ul class="ads">${Object.entries(PRODUCTS).map(([k, p]) => ad(k, p)).join('')}</ul>
       ${isAdmin() ? `<button class="opt madmin ${S.product === 'admin' ? 'on' : ''}" role="menuitem" data-act="product" data-p="admin">Admin · People and access</button>` : ''}</div></div>`;
@@ -117,7 +117,7 @@ function home() {
   return `<div class="home fade">
     <div class="face sm"><img src="img/mystic-face.webp" alt=""></div>
     ${BRAND}
-    <h1>Welcome to <em>your library.</em></h1>
+    <h1>Welcome to the <em>Mystic Meadow.</em></h1>
     <p class="lede">Choose a program from the menu at the top.</p>
     <a class="kum" href="${KUM}" target="_blank" rel="noopener"><img src="img/kum-sky.webp" alt="">
       <span class="kum-tx"><small>Guided meditation · 5 min</small><b class="kw">Kūm</b><span>The first three steps of Kumara. A good way to begin each day.</span></span><i class="arr">→</i></a>
