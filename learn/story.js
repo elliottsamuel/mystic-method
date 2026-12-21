@@ -1,0 +1,109 @@
+/* The Kumara intro: a storybook told in pictures and words, full screen.
+   Everything on screen is a function of one clock (t, in seconds), so playing, pausing, jumping to a chapter and scrubbing
+   all just move t. Words are Mystic’s own; chapters with no beats yet show as “coming soon”. */
+
+const IMG = 'img/story/';
+const MUSIC = 'https://midlife-mystic.com/relax/listen/kum-music.mp3';   // a stand-in until the voiceover is recorded
+
+/* a beat: one picture for a while, maybe with words. from/to: the slow camera move, as [scale, x%, y%] */
+const CHAPTERS = [
+  { name: 'Lake', beats: [
+    { img: 'lake', secs: 7.5, text: 'In the beginning, there was <em>Lake.</em>', from: [1.18, 0, -4], to: [1.06, 0, -1] },
+    { img: 'lake', secs: 7.5, text: 'Lake was calm and placid and peaceful.', from: [1.06, 0, -1], to: [1.28, 0, 12] },
+    { img: 'cosmos', secs: 9, text: 'Lake was connected to <em>everything.</em>', from: [2.1, 0, 30], to: [1.04, 0, 0] },
+    { img: 'hungry', secs: 10, text: 'But in an eternity of stillness, Lake became hungry for <em>something more.</em>', from: [1.04, 0, 0], to: [1.22, 0, 10] },
+    { img: 'flowing', secs: 8, from: [1.25, 0, -12], to: [1.08, 0, 6] },
+    { img: 'river', secs: 9, from: [1.08, 0, -8], to: [1.22, 0, 10] } ] },
+  { name: 'Chapter 2', beats: [] },
+  { name: 'Chapter 3', beats: [] },
+  { name: 'Chapter 4', beats: [] },
+  { name: 'Chapter 5', beats: [] } ];
+
+const FADE = 1.6;   // seconds of crossfade between pictures
+const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+const lerp = (a, b, k) => a + (b - a) * k;
+
+export function openStory({ onDone, onClose } = {}) {
+  /* lay the beats out on one timeline */
+  let at = 0; const beats = [], chap = [];
+  CHAPTERS.forEach((c, ci) => { const start = at; c.beats.forEach(b => { beats.push({ ...b, ci, t0: at, t1: at + b.secs }); at += b.secs; }); chap.push({ ...c, t0: start, t1: at, ready: c.beats.length > 0 }); });
+  const TOTAL = at, imgs = [...new Set(beats.map(b => b.img))];
+
+  const el = document.createElement('div'); el.className = 'kstory'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'The Kumara intro');
+  el.innerHTML = `<div class="st-stage">${imgs.map(k => `<img data-k="${k}" src="${IMG}${k}.webp" alt="" draggable="false">`).join('')}</div>
+    <div class="st-veil"></div>
+    <p class="st-words" aria-live="polite"></p>
+    <button class="st-x" aria-label="Close"></button>
+    <div class="st-start"><button class="st-big" aria-label="Play"><span class="st-tri"></span></button><small>Turn your sound on</small></div>
+    <div class="st-end" hidden><p>More chapters are on their way.</p><button class="st-again">Watch again</button></div>
+    <div class="st-ctrl">
+      <button class="st-pp" aria-label="Play"><span></span></button>
+      <div class="st-bar" role="slider" aria-label="Chapters" tabindex="0">${chap.map((c, i) => `<span class="st-seg ${c.ready ? '' : 'soon'}" data-i="${i}"><i></i></span>`).join('')}</div>
+      <span class="st-name"></span>
+    </div>`;
+  document.body.appendChild(el); document.documentElement.classList.add('kstory-open');
+  requestAnimationFrame(() => el.classList.add('st-in'));
+
+  const $ = s => el.querySelector(s), words = $('.st-words'), segs = [...el.querySelectorAll('.st-seg')], pics = Object.fromEntries([...el.querySelectorAll('.st-stage img')].map(i => [i.dataset.k, i]));
+  const music = new Audio(MUSIC); music.loop = true; music.preload = 'auto'; music.volume = 0;
+  let t = 0, playing = false, last = 0, raf = 0, shown = null, done = false;
+
+  function draw() {
+    const i = Math.max(0, beats.findIndex(b => t < b.t1)), b = beats[i === -1 ? beats.length - 1 : i], prev = beats[i - 1];
+    const k = Math.min(1, (t - b.t0) / b.secs), m = ease(k);
+    const cam = (bt, kk) => { const e = ease(Math.max(0, Math.min(1, kk))); return `translate(${lerp(bt.from[1], bt.to[1], e)}%, ${lerp(bt.from[2], bt.to[2], e)}%) scale(${lerp(bt.from[0], bt.to[0], e)})`; };
+    /* the picture: this beat’s, crossfading in over the last one’s when the picture changes */
+    const into = prev && prev.img !== b.img ? Math.min(1, (t - b.t0) / FADE) : 1;
+    Object.entries(pics).forEach(([key, im]) => {
+      if (key === b.img) { im.style.opacity = into; im.style.transform = cam(b, k); im.style.zIndex = 2; }
+      else if (prev && key === prev.img && into < 1) { im.style.opacity = 1; im.style.transform = cam(prev, 1 + (t - prev.t1) / prev.secs); im.style.zIndex = 1; }
+      else im.style.opacity = 0; });
+    /* the words: rise in a moment after the beat starts, leave just before it ends */
+    const txt = b.text || '';
+    if (shown !== txt) { words.innerHTML = txt; shown = txt; }
+    const tin = Math.min(1, Math.max(0, (t - b.t0 - .6) / 1.2)), tout = Math.min(1, Math.max(0, (b.t1 - t - .3) / .9));
+    const wo = txt ? Math.min(tin, tout) : 0; words.style.opacity = wo; words.style.transform = `translateY(${(1 - tin) * 14}px)`; words.style.filter = `blur(${(1 - wo) * 4}px)`;
+    /* the bar: each chapter fills as it plays */
+    chap.forEach((c, ci) => { const f = c.ready ? Math.max(0, Math.min(1, (t - c.t0) / (c.t1 - c.t0))) : 0; segs[ci].firstChild.style.transform = `scaleX(${f})`; segs[ci].classList.toggle('on', c.ready && t >= c.t0 && t < c.t1 + .01); });
+    const cc = chap.find(c => c.ready && t < c.t1) || chap.filter(c => c.ready).pop();
+    $('.st-name').textContent = `Chapter ${chap.indexOf(cc) + 1} · ${cc.name}`;
+  }
+  function tick(now) {
+    const dt = Math.min(.1, (now - last) / 1000); last = now;
+    if (playing) { t += dt; if (t >= TOTAL) { t = TOTAL - .001; finish(); } }
+    /* the music follows play and pause, softly */
+    const want = playing ? .55 : 0; music.volume = Math.max(0, Math.min(1, music.volume + (want - music.volume) * Math.min(1, dt * 2.5)));
+    if (!playing && music.volume < .01 && !music.paused) music.pause();
+    draw(); raf = requestAnimationFrame(tick);
+  }
+  function setPlaying(on) {
+    playing = on; el.classList.toggle('playing', on); $('.st-pp').setAttribute('aria-label', on ? 'Pause' : 'Play');
+    if (on) { $('.st-start').hidden = true; $('.st-end').hidden = true; done = false; music.play().catch(() => {}); }
+  }
+  function finish() { setPlaying(false); if (!done) { done = true; const msg = onDone?.(); if (msg) $('.st-end p').innerHTML = msg; $('.st-end').hidden = false; } }
+  function close() { cancelAnimationFrame(raf); music.pause(); el.classList.remove('st-in'); document.documentElement.classList.remove('kstory-open'); setTimeout(() => el.remove(), 450); onClose?.(); }
+
+  /* the bar: tap a chapter to jump to it, or drag along it to scrub (only through chapters that are ready) */
+  const bar = $('.st-bar');
+  const seek = x => { const r = bar.getBoundingClientRect(), n = chap.length, f = Math.max(0, Math.min(.9999, (x - r.left) / r.width)), ci = Math.floor(f * n), c = chap[ci];
+    if (!c.ready) { const lastReady = chap.filter(cc => cc.ready).pop(); t = lastReady.t1 - .001; return; }
+    t = c.t0 + (f * n - ci) * (c.t1 - c.t0); done = false; $('.st-end').hidden = true; $('.st-start').hidden = true; };
+  let dragging = false, wasPlaying = false;
+  bar.addEventListener('pointerdown', e => { dragging = true; wasPlaying = playing; playing = false; bar.setPointerCapture(e.pointerId); seek(e.clientX); });
+  bar.addEventListener('pointermove', e => { if (dragging) seek(e.clientX); });
+  const up = () => { if (!dragging) return; dragging = false; setPlaying(true); };
+  bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
+  bar.addEventListener('keydown', e => { if (e.key === 'ArrowRight') t = Math.min(TOTAL - .01, t + 5); if (e.key === 'ArrowLeft') t = Math.max(0, t - 5); });
+
+  $('.st-big').onclick = () => setPlaying(true);
+  $('.st-pp').onclick = () => setPlaying(!playing);
+  $('.st-again').onclick = () => { t = 0; setPlaying(true); };
+  $('.st-x').onclick = close;
+  /* a tap on the picture pauses or plays */
+  $('.st-stage').parentElement.addEventListener('click', e => { if (e.target === el || e.target.classList.contains('st-veil') || e.target.classList.contains('st-words')) { if (!$('.st-start').hidden) return; setPlaying(!playing); } });
+  const onKey = e => { if (!document.body.contains(el)) return removeEventListener('keydown', onKey); if (e.key === 'Escape') close(); if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); } };
+  addEventListener('keydown', onKey);
+
+  last = performance.now(); raf = requestAnimationFrame(tick);
+  return { close, get t() { return t; }, set t(v) { t = v; }, get playing() { return playing; }, total: TOTAL };
+}

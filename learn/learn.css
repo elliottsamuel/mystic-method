@@ -484,3 +484,41 @@ dialog.av-dlg{max-width:420px;padding:0;max-height:92vh;max-height:92dvh;overflo
 .meet p{position:relative;margin:0!important;padding:14px 14px 12px;font-size:.88rem!important;line-height:1.4;color:var(--ink)!important;text-align:left}
 .meet b{font:400 1.05rem var(--display);color:#FFB36B}
 .me-in p b{font-weight:500;color:var(--ink)}
+/* no double-tap zoom anywhere (pinch still works) */
+html{touch-action:manipulation}
+/* ---------- the Kumara intro: a storybook, full screen ---------- */
+html.kstory-open,html.kstory-open body{overflow:hidden}
+.kstory{position:fixed;inset:0;z-index:300;background:#0b0a12;color:#fff;opacity:0;transition:opacity .45s ease;touch-action:none;-webkit-user-select:none;user-select:none;overflow:hidden}
+.kstory.st-in{opacity:1}
+.st-stage{position:absolute;inset:0}
+.st-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;will-change:transform,opacity;transform-origin:50% 50%}
+.st-veil{position:absolute;inset:0;z-index:3;background:linear-gradient(180deg,rgba(8,6,14,.55),rgba(8,6,14,0) 38%,rgba(8,6,14,0) 70%,rgba(8,6,14,.7))}
+.st-words{position:absolute;z-index:4;left:50%;top:14%;width:min(86vw,560px);margin:0;transform-origin:50% 50%;translate:-50% 0;text-align:center;font:400 clamp(1.7rem,7.4vw,2.6rem)/1.2 var(--display);letter-spacing:-.01em;color:#fffaf0;text-shadow:0 2px 24px rgba(10,8,20,.65),0 1px 3px rgba(10,8,20,.4);text-wrap:balance;pointer-events:none;opacity:0}
+.st-words em{font-style:italic;color:#ffe3a3}
+.st-x{position:absolute;z-index:6;top:calc(env(safe-area-inset-top) + 14px);right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(10,8,18,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer}
+.st-x::before,.st-x::after{content:"";position:absolute;left:50%;top:50%;width:15px;height:1.5px;background:#fff;transform:translate(-50%,-50%) rotate(45deg)}
+.st-x::after{transform:translate(-50%,-50%) rotate(-45deg)}
+.st-start{position:absolute;z-index:5;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:radial-gradient(60% 40% at 50% 55%,rgba(8,6,14,.35),transparent)}
+.st-start[hidden],.st-end[hidden]{display:none}
+.st-big{width:84px;height:84px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:rgba(255,250,240,.16);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 0 0 1px rgba(255,255,255,.35),0 20px 50px -14px rgba(0,0,0,.6);animation:stBreath 3.2s ease-in-out infinite}
+@keyframes stBreath{50%{transform:scale(1.06);box-shadow:0 0 0 1px rgba(255,255,255,.5),0 0 40px 4px rgba(255,227,163,.25)}}
+.st-tri{width:0;height:0;margin-left:6px;border-style:solid;border-width:14px 0 14px 22px;border-color:transparent transparent transparent #fff}
+.st-start small{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.8);text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.st-end{position:absolute;z-index:5;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);translate:-50% 0;width:min(86vw,420px);padding:18px 20px;border-radius:20px;text-align:center;background:rgba(12,10,20,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:fadein .6s ease}
+.st-end p{margin:0 0 12px;font-size:.95rem;line-height:1.45;color:rgba(255,255,255,.85)}
+.st-end b{font:400 1.25rem var(--display);color:#ffe3a3}
+.st-again{padding:.65em 1.4em;border:0;border-radius:999px;background:#fffaf0;color:#17121f;font:500 .9rem var(--body);cursor:pointer}
+.st-ctrl{position:absolute;z-index:6;left:0;right:0;bottom:0;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 14px;padding:14px 18px calc(env(safe-area-inset-bottom) + 16px);opacity:0;transition:opacity .4s}
+.kstory:not(.playing) .st-ctrl,.kstory:hover .st-ctrl{opacity:1}
+.kstory.playing .st-ctrl{opacity:.0}
+.kstory.playing.poke .st-ctrl{opacity:1}
+.st-pp{grid-row:span 2;width:42px;height:42px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:rgba(255,250,240,.16);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.st-pp span{width:0;height:0;margin-left:3px;border-style:solid;border-width:8px 0 8px 13px;border-color:transparent transparent transparent #fff}
+.kstory.playing .st-pp span{width:12px;height:14px;margin:0;border:0;border-left:4px solid #fff;border-right:4px solid #fff}
+.st-bar{display:flex;gap:5px;height:22px;align-items:center;cursor:pointer;touch-action:none}
+.st-seg{position:relative;flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden;transition:height .2s}
+.st-seg i{position:absolute;inset:0;background:#fffaf0;transform-origin:0 50%;transform:scaleX(0)}
+.st-seg.on{height:6px}
+.st-seg.soon{background:rgba(255,255,255,.1)}
+.st-name{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.75)}
+@media (prefers-reduced-motion:reduce){.st-big{animation:none}}
