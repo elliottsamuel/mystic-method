@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.6';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.7';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://midlife-mystic.com/stage/course/';            // the sales page is on staging until it launches
 const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_code=FOUNDING';
@@ -158,8 +158,8 @@ function home() {
     <p class="lede">A place to learn, stretch, and discover.</p>
     <div class="fcard"><small class="ft-tag">Featuring</small>
       <div class="duo">
-        <button class="fpk" data-act="about" data-k="kumara" style="--pc:var(--leaf)"><img src="img/kumara-path.webp" alt=""><span><b>Kumara</b><small>Start here</small></span></button>
-        <button class="fpk" data-act="about" data-k="mm" style="--pc:#FF8A3D"><img src="img/mm-path-wide.webp" alt=""><span><b>Mystic Method</b><small>Built on Kumara</small></span></button>
+        <button class="fpk" data-act="about" data-k="kumara" style="--pc:var(--leaf)"><img src="img/kumara-path.webp" alt=""><span><b>Kumara</b><small>For going within</small></span></button>
+        <button class="fpk" data-act="about" data-k="mm" style="--pc:#FF8A3D"><img src="img/mm-path-wide.webp" alt=""><span><b>Mystic Method</b><small>For creating</small></span></button>
       </div><p class="fby">from The Midlife Mystic</p></div>
     <a class="kum" href="${KUM}" target="_blank" rel="noopener"><span class="thumb"><img src="img/kum-tree.webp" alt=""></span>
       <span class="kum-tx"><small>Guided meditation · 5 min</small><b class="kw">Kūm</b><span>The first 3 steps of Kumara. A good way to begin each day.</span></span><i class="arr">→</i></a>
