@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.136';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.137';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -456,20 +456,42 @@ function kMine() {
     <div class="kf-meta"><span class="kf-ok">${CHK.replace(/17/g, '14')}${last.edited ? 'Updated' : 'Saved'} ${kDate(last.edited || last.at)}</span><span class="kf-btns"><button class="kf-edit" data-act="kedit">Update</button><button class="kf-edit kf-x" data-act="kdel">Delete</button></span></div></div>${log}`;
 }
 /* the view where they write it: one flow, look then feel then five goals */
+/* Help me: a tip and 5 examples for each field, all in the present tense, as if it’s already true. Tapping one fills the field. */
+const KHELP = {
+  head: ['Write it as if it’s already true. Start with “I am.”', ['I am strong and at home in my body.', 'I am rested, calm and unhurried.', 'I am making time for what lights me up.', 'I am learning something I’ve always wanted to.', 'I am light, playful and full of joy.']],
+  look: ['What would you see in your life? Write it in the present tense, as if it’s already here.', ['I wake up rested and move my body every morning.', 'I cook real food and eat slowly.', 'I have a free afternoon every week, just for me.', 'I play music, paint or write every week.', 'I spend time outside every day.']],
+  feel: ['Name the feeling inside it. Start with “I feel.”', ['I feel alive and strong in my body.', 'I feel calm and unhurried.', 'I feel free and light.', 'I feel proud of who I’m becoming.', 'I feel playful and full of joy.']],
+  gr: ['Write it as something you’ve already done or have, in the present tense.', ['I’ve added 5 pounds of muscle.', 'I run 3 times a week.', 'I sleep 8 hours most nights.', 'I’ve finished my first painting.', 'I play guitar every Sunday.']],
+  gl: ['How does it feel, now that it’s true? Start with “I feel.”', ['I feel strong and capable.', 'I feel rested and clear.', 'I feel proud of myself.', 'I feel creative and alive.', 'I feel at peace.']] };
+const kHelpBtn = k => `<button type="button" class="kf-help" data-act="khelp" data-k="${k}" aria-expanded="false">Help me</button>`;
+const kGoals = d => (d.goals || []).filter(g => (g.r || '').trim() || (g.l || '').trim());
+function kGoalsBlock(d) {
+  const G = kGoals(d), open = S.view.kgo || !G.length, i = G.length, cur = (d.cur || {});
+  const done = G.map((g, j) => `<li class="kg-done"><i>${j + 1}</i><div><p class="kg-r"><img src="img/story/river.webp" alt="River">${esc(g.r || '')}</p>${g.l ? `<p class="kg-l"><img src="img/story/lake.webp" alt="Lake">${esc(g.l)}</p>` : ''}</div>
+      <button type="button" class="kg-x" data-act="kgdel" data-i="${j}" aria-label="Remove goal ${j + 1}">×</button><input type="hidden" data-g="r" data-i="${j}" value="${esc(g.r || '')}"><input type="hidden" data-g="l" data-i="${j}" value="${esc(g.l || '')}"></li>`).join('');
+  const editor = open && i < 5 ? `<div class="kg-ed"><small class="kg-n">Goal ${i + 1}</small>
+      <label class="q kg-q"><span class="kg-lab k-river"><img src="img/story/river.webp" alt="">River · what it looks like</span><textarea rows="2" data-g="r" data-i="${i}" data-cur placeholder="I’ve… / I…">${esc(cur.r || '')}</textarea></label>${kHelpBtn('gr')}
+      <label class="q kg-q"><span class="kg-lab k-lake"><img src="img/story/lake.webp" alt="">Lake · how it feels</span><textarea rows="2" class="kf-gl" data-g="l" data-i="${i}" data-cur placeholder="I feel…">${esc(cur.l || '')}</textarea></label>${kHelpBtn('gl')}
+      <button type="button" class="kg-add" data-act="kgadd">Add this goal</button></div>`
+    : i < 5 ? `<button type="button" class="kg-more" data-act="kgmore">+ Add another goal<span>You can add up to 5.</span></button>` : `<p class="kg-full">That’s all 5.</p>`;
+  return `<div class="block kform kf-goalsblock"><div class="bh"><b>Personal goals</b><span>Up to 5</span></div>${G.length ? `<ol class="kg-list">${done}</ol>` : ''}${editor}</div>`;
+}
 function kForm() {
   const E = kEntries(), last = E[E.length - 1], ed = S.view.kform === 'edit' && last, d = S.km.d1draft || (ed ? last : {});
-  const g = i => (d.goals || [])[i] || {};
   const ta = (f, ph, rows = 2) => `<textarea rows="${rows}" data-f="${f}" placeholder="${ph}">${esc(d[f] || '')}</textarea>`;
   return `<button class="kday-hero kform-hero" data-n="1" data-act="kcancel" aria-label="Back to Day 1"><span class="kh-back">‹ Day 1</span><i>1</i><div><small>Day 1 · Self</small><h1>What I want</h1><p>Forget about everyone else for a minute.</p></div></button>
-    <div class="block kform"><label class="q"><span>In a headline, what do you want in 2027, just for you?</span>${ta('head', 'A line that sums it up…', 1)}</label></div>
-    <div class="block kform"><div class="bh"><b class="k-river"><img src="img/story/river.webp" alt="">River</b><span>How it looks</span></div><label class="q"><span>Describe how you want it to look.</span>${ta('look', 'What you’d see, what you could point to…')}</label></div>
-    <div class="block kform"><div class="bh"><b class="k-lake"><img src="img/story/lake.webp" alt="">Lake</b><span>How it feels</span></div><label class="q"><span>Describe how you want it to feel.</span>${ta('feel', 'The feeling inside it…')}</label></div>
-    <div class="block kform"><div class="bh"><b>Up to 5 personal goals</b><span>Each with its feeling</span></div>
-      <ol class="kf-goals">${RPH.map((ph, i) => `<li><span class="kf-gf"><img src="img/story/river.webp" alt="River"><textarea rows="1" data-g="r" data-i="${i}" placeholder="${ph}">${esc(g(i).r || '')}</textarea></span><span class="kf-gf"><img src="img/story/lake.webp" alt="Lake"><textarea rows="1" class="kf-gl" data-g="l" data-i="${i}" placeholder="How do you want it to feel?">${esc(g(i).l || '')}</textarea></span></li>`).join('')}</ol></div>
+    <p class="kf-tense">Write each one in the present tense, as if it’s already true.</p>
+    <div class="block kform"><label class="q"><span>In a headline, what do you want in 2027, just for you?</span>${ta('head', 'I am…', 1)}</label>${kHelpBtn('head')}</div>
+    <div class="block kform"><div class="bh"><b class="k-river"><img src="img/story/river.webp" alt="">River</b><span>How it looks</span></div><label class="q"><span>Describe how you want it to look.</span>${ta('look', 'I…')}</label>${kHelpBtn('look')}</div>
+    <div class="block kform"><div class="bh"><b class="k-lake"><img src="img/story/lake.webp" alt="">Lake</b><span>How it feels</span></div><label class="q"><span>Describe how you want it to feel.</span>${ta('feel', 'I feel…')}</label>${kHelpBtn('feel')}</div>
+    ${kGoalsBlock(d)}
     <div class="kform-space"></div><div class="kf-row kform-row"><button class="kf-save" data-act="ksave">${CHK}${ed ? 'Save changes' : last ? 'Save new entry' : 'Save'}</button><button class="kf-cancel" data-act="kcancel">Cancel</button>${ed ? `<button class="kf-del" data-act="kdel" aria-label="Delete this entry">${TRASH}Delete</button>` : ''}</div>`;
 }
+/* the form as it stands: the goals already added, plus the one being written (kept as cur until it’s added) */
 const kCollect = () => { const v = q => app.querySelector(q)?.value || '';
-  return { head: v('[data-f="head"]'), look: v('[data-f="look"]'), feel: v('[data-f="feel"]'), goals: RPH.map((_, i) => ({ r: v(`[data-g="r"][data-i="${i}"]`), l: v(`[data-g="l"][data-i="${i}"]`) })) }; };
+  const done = [...app.querySelectorAll('.kg-done')].map((_, j) => ({ r: v(`.kg-done [data-g="r"][data-i="${j}"]`), l: v(`.kg-done [data-g="l"][data-i="${j}"]`) }));
+  const cur = { r: v('[data-cur][data-g="r"]'), l: v('[data-cur][data-g="l"]') };
+  return { head: v('[data-f="head"]'), look: v('[data-f="look"]'), feel: v('[data-f="feel"]'), goals: done, cur }; };
 function kDay1() {
   const dn = !!S.km.d1done;
   const panel = (img, html, pos = '50% 50%') => `<figure class="k1-panel"><img src="img/story/${img}.webp" alt="" style="object-position:${pos}"><figcaption>${html}</figcaption></figure>`;
@@ -500,13 +522,14 @@ function kDay1() {
 function kRepaint(k) { const b = app.querySelector(`.kf[data-kf="${k}"]`); if (!b) return; const t = document.createElement('div'); t.innerHTML = kDay1();
   b.replaceWith(t.querySelector(`.kf[data-kf="${k}"]`)); app.querySelectorAll('.kf textarea').forEach(fit); }
 function flashDone() { const d = $('.kday[data-n="1"]'); if (d) { d.classList.remove('glow'); d.offsetWidth; d.classList.add('glow'); } }
-function openDay1() { glide(() => { S.view.kday = 1; S.view.kform = null; render(); scrollTo(0, 0); if (KP.m) kpPaint(); }); }
+function openDay1() { glide(() => { S.view.kday = 1; S.view.kform = null; render(); scrollTo(0, 0); if (KP.m) kpPaint(); }, true); }
 /* moving between pages: the old page fades and sinks, the new one rises in (view transitions where the browser has them) */
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 function glide(swap, still) {
   if (calm.matches) return swap();
   /* still: one soft crossfade and nothing more (into and out of the What I want form), so fields don’t vanish and come back */
-  if (still) { if (!document.startViewTransition) return swap(); const h = document.documentElement; h.classList.add('vt-still'); document.startViewTransition(swap).finished.finally(() => h.classList.remove('vt-still')); return; }
+  if (still) { if (!document.startViewTransition) { swap(); reveal(true)?.(); return; } const h = document.documentElement; h.classList.add('vt-still'); let go;
+    document.startViewTransition(() => { swap(); go = reveal(true); }).finished.finally(() => { h.classList.remove('vt-still'); go?.(); }); return; }
   /* the new page is hidden-then-revealed only after the page change has finished, so nothing starts fading mid-transition and jumps */
   if (document.startViewTransition) { let go; document.startViewTransition(() => { swap(); go = reveal(); }).finished.then(() => go?.(), () => go?.()); return; }
   app.classList.add('pg-out');
@@ -514,14 +537,16 @@ function glide(swap, still) {
 }
 /* story panels and blocks drift up as they scroll into view */
 let revealObs = null;
-function reveal() {
+function reveal(still) {
   if (!('IntersectionObserver' in window) || calm.matches) return;
   revealObs?.disconnect();
   /* each one appears only once its picture has loaded, so it fades in whole instead of popping */
   const show = el => { const img = el.querySelector(':scope > img'); const on = () => requestAnimationFrame(() => el.classList.add('rv-in'));
     if (img && !img.complete) { img.addEventListener('load', on, { once: true }); img.addEventListener('error', on, { once: true }); } else on(); };
   revealObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { show(e.target); revealObs.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-  const els = [...app.querySelectorAll('.k1-panel,.k1-circles,.kday-hero~.block,.kday-hero~.card')];
+  let els = [...app.querySelectorAll('.k1-panel,.k1-circles,.kday-hero~.block,.kday-hero~.card')];
+  /* a gentle page change leaves alone what’s already on screen and ready; only what’s below, or still loading its picture, fades in */
+  if (still) els = els.filter(el => { const img = el.querySelector(':scope > img'); return el.getBoundingClientRect().top > innerHeight * .92 || (img && !img.complete); });
   els.forEach(el => el.classList.add('rv'));
   return () => els.forEach(el => revealObs.observe(el));
 }
@@ -960,17 +985,32 @@ document.addEventListener('click', async e => {
     const back = fresh => glide(() => { S.view.kform = null; S.view.kfresh = fresh; delete S.km.d1draft; render(); if (KP.m) kpPaint(); S.view.kfresh = null;
       const b = app.querySelector('.kf'); if (b) scrollTo(0, b.getBoundingClientRect().top + scrollY - 90); }, true);
     const save = () => { clearTimeout(kmT); store.saveProgress('kumara', S.km).catch(x => console.error(x)); };
-    if (act === 'kopen' || act === 'knew' || act === 'kedit') return glide(() => { S.view.kform = act === 'kedit' ? 'edit' : 'new'; delete S.km.d1draft; render(); scrollTo(0, 0); }, true);
+    if (act === 'kopen' || act === 'knew' || act === 'kedit') return glide(() => { S.view.kform = act === 'kedit' ? 'edit' : 'new'; S.view.kgo = false; delete S.km.d1draft; render(); scrollTo(0, 0); }, true);
     if (act === 'kcancel') return back(false);
     if (act === 'kdel') return ask('Delete this entry?', E.length > 1 ? 'Your previous entry will take its place.' : 'This can’t be undone.', 'Delete', () => { E.pop(); delete S.km.d1draft; save();
       if (S.view.kform) return back(false); const b = app.querySelector('.kf'), t = document.createElement('div'); t.innerHTML = kDay1(); b?.replaceWith(t.querySelector('.kf')); });
-    const d = kCollect(), t = x => x.trim(), entry = { head: t(d.head), look: t(d.look), feel: t(d.feel), goals: d.goals.map(g => ({ r: t(g.r), l: t(g.l) })).filter(g => g.r) };
+    const d = kCollect(), t = x => x.trim(), entry = { head: t(d.head), look: t(d.look), feel: t(d.feel), goals: [...d.goals, d.cur].map(g => ({ r: t(g.r), l: t(g.l) })).filter(g => g.r).slice(0, 5) };
     if (!entry.head && !entry.look && !entry.feel && !entry.goals.length) { const x = app.querySelector('[data-f="head"]'); x.classList.remove('nudge'); x.offsetWidth; x.classList.add('nudge'); return x.focus(); }
     if (S.view.kform === 'edit' && last) Object.assign(last, entry, { edited: now }); else E.push({ at: now, ...entry });
     save(); return back(true); }
+  if (act === 'khelp') { const k = el.dataset.k, nx = el.nextElementSibling;
+    if (nx?.classList.contains('kh-pop')) { nx.remove(); el.setAttribute('aria-expanded', 'false'); return; }
+    const [tip, ex] = KHELP[k], p = document.createElement('div'); p.className = 'kh-pop';
+    p.innerHTML = `<p>${tip}</p><div class="kh-chips">${ex.map(x => `<button type="button" data-act="kpick">${x}</button>`).join('')}</div>`;
+    el.after(p); el.setAttribute('aria-expanded', 'true'); return; }
+  if (act === 'kpick') { const pop = el.closest('.kh-pop'), btn = pop.previousElementSibling, f = btn.previousElementSibling.querySelector('textarea');
+    f.value = el.textContent; fit(f); f.dispatchEvent(new Event('input', { bubbles: true })); pop.remove(); btn.setAttribute('aria-expanded', 'false');
+    f.classList.remove('kpicked'); f.offsetWidth; f.classList.add('kpicked'); return; }
+  if (act === 'kgadd') { const r = app.querySelector('[data-cur][data-g="r"]'); if (!r.value.trim()) { r.classList.remove('nudge'); r.offsetWidth; r.classList.add('nudge'); return r.focus(); }
+    const d = kCollect(); d.goals.push(d.cur); d.cur = {}; S.view.kgo = false; S.km.d1draft = d; const blk = app.querySelector('.kf-goalsblock'), t = document.createElement('div');
+    t.innerHTML = kGoalsBlock(d); blk.replaceWith(t.firstElementChild); clearTimeout(kmT); kmT = setTimeout(() => store.saveProgress('kumara', S.km).catch(x => console.error(x)), 400); return; }
+  if (act === 'kgmore') { S.view.kgo = true; const d = kCollect(); S.km.d1draft = d; const blk = app.querySelector('.kf-goalsblock'), t = document.createElement('div');
+    t.innerHTML = kGoalsBlock(d); const nb = t.firstElementChild; blk.replaceWith(nb); nb.querySelector('[data-cur]')?.focus({ preventScroll: true }); return; }
+  if (act === 'kgdel') { const d = kCollect(); d.goals.splice(+el.dataset.i, 1); S.km.d1draft = d; const blk = app.querySelector('.kf-goalsblock'), t = document.createElement('div');
+    t.innerHTML = kGoalsBlock(d); blk.replaceWith(t.firstElementChild); clearTimeout(kmT); kmT = setTimeout(() => store.saveProgress('kumara', S.km).catch(x => console.error(x)), 400); return; }
   if (act === 'krl') { el.parentElement.classList.remove('hint'); const k = el.classList.contains('on') ? '' : el.dataset.s, pick = k ? el : null; app.querySelectorAll('.k1-rl button').forEach(x => { x.classList.toggle('on', x === pick); x.setAttribute('aria-selected', x === pick); }); app.querySelector('.k1-rl').classList.toggle('picked', !!k);
     app.querySelectorAll('.k1-rli .k1-i').forEach(d => d.classList.toggle('on', d.dataset.s === k)); return; }
-  if (act === 'khome') glide(() => { S.view.kday = null; S.view.kform = null; render(); scrollTo(0, 0); });
+  if (act === 'khome') glide(() => { S.view.kday = null; S.view.kform = null; render(); scrollTo(0, 0); }, true);
   if (act === 'kdone') { S.km.d1done = new Date().toISOString(); store.saveProgress('kumara', S.km).catch(x => console.error(x)); glide(() => { S.view.kday = null; render(); scrollTo(0, 0); flashDone(); }); }
   if (act === 'preview') { S.preview = !S.preview; render(); }
   if (act === 'done') { S.mm.done = S.mm.done || {}; S.mm.done[i + 1] = true; if (Object.keys(S.mm.done).length === 5) S.mm.finished = true; saveMM(false); S.view.day = null; render(); scrollTo(0, 0); }
