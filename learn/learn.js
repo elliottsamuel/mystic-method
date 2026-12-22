@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.68';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.69';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -866,10 +866,11 @@ app.addEventListener('input', e => {
 addEventListener('pagehide', () => { if (saveT) { clearTimeout(saveT); store.saveProgress('mystic-method', S.mm); } });
 
 /* ---------- start ---------- */
+const BOOT = document.querySelector('.boot')?.outerHTML || '<p class="loading">Opening Mystic Meadow…</p>';
 async function enter(user) {
   S.user = user;
   if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
-  app.innerHTML = '<p class="loading">Accessing Mystic Meadow…</p>';
+  if (!app.querySelector('.boot')) app.innerHTML = BOOT;  // the dusk loading screen from index.html, kept until the Meadow draws
   try { await store.claim?.().catch(e => console.error(e));
     [S.role, S.owns, S.mm, S.km, S.avatar] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara'), store.avatar().catch(() => null)]); }
   catch (e) { console.error(e); app.innerHTML = '<p class="loading">Couldn’t open your library. Please refresh.</p>'; return; }
