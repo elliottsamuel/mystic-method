@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.91';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.92';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -498,7 +498,7 @@ function intro() {
 }
 /* after the story: Step 1 (Day 1). Until its page is built, bring the Day 1 row into view and light it up */
 const KLOCK = '<span class="klock" aria-label="Locked"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>';
-const KGET = ['What you want, just for you.', 'What you want with the people in your life.', 'The impact you want to have on the world.', 'How you want the world to be after you’re gone.', 'The story only you can live.'];
+const KGET = ['What you want for yourself: your body, your health, your joy.', 'What you want with the people in your life.', 'The impact you want to have on the world.', 'How you want the world to be after you’re gone.', 'The story only you can live.'];
 const KDAYS = ['Self', 'Ohana', 'Collective', 'Afterglow', 'Kumara'];
 function beginStep1() { if (S.km.intro) return openDay1(); const d = $('.kday[data-n="1"]'); if (!d) return; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 function introVideo() {
