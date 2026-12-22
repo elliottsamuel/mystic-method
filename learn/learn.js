@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.55';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.56';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -177,7 +177,7 @@ function top() {
       <img src="img/${p.img}.webp" alt=""><span class="ad-tx"><small>${p.sub}${p.beta ? BETA : ''}</small><b>${p.name}</b><span>${p.blurb}</span></span>
       ${S.product === k ? '<i class="here"><span></span>You’re here</i>' : ''}</button></li>`;
   return `<div class="bar" id="switch">
-    <button class="homebtn" data-act="product" data-p="home" aria-label="Mystic Meadow"><span class="sun"></span><span class="dwm" aria-hidden="true">Mystic Meadow</span></button>
+    <button class="homebtn" data-act="product" data-p="home" aria-label="Mystic Meadow"><img class="hb-av" src="img/mystic-avatar.webp" alt=""><span class="dwm" aria-hidden="true">Mystic Meadow</span></button>
     <nav class="dtabs" aria-label="Programs">${dtab('home', { name: 'Home', c: 'var(--orange)' })}
       <div class="dprog">
         <button class="dprog-btn ${PRODUCTS[S.product] ? 'on' : ''}" data-act="dmenu" aria-haspopup="menu" aria-expanded="false" style="--pc:${PRODUCTS[S.product]?.c || 'var(--orange)'}"><span>Programs</span><i class="chev" aria-hidden="true"></i></button>

@@ -792,3 +792,6 @@ dialog.sheet .cc-hero~.x{position:absolute;top:14px;right:14px;z-index:3}
 .cur{min-width:max-content}
 .cur b{overflow:visible;text-overflow:clip}
 @media (max-width:360px){.bar{gap:6px}.cur{padding:0 10px;gap:5px}.cur b{font-size:.98rem}}
+
+/* top left: Mystic’s avatar in a circle, with a soft warm glow */
+.homebtn .hb-av{width:30px;height:30px;border-radius:50%;object-fit:cover;display:block;flex:none;box-shadow:0 0 0 1.5px rgba(255,227,107,.55),0 0 16px 1px rgba(255,138,61,.35)}
