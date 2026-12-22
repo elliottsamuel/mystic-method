@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.140';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.143';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -467,6 +467,17 @@ const KHELP = {
 /* Help me opens and closes by unfolding: the space eases open, then the examples drift in one after another */
 function khClose(pop) { const btn = pop.previousElementSibling; btn?.setAttribute('aria-expanded', 'false'); pop.classList.remove('open');
   let gone = false; const rm = () => { if (!gone) { gone = true; pop.remove(); } }; pop.addEventListener('transitionend', e => { if (e.target === pop) rm(); }); setTimeout(rm, 600); }
+/* the goals box changes shape gently: it eases from its old height to its new one, the goal just added settles into place,
+   and whatever comes next (the button for another goal, or a fresh goal to write) fades in after it */
+function kSwapGoals(d, how) {
+  const blk = app.querySelector('.kf-goalsblock'), h0 = blk.offsetHeight, t = document.createElement('div'); t.innerHTML = kGoalsBlock(d);
+  const nb = t.firstElementChild; if (how) nb.classList.add('kgx-' + how); blk.replaceWith(nb); nb.querySelectorAll('textarea').forEach(fit);
+  if (!calm.matches) { const h1 = nb.offsetHeight; nb.style.height = h0 + 'px'; nb.style.overflow = 'hidden'; nb.offsetHeight;
+    nb.style.transition = 'height .5s cubic-bezier(.2,.8,.2,1)'; nb.style.height = h1 + 'px';
+    const end = () => { nb.style.height = nb.style.overflow = nb.style.transition = ''; }; nb.addEventListener('transitionend', e => { if (e.target === nb) end(); }, { once: true }); setTimeout(end, 700); }
+  if (how === 'more') document.body.classList.add('kf-typing');
+  if (how === 'more') setTimeout(() => { const ed = nb.querySelector('.kg-ed'); if (ed) scrollTo({ top: Math.max(0, ed.getBoundingClientRect().top + scrollY - (innerHeight - ed.offsetHeight) / 2), behavior: calm.matches ? 'auto' : 'smooth' }); }, 120);
+  clearTimeout(kmT); kmT = setTimeout(() => store.saveProgress('kumara', S.km).catch(x => console.error(x)), 400); }
 const kHelpBtn = k => `<button type="button" class="kf-help" data-act="khelp" data-k="${k}" aria-expanded="false">Help me</button>`;
 const kGoals = d => (d.goals || []).filter(g => (g.r || '').trim() || (g.l || '').trim());
 function kGoalsBlock(d) {
@@ -1012,12 +1023,9 @@ document.addEventListener('click', async e => {
     el.classList.add('chosen'); f.value = el.textContent; fit(f); f.dispatchEvent(new Event('input', { bubbles: true })); setTimeout(() => khClose(pop), 220);
     f.classList.remove('kpicked'); f.offsetWidth; f.classList.add('kpicked'); return; }
   if (act === 'kgadd') { const r = app.querySelector('[data-cur][data-g="r"]'); if (!r.value.trim()) { r.classList.remove('nudge'); r.offsetWidth; r.classList.add('nudge'); return r.focus(); }
-    const d = kCollect(); d.goals.push(d.cur); d.cur = {}; S.view.kgo = false; S.km.d1draft = d; const blk = app.querySelector('.kf-goalsblock'), t = document.createElement('div');
-    t.innerHTML = kGoalsBlock(d); blk.replaceWith(t.firstElementChild); clearTimeout(kmT); kmT = setTimeout(() => store.saveProgress('kumara', S.km).catch(x => console.error(x)), 400); return; }
-  if (act === 'kgmore') { S.view.kgo = true; const d = kCollect(); S.km.d1draft = d; const blk = app.querySelector('.kf-goalsblock'), t = document.createElement('div');
-    t.innerHTML = kGoalsBlock(d); const nb = t.firstElementChild; blk.replaceWith(nb); nb.querySelector('[data-cur]')?.focus({ preventScroll: true }); return; }
-  if (act === 'kgdel') { const d = kCollect(); d.goals.splice(+el.dataset.i, 1); S.km.d1draft = d; const blk = app.querySelector('.kf-goalsblock'), t = document.createElement('div');
-    t.innerHTML = kGoalsBlock(d); blk.replaceWith(t.firstElementChild); clearTimeout(kmT); kmT = setTimeout(() => store.saveProgress('kumara', S.km).catch(x => console.error(x)), 400); return; }
+    const d = kCollect(); d.goals.push(d.cur); d.cur = {}; S.view.kgo = false; S.km.d1draft = d; kSwapGoals(d, 'added'); return; }
+  if (act === 'kgmore') { S.view.kgo = true; const d = kCollect(); S.km.d1draft = d; kSwapGoals(d, 'more'); return; }
+  if (act === 'kgdel') { const d = kCollect(); d.goals.splice(+el.dataset.i, 1); S.km.d1draft = d; kSwapGoals(d); return; }
   if (act === 'krl') { el.parentElement.classList.remove('hint'); const k = el.classList.contains('on') ? '' : el.dataset.s, pick = k ? el : null; app.querySelectorAll('.k1-rl button').forEach(x => { x.classList.toggle('on', x === pick); x.setAttribute('aria-selected', x === pick); }); app.querySelector('.k1-rl').classList.toggle('picked', !!k);
     app.querySelectorAll('.k1-rli .k1-i').forEach(d => d.classList.toggle('on', d.dataset.s === k)); return; }
   if (act === 'khome') glide(() => { S.view.kday = null; S.view.kform = null; render(); scrollTo(0, 0); }, true);
@@ -1062,6 +1070,12 @@ app.addEventListener('submit', async e => {
 });
 let tmr;
 let kmT = 0;
+/* when a field in the form is tapped, it settles near the top of the screen with its label, clear of the keyboard */
+app.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.closest?.('.kform')) document.body.classList.remove('kf-typing'); }, 400));
+app.addEventListener('focusin', e => { const t = e.target; if (t.tagName !== 'TEXTAREA' || !t.closest('.kform')) return;
+  document.body.classList.add('kf-typing');
+  const box = t.closest('label') || t; setTimeout(() => { const top = box.getBoundingClientRect().top - (visualViewport?.offsetTop || 0);
+    if (Math.abs(top - 96) > 24) scrollTo({ top: Math.max(0, scrollY + top - 96), behavior: calm.matches ? 'auto' : 'smooth' }); }, 320); });
 app.addEventListener('input', e => {
   const t = e.target; if (!t.closest('.kform')) return;
   fit(t); S.km.d1draft = kCollect();
