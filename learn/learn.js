@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.86';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.88';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -407,11 +407,39 @@ function kumara() {
 }
 
 /* Day 1 · Self. Built from Mystic’s River and Lake: River is how it looks, Lake is how it feels. Lake before River. */
+/* the five circles, Self at the center (colors from the Currents app) */
+const KCIRCLES = [
+  ['Self', '#a9a4ff', 'Your relationship with yourself: your body, your health, your joy, and what you want just for you.'],
+  ['Ohana', '#f29bb7', 'Family, close friends, and the people nearest to you.'],
+  ['Collective', '#62d0e2', 'Your work in the world: your clients, your community, your impact.'],
+  ['Afterglow', '#ecc174', 'The legacy you leave: what outlasts you.'],
+  ['Kumara', '#86dca6', 'The practice that holds it all together, bringing all five circles into one clear path.']];
+function kCircles() {
+  const R = [44, 80, 112, 144, 176];
+  const rings = KCIRCLES.map(([n, c], k) => `<g class="k1-ring ${k ? '' : 'on'}" data-act="kcircle" data-c="${k}" style="--rc:${c}" tabindex="0" role="button" aria-label="${n}">
+      <circle class="hit" cx="200" cy="200" r="${R[k]}"/>${k ? `<circle class="glow" cx="200" cy="200" r="${R[k]}"/><circle class="line" cx="200" cy="200" r="${R[k]}"/>` : `<circle class="core" cx="200" cy="200" r="${R[0]}"/>`}
+      <text x="200" y="${k ? 200 - R[k] + 4 : 205}" text-anchor="middle" dominant-baseline="middle">${k ? n : 'Self'}</text></g>`).reverse().join('');
+  return `<div class="k1-circles"><div class="k1-art"><img src="img/circles-lake.webp" alt=""><svg viewBox="0 0 400 400" aria-label="The five circles. Tap one to learn about it.">
+      <defs><radialGradient id="k1core"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#d9d5ff"/><stop offset="1" stop-color="#a9a4ff" stop-opacity=".15"/></radialGradient></defs>${rings}</svg></div>
+    <div class="k1-info" aria-live="polite">${kCircleInfo(0)}</div>
+    <p class="k1-tap">Today is just about Self. Tap a circle to see what the others hold.</p></div>`;
+}
+function kCircleInfo(k) { const [n, c, d] = KCIRCLES[k];
+  return `<span class="k1-day" style="--rc:${c}">Day ${k + 1}${k ? '' : ' · Today'}</span><h3 style="color:${c}">${n}</h3><p>${d}</p>`; }
+
+/* a saved answer: every save is kept with its date, so they can update it and see how it’s changed */
+const kList = k => { const v = (S.km.self || {})[k]; return Array.isArray(v) ? v : v ? [{ text: v, at: S.km.d1done || new Date().toISOString() }] : []; };
+const kDate = iso => { const d = new Date(iso), y = d.getFullYear() !== new Date().getFullYear(); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(y ? { year: 'numeric' } : {}) }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); };
+function kField(k, q, ph) {
+  const list = kList(k), last = list[list.length - 1], ed = (S.view.kedit || {})[k] || !last, draft = (S.km.selfDraft || {})[k];
+  const log = list.length > 1 ? `<details class="kf-log"><summary>Earlier versions · ${list.length - 1}</summary><ol>${list.slice(0, -1).reverse().map(e => `<li><time>${kDate(e.at)}</time><p>${esc(e.text)}</p></li>`).join('')}</ol></details>` : '';
+  if (ed) return `<label class="q"><span>${q}</span><textarea rows="3" data-km="${k}" placeholder="${ph}">${esc(draft ?? last?.text ?? '')}</textarea></label>
+    <div class="kf-row"><button class="kf-save" data-act="ksave" data-k="${k}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${last ? 'Save update' : 'Save'}</button>${last ? `<button class="kf-cancel" data-act="kcancel" data-k="${k}">Cancel</button>` : ''}</div>${log}`;
+  return `<div class="q"><span>${q}</span></div><div class="kf-saved ${S.view.kfresh === k ? 'kf-new' : ''}"><p>${esc(last.text)}</p>
+    <div class="kf-meta"><span class="kf-ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Saved ${kDate(last.at)}</span><button class="kf-edit" data-act="kedit" data-k="${k}">Update</button></div></div>${log}`;
+}
 function kDay1() {
-  const a = S.km.self || {}, dn = !!S.km.d1done;
-  /* the five circles, Self at the center; colors from the Currents app */
-  const C = [['Self', '#9098e6'], ['Ohana', '#ec8aa8'], ['Collective', '#5cc3d6'], ['Afterglow', '#e0b563'], ['Kumara', '#7fcf9f']];
-  const rings = C.map(([n, c], k) => { const r = 26 + k * 26; return `<circle cx="160" cy="160" r="${r}" fill="none" stroke="${c}" stroke-width="${k ? 1.4 : 0}" opacity="${k ? .75 : 0}"/>${k ? `<text x="160" y="${160 - r + 15}" text-anchor="middle" fill="${c}">${n}</text>` : ''}`; }).reverse().join('');
+  const dn = !!S.km.d1done;
   const panel = (img, html, pos = '50% 50%') => `<figure class="k1-panel"><img src="img/story/${img}.webp" alt="" style="object-position:${pos}"><figcaption>${html}</figcaption></figure>`;
   return `<button class="ghost back" data-act="khome">‹ All five days</button>
     <div class="kday-hero" data-n="1"><i>1</i><div><small>Day 1</small><h1>Self</h1><p>${KGET[0]}</p></div></div>
@@ -420,24 +448,21 @@ function kDay1() {
       ${panel('reunion', 'And Lake had a wisdom to <em>share.</em>', '50% 62%')}
       ${panel('sky', 'A life, Lake said, flows through five <em>circles.</em>', '50% 40%')}
     </div>
-    <div class="block k1-circles"><svg viewBox="0 0 320 320" role="img" aria-label="Five circles: Self at the center, then Ohana, Collective, Afterglow and Kumara">
-        <defs><radialGradient id="k1g"><stop offset="0" stop-color="#c9c3ff"/><stop offset=".6" stop-color="#9098e6"/><stop offset="1" stop-color="#9098e6" stop-opacity="0"/></radialGradient></defs>
-        ${rings}<circle cx="160" cy="160" r="34" fill="url(#k1g)" class="k1-core"/><text x="160" y="165" text-anchor="middle" class="k1-self">Self</text></svg>
-      <p>Self, Ohana, Collective, Afterglow, and Kumara. Over five days, we’ll walk through all five.</p>
-      <p>But Kumara began at the center, with the one we forget the most. Before family, before work, before anyone else: <em>what do I want, just for me?</em></p></div>
+    <div class="block k1-cblock">${kCircles()}
+      <p class="k1-begin">Over five days, we’ll walk through all five. But Kumara began at the center, with the one we forget the most. Before family, before work, before anyone else: <em>what do I want, just for me?</em></p></div>
     <div class="block k1-read"><div class="bh"><b>River and Lake</b><span>The two sides</span></div>
       <p>Everything you want has two sides.</p>
       <p><b class="k-river">River</b> is what it looks like: <em>how you’d describe it.</em> The body, the skill, the thing you can point to.</p>
       <p><b class="k-lake">Lake</b> is the deeper quality inside it: <em>how you want it to feel.</em></p>
       <p>Most of us chase River. But Lake comes first. When you align with the feeling behind what you want, it draws what you want toward you.</p></div>
-    <div class="block"><div class="bh"><b>Your River</b><span>How it looks</span></div>
-      <label class="q"><span>Forget about everyone else for a minute. What do you want in 2027, just for you?</span><textarea rows="3" data-km="river" placeholder="Stronger and healthier. Playing an instrument…">${esc(a.river)}</textarea></label></div>
-    <div class="block"><div class="bh"><b>Your Lake</b><span>How it feels</span></div>
-      <label class="q"><span>Now picture it as already yours. How does it feel?</span><textarea rows="3" data-km="lake" placeholder="In a word, or a few…">${esc(a.lake)}</textarea></label>
-      <p class="saved" id="saved"></p></div>
+    <div class="block kf" data-kf="river"><div class="bh"><b>Your River</b><span>How it looks</span></div>${kField('river', 'Forget about everyone else for a minute. What do you want in 2027, just for you?', 'Stronger and healthier. Playing an instrument…')}</div>
+    <div class="block kf" data-kf="lake"><div class="bh"><b>Your Lake</b><span>How it feels</span></div>${kField('lake', 'Now picture it as already yours. How does it feel?', 'In a word, or a few…')}</div>
     <a class="card k1-kum" href="${KUM}" target="_blank" rel="noopener"><b>Feel it with Kūm →</b><span>Five minutes. In step 3, Feel the Lake, hold the feeling you just named as if it’s already yours.</span></a>
     <button class="done-btn ${dn ? 'is-done' : ''}" data-act="kdone">${dn ? '✓ Day 1 complete' : 'Complete Day 1'}</button>`;
 }
+/* redraw just one answer box, in place */
+function kRepaint(k) { const b = app.querySelector(`.kf[data-kf="${k}"]`); if (!b) return; const t = document.createElement('div'); t.innerHTML = kDay1();
+  b.replaceWith(t.querySelector(`.kf[data-kf="${k}"]`)); app.querySelectorAll('.kf textarea').forEach(fit); S.view.kfresh = null; }
 function flashDone() { const d = $('.kday[data-n="1"]'); if (d) { d.classList.remove('glow'); d.offsetWidth; d.classList.add('glow'); } }
 function openDay1() { glide(() => { S.view.kday = 1; render(); scrollTo(0, 0); }); }
 /* moving between pages: the old page fades and sinks, the new one rises in (view transitions where the browser has them) */
@@ -473,7 +498,7 @@ function intro() {
 }
 /* after the story: Step 1 (Day 1). Until its page is built, bring the Day 1 row into view and light it up */
 const KLOCK = '<span class="klock" aria-label="Locked"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>';
-const KGET = ['What you really want for yourself in 2027.', 'What you want with the people closest to you.', 'What you want to create in your work and the world.', 'The legacy you want to leave behind.', 'Bring it all together into one clear path.'];
+const KGET = ['What you want, just for you.', 'What you want with the people you love.', 'What you want to give the world.', 'What you want to leave behind.', 'How it all comes together.'];
 const KDAYS = ['Self', 'Ohana', 'Collective', 'Afterglow', 'Kumara'];
 function beginStep1() { if (S.km.intro) return openDay1(); const d = $('.kday[data-n="1"]'); if (!d) return; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 function introVideo() {
@@ -875,6 +900,17 @@ document.addEventListener('click', async e => {
     const fin = S.mm.finished, told = S.mm.told; S.mm = { finished: fin, told }; saveMM(false); S.view.day = null; render(); scrollTo(0, 0); });
   if (act === 'day') glide(() => { S.view.day = i; render(); scrollTo(0, 0); });
   if (act === 'home') glide(() => { S.view.day = null; render(); scrollTo(0, 0); });
+  if (act === 'kcircle') { const k = +el.dataset.c; app.querySelectorAll('.k1-ring').forEach(g => g.classList.toggle('on', g === el)); const inf = app.querySelector('.k1-info');
+    inf.classList.add('sw'); setTimeout(() => { inf.innerHTML = kCircleInfo(k); inf.classList.remove('sw'); }, 160); return; }
+  if (act === 'ksave' || act === 'kedit' || act === 'kcancel') { const k = el.dataset.k; S.view.kedit = S.view.kedit || {}; S.km.selfDraft = S.km.selfDraft || {};
+    if (act === 'ksave') { const ta = app.querySelector(`textarea[data-km="${k}"]`), v = ta.value.trim(), list = kList(k);
+      if (!v) { ta.classList.remove('nudge'); ta.offsetWidth; ta.classList.add('nudge'); return ta.focus(); }
+      if (!list.length || list[list.length - 1].text !== v) { list.push({ text: v, at: new Date().toISOString() }); S.km.self = S.km.self || {}; S.km.self[k] = list; S.view.kfresh = k; }
+      delete S.km.selfDraft[k]; S.view.kedit[k] = false; clearTimeout(kmT); store.saveProgress('kumara', S.km).catch(x => console.error(x)); }
+    if (act === 'kedit') S.view.kedit[k] = true;
+    if (act === 'kcancel') { S.view.kedit[k] = false; delete S.km.selfDraft[k]; }
+    kRepaint(k); if (act === 'kedit') { const ta = app.querySelector(`textarea[data-km="${k}"]`); ta?.focus(); ta?.setSelectionRange(ta.value.length, ta.value.length); }
+    return; }
   if (act === 'khome') glide(() => { S.view.kday = null; render(); scrollTo(0, 0); });
   if (act === 'kdone') { S.km.d1done = new Date().toISOString(); store.saveProgress('kumara', S.km).catch(x => console.error(x)); glide(() => { S.view.kday = null; render(); scrollTo(0, 0); flashDone(); }); }
   if (act === 'preview') { S.preview = !S.preview; render(); }
@@ -919,9 +955,8 @@ let tmr;
 let kmT = 0;
 app.addEventListener('input', e => {
   const t = e.target; if (!t.matches('textarea[data-km]')) return;
-  fit(t); S.km.self = S.km.self || {}; S.km.self[t.dataset.km] = t.value;
+  fit(t); S.km.selfDraft = S.km.selfDraft || {}; S.km.selfDraft[t.dataset.km] = t.value;
   clearTimeout(kmT); kmT = setTimeout(() => store.saveProgress('kumara', S.km).catch(x => console.error(x)), 700);
-  clearTimeout(tmr); flash('Saved'); tmr = setTimeout(() => flash(''), 1500);
 });
 app.addEventListener('input', e => {
   const t = e.target; if (!t.matches('textarea[data-day]')) return;
