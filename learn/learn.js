@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.66';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.67';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -394,8 +394,8 @@ function kumara() {
   setTheme('var(--leaf)');
   const seen = !!S.km.intro;
   const day = n => n === 1
-    ? `<li><button class="kday ${seen ? 'open' : 'shut'}" data-act="kday" data-n="1"><i>1</i><span><b>Day 1</b><span>${seen ? 'Your lesson arrives by email' : 'Watch the intro to unlock'}</span></span><span class="chip">${seen ? 'Unlocked' : 'Locked'}</span></button></li>`
-    : `<li class="kday" data-n="${n}"><i>${n}</i><span><b>Day ${n}</b><span>Your lesson arrives by email</span></span><span class="chip">Soon</span></li>`;
+    ? `<li><button class="kday ${seen ? 'open' : 'shut'}" data-act="kday" data-n="1"><i>1</i><span><small>Day 1</small><b>Self</b><span>${seen ? 'Your lesson arrives by email' : 'Watch the intro to unlock'}</span></span>${seen ? '<span class="chip">Unlocked</span>' : KLOCK}</button></li>`
+    : `<li class="kday" data-n="${n}"><i>${n}</i><span><small>Day ${n}</small><b>${KDAYS[n - 1]}</b><span>Your lesson arrives by email</span></span>${KLOCK}</li>`;
   return `<div class="cover fade k-cover" data-act="intro"><img src="img/kumara-path.webp" alt=""><div class="in">
       <span class="tag">Kumara · Step 1 ${BETA}</span>
       <h1>What do you<br><em>want in 2027?</em></h1>
@@ -420,6 +420,8 @@ function intro() {
     .catch(e => { console.error(e); introVideo(); });
 }
 /* after the story: Step 1 (Day 1). Until its page is built, bring the Day 1 row into view and light it up */
+const KLOCK = '<span class="klock" aria-label="Locked"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>';
+const KDAYS = ['Self', 'Ohana', 'Collective', 'Afterglow', 'Kumara'];
 function beginStep1() { const d = $('.kday[data-n="1"]'); if (!d) return; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); d.classList.remove('glow'); d.offsetWidth; d.classList.add('glow'); }
 function introVideo() {
   dlg.classList.add('wide');

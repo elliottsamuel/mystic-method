@@ -833,3 +833,7 @@ button.kday:hover::before{transform:scale(1.05)}
 [data-n="3"].kday{--bp:47% 62%;--bs:250%;--h:-30deg}
 [data-n="4"].kday{--bp:52% 40%;--bs:300%;--h:55deg}
 [data-n="5"].kday{--bp:49% 72%;--bs:220%;--h:-60deg}
+.kday b,.kday span{text-shadow:0 1px 10px rgba(8,6,16,.85)}
+.kday small{display:block;font:500 .62rem var(--body);letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.7);margin-bottom:2px;text-shadow:0 1px 8px rgba(8,6,16,.85)}
+.kday b{font-size:1.35rem}
+.klock{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.12);backdrop-filter:blur(6px);color:#fff}
