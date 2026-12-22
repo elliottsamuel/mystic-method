@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.90';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.91';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -410,10 +410,10 @@ function kumara() {
 /* the five circles, Self at the center (colors from the Currents app) */
 const KCIRCLES = [
   ['Self', '#a9a4ff', 'What you want for yourself: for your own body, your health, your growth, and your joy.'],
-  ['Ohana', '#f29bb7', 'What you want with your family, your close friends, and the people nearest to you.'],
-  ['Collective', '#62d0e2', 'What you want to create in the world: for your work, your community, and the impact you make.'],
-  ['Afterglow', '#ecc174', 'What you want to leave behind: the legacy that outlasts you.'],
-  ['Kumara', '#86dca6', 'How it all comes together: the practice that weaves all five circles into one clear path.']];
+  ['Ohana', '#f29bb7', 'What you want to experience with your family, your close friends, your clients: everyone you have a direct relationship with.'],
+  ['Collective', '#62d0e2', 'The impact you want to have on the world.'],
+  ['Afterglow', '#ecc174', 'How you want the world to be different after you’re gone.'],
+  ['Kumara', '#86dca6', 'The story only you were born to live. It reveals itself on Day 5.']];
 function kCircles() {
   const R = [44, 80, 112, 144, 176];
   const rings = KCIRCLES.map(([n, c], k) => `<g class="k1-ring ${k ? '' : 'on'}" data-act="kcircle" data-c="${k}" style="--rc:${c}" tabindex="0" role="button" aria-label="${n}">
@@ -498,7 +498,7 @@ function intro() {
 }
 /* after the story: Step 1 (Day 1). Until its page is built, bring the Day 1 row into view and light it up */
 const KLOCK = '<span class="klock" aria-label="Locked"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>';
-const KGET = ['What you want, just for you.', 'What you want with the people you love.', 'What you want to give the world.', 'What you want to leave behind.', 'How it all comes together.'];
+const KGET = ['What you want, just for you.', 'What you want with the people in your life.', 'The impact you want to have on the world.', 'How you want the world to be after you’re gone.', 'The story only you can live.'];
 const KDAYS = ['Self', 'Ohana', 'Collective', 'Afterglow', 'Kumara'];
 function beginStep1() { if (S.km.intro) return openDay1(); const d = $('.kday[data-n="1"]'); if (!d) return; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 function introVideo() {
