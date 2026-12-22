@@ -31,7 +31,7 @@ const CHAPTERS = [
     { img: 'palace', secs: 7, text: 'In the palace lived a child named <em>Kumara.</em>', from: [1.04, 0, 0], to: [1.14, 0, -3] },
     { img: 'family', secs: 8, text: 'Kumara lived in a world that demanded much, and saw <em>little.</em>', from: [1.04, 0, 2], to: [1.16, 0, -4] },
     { img: 'stars', secs: 9, text: 'But every night, Kumara looked up at the stars, and dreamed of <em>something more.</em>', from: [1.3, 0, 12], to: [1.05, 0, -10] },
-    { img: 'blame', secs: 7, text: 'When the wall broke, the great city descended into <em>discord.</em>', from: [1.02, 0, 0], to: [1.14, 4, -4] },
+    { img: 'blame', secs: 7, text: 'When the wall broke, the great city descended into <em>conflict.</em>', from: [1.02, 0, 0], to: [1.14, 4, -4] },
     { img: 'blame', secs: 8, text: 'Some blamed the hard-working builders. Others blamed <em>River.</em>', from: [1.14, 4, -4], to: [1.26, 8, -8] },
     { img: 'blame', secs: 7, text: 'Everyone took a side. Everyone except <em>Kumara.</em>', from: [1.26, 8, -8], to: [1.9, -45, 45] },
     { img: 'blame', secs: 8, text: 'Above all the shouting, all Kumara could hear was the rushing of <em>River.</em>', from: [1.9, -45, 45], to: [2.05, -48, 48] },
