@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.154';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.155';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -585,7 +585,7 @@ function intro() {
   try { const AC = window.AudioContext || window.webkitAudioContext, c = new AC(); gain = c.createGain(); gain.gain.value = 0;
     c.createMediaElementSource(music).connect(gain); gain.connect(c.destination); c.resume().catch(() => {}); } catch (e) { gain = null; music.volume = 0; }
   music.play().catch(() => {});
-  import('./story.js?v=37').then(m => window.__story = m.openStory({ autoplay: true, music, gain, onFeedback: () => feedback(), onBegin: beginStep1, onDone: () => { const first = !S.km.intro; watched();
+  import('./story.js?v=38').then(m => window.__story = m.openStory({ autoplay: true, music, gain, onFeedback: () => feedback(), onBegin: beginStep1, onDone: () => { const first = !S.km.intro; watched();
       return first ? '<b>Day 1 is unlocked.</b>' : ''; } }))
     .catch(e => { console.error(e); introVideo(); });
 }
@@ -608,6 +608,8 @@ function miniOpen(music, gain) {
   el.innerHTML = `<img src="img/story/onward.webp" alt=""><div class="mini-t"><b>Kumara</b><span>Music by Isaac Haines</span></div>
     <button class="mini-pp" aria-label="Pause"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg></button>
     <button class="mini-x" aria-label="Stop the music">×</button>`;
+  /* it sits just under the top bar */
+  el.style.top = Math.round((app.querySelector('.bar')?.getBoundingClientRect().bottom || 0) + 8) + 'px';
   document.body.append(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
   const pp = el.querySelector('.mini-pp'), paint = on => { pp.setAttribute('aria-label', on ? 'Pause' : 'Play'); pp.innerHTML = on
     ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>'
