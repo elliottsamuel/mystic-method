@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.34';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.35';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://midlife-mystic.com/course/';
 const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_code=FOUNDING';
@@ -143,7 +143,9 @@ function top() {
       <img src="img/${p.img}.webp" alt=""><span class="ad-tx"><small>${p.sub}</small><b>${p.name}</b><span>${p.blurb}</span></span>
       ${S.product === k ? '<i class="here"><span></span>You’re here</i>' : ''}</button></li>`;
   return `<div class="bar" id="switch">
-    <button class="homebtn" data-act="product" data-p="home" aria-label="Mystic Meadow"><span class="sun"></span></button>
+    <button class="homebtn" data-act="product" data-p="home" aria-label="Mystic Meadow"><span class="sun"></span><span class="dwm" aria-hidden="true">Mystic Meadow</span></button>
+    <nav class="dtabs" aria-label="Programs">${[['home', { name: 'Home', c: 'var(--orange)' }], ...Object.entries(PRODUCTS), ...(isAdmin() ? [['admin', { name: 'Admin', c: 'var(--lav)' }]] : [])].map(([k, p]) =>
+      `<button class="dtab ${S.product === k ? 'on' : ''}" data-act="product" data-p="${k}" style="--pc:${p.c}" ${S.product === k ? 'aria-current="page"' : ''}>${p.name}</button>`).join('')}</nav>
     <button class="cur" data-act="menu" aria-haspopup="menu" aria-expanded="false" style="--pc:${cur.c}"><b>${label}</b><span class="chev" aria-hidden="true"></span></button>
     <button class="me-btn" data-act="account" aria-label="Your account"><span data-av>${init}</span></button>
     <div class="menu" role="menu" aria-label="Your programs">
