@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.132';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.133';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -650,7 +650,7 @@ function feedback(kind = 'insight', inbox = isAdmin() && !S.as) {
     const share = kind === 'insight' && q('.fb-share input').checked;
     btn.disabled = true; btn.classList.add('busy'); btn.querySelector('span').textContent = 'Sending';
     try { await store.feedback({ kind, body: smart(body), place: inStory && about === 'story' ? 'Kumara story' : label(), share,
-        ...(share ? { name: q('.fb-name input').value.trim().slice(0, 80) || null, avatar: av || null } : {}) });
+        ...(share ? { name: q('.fb-name input').value.trim().slice(0, 60) || null, avatar: av || null } : {}) });
       swapSheet(`<small class="sh-k" style="--pc:#FFB36B">Feedback</small><h2>Thank <em>you.</em></h2><p>I read every one.</p><button class="watch" data-act="close-dlg"><span>Close</span></button>`); }
     catch (x) { console.error(x); btn.disabled = false; btn.classList.remove('busy'); btn.querySelector('span').textContent = 'Try again'; } };
 }
