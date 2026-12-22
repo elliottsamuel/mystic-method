@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.58';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.59';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -654,7 +654,7 @@ function admin() {
       <div class="toggles">${sellable.map(([k, pr]) => { const on = (tcGet().owns || []).includes(k); return `<button class="tog ${on ? 'on' : ''}" style="--pc:${pr.c}" data-act="tc-grant" data-p="${k}" aria-pressed="${on}">${pr.name}</button>`; }).join('')}</div>
       <div class="row"><button class="viewas" data-act="view-as">View as</button><button class="viewas" data-act="tc-reset">Start fresh</button></div></div>
     <ul class="people">${S.people.map(p => { const me = p.user_id === S.user.id;
-      return `<li class="person"><div class="who"><b>${esc(p.email || 'No email')}${me ? ' (you)' : ''}</b><small>Joined ${new Date(p.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</small>${me ? '' : `<button class="viewas" data-act="view-as" data-uid="${p.user_id}">View as</button>`}</div>
+      return `<li class="person"><div class="who"><b>${esc(p.email || 'No email')}${me ? ' (you)' : ''}</b><small>Joined ${new Date(p.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</small>${me ? '<button class="viewas" data-act="me-reset">Start fresh</button>' : `<button class="viewas" data-act="view-as" data-uid="${p.user_id}">View as</button>`}</div>
         <div class="toggles">${sellable.map(([k, pr]) => `<button class="tog ${p.products.includes(k) ? 'on' : ''}" style="--pc:${pr.c}" data-act="grant" data-uid="${p.user_id}" data-p="${k}" aria-pressed="${p.products.includes(k)}">${pr.name}</button>`).join('')}
           <button class="tog ${p.role === 'admin' ? 'on' : ''}" style="--pc:var(--lav)" data-act="role" data-uid="${p.user_id}" ${me ? 'disabled title="You can’t change your own role"' : ''} aria-pressed="${p.role === 'admin'}">Admin</button></div></li>`; }).join('')}</ul>`;
 }
@@ -780,9 +780,11 @@ document.addEventListener('click', async e => {
   if (act === 'avatar') return avatarEditor();
   if (act === 'kday') { if (!S.km.intro) ask('Watch the intro first', 'Watch the intro to unlock Day 1.', 'Watch the intro', intro); return; }
   if (act === 'product') { menu(false); if (dlg.open) dlg.close(); return go(el.dataset.p); }
-  /* admins: forget which notes this browser has seen, so the Meadow opens as it does for someone new (progress stays) */
-  if (act === 'see-fresh') { try { ['mm-preview', 'mm-beta-shown', 'mm-as'].forEach(k => sessionStorage.removeItem(k)); ['mm-beta-kumara', 'mm-upd-seen', 'mm-library-product'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
-    location.replace(location.pathname + (DEMO ? '?demo' : '')); return; }
+  /* admins: their own account back to the beginning: course progress cleared, notes show again; programs and avatar stay */
+  if (act === 'me-reset') return ask('Start fresh?', 'Your progress in the courses goes back to the start, and the notes show again. Your programs and avatar stay as they are.', 'Start fresh', async () => {
+    try { await Promise.all(['kumara', 'mystic-method'].map(k => store.saveProgress(k, {}))); } catch (e) { console.error(e); }
+    try { ['mm-preview', 'mm-beta-shown', 'mm-as'].forEach(k => sessionStorage.removeItem(k)); ['mm-beta-kumara', 'mm-upd-seen', 'mm-library-product'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    location.replace(location.pathname + (DEMO ? '?demo' : '')); });
   if (act === 'account') {
     const email = S.user.email || '', owned = Object.entries(PRODUCTS).filter(([k]) => has(k));
     dlg.classList.add('acct-dlg');
@@ -790,7 +792,7 @@ document.addEventListener('click', async e => {
       <div class="me"><button class="ring" data-act="avatar" aria-label="Change your avatar"><span data-av>${esc((email[0] || '?').toUpperCase())}</span><i class="pen" aria-hidden="true"></i></button><b>${esc(email)}</b><small>${isAdmin() ? 'Admin' : 'Member'}</small></div>
       <span class="label">Your programs</span>
       <ul class="mine">${owned.map(([k, p]) => `<li><button data-act="product" data-p="${k}" style="--pc:${p.c}"><img src="img/${p.img}.webp" alt=""><span><b>${p.name}</b><small>${p.sub}</small></span><i>→</i></button></li>`).join('')}</ul>
-      ${isAdmin() ? '<button class="linkrow" data-act="see-fresh">See it fresh <span>↺</span></button><a class="linkrow" href="../">Open the Mystic Method app <span>→</span></a>' : ''}
+      ${isAdmin() ? '<a class="linkrow" href="../">Open the Mystic Method app <span>→</span></a>' : ''}
       <button class="signout" value="out">Sign out</button><p class="ver">${VERSION}</p></div>`;
     paintAvatars();
     dlg.querySelectorAll('button:not([data-act])').forEach(b => b.onclick = async () => { dlg.close(); if (b.value === 'out') { if (DEMO) { location.href = location.pathname; return; } await client.auth.signOut(); } });
