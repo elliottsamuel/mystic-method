@@ -26,7 +26,7 @@ const CHAPTERS = [
     { img: 'dam', secs: 8, text: 'and build a wall to hold River <em>still.</em>', from: [1.06, 0, 10], to: [1.26, 0, -8] },
     { img: 'festival', secs: 9, text: 'They celebrated their <em>ingenuity.</em>', from: [1.3, 0, 8], to: [1.08, 0, -2] },
     { img: 'heron', secs: 8, text: 'Only the heron saw the <em>crack.</em>', from: [1.08, 0, -12], to: [1.28, 0, 6] },
-    { img: 'burst', secs: 9, text: 'River was too powerful a force to be <em>contained.</em>', from: [1.04, 0, 0], to: [1.3, 0, 6] } ] },
+    { img: 'burst', secs: 9, text: 'River was too powerful to be <em>contained.</em>', from: [1.04, 0, 0], to: [1.3, 0, 6] } ] },
   { name: 'Kumara', beats: [
     { img: 'palace', secs: 7, text: 'In the palace lived a child named <em>Kumara.</em>', from: [1.04, 0, 0], to: [1.14, 0, -3] },
     { img: 'family', secs: 8, text: 'Kumara lived in a world that demanded much, and saw <em>little.</em>', from: [1.04, 0, 2], to: [1.16, 0, -4] },
