@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.37';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.38';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://midlife-mystic.com/course/';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -28,27 +28,36 @@ const HOME = { name: 'Mystic Meadow', sub: 'Welcome', c: 'var(--orange)', blurb:
 const ADMIN = { name: 'Admin', sub: 'People and access', c: 'var(--lav)' };
 
 const PATHS = {
-  marketing: { img: 'path-marketing', name: 'A piece of marketing', short: 'Marketing', c: 'var(--sun)', what: 'A post, a campaign, a launch. Find the message that makes the right people lean in.', it: 'this marketing' },
-  product: { img: 'path-product', name: 'A product you’re creating', short: 'Product', c: 'var(--teal)', what: 'An offer, a program, a business. Shape it around what your people actually want.', it: 'your product' },
-  personal: { img: 'path-challenge', name: 'A personal challenge', short: 'Personal challenge', c: 'var(--clay)', what: 'A decision, a crossroads, a crisis. Find a way through you can trust.', it: 'this challenge' } };
+  marketing: { img: 'path-marketing-ad', name: 'A piece of marketing', short: 'Marketing', c: 'var(--sun)', what: 'A post, a campaign, a launch.<br>Find the message that makes the right people lean in.', it: 'this marketing' },
+  product: { img: 'path-product-workshop', name: 'A product you’re creating', short: 'Product', c: 'var(--teal)', what: 'An offer, a program, a business.<br>Shape it around what your people actually want.', it: 'your product' },
+  personal: { img: 'path-challenge', name: 'A personal challenge', short: 'Personal challenge', c: 'var(--clay)', what: 'A decision, a crossroads, a crisis.<br>Find a way through you can trust.', it: 'this challenge' } };
 const DAYS = [
-  { t: 'Clarify your destination', s: 'See where you really want to go.', c: 'var(--sun)',
+  { t: 'Clarify your destination', s: 'See where you really want to go.', h: 'Know exactly what you’re reaching for.', l: 'Name what you’re building and what success really looks like, so every choice after this has a clear target.', c: 'var(--sun)',
     q: { personal: ['What’s the challenge, in a line?', 'If this resolved in the best possible way, what would be true?', 'How would you feel?'],
          product: ['What are you creating, in a line?', 'When it’s out in the world and working, what’s happening?', 'How do you feel when you see it working?'],
          marketing: ['What’s the piece of marketing, in a line?', 'When it works, what happens?', 'How do you feel when it lands?'] } },
-  { t: 'Visualize the path', s: 'See where you are, and the way from here to there.', c: 'var(--teal)',
+  { t: 'Visualize the path', s: 'See where you are, and the way from here to there.', h: 'See the way from here to there.', l: 'Get honest about where you stand and what’s in the way, then map a path you can actually walk.', c: 'var(--teal)',
     q: { all: ['Where are you right now with {it}, honestly?', 'What feels in the way?', 'What could the path from here to there look like?'] } },
-  { t: 'Feel the transformation', s: 'Feel it as if it’s already done.', c: 'var(--clay)',
+  { t: 'Feel the transformation', s: 'Feel it as if it’s already done.', h: 'Feel it working before it exists.', l: 'Step into the finished version of your dream and find the conviction that carries you through the hard parts.', c: 'var(--clay)',
     q: { all: ['Picture {it} already done. What do you see?', 'What do you feel, and where do you feel it?', 'What changes in you?'] } },
-  { t: 'Follow your strategy', s: 'Find the next step, and take it.', c: 'var(--orange)',
+  { t: 'Follow your strategy', s: 'Find the next step, and take it.', h: 'Turn the vision into your next move.', l: 'Pick the simplest step that matters, decide when you’ll take it, and plan for doubt before it shows up.', c: 'var(--orange)',
     q: { all: ['What’s the simplest next step?', 'When will you take it?', 'What will you do if doubt shows up?'] } },
-  { t: 'Be yourself', s: 'Let who you are lead the way.', c: 'var(--lav)',
+  { t: 'Be yourself', s: 'Let who you are lead the way.', h: 'Build it in a way only you could.', l: 'Find where your dream lets you be fully yourself, and leave trusting your own instincts to lead.', c: 'var(--lav)',
     q: { all: ['Where does {it} let you be exactly who you are?', 'What would you do differently if you fully trusted yourself?', 'Looking back on these five days, what’s different?'] } } ];
 
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app'), dlg = $('#dlg');
 /* when a window opens, focus the window itself, not its first button (which would light up the close button) */
-dlg.tabIndex = -1; { const open = dlg.showModal.bind(dlg); dlg.showModal = () => { open(); dlg.focus({ preventScroll: true }); }; }
+dlg.tabIndex = -1;
+/* windows fade out as gently as they came in: the window and the dark behind it fade together, then it really closes */
+{ const open = dlg.showModal.bind(dlg), shut = dlg.close.bind(dlg), isOpen = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'open').get;
+  let closing = 0;
+  Object.defineProperty(dlg, 'open', { configurable: true, get: () => isOpen.call(dlg) && !closing });
+  dlg.showModal = () => { if (closing) { clearTimeout(closing); closing = 0; dlg.classList.remove('closing'); shut(); } open(); dlg.focus({ preventScroll: true }); };
+  dlg.close = () => { if (!isOpen.call(dlg) || closing) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return shut();
+    dlg.classList.add('closing'); closing = setTimeout(() => { closing = 0; dlg.classList.remove('closing'); shut(); }, 280); };
+  dlg.addEventListener('cancel', e => { e.preventDefault(); dlg.close(); }); }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const smart = s => String(s ?? '').replace(/(^|[\s(\[{\u2014\u2013/-])'/g, '$1\u2018').replace(/'/g, '\u2019').replace(/(^|[\s(\[{\u2018\u2014\u2013/-])"/g, '$1\u201C').replace(/"/g, '\u201D');
 const setTheme = c => document.documentElement.style.setProperty('--c', c);
@@ -135,6 +144,7 @@ async function viewAs(on, person) {
 const has = p => PRODUCTS[p].free || S.owns.has(p);
 const isAdmin = () => S.role === 'admin';
 
+const dtab = (k, p) => `<button class="dtab ${S.product === k ? 'on' : ''}" data-act="product" data-p="${k}" style="--pc:${p.c}" ${S.product === k ? 'aria-current="page"' : ''}>${p.name}</button>`;
 function top() {
   const onHome = S.product === 'home', cur = PRODUCTS[S.product] || (onHome ? HOME : ADMIN);
   const label = onHome ? 'Choose a program' : cur.name, init = esc(((S.user?.email || '?')[0]).toUpperCase());
@@ -144,8 +154,11 @@ function top() {
       ${S.product === k ? '<i class="here"><span></span>You’re here</i>' : ''}</button></li>`;
   return `<div class="bar" id="switch">
     <button class="homebtn" data-act="product" data-p="home" aria-label="Mystic Meadow"><span class="sun"></span><span class="dwm" aria-hidden="true">Mystic Meadow</span></button>
-    <nav class="dtabs" aria-label="Programs">${[['home', { name: 'Home', c: 'var(--orange)' }], ...Object.entries(PRODUCTS), ...(isAdmin() ? [['admin', { name: 'Admin', c: 'var(--lav)' }]] : [])].map(([k, p]) =>
-      `<button class="dtab ${S.product === k ? 'on' : ''}" data-act="product" data-p="${k}" style="--pc:${p.c}" ${S.product === k ? 'aria-current="page"' : ''}>${p.name}</button>`).join('')}</nav>
+    <nav class="dtabs" aria-label="Programs">${dtab('home', { name: 'Home', c: 'var(--orange)' })}
+      <div class="dprog">
+        <button class="dprog-btn ${PRODUCTS[S.product] ? 'on' : ''}" data-act="dmenu" aria-haspopup="menu" aria-expanded="false" style="--pc:${PRODUCTS[S.product]?.c || 'var(--orange)'}"><span>${PRODUCTS[S.product]?.name || 'Programs'}</span><i class="chev" aria-hidden="true"></i></button>
+        <div class="dmenu" role="menu" aria-label="Your programs">${Object.entries(PRODUCTS).map(([k, p]) => `<button class="dopt ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}"><img src="img/${p.img}.webp" alt=""><span><small>${p.sub}</small><b>${p.name}</b><em>${p.blurb}</em></span></button>`).join('')}</div>
+      </div>${isAdmin() ? dtab('admin', { name: 'Admin', c: 'var(--lav)' }) : ''}</nav>
     <button class="cur" data-act="menu" aria-haspopup="menu" aria-expanded="false" style="--pc:${cur.c}"><b>${label}</b><span class="chev" aria-hidden="true"></span></button>
     <button class="me-btn" data-act="account" aria-label="Your account"><span data-av>${init}</span></button>
     <div class="menu" role="menu" aria-label="Your programs">
@@ -418,7 +431,7 @@ function course() {
     <p class="lede">${Object.keys(done).length === 5 ? 'You’ve walked all five steps. Every day stays open for you.' : 'One step a day. Take your time with each.'}</p>
     <ol class="map">${DAYS.map((d, i) => { const o = open(i), dn = done[i + 1];
       return `<li><button class="tile ${o ? '' : 'locked'} ${dn ? 'done' : ''}" style="--dc:${d.c}" data-act="${o ? 'day' : ''}" data-i="${i}" ${o ? '' : 'aria-disabled="true"'}>
-        <img src="img/step-${i + 1}-wide.webp" alt=""><span><span class="n">Day ${i + 1}</span><h3>${d.t}</h3><span class="st">${d.s}</span></span>
+        <img src="img/step-${i + 1}-scene.webp" alt=""><span><span class="n">Day ${i + 1} / Step ${i + 1} · ${d.t}</span><h3>${d.h}</h3><span class="st">${d.l}</span></span>
         <span class="chip">${dn ? '✓ Done' : o ? 'Open' : 'Unlocks ' + unlockOn(i)}</span></button></li>`; }).join('')}</ol>
     ${st.finished ? story() : ''}`;
 }
@@ -430,7 +443,7 @@ function day(i) {
     ? `<div class="soonbox"><b>Coming next:</b> add the people this involves (a spouse, child, parent, co-worker, or someone by name) and map their A and B too. Yours always comes first.</div>`
     : `<div class="soonbox"><b>Coming next:</b> design up to three customers. Choose how they look, give them a name and an age, pick their interests, and see their A and B by name.</div>`) : '';
   return `<button class="ghost back" data-act="home">‹ All five days</button>
-    <div class="dayhero"><img src="img/step-${i + 1}-wide.webp" alt=""><div><span class="n">Day ${i + 1} of 5</span><h1>${d.t}</h1><p>${d.s}</p></div></div>
+    <div class="dayhero"><img src="img/step-${i + 1}-scene.webp" alt=""><div><span class="n">Day ${i + 1} / Step ${i + 1} · ${d.t}</span><h1>${d.h}</h1><p>${d.l}</p></div></div>
     <div class="block"><div class="bh"><b>Watch</b><span>2.5 min</span></div><div class="video"><div><div class="play">▶</div>Video coming soon</div></div></div>
     <div class="block"><div class="bh"><b>Read</b><span>2.5 min</span></div><p class="ph">Lesson coming soon.</p></div>
     <div class="block"><div class="bh"><b>Reflect</b><span>As long as you need</span></div>
@@ -517,6 +530,15 @@ function ask(title, body, yes, onYes) {
 }
 
 /* ---------- the product menu ---------- */
+function dmenu(open) {   // the desktop programs dropdown
+  const d = $('#switch .dprog'); if (!d) return;
+  open = open ?? !d.classList.contains('open'); d.classList.toggle('open', open); $('.dprog-btn', d).setAttribute('aria-expanded', open);
+  if (open) ($('.dopt.on', d) || $('.dopt', d))?.focus({ preventScroll: true });
+}
+document.addEventListener('click', e => { if (!e.target.closest('.dprog')) dmenu(false); }, true);
+document.addEventListener('keydown', e => { const d = $('#switch .dprog'); if (!d?.classList.contains('open')) return;
+  if (e.key === 'Escape') { dmenu(false); $('.dprog-btn', d).focus(); }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const o = [...d.querySelectorAll('.dopt')], i = o.indexOf(document.activeElement); o[(i + (e.key === 'ArrowDown' ? 1 : -1) + o.length) % o.length].focus(); } });
 function menu(open) {
   const sw = $('#switch'); if (!sw) return;
   open = open ?? !sw.classList.contains('open');
@@ -543,6 +565,7 @@ document.addEventListener('click', async e => {
   const act = el.dataset.act, i = +el.dataset.i;
   if (act === 'again') return render2();
   if (act === 'menu') return menu();
+  if (act === 'dmenu') return dmenu();
   if (act === 'intro') return intro();
   if (act === 'intro-done') return watched();
   if (act === 'intro-reset') { delete S.km.intro; store.saveProgress('kumara', S.km).catch(x => console.error(x)); dlg.close(); return render(); }
