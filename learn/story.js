@@ -41,7 +41,7 @@ const CHAPTERS = [
     { img: 'reunion', secs: 7, text: 'Kumara smiled, and Lake smiled <em>back.</em>', from: [1.24, 0, -14], to: [1.1, 0, -4] },
     { img: 'reunion', secs: 8, text: 'Only then did Lake see how <em>lonely</em> the stillness had been.', from: [1.1, 0, -4], to: [1.04, 0, 2] },
     { img: 'sky', secs: 7, text: 'River is a gift, never meant to be <em>held.</em>', from: [1.5, 0, 22], to: [1.38, 0, 16] },
-    { img: 'sky', secs: 7, text: 'And Lake is who we <em>really are.</em>', from: [1.38, 0, 16], to: [1.3, 0, 12] },
+    { img: 'sky', secs: 7, text: 'And Lake is our <em>destiny.</em>', from: [1.38, 0, 16], to: [1.3, 0, 12] },
     { img: 'onward', secs: 11, text: 'The seed of Kumara<br><em>now lives inside of you.</em>', from: [1.02, 0, 0], to: [1.22, 0, -8] } ] } ];
 
 const FADE = 1.6;   // seconds of crossfade between pictures
@@ -60,7 +60,7 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
     <p class="st-words" aria-live="polite"></p>
     <button class="st-x" aria-label="Close"></button>${onFeedback ? '<button class="st-fb">Feedback</button>' : ''}
     <div class="st-start"><button class="st-big" aria-label="Play"><span class="st-tri"></span></button><small>Turn your sound on</small></div>
-    <div class="st-end" hidden><p></p><div class="st-btns"><button class="st-again">Watch again</button><button class="st-begin">Begin Step 1</button></div></div>
+    <div class="st-end" hidden><p></p><div class="st-btns"><button class="st-again">Watch again</button><button class="st-begin">Begin Step 1</button></div><small class="st-credits">Music by Isaac Haines · Story by Mystic</small></div>
     <div class="st-ctrl">
       <button class="st-pp" aria-label="Play"><span></span></button>
       <div class="st-bar" role="slider" aria-label="Chapters" tabindex="0">${chap.map((c, i) => `<span class="st-seg ${c.ready ? '' : 'soon'}" data-i="${i}"><i></i></span>`).join('')}</div>
