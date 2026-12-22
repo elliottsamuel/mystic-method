@@ -809,7 +809,7 @@ dialog .row .solid{padding:.55em 1.15em;font-size:.9rem}
 .k-cover{cursor:pointer;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 .k-cover:active{transform:scale(.99)}
 
-dialog.fb-still .fb-fold,dialog.fb-still .sh-in{transition:none!important}
+dialog.fb-still .fb-fold,dialog.fb-still .fb-fold *,dialog.fb-still .sh-in,dialog.fb-still .sh-in>*{transition:none!important}
 
 /* story end: Watch again and Begin Step 1, side by side */
 .st-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}

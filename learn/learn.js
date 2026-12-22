@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.76';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.77';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -415,7 +415,7 @@ function intro() {
   try { const AC = window.AudioContext || window.webkitAudioContext, c = new AC(); gain = c.createGain(); gain.gain.value = 0;
     c.createMediaElementSource(music).connect(gain); gain.connect(c.destination); c.resume().catch(() => {}); } catch (e) { gain = null; music.volume = 0; }
   music.play().catch(() => {});
-  import('./story.js?v=21').then(m => window.__story = m.openStory({ autoplay: true, music, gain, onFeedback: () => feedback(), onBegin: () => setTimeout(beginStep1, 450), onDone: () => { const first = !S.km.intro; watched();
+  import('./story.js?v=22').then(m => window.__story = m.openStory({ autoplay: true, music, gain, onFeedback: () => feedback(), onBegin: () => setTimeout(beginStep1, 450), onDone: () => { const first = !S.km.intro; watched();
       return first ? '<b>Day 1 is unlocked.</b>' : ''; } }))
     .catch(e => { console.error(e); introVideo(); });
 }
@@ -515,7 +515,8 @@ function feedback(kind = 'insight', inbox = isAdmin() && !S.as) {
   /* set the starting folds with no animation, so the sheet rises already its full size and doesn’t jump */
   dlg.classList.add('fb-still'); pick(kind); paintAbout(); paintAv();
   if (about === 'program') fold(q('.fb-sub'), true);
-  dlg.offsetHeight; requestAnimationFrame(() => requestAnimationFrame(() => dlg.classList.remove('fb-still')));
+  /* hold still until the sheet has fully risen (phones can lay it out late), so nothing glides while it opens */
+  dlg.offsetHeight; setTimeout(() => dlg.classList.remove('fb-still'), 520);
   q('.fb-kinds').onclick = e => { const b = e.target.closest('button'); if (b) pick(b.dataset.k); };
   q('.fb-dd').onclick = () => { const on = !q('.fb-about > .fb-fold').classList.contains('open'); fold(q('.fb-about > .fb-fold'), on); q('.fb-dd').setAttribute('aria-expanded', on); };
   q('.fb-opts').onclick = e => { const a = e.target.closest('[data-a]'), pp = e.target.closest('[data-p]');
