@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.116';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.117';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -443,7 +443,7 @@ function kMine() {
   const E = kEntries(), last = E[E.length - 1];
   const log = E.length > 1 ? `<details class="kf-log"><summary>Earlier entries · ${E.length - 1}</summary><ol>${E.slice(0, -1).reverse().map(e => `<li><time>${kDate(e.edited || e.at)}</time>${kEntry(e)}</li>`).join('')}</ol></details>` : '';
   if (!last) return `<div class="q"><span>Forget about everyone else for a minute. What do you want in 2027, just for you?</span></div>
-    <button class="kf-open" data-act="kopen"><span>Define what I want</span><small>A headline, how it looks and feels, and five goals</small><i>→</i></button>`;
+    <button class="kf-open" data-act="kopen"><span>Define what I want</span><small>A headline, how it looks and feels, and up to 5 goals</small><i>→</i></button>`;
   return `<div class="kf-saved ${S.view.kfresh ? 'kf-new' : ''}">${kEntry(last)}
     <div class="kf-meta"><span class="kf-ok">${CHK.replace(/17/g, '14')}${last.edited ? 'Updated' : 'Saved'} ${kDate(last.edited || last.at)}</span><span class="kf-btns"><button class="kf-edit" data-act="kedit">Update</button><button class="kf-edit kf-x" data-act="kdel">Delete</button></span></div></div>${log}`;
 }

@@ -1115,3 +1115,8 @@ g.k1-ring[data-c="0"]:not(.on) text{opacity:.6}
 .k1-rlcard{text-align:center}.k1-rlcard .k1-rli{text-align:left}
 .k1-rl.hint button:not(.on){animation:kpulse 2.2s ease-in-out infinite}
 @keyframes kpulse{0%,100%{box-shadow:0 0 0 0 rgba(201,184,255,0);opacity:.55}50%{box-shadow:0 0 0 3px rgba(201,184,255,.65),0 0 24px 4px rgba(201,184,255,.35);opacity:.85}}
+/* the ways in to “What I want” are pink, so they’re not missed */
+.bh .kf-add{border:0;background:linear-gradient(160deg,#FF7FB6,#FF4F9A 60%,#E8367F);color:#fff;font-weight:600;box-shadow:0 8px 20px -8px rgba(255,79,154,.8)}
+.bh .kf-add:hover{filter:brightness(1.06);background:linear-gradient(160deg,#FF7FB6,#FF4F9A 60%,#E8367F)}
+.kf-open{background:linear-gradient(160deg,#FF7FB6,#FF4F9A 60%,#E8367F);box-shadow:0 14px 30px -14px rgba(255,79,154,.85)}
+.kf-open small{color:rgba(255,255,255,.85)}
