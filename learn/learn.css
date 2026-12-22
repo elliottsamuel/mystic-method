@@ -763,3 +763,12 @@ dialog.sheet .cc-hero~.x{position:absolute;top:14px;right:14px;z-index:3}
 .menu .cc-opt small{color:#F2C14E}
 .dmenu .cc-opt small{color:#F2C14E}
 .menu .cc-opt{min-height:112px;background-position:center 30%}
+/* Cosmic Creativity page (v1.49) */
+.cc-cover .cc-big{font:italic 300 1.25rem/1.4 var(--display);color:#F7E3B0}
+.cc-cover .cc-buy{max-width:420px}
+.bt-in p{margin-bottom:.4rem}
+.bt-chk{font-size:.85rem;color:var(--muted);margin:10px 0 0}
+.bt-chk input{width:17px;height:17px}
+.cc-cover img{aspect-ratio:4/5;max-height:72vh;object-position:50% 0;-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}
+.cc-cover .in{margin-top:-90px;position:relative}
+.bt-chk{justify-content:center}

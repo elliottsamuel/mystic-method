@@ -1,4 +1,5 @@
-// Stripe → Kit: when someone buys through a known payment link, add them to Kit with that product’s tag.
+// Stripe → Kit and the library: when someone buys through a known payment link, add them to Kit with that product’s tag,
+// and record a grant for their email so the product opens for them in Mystic Meadow (public.pending_grants, claimed on sign-in).
 // Stripe calls this after every completed checkout (webhook: checkout.session.completed).
 // Needs two secrets (Supabase → Edge Functions → Secrets):
 //   STRIPE_WEBHOOK_SECRET  the endpoint’s signing secret, so only Stripe can call this
@@ -8,7 +9,23 @@
 const TAGS: Record<string, number> = {
   plink_1UooulEXm8HEVWG3zr4IJAn7: 27683901,   // Mystic Method pre-order, old $50 link
   plink_1UpK48EXm8HEVWG3O3xO2Y7p: 27683901,   // Mystic Method pre-order ($500, $5 with FOUNDERS)
+  plink_1UpUYVEXm8HEVWG3IaYFsac6: 27712311,   // Cosmic Creativity ($25,000)
 };
+const PRODUCT: Record<string, string> = {
+  plink_1UooulEXm8HEVWG3zr4IJAn7: "mystic-method",
+  plink_1UpK48EXm8HEVWG3O3xO2Y7p: "mystic-method",
+  plink_1UpUYVEXm8HEVWG3IaYFsac6: "cosmic",
+};
+// the grant goes in with the service role key, which Supabase gives every function
+async function grant(email: string, product: string) {
+  const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/pending_grants`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}`, Prefer: "resolution=ignore-duplicates" },
+    body: JSON.stringify({ email: email.toLowerCase(), product, source: "stripe" }),
+  });
+  if (!r.ok) throw new Error(`grant: ${r.status} ${await r.text()}`);
+}
 
 const enc = new TextEncoder();
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
@@ -44,9 +61,10 @@ Deno.serve(async req => {
   try {
     await kit("/subscribers", { email_address: email, first_name: first });
     await kit(`/tags/${tag}/subscribers`, { email_address: email });
+    if (PRODUCT[s.payment_link]) await grant(email, PRODUCT[s.payment_link]);
   } catch (e) {
     console.error(e);
-    return new Response("kit failed", { status: 500 });   // Stripe retries for up to 3 days
+    return new Response("failed", { status: 500 });   // Stripe retries for up to 3 days
   }
   return new Response("tagged");
 });

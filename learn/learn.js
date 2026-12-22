@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.48';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.49';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -24,7 +24,10 @@ const PRODUCTS = {
   'mystic-method': { name: 'Mystic Method', sub: '5-day mini course', c: 'var(--clay)', img: 'mm-path-wide', price: 'Pre-order $5',
     blurb: 'A simple process for clearer marketing and better products.' },
   mlam: { name: 'Market Like a Mystic', sub: '5-week program', c: 'var(--sun)', img: 'mlam', price: 'Enroll',
-    blurb: 'Five weeks with Mystic. Find a message that magnetizes.' } };
+    blurb: 'Five weeks with Mystic. Find a message that magnetizes.' },
+  cosmic: { name: 'Cosmic Creativity', sub: '5-week masterclass', c: '#F2C14E', img: 'cosmic-wide', price: '$25,000',
+    blurb: 'A 5-week masterclass on designing transformative experiences.' } };
+const CC_START = 'Monday, March 22, 2027';   // proposed: five weeks after Market Like a Mystic ends
 /* updates: newest first. The latest shows on the home page; the bell in the top bar lights up until it’s been read */
 const UPDATES = [
   { d: '2026-12-22', t: 'Welcome to Mystic Meadow.', b: `<p>This is my home for what I teach: courses, meditations and stories to help you get clear on what you want, and start creating it.</p>
@@ -33,6 +36,7 @@ const UPDATES = [
     <p>Whenever something comes up, tap <b>Feedback</b> <span class="fb-ic"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.6.5-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z"/></svg></span> at the top of any page. That’s always where to find me.</p><p>Mystic</p>` } ];
 const fmtDay = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const BETA = '<i class="beta">Beta</i>';
+const FB_IC = '<span class="fb-ic"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.6.5-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z"/></svg></span>';
 const BRAND = `<span class="brand"><b>Mystic Method</b><small>by The Midlife Mystic</small></span>`;
 const HOME = { name: 'Mystic Meadow', sub: 'Welcome', c: 'var(--orange)', blurb: 'Where you are, and where to go next.' };
 const ADMIN = { name: 'Admin', sub: 'People and access', c: 'var(--lav)' };
@@ -125,7 +129,8 @@ let store = DEMO ? (() => {
   async feedback(row) { const { error } = await client.from('feedback').insert({ ...row, user_id: S.user.id, email: S.user.email }); if (error) throw error; },
   async feedbackList() { const { data, error } = await client.from('feedback').select('*').order('created_at', { ascending: false }).limit(300); if (error) throw error; return data; },
   async markFeedback(id, done) { const { error } = await client.from('feedback').update({ done }).eq('id', id); if (error) throw error; },
-  async setUpdates(on) { const { error } = await client.rpc('set_updates', { on_: on }); if (error) throw error; } };
+  async setUpdates(on) { const { error } = await client.rpc('set_updates', { on_: on }); if (error) throw error; },
+  async claim() { const { error } = await client.rpc('claim_grants'); if (error) throw error; } };
 
 /* The test customer: lets an admin see the library as a customer would. Everything about them lives in this browser only. */
 const TC = 'mm-test-customer', tcGet = () => { try { return JSON.parse(localStorage.getItem(TC)) || {}; } catch (e) { return {}; } }, tcPut = d => { try { localStorage.setItem(TC, JSON.stringify(d)); } catch (e) {} };
@@ -175,8 +180,7 @@ function top() {
     <nav class="dtabs" aria-label="Programs">${dtab('home', { name: 'Home', c: 'var(--orange)' })}
       <div class="dprog">
         <button class="dprog-btn ${PRODUCTS[S.product] ? 'on' : ''}" data-act="dmenu" aria-haspopup="menu" aria-expanded="false" style="--pc:${PRODUCTS[S.product]?.c || 'var(--orange)'}"><span>${PRODUCTS[S.product]?.name || 'Programs'}</span><i class="chev" aria-hidden="true"></i></button>
-        <div class="dmenu" role="menu" aria-label="Your programs">${Object.entries(PRODUCTS).map(([k, p]) => `<button class="dopt ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}"><img src="img/${p.img}.webp" alt=""><span><small>${p.sub}${p.beta ? BETA : ''}</small><b>${p.name}</b><em>${p.blurb}</em></span></button>`).join('')}
-          <button class="dopt cc-opt" role="menuitem" data-act="cosmic"><img src="img/cosmic-thumb.webp" alt=""><span><small>5-week masterclass</small><b>Cosmic Creativity</b><em>Designing transformative experiences.</em></span></button></div>
+        <div class="dmenu" role="menu" aria-label="Your programs">${Object.entries(PRODUCTS).map(([k, p]) => `<button class="dopt ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}"><img src="img/${p.img}.webp" alt=""><span><small>${p.sub}${p.beta ? BETA : ''}</small><b>${p.name}</b><em>${p.blurb}</em></span></button>`).join('')}</div>
       </div>${isAdmin() ? dtab('admin', { name: 'Admin', c: 'var(--lav)' }) : ''}</nav>
     <button class="cur" data-act="menu" aria-haspopup="menu" aria-expanded="false" style="--pc:${cur.c}"><b>${label}</b><span class="chev" aria-hidden="true"></span></button>
     <button class="tb fb-open" data-act="feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.6.5-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z"/></svg><span>Feedback</span></button>
@@ -187,7 +191,6 @@ function top() {
         <span class="mh-tx"><small>Home</small><b>Mystic Meadow</b></span>${onHome ? '<i class="here"><span></span>You’re here</i>' : '<i class="arr">→</i>'}</button>
       <div class="mhead"><span>Your programs</span></div>
       <ul class="ads">${Object.entries(PRODUCTS).map(([k, p]) => ad(k, p)).join('')}</ul>
-      <button class="opt cc-opt" role="menuitem" data-act="cosmic"><img class="cc-thumb" src="img/cosmic-thumb.webp" alt=""><span class="cc-tx"><small>5-week masterclass</small><b>Cosmic Creativity</b></span><i class="arr">→</i></button>
       ${isAdmin() ? `<button class="opt madmin ${S.product === 'admin' ? 'on' : ''}" role="menuitem" data-act="product" data-p="admin">Admin · People and access</button>` : ''}</div></div>`;
 }
 
@@ -430,7 +433,7 @@ dlg.addEventListener('close', () => { if (dlg.open) return; dlg.querySelector('v
 
 /* ---------- beta, feedback, updates ---------- */
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-const betaSeen = () => !!lsGet('mm-beta-kumara');
+const betaSeen = () => { try { return !!sessionStorage.getItem('mm-beta-shown'); } catch (e) { return true; } };
 const updSeen = () => lsGet('mm-upd-seen') >= UPDATES[0].d;
 function sheet(html, cls = '') {
   dlg.classList.add('sheet'); dlg.innerHTML = `<div class="sh-bare"><button class="x" aria-label="Close"></button></div><div class="sh-in ${cls}">${html}</div>`;
@@ -438,14 +441,18 @@ function sheet(html, cls = '') {
 }
 /* the mini course is in beta: say so once, offer update emails (on by default), and show where feedback goes */
 function betaNote(then) {
-  sheet(`<small class="sh-k" style="--pc:var(--leaf)">Beta</small><h2>Still putting on the <em>finishing touches.</em></h2>
-    <p>I’m still finishing this experience, but I’d love for you to take an early look, and I’d love your feedback.</p>
-    <p>If you’d like to share something during or after, just tap <b class="fb-hint">Feedback</b> <span class="fb-ic"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.6.5-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z"/></svg></span> at the top of the page.</p>
-    <label class="chk"><input type="checkbox" checked><span>Email me when this experience is updated</span></label>
-    <button class="watch bt-go">${then ? 'Start the story' : 'Let’s begin'}</button>`, 'bt-in');
-  dlg.querySelector('.bt-go').onclick = () => { lsSet('mm-beta-kumara', '1');
-    store.setUpdates(dlg.querySelector('.chk input').checked).catch(e => console.error(e));
-    dlg.close(); if (then) then(); };
+  try { sessionStorage.setItem('mm-beta-shown', '1'); } catch (e) {}
+  const asked = !!lsGet('mm-beta-kumara');
+  dlg.classList.add('sheet');
+  dlg.innerHTML = `<div class="sh-art me-art"><img src="img/kumara-path.webp" alt=""><button class="x" aria-label="Close"></button></div>
+    <div class="sh-in me-in pv-in bt-in"><small class="sh-k" style="--pc:#9BE3A8">Beta</small><h2>Still putting on the <em>finishing touches.</em></h2>
+      <p>I’d love for you to take an early look, and to hear what you think. Tap ${FB_IC} anytime.</p>
+      ${asked ? '' : '<label class="chk bt-chk"><input type="checkbox" checked><span>Email me when it’s updated</span></label>'}
+      <button class="watch pv-ok bt-go">${then ? 'Start the story' : 'Let’s begin'}</button></div>`;
+  const done = () => { if (!asked) { lsSet('mm-beta-kumara', '1'); store.setUpdates(dlg.querySelector('.bt-chk input').checked).catch(e => console.error(e)); } };
+  dlg.querySelector('.x').onclick = () => { done(); dlg.close(); };
+  dlg.querySelector('.bt-go').onclick = () => { done(); dlg.close(); if (then) then(); };
+  if (!dlg.open) dlg.showModal();
 }
 const FB_KINDS = [['insight', 'Insight', 'Something you realized, noticed or woke up to'], ['question', 'Question', 'Anything you’d like to know'],
   ['issue', 'Issue', 'Something isn’t working the way you expected'], ['idea', 'General', 'Anything else on your mind']];
@@ -523,19 +530,6 @@ async function feedbackInbox(filter = 'new') {
       f.done = !f.done; store.markFeedback(f.id, f.done).catch(x => console.error(x)); draw(); };
     dlg.querySelector('.fb-write').onclick = () => feedback('insight', false); };
   draw();
-}
-/* Cosmic Creativity: the next program, introduced here first. No price yet; Mystic’s words from the voice call */
-function cosmic() {
-  dlg.classList.add('sheet');
-  dlg.innerHTML = `<div class="cc-hero"><img src="img/cosmic.webp" alt="A hand with a brass compass draws a golden line that rises off the page into a galaxy"></div>
-    <button class="x" aria-label="Close"></button>
-    <div class="sh-in cc-in"><small class="sh-k" style="--pc:#F2C14E">Premium · 5-week masterclass</small><h2>Cosmic <em>Creativity</em></h2>
-      <p class="sh-lede">A 5-week masterclass on designing transformative experiences.</p>
-      <p>User experience is one of the most valuable skills there is when it comes to building a valuable company.</p>
-      <p>Taught by Mystic, who led user experience design for a startup that was acquired for $1 billion.</p>
-      <div class="cc-buy"><b>$25,000</b><a class="solid cc-go" href="${CC_BUY}" target="_blank" rel="noopener">Enroll</a></div></div>`;
-  dlg.querySelector('.x').onclick = () => dlg.close();
-  if (!dlg.open) dlg.showModal(); else dlg.scrollTop = 0;
 }
 function updates() {
   sheet(`<small class="sh-k" style="--pc:#FFB36B">Updates</small>${UPDATES.map(u => `<article class="upd"><small>${fmtDay(u.d)}</small><h2>${u.t}</h2>${u.b}</article>`).join('')}`, 'up-in');
@@ -689,18 +683,34 @@ function auth(msg, sent) {
 }
 
 /* ---------- render ---------- */
+/* Cosmic Creativity: the premium masterclass. Before: what it is, the price, the way in. After: welcome */
+function cosmicPage() {
+  setTheme('#F2C14E');
+  const mine = S.owns.has('cosmic');
+  return `<div class="cover cc-cover fade"><img src="img/cosmic.webp" alt="A hand with a brass compass draws a golden line that rises off the page into a galaxy"><div class="in">
+    ${mine ? `<span class="tag">Cosmic Creativity · You’re in</span>
+      <h1>Congratulations.</h1>
+      <p class="cc-big">You’ve made an incredible investment in your future.</p>
+      <p>Cosmic Creativity begins <b>${CC_START}</b>. Everything you need will be waiting for you right here.</p>`
+    : `<span class="tag">Premium · 5-week masterclass</span>
+      <h1>Cosmic<br><em>Creativity</em></h1>
+      <p class="cc-big">A 5-week masterclass on designing transformative experiences.</p>
+      <p>User experience is one of the most valuable skills there is when it comes to building a valuable company.</p>
+      <p>Taught by Mystic, who designed the user experience at a startup from its early days through its $1 billion acquisition.</p>
+      <div class="cc-buy"><b>$25,000</b><a class="solid cc-go" href="${CC_BUY}" target="_blank" rel="noopener">Enroll</a></div>`}</div></div>`;
+}
 function render() {
   cancelAnimationFrame(meadowRaf);
   if (!S.user) { app.innerHTML = auth(); meadowLife(); return; }
   const p = S.product;
-  const body = p === 'admin' && isAdmin() ? admin() : p === 'home' ? home() : p === 'kumara' ? kumara() : !has(p) ? locked(p) : p === 'mystic-method' ? course() : mlam();
+  const body = p === 'admin' && isAdmin() ? admin() : p === 'home' ? home() : p === 'kumara' ? kumara() : p === 'cosmic' ? cosmicPage() : !has(p) ? locked(p) : p === 'mystic-method' ? course() : mlam();
   app.innerHTML = (S.as ? `<div class="asbar"><span>Viewing as ${esc(S.as)}</span><button data-act="view-exit">Back to admin</button></div>` : '') + top() + body;
   app.querySelectorAll('textarea').forEach(fit);
   if (p === 'home') { meadowLife(); kpPaint(); }
   paintAvatars();
 }
 const go = p => { S.product = p; S.view.day = null; try { localStorage.setItem('mm-library-product', p); } catch (e) {} history.replaceState(null, '', '#' + p); render(); scrollTo(0, 0);
-  if (PRODUCTS[p]?.beta && !betaSeen() && !S.as) setTimeout(() => betaNote(), 350); };
+  if (PRODUCTS[p]?.beta && !betaSeen() && !S.as) betaNote(); };
 
 function ask(title, body, yes, onYes) {
   dlg.innerHTML = `<h2>${title}</h2><p>${body}</p><div class="row"><button class="ghost" value="no">Cancel</button><button class="solid" value="yes">${yes}</button></div>`;
@@ -749,7 +759,6 @@ document.addEventListener('click', async e => {
   if (act === 'intro') return intro();
   if (act === 'feedback') { menu(false); return feedback(); }
   if (act === 'updates') { menu(false); return updates(); }
-  if (act === 'cosmic') { menu(false); dmenu(false); return cosmic(); }
   if (act === 'intro-done') return watched();
   if (act === 'intro-reset') { delete S.km.intro; store.saveProgress('kumara', S.km).catch(x => console.error(x)); dlg.close(); return render(); }
   if (act === 'close-dlg') return dlg.close();
@@ -832,13 +841,14 @@ async function enter(user) {
   S.user = user;
   if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
   app.innerHTML = '<p class="loading">Accessing Mystic Meadow…</p>';
-  try { [S.role, S.owns, S.mm, S.km, S.avatar] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara'), store.avatar().catch(() => null)]); }
+  try { await store.claim?.().catch(e => console.error(e));
+    [S.role, S.owns, S.mm, S.km, S.avatar] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara'), store.avatar().catch(() => null)]); }
   catch (e) { console.error(e); app.innerHTML = '<p class="loading">Couldn’t open your library. Please refresh.</p>'; return; }
   let p = location.hash.slice(1);
   try { const f = (location.search.match(/[?&]for=([^&]+)/) || [])[1] || localStorage.getItem('mm-gate-for'); if (!PRODUCTS[p] && PRODUCTS[f] && f !== 'kumara') p = f; localStorage.removeItem('mm-gate-for'); } catch (e) {}   // they came for something: open it
   if (location.search) history.replaceState(null, '', location.pathname + (PRODUCTS[p] ? '#' + p : ''));
   S.product = PRODUCTS[p] || (p === 'admin' && isAdmin()) ? p : 'home';
-  render(); preview();
+  render(); if (PRODUCTS[S.product]?.beta && !betaSeen()) betaNote(); else preview();
   try { if (sessionStorage.getItem('mm-as') && isAdmin()) viewAs(true); } catch (e) {}
 }
 /* While friends test: a note on every visit that this is a preview (once per visit, not on every page) */
