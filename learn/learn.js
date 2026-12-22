@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.35';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.36';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://midlife-mystic.com/course/';
 const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_code=FOUNDING';
@@ -30,7 +30,7 @@ const ADMIN = { name: 'Admin', sub: 'People and access', c: 'var(--lav)' };
 const PATHS = {
   marketing: { img: 'path-marketing', name: 'A piece of marketing', short: 'Marketing', c: 'var(--sun)', what: 'A post, a campaign, a launch. Find the message that makes the right people lean in.', it: 'this marketing' },
   product: { img: 'path-product', name: 'A product you’re creating', short: 'Product', c: 'var(--teal)', what: 'An offer, a program, a business. Shape it around what your people actually want.', it: 'your product' },
-  personal: { img: 'path-challenge', name: 'A personal challenge', short: 'Personal challenge', c: 'var(--clay)', what: 'A decision, a crossroads, a hard season. Find a way through you can trust.', it: 'this challenge' } };
+  personal: { img: 'path-challenge', name: 'A personal challenge', short: 'Personal challenge', c: 'var(--clay)', what: 'A decision, a crossroads, a crisis. Find a way through you can trust.', it: 'this challenge' } };
 const DAYS = [
   { t: 'Clarify your destination', s: 'See where you really want to go.', c: 'var(--sun)',
     q: { personal: ['What’s the challenge, in a line?', 'If this resolved in the best possible way, what would be true?', 'How would you feel?'],
