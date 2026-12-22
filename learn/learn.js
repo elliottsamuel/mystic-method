@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.99';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.100';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -369,6 +369,7 @@ function about(k) {
       <ul class="mine">
         <li><a href="${MM_SALES}" target="_blank" rel="noopener" style="--pc:#FF8A3D"><img src="img/mm-path-wide.webp" alt=""><span><b>Mystic Method</b><small>5-day mini course</small></span><i>↗</i></a></li>
         <li><a href="${MLAM_SALES}" target="_blank" rel="noopener" style="--pc:var(--sun)"><img src="img/mlam.webp" alt=""><span><b>Market Like a Mystic</b><small>5-week program</small></span><i>↗</i></a></li>
+        <li><button data-act="product" data-p="cosmic" style="--pc:#F2C14E"><img src="img/cosmic-wide.webp" alt=""><span><b>Cosmic Creativity</b><small>5-week masterclass</small></span><i>→</i></button></li>
       </ul>`}
     </div>`;
   dlg.querySelector('.x').onclick = () => dlg.close();
@@ -619,7 +620,7 @@ function feedback(kind = 'insight', inbox = isAdmin() && !S.as) {
   dlg.classList.add('fb-still'); pick(kind); paintAbout(); paintAv();
   if (about === 'program') fold(q('.fb-sub'), true);
   /* hold still until the sheet has fully risen (phones can lay it out late), so nothing glides while it opens */
-  dlg.offsetHeight; setTimeout(() => dlg.classList.remove('fb-still'), 520);
+  dlg.offsetHeight; clearTimeout(feedback.t); feedback.t = setTimeout(() => dlg.classList.remove('fb-still'), 900);
   q('.fb-kinds').onclick = e => { const b = e.target.closest('button'); if (b) pick(b.dataset.k); };
   q('.fb-dd').onclick = () => { const on = !q('.fb-about > .fb-fold').classList.contains('open'); fold(q('.fb-about > .fb-fold'), on); q('.fb-dd').setAttribute('aria-expanded', on); };
   q('.fb-opts').onclick = e => { const a = e.target.closest('[data-a]'), pp = e.target.closest('[data-p]');

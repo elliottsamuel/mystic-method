@@ -1033,3 +1033,6 @@ button.kday-hero p{font-size:.95rem;line-height:1.35;margin-top:2px}
 .kf-goals textarea:focus{border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 18%,transparent)}
 .kf-goals .kf-gl{font-style:italic;border-color:rgba(201,184,255,.18)}
 .kform-hero h1{font-size:1.45rem}
+/* Safari can draw a closed fold at full height for a moment as the sheet opens: hold closed folds at zero until it has risen */
+dialog.fb-still .fb-fold:not(.open)>div{max-height:0}
+dialog.fb-still .fb-fold:not(.open){grid-template-rows:0fr}
