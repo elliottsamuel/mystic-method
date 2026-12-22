@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.112';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.113';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -425,7 +425,7 @@ function kCircles() {
       <defs><radialGradient id="k1core"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#d9d5ff"/><stop offset="1" stop-color="#a9a4ff" stop-opacity=".15"/></radialGradient></defs>${rings}</svg></div></div>`;
 }
 function kCircleInfo(k) { const [n, c] = KCIRCLES[k];
-  return `<h3 style="color:${c}">${n}</h3><p>${k === 4 ? 'Revealed on Day 5.' : KGET[k]}</p>`; }
+  return `<p class="k1-one"><b style="color:${c}">${n}</b> ${k === 4 ? 'Revealed on Day 5.' : KGET[k]}</p>`; }
 
 /* a saved answer: every save is kept with its date, so they can update it and see how it’s changed */
 /* Day 1 answers: each entry is a headline, how it looks (River), how it feels (Lake), and five goals each with its feeling, kept with its date */
@@ -473,13 +473,13 @@ function kDay1() {
     </div>
     <div class="block k1-cblock">${kCircles()}</div>
     <div class="block k1-begin-card"><img src="img/story/onward.webp" alt="">
-      <p class="k1-begin">Over 5 days, we’ll walk through all 5. But Kumara began at the center, with the one we forget the most. Before family, before work, before anyone else: <em>what do I want, just for me?</em></p></div>
-    <div class="block k1-read"><div class="bh"><b>River and Lake</b><span>The two sides</span></div>
+      <p class="k1-begin">Over 5 days, we’ll walk through all 5 circles. But Kumara began at the center, with the one we forget the most. Before family, before work, before anyone else: <em>what do I want, just for me?</em></p></div>
+    <div class="block k1-read"><div class="bh"><b>River &amp; Lake</b><span>The two sides</span></div>
       <h3 class="k1-hl">Everything you want has 2 sides.</h3>
       <div class="k1-rl" role="tablist">
         <button class="on" data-act="krl" data-s="river" role="tab" aria-selected="true"><img src="img/story/river.webp" alt=""><span><b class="k-river">River</b><small>How it looks</small></span></button>
         <button data-act="krl" data-s="lake" role="tab" aria-selected="false"><img src="img/story/lake.webp" alt=""><span><b class="k-lake">Lake</b><small>How it feels</small></span></button></div>
-      <p class="k1-tap">Tap to learn more about River and Lake.</p>
+      <p class="k1-tap">Tap to learn more about River &amp; Lake.</p>
       <div class="k1-rli">
         <div class="k1-i on" data-s="river"><p><b class="k-river">River</b> is what it looks like: how you’d describe it. The body, the skill, the thing you can point to.</p></div>
         <div class="k1-i" data-s="lake"><p><b class="k-lake">Lake</b> is the deeper quality inside it: how you want it to feel.</p></div></div>

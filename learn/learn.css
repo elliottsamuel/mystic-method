@@ -1092,3 +1092,11 @@ g.k1-ring[data-c="0"]:not(.on) text{opacity:.6}
 .k1-top .k1-i h3{margin:0 0 .2rem;font-size:1.6rem}
 .k1-top .k1-i p{margin:0;font-size:1rem}
 .k1-top .k1-i p{text-align:center}
+/* circle words: name and line flow together */
+.k1-top .k1-one{margin:0;font:300 1.12rem/1.45 var(--body);color:var(--ink);text-wrap:balance}
+.k1-top .k1-one b{font:400 1.45rem var(--display);margin-right:.25em}
+.k1-cblock .k1-info.k1-top{min-height:4.4rem;padding:0 0 12px}
+/* less padding inside cards */
+.block{padding:16px 14px}
+.kf-saved{padding:12px 12px}
+.k1-begin-card{padding:0}
