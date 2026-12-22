@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.133';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.135';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -534,7 +534,7 @@ function intro() {
   try { const AC = window.AudioContext || window.webkitAudioContext, c = new AC(); gain = c.createGain(); gain.gain.value = 0;
     c.createMediaElementSource(music).connect(gain); gain.connect(c.destination); c.resume().catch(() => {}); } catch (e) { gain = null; music.volume = 0; }
   music.play().catch(() => {});
-  import('./story.js?v=28').then(m => window.__story = m.openStory({ autoplay: true, music, gain, onFeedback: () => feedback(), onBegin: () => setTimeout(beginStep1, 450), onDone: () => { const first = !S.km.intro; watched();
+  import('./story.js?v=28').then(m => window.__story = m.openStory({ autoplay: true, music, gain, onFeedback: () => feedback(), onBegin: beginStep1, onDone: () => { const first = !S.km.intro; watched();
       return first ? '<b>Day 1 is unlocked.</b>' : ''; } }))
     .catch(e => { console.error(e); introVideo(); });
 }
@@ -542,7 +542,12 @@ function intro() {
 const KLOCK = '<span class="klock" aria-label="Locked"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>';
 const KGET = ['What you want for yourself: your body, your health, your joy.', 'What you want with the people in your life.', 'The impact you want to have on the world.', 'How you want the world to be after you’re gone.', 'The story only you can live.'];
 const KDAYS = ['Self', 'Ohana', 'Collective', 'Afterglow', 'Kumara'];
-function beginStep1() { if (S.km.intro) return openDay1(); const d = $('.kday[data-n="1"]'); if (!d) return; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+/* from the story’s last screen: Day 1 is put in place underneath while the story is still covering the screen,
+   so the story fades away once, onto a page that’s already there, and its pictures then fade in on their own */
+function beginStep1() {
+  if (!S.km.intro) { setTimeout(() => $('.kday[data-n="1"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 450); return; }
+  S.view.kday = 1; S.view.kform = null; render(); scrollTo(0, 0); if (KP.m) kpPaint();
+  const go = reveal(); setTimeout(() => go?.(), 350); }
 function introVideo() {
   dlg.classList.add('wide');
   dlg.innerHTML = `<div class="vid"><button class="x" aria-label="Close"></button>

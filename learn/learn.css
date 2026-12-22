@@ -1214,3 +1214,7 @@ g.k1-ring[data-c="0"]:not(.on) text{opacity:.6}
 .hsec .upd-card{margin-top:0}
 .home .hsec+.fcard{margin-top:34px}
 @media (min-width:900px){.hsec{margin-top:52px}.home .hero+.hsec{margin-top:36px}.home .hsec+.fcard{margin-top:52px}.hsec .start-card+.kum{margin-top:12px}}
+/* story end screen: the player controls step aside so the credits and buttons have the screen to themselves */
+.kstory .st-ctrl{transition:opacity .6s}
+.kstory:has(.st-end:not([hidden])) .st-ctrl{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+.kstory .st-end{padding-bottom:calc(env(safe-area-inset-bottom) + 40px)}
