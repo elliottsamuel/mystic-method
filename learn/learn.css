@@ -1120,3 +1120,26 @@ g.k1-ring[data-c="0"]:not(.on) text{opacity:.6}
 .bh .kf-add:hover{filter:brightness(1.06);background:linear-gradient(160deg,#FF7FB6,#FF4F9A 60%,#E8367F)}
 .kf-open{background:linear-gradient(160deg,#FF7FB6,#FF4F9A 60%,#E8367F);box-shadow:0 14px 30px -14px rgba(255,79,154,.85)}
 .kf-open small{color:rgba(255,255,255,.85)}
+/* in the form: Save is pink and sits on the right */
+.kform-row{display:flex;align-items:center;gap:8px}
+.kform-row .kf-save{order:3;margin-left:auto;background:linear-gradient(160deg,#FF7FB6,#FF4F9A 60%,#E8367F);color:#fff;box-shadow:0 8px 22px -8px rgba(255,79,154,.8)}
+.kform-row .kf-cancel{order:1}
+.kform-row .kf-del{order:2;margin-left:0}
+/* the way back is pink: it matters */
+.kh-back{background:linear-gradient(160deg,#FF7FB6,#FF4F9A 60%,#E8367F);color:#fff;font-weight:600;box-shadow:0 6px 16px -6px rgba(255,79,154,.8)}
+/* River & Lake: neither chosen at first (both bright, both gently pulsing); once one is chosen the other dims; tap it again to go back */
+.k1-rl:not(.picked) button{opacity:1;transform:none}
+.k1-rl.hint button:not(.on){animation:kpulse2 2.4s ease-in-out infinite}
+.k1-rl.hint button[data-s="lake"]{animation-delay:1.2s}
+@keyframes kpulse2{0%,100%{box-shadow:0 14px 28px -18px rgba(0,0,0,.9)}50%{box-shadow:0 0 0 3px rgba(201,184,255,.6),0 0 24px 4px rgba(201,184,255,.3)}}
+.k1-rlcard .k1-rli{margin-top:0}
+.k1-rlcard .k1-i[data-s=""]{text-align:center}
+.bh .kf-add span{color:#fff}
+.kf-open{margin-top:16px}
+.kf-open small{font-size:.92rem;line-height:1.35}
+.kf-intro h3{margin:4px 0 .35rem;font:400 1.35rem/1.25 var(--display)}
+.kf-intro p{margin:0;font-size:1.02rem;color:var(--muted)}
+.kf-open{margin-top:20px;grid-template-columns:1fr auto}
+.kf-open i{grid-row:1}
+.k1-begin-card .k1-bh{margin:0;padding:18px 18px 0;font:400 1.35rem/1.25 var(--display)}
+.k1-begin-card .k1-begin{padding-top:8px}

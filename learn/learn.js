@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.117';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.123';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -442,8 +442,8 @@ const kEntry = e => `${e.head ? `<h3 class="kf-head">${esc(e.head)}</h3>` : ''}
 function kMine() {
   const E = kEntries(), last = E[E.length - 1];
   const log = E.length > 1 ? `<details class="kf-log"><summary>Earlier entries · ${E.length - 1}</summary><ol>${E.slice(0, -1).reverse().map(e => `<li><time>${kDate(e.edited || e.at)}</time>${kEntry(e)}</li>`).join('')}</ol></details>` : '';
-  if (!last) return `<div class="q"><span>Forget about everyone else for a minute. What do you want in 2027, just for you?</span></div>
-    <button class="kf-open" data-act="kopen"><span>Define what I want</span><small>A headline, how it looks and feels, and up to 5 goals</small><i>→</i></button>`;
+  if (!last) return `<div class="kf-intro"><h3>Forget about everyone else for a minute.</h3><p>What do you want in 2027, just for you?</p></div>
+    <button class="kf-open" data-act="kopen"><span>Define what I want</span><i>→</i></button>`;
   return `<div class="kf-saved ${S.view.kfresh ? 'kf-new' : ''}">${kEntry(last)}
     <div class="kf-meta"><span class="kf-ok">${CHK.replace(/17/g, '14')}${last.edited ? 'Updated' : 'Saved'} ${kDate(last.edited || last.at)}</span><span class="kf-btns"><button class="kf-edit" data-act="kedit">Update</button><button class="kf-edit kf-x" data-act="kdel">Delete</button></span></div></div>${log}`;
 }
@@ -473,15 +473,15 @@ function kDay1() {
     </div>
     <div class="block k1-cblock">${kCircles()}</div>
     <div class="block k1-begin-card"><img src="img/story/onward.webp" alt="">
-      <p class="k1-begin">Over 5 days, we’ll walk through all 5 circles. But Kumara began at the center, with the one we forget the most. Before family, before work, before anyone else: <em>what do I want, just for me?</em></p></div>
+      <h3 class="k1-bh">Over 5 days, we’ll walk through all 5 circles.</h3><p class="k1-begin">Kumara began at the center, with the one we forget the most. Before family, before work, before anyone else: <em>what do I want, just for me?</em></p></div>
     <div class="block k1-read"><div class="bh"><b>River &amp; Lake</b><span>The two sides</span></div>
       <div class="k1-rl hint" role="tablist">
-        <button class="on" data-act="krl" data-s="river" role="tab" aria-selected="true"><img src="img/story/river.webp" alt=""><span><b class="k-river">River</b><small>How it looks</small></span></button>
+        <button data-act="krl" data-s="river" role="tab" aria-selected="false"><img src="img/story/river.webp" alt=""><span><b class="k-river">River</b><small>How it looks</small></span></button>
         <button data-act="krl" data-s="lake" role="tab" aria-selected="false"><img src="img/story/lake.webp" alt=""><span><b class="k-lake">Lake</b><small>How it feels</small></span></button></div>
-      <div class="k1-rlcard"><h3 class="k1-hl">Everything you want has 2 sides.</h3>
-        <p class="k1-tap"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Tap above to learn more about each.</p>
-      <div class="k1-rli">
-        <div class="k1-i on" data-s="river"><p><b class="k-river">River</b> is what it looks like: how you’d describe it. The body, the skill, the thing you can point to.</p></div>
+      <div class="k1-rlcard"><div class="k1-rli">
+        <div class="k1-i on" data-s=""><h3 class="k1-hl">Everything you want has 2 sides.</h3>
+        <p class="k1-tap"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Tap above to learn more about each.</p></div>
+        <div class="k1-i" data-s="river"><p><b class="k-river">River</b> is what it looks like: how you’d describe it. The body, the skill, the thing you can point to.</p></div>
         <div class="k1-i" data-s="lake"><p><b class="k-lake">Lake</b> is the deeper quality inside it: how you want it to feel.</p></div></div></div>
       <p class="k1-after">Most of us chase River. But Lake comes first. When you align with the feeling behind what you want, it draws what you want toward you.</p></div>
     <div class="block kf"><div class="bh"><b>What I want</b>${kEntries().length ? '<button class="kf-add" data-act="knew"><span>+</span>Add for me</button>' : '<span>Just for me</span>'}</div>${kMine()}</div>
@@ -497,17 +497,23 @@ function openDay1() { glide(() => { S.view.kday = 1; S.view.kform = null; render
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 function glide(swap) {
   if (calm.matches) return swap();
-  if (document.startViewTransition) { document.startViewTransition(() => { swap(); reveal(); }); return; }
+  /* the new page is hidden-then-revealed only after the page change has finished, so nothing starts fading mid-transition and jumps */
+  if (document.startViewTransition) { let go; document.startViewTransition(() => { swap(); go = reveal(); }).finished.then(() => go?.(), () => go?.()); return; }
   app.classList.add('pg-out');
-  setTimeout(() => { swap(); app.classList.remove('pg-out'); app.classList.add('pg-in'); reveal(); setTimeout(() => app.classList.remove('pg-in'), 700); }, 220);
+  setTimeout(() => { swap(); app.classList.remove('pg-out'); app.classList.add('pg-in'); const go = reveal(); setTimeout(() => go?.(), 300); setTimeout(() => app.classList.remove('pg-in'), 700); }, 220);
 }
 /* story panels and blocks drift up as they scroll into view */
 let revealObs = null;
 function reveal() {
   if (!('IntersectionObserver' in window) || calm.matches) return;
   revealObs?.disconnect();
-  revealObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('rv-in'); revealObs.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-  app.querySelectorAll('.k1-panel,.k1-circles,.kday-hero~.block,.kday-hero~.card').forEach(el => { el.classList.add('rv'); revealObs.observe(el); });
+  /* each one appears only once its picture has loaded, so it fades in whole instead of popping */
+  const show = el => { const img = el.querySelector(':scope > img'); const on = () => requestAnimationFrame(() => el.classList.add('rv-in'));
+    if (img && !img.complete) { img.addEventListener('load', on, { once: true }); img.addEventListener('error', on, { once: true }); } else on(); };
+  revealObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { show(e.target); revealObs.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  const els = [...app.querySelectorAll('.k1-panel,.k1-circles,.kday-hero~.block,.kday-hero~.card')];
+  els.forEach(el => el.classList.add('rv'));
+  return () => els.forEach(el => revealObs.observe(el));
 }
 
 /* the intro: watching it to the end unlocks Day 1 */
@@ -947,7 +953,7 @@ document.addEventListener('click', async e => {
     if (!entry.head && !entry.look && !entry.feel && !entry.goals.length) { const x = app.querySelector('[data-f="head"]'); x.classList.remove('nudge'); x.offsetWidth; x.classList.add('nudge'); return x.focus(); }
     if (S.view.kform === 'edit' && last) Object.assign(last, entry, { edited: now }); else E.push({ at: now, ...entry });
     save(); return back(true); }
-  if (act === 'krl') { const k = el.dataset.s; el.parentElement.classList.remove('hint'); app.querySelectorAll('.k1-rl button').forEach(x => { x.classList.toggle('on', x === el); x.setAttribute('aria-selected', x === el); });
+  if (act === 'krl') { el.parentElement.classList.remove('hint'); const k = el.classList.contains('on') ? '' : el.dataset.s, pick = k ? el : null; app.querySelectorAll('.k1-rl button').forEach(x => { x.classList.toggle('on', x === pick); x.setAttribute('aria-selected', x === pick); }); app.querySelector('.k1-rl').classList.toggle('picked', !!k);
     app.querySelectorAll('.k1-rli .k1-i').forEach(d => d.classList.toggle('on', d.dataset.s === k)); return; }
   if (act === 'khome') glide(() => { S.view.kday = null; S.view.kform = null; render(); scrollTo(0, 0); });
   if (act === 'kdone') { S.km.d1done = new Date().toISOString(); store.saveProgress('kumara', S.km).catch(x => console.error(x)); glide(() => { S.view.kday = null; render(); scrollTo(0, 0); flashDone(); }); }
