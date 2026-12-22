@@ -1205,3 +1205,12 @@ g.k1-ring[data-c="0"]:not(.on) text{opacity:.6}
 .menu .mhead.mine{padding:30px 2px 16px}
 .menu .mhead.mmore{border-top:0;margin-top:14px;padding-top:24px}
 .dmenu .dm-h:not(:first-child){border-top:0}
+/* Home in three sections: Start with these, Updates, Explore the Meadow */
+.hsec{width:100%;margin-top:34px;text-align:center}
+.home .hero+.hsec{margin-top:26px}
+.hsec .ft-tag{display:inline-block;margin:0 0 12px;padding:4px 10px;border-radius:999px;font-size:.56rem;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:#FFE9C2;background:rgba(14,10,20,.5);border:1px solid rgba(255,233,194,.22)}
+.hsec .start-card,.home .hero+.hsec .start-card{margin-top:0}
+.hsec .start-card+.kum{margin-top:10px}
+.hsec .upd-card{margin-top:0}
+.home .hsec+.fcard{margin-top:34px}
+@media (min-width:900px){.hsec{margin-top:52px}.home .hero+.hsec{margin-top:36px}.home .hsec+.fcard{margin-top:52px}.hsec .start-card+.kum{margin-top:12px}}

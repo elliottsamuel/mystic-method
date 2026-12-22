@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.131';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.132';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -242,10 +242,12 @@ function home() {
   <div class="home fade">
     <div class="hero"><h1>Welcome to <em>Mystic Meadow.</em></h1>
     <p class="lede">A place to learn, stretch, and discover.</p></div>
+    <section class="hsec"><small class="ft-tag">Start with these</small>
     <button class="start-card" data-act="product" data-p="kumara"><img src="img/kumara-path.webp" alt="">
-      <span class="sc-tx"><small>Start here · Free mini course</small><b>Align with your desire</b><span>${!S.km?.intro ? 'Begin with the story.' : S.km.d1done ? 'Day 1 complete. Day 2 opens tomorrow.' : 'Day 1 · Self'}</span></span><i class="arr">→</i></button>
-    ${kumCard()}
-    <button class="upd-card" data-act="updates"><small>Latest update · ${fmtDay(UPDATES[0].d)}</small><b>${UPDATES[0].t}</b><span>${UPDATES[0].b.replace(/<[^>]+>/g, ' ').trim().split(/(?<=\.)\s/)[0]}</span><i class="arr">→</i></button>
+      <span class="sc-tx"><small>Free 5-day mini course</small><b>Align with your desire</b><span>${!S.km?.intro ? 'Begin with the story.' : S.km.d1done ? 'Day 1 complete. Day 2 opens tomorrow.' : 'Day 1 · Self'}</span></span><i class="arr">→</i></button>
+    ${kumCard()}</section>
+    <section class="hsec"><small class="ft-tag">Updates</small>
+    <button class="upd-card" data-act="updates"><small>Latest update · ${fmtDay(UPDATES[0].d)}</small><b>${UPDATES[0].t}</b><span>${UPDATES[0].b.replace(/<[^>]+>/g, ' ').trim().split(/(?<=\.)\s/)[0]}</span><i class="arr">→</i></button></section>
     <div class="fcard"><small class="ft-tag">Explore the Meadow</small>
       <div class="duo">
         <button class="fpk" data-act="about" data-k="kumara" style="--pc:var(--leaf)"><img src="img/kumara-path.webp" alt=""><span><b>Kumara ${BETA}</b><small>For going within</small></span></button>
