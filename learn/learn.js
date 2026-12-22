@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.128';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.129';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -174,10 +174,10 @@ function top() {
   const label = 'Programs', init = esc(((S.user?.email || '?')[0]).toUpperCase());
   /* each program in the menu is a small poster for itself: its picture, its name, one line on what it does */
   const ad = (k, p) => `<li><button class="opt ad ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}" ${S.product === k ? 'aria-current="true"' : ''}>
-      <img src="img/${p.img}.webp" alt="">${!has(k) && p.price ? `<i class="ad-price">${p.price}</i>` : ''}<span class="ad-tx"><small>${p.sub}${p.beta ? BETA : ''}</small><b>${p.name}</b><span>${p.blurb}</span></span>
+      <img src="img/${p.img}.webp" alt=""><span class="ad-tx"><small>${p.sub}${p.beta ? BETA : ''}</small><b>${p.name}</b><span>${p.blurb}</span></span>
       ${S.product === k ? '<i class="here"><span></span>You’re here</i>' : ''}</button></li>`;
   const all = Object.entries(PRODUCTS), yours = all.filter(([k]) => has(k)), more = all.filter(([k]) => !has(k));
-  const dopt = ([k, p]) => `<button class="dopt ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}"><img src="img/${p.img}.webp" alt=""><span><small>${p.sub}${p.beta ? BETA : ''}</small><b>${p.name}</b><em>${p.blurb}</em></span>${!has(k) && p.price ? `<i class="dprice">${p.price}</i>` : ''}</button>`;
+  const dopt = ([k, p]) => `<button class="dopt ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}"><img src="img/${p.img}.webp" alt=""><span><small>${p.sub}${p.beta ? BETA : ''}</small><b>${p.name}</b><em>${p.blurb}</em></span></button>`;
   return `<div class="bar" id="switch">
     <button class="homebtn" data-act="product" data-p="home" aria-label="Mystic Meadow"><img class="hb-av" src="img/mystic-avatar.webp" alt=""><span class="dwm" aria-hidden="true">Mystic Meadow</span></button>
     <nav class="dtabs" aria-label="Programs">${dtab('home', { name: 'Home', c: 'var(--orange)' })}
@@ -242,13 +242,15 @@ function home() {
   <div class="home fade">
     <div class="hero"><h1>Welcome to <em>Mystic Meadow.</em></h1>
     <p class="lede">A place to learn, stretch, and discover.</p></div>
-    <div class="fcard"><small class="ft-tag">Featuring</small>
+    <button class="start-card" data-act="product" data-p="kumara"><img src="img/kumara-path.webp" alt="">
+      <span class="sc-tx"><small>Start here · Free mini course</small><b>Align with your desire</b><span>${!S.km?.intro ? 'Begin with the story.' : S.km.d1done ? 'Day 1 complete. Day 2 opens tomorrow.' : 'Day 1 · Self'}</span></span><i class="arr">→</i></button>
+    ${kumCard()}
+    <button class="upd-card" data-act="updates"><small>Latest update · ${fmtDay(UPDATES[0].d)}</small><b>${UPDATES[0].t}</b><span>${UPDATES[0].b.replace(/<[^>]+>/g, ' ').trim().split(/(?<=\.)\s/)[0]}</span><i class="arr">→</i></button>
+    <div class="fcard"><small class="ft-tag">Explore the Meadow</small>
       <div class="duo">
         <button class="fpk" data-act="about" data-k="kumara" style="--pc:var(--leaf)"><img src="img/kumara-path.webp" alt=""><span><b>Kumara ${BETA}</b><small>For going within</small></span></button>
         <button class="fpk" data-act="about" data-k="mm" style="--pc:#FF8A3D"><img src="img/mm-path-wide.webp" alt=""><span><b>Mystic Method</b><small>For creating</small></span></button>
       </div><button class="fby" data-act="about" data-k="me">from <span>The Midlife Mystic</span></button></div>
-    ${kumCard()}
-    <button class="upd-card" data-act="updates"><small>Latest update · ${fmtDay(UPDATES[0].d)}</small><b>${UPDATES[0].t}</b><span>${UPDATES[0].b.replace(/<[^>]+>/g, ' ').trim().split(/(?<=\.)\s/)[0]}</span><i class="arr">→</i></button>
   </div>`;
 }
 
