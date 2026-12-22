@@ -1284,3 +1284,10 @@ html.vt-still::view-transition-group(root){animation-duration:.24s}
 @media (prefers-reduced-motion:reduce){.kgx-added *,.kgx-more *{animation:none!important}}
 /* room below while typing, so any field can rise above the keyboard */
 .kf-typing .kform-space{height:55vh}
+/* the saved card opens for editing */
+.kf-tap{cursor:pointer;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+.kf-tap:hover{box-shadow:inset 0 0 0 1px rgba(255,127,182,.45)}
+.kf-tap:active{transform:scale(.985)}
+.kf-tap:focus-visible{outline:2px solid #FF7FB6;outline-offset:3px}
+.kf-tapedit{display:inline-flex;align-items:center;gap:6px;font:500 .82rem var(--body);color:#FF8FC0}
+.kf-tapedit::after{content:"›";font-size:1.1rem;line-height:1}

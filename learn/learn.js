@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.143';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.144';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -453,8 +453,9 @@ function kMine() {
   const log = E.length > 1 ? `<details class="kf-log"><summary>Earlier entries · ${E.length - 1}</summary><ol>${E.slice(0, -1).reverse().map(e => `<li><time>${kDate(e.edited || e.at)}</time>${kEntry(e)}</li>`).join('')}</ol></details>` : '';
   if (!last) return `<div class="kf-intro"><h3>Forget about everyone else for a minute.</h3><p>What do you want in 2027, just for you?</p></div>
     <button class="kf-open" data-act="kopen"><span>Define what I want</span><i>→</i></button>`;
-  return `<div class="kf-saved ${S.view.kfresh ? 'kf-new' : ''}">${kEntry(last)}
-    <div class="kf-meta"><span class="kf-ok">${CHK.replace(/17/g, '14')}${last.edited ? 'Updated' : 'Saved'} ${kDate(last.edited || last.at)}</span><span class="kf-btns"><button class="kf-edit" data-act="kedit">Update</button><button class="kf-edit kf-x" data-act="kdel">Delete</button></span></div></div>${log}`;
+  /* the whole card opens it for editing; Delete lives inside the form */
+  return `<div class="kf-saved kf-tap ${S.view.kfresh ? 'kf-new' : ''}" data-act="kedit" role="button" tabindex="0" aria-label="Edit what I want">${kEntry(last)}
+    <div class="kf-meta"><span class="kf-ok">${CHK.replace(/17/g, '14')}${last.edited ? 'Updated' : 'Saved'} ${kDate(last.edited || last.at)}</span><span class="kf-tapedit">Tap to edit</span></div></div>${log}`;
 }
 /* the view where they write it: one flow, look then feel then five goals */
 /* Help me: a tip and 5 examples for each field, all in the present tense, as if it’s already true. Tapping one fills the field. */
@@ -529,7 +530,7 @@ function kDay1() {
         <div class="k1-i" data-s="river"><p><b class="k-river">River</b> is what it looks like: how you’d describe it. The body, the skill, the thing you can point to.</p></div>
         <div class="k1-i" data-s="lake"><p><b class="k-lake">Lake</b> is the deeper quality inside it: how you want it to feel.</p></div></div></div>
       <p class="k1-after">Most of us chase River. But Lake comes first. When you align with the feeling behind what you want, it draws what you want toward you.</p></div>
-    <div class="block kf"><div class="bh"><b>What I want</b>${kEntries().length ? '<button class="kf-add" data-act="knew"><span>+</span>Add for me</button>' : '<span>Just for me</span>'}</div>${kMine()}</div>
+    <div class="block kf"><div class="bh"><b>What I want</b><span>Just for me</span>${''/* one entry for now; to bring back more: kEntries().length ? '<button class="kf-add" data-act="knew"><span>+</span>Add for me</button>' : '<span>Just for me</span>' */}</div>${kMine()}</div>
     ${kumCard('Feel it with Kūm. In step 3, Feel the Lake, hold what you just named as if it’s already yours.', 'k1-kumc')}
     <button class="done-btn ${dn ? 'is-done' : ''}" data-act="kdone">${dn ? '✓ Day 1 complete' : 'Complete Day 1'}</button>`;
 }
@@ -1070,6 +1071,7 @@ app.addEventListener('submit', async e => {
 });
 let tmr;
 let kmT = 0;
+app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.kf-tap')) { e.preventDefault(); e.target.click(); } });
 /* when a field in the form is tapped, it settles near the top of the screen with its label, clear of the keyboard */
 app.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.closest?.('.kform')) document.body.classList.remove('kf-typing'); }, 400));
 app.addEventListener('focusin', e => { const t = e.target; if (t.tagName !== 'TEXTAREA' || !t.closest('.kform')) return;
