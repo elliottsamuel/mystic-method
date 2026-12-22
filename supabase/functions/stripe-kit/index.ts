@@ -6,7 +6,8 @@
 // Deployed with verify_jwt off: Stripe can’t send a Supabase token, the signature check guards it instead.
 
 const TAGS: Record<string, number> = {
-  plink_1UooulEXm8HEVWG3zr4IJAn7: 27683901,   // Mystic Method pre-order ($50, $5 with FOUNDING)
+  plink_1UooulEXm8HEVWG3zr4IJAn7: 27683901,   // Mystic Method pre-order, old $50 link
+  plink_1UpK48EXm8HEVWG3O3xO2Y7p: 27683901,   // Mystic Method pre-order ($500, $5 with FOUNDERS)
 };
 
 const enc = new TextEncoder();
