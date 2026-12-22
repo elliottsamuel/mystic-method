@@ -1044,3 +1044,21 @@ dialog.sheet h3{margin:1rem 0 .35rem}
 .proof li{padding:10px 9px}
 .mine button,.mine a{padding:9px 2px}
 .mine img{width:42px;height:42px}
+/* the way back sits top left, with room of its own above the title */
+button.kday-hero{padding-top:48px}
+.kh-back{left:14px;right:auto;top:12px}
+/* circles: no tap box; Self lights up when chosen and dims when another is */
+.k1-art,.k1-art svg,.k1-ring{-webkit-tap-highlight-color:transparent}
+.k1-ring:focus,.k1-ring:focus-visible,.k1-art svg:focus{outline:none}
+.k1-ring .core{filter:none;transition:opacity .5s ease}
+.k1-ring:not(.on) .core{opacity:.35}
+.k1-ring.on .core{opacity:1}
+.k1-ring.on[data-c="0"] .core{filter:none}
+.k1-ring .halo{fill:url(#k1core);opacity:0;transition:opacity .5s ease;pointer-events:none}
+.k1-ring.on .halo{opacity:.55}
+g.k1-ring[data-c="0"]:not(.on) text{opacity:.6}
+.k1-hl{margin:0 0 12px;text-align:center;font:400 1.15rem/1.3 var(--display)}
+.k1-cblock .k1-info{padding-top:16px}
+.k1-begin-card{padding:0;overflow:hidden}
+.k1-begin-card img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:50% 45%}
+.k1-begin-card .k1-begin{margin:0;padding:18px 20px 22px}

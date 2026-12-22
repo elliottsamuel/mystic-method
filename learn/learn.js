@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.102';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.105';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -419,12 +419,11 @@ const KCIRCLES = [
 function kCircles() {
   const R = [44, 80, 112, 144, 176];
   const rings = KCIRCLES.map(([n, c], k) => `<g class="k1-ring ${k ? '' : 'on'}" data-act="kcircle" data-c="${k}" style="--rc:${c}" tabindex="0" role="button" aria-label="${n}">
-      <circle class="hit" cx="200" cy="200" r="${R[k]}"/>${k ? `<circle class="glow" cx="200" cy="200" r="${R[k]}"/><circle class="line" cx="200" cy="200" r="${R[k]}"/>` : `<circle class="core" cx="200" cy="200" r="${R[0]}"/>`}
+      <circle class="hit" cx="200" cy="200" r="${R[k]}"/>${k ? `<circle class="glow" cx="200" cy="200" r="${R[k]}"/><circle class="line" cx="200" cy="200" r="${R[k]}"/>` : `<circle class="halo" cx="200" cy="200" r="${R[0] + 22}"/><circle class="core" cx="200" cy="200" r="${R[0]}"/>`}
       <text x="200" y="${k ? 200 - R[k] + 4 : 205}" text-anchor="middle" dominant-baseline="middle">${k ? n : 'Self'}</text></g>`).reverse().join('');
-  return `<div class="k1-circles"><div class="k1-art"><img src="img/circles-lake.webp" alt=""><svg viewBox="0 0 400 400" aria-label="The five circles. Tap one to learn about it.">
+  return `<div class="k1-circles"><h3 class="k1-hl">Tap a circle to learn what each one holds.</h3><div class="k1-art"><img src="img/circles-lake.webp" alt=""><svg viewBox="0 0 400 400" aria-label="The five circles. Tap one to learn about it.">
       <defs><radialGradient id="k1core"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#d9d5ff"/><stop offset="1" stop-color="#a9a4ff" stop-opacity=".15"/></radialGradient></defs>${rings}</svg></div>
-    <div class="k1-info" aria-live="polite">${KCIRCLES.map((x, k) => `<div class="k1-i ${k ? '' : 'on'}" data-c="${k}">${kCircleInfo(k)}</div>`).join('')}</div>
-    <p class="k1-tap">Tap a circle to explore.</p></div>`;
+    <div class="k1-info" aria-live="polite">${KCIRCLES.map((x, k) => `<div class="k1-i ${k ? '' : 'on'}" data-c="${k}">${kCircleInfo(k)}</div>`).join('')}</div></div>`;
 }
 function kCircleInfo(k) { const [n, c] = KCIRCLES[k];
   return `<h3 style="color:${c}">${n}</h3><p>${k === 4 ? 'Revealed on Day 5.' : KGET[k]}</p>`; }
@@ -470,11 +469,12 @@ function kDay1() {
   return `<button class="kday-hero" data-n="1" data-act="khome" aria-label="Back to all five days"><span class="kh-back">‹ All five days</span><i>1</i><div><small>Day 1</small><h1>Self</h1><p>${KGET[0]}</p></div></button>
     <div class="k1-story">
       ${panel('pool', 'Free of old obligations, Kumara had a whole new life to <em>live.</em>', '50% 70%')}
-      ${panel('reunion', 'And Lake had a wisdom to <em>share.</em>', '50% 62%')}
-      ${panel('sky', 'A life, Lake said, flows through five <em>circles.</em>', '50% 40%')}
+      ${panel('reunion', 'And Lake had wisdom to <em>share.</em>', '50% 62%')}
+      ${panel('sky', 'Life, Lake said, flows through five <em>circles.</em>', '50% 40%')}
     </div>
-    <div class="block k1-cblock">${kCircles()}
-      <p class="k1-begin">Over five days, we’ll walk through all five. But Kumara began at the center, with the one we forget the most. Before family, before work, before anyone else: <em>what do I want, just for me?</em></p></div>
+    <div class="block k1-cblock">${kCircles()}</div>
+    <div class="block k1-begin-card"><img src="img/story/onward.webp" alt="">
+      <p class="k1-begin">Over 5 days, we’ll walk through all 5. But Kumara began at the center, with the one we forget the most. Before family, before work, before anyone else: <em>what do I want, just for me?</em></p></div>
     <div class="block k1-read"><div class="bh"><b>River and Lake</b><span>The two sides</span></div>
       <p>Everything you want has two sides.</p>
       <div class="k1-rl">
