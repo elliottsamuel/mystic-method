@@ -838,3 +838,5 @@ button.kday:hover::before{transform:scale(1.05)}
 .kday b{font-size:1.35rem}
 .klock{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.12);backdrop-filter:blur(6px);color:#fff}
 .kday span span{display:block;line-height:1.35;margin-top:2px}
+/* the course page cards float like the ones in the programs menu: no outline, a soft shadow */
+.kday,.kday.open,.k-cover{border:0!important;border-radius:20px;box-shadow:0 18px 36px -22px rgba(0,0,0,.9)}
