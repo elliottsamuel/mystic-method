@@ -11,10 +11,10 @@ const TAGS: Record<string, number> = {
   plink_1UpK48EXm8HEVWG3O3xO2Y7p: 27683901,   // Mystic Method pre-order ($500, $5 with FOUNDERS)
   plink_1UpUYVEXm8HEVWG3IaYFsac6: 27712311,   // Cosmic Creativity ($25,000)
 };
+// Cosmic Creativity is left out on purpose: Mystic grants it by hand (Admin → People), whether bought or given
 const PRODUCT: Record<string, string> = {
   plink_1UooulEXm8HEVWG3zr4IJAn7: "mystic-method",
   plink_1UpK48EXm8HEVWG3O3xO2Y7p: "mystic-method",
-  plink_1UpUYVEXm8HEVWG3IaYFsac6: "cosmic",
 };
 // the grant goes in with the service role key, which Supabase gives every function
 async function grant(email: string, product: string) {
