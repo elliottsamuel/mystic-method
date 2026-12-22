@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.59';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.60';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -654,9 +654,10 @@ function admin() {
       <div class="toggles">${sellable.map(([k, pr]) => { const on = (tcGet().owns || []).includes(k); return `<button class="tog ${on ? 'on' : ''}" style="--pc:${pr.c}" data-act="tc-grant" data-p="${k}" aria-pressed="${on}">${pr.name}</button>`; }).join('')}</div>
       <div class="row"><button class="viewas" data-act="view-as">View as</button><button class="viewas" data-act="tc-reset">Start fresh</button></div></div>
     <ul class="people">${S.people.map(p => { const me = p.user_id === S.user.id;
-      return `<li class="person"><div class="who"><b>${esc(p.email || 'No email')}${me ? ' (you)' : ''}</b><small>Joined ${new Date(p.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</small>${me ? '<button class="viewas" data-act="me-reset">Start fresh</button>' : `<button class="viewas" data-act="view-as" data-uid="${p.user_id}">View as</button>`}</div>
+      return `<li class="person"><div class="who"><b>${esc(p.email || 'No email')}${me ? ' (you)' : ''}</b><small>Joined ${new Date(p.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</small></div>
         <div class="toggles">${sellable.map(([k, pr]) => `<button class="tog ${p.products.includes(k) ? 'on' : ''}" style="--pc:${pr.c}" data-act="grant" data-uid="${p.user_id}" data-p="${k}" aria-pressed="${p.products.includes(k)}">${pr.name}</button>`).join('')}
-          <button class="tog ${p.role === 'admin' ? 'on' : ''}" style="--pc:var(--lav)" data-act="role" data-uid="${p.user_id}" ${me ? 'disabled title="You can’t change your own role"' : ''} aria-pressed="${p.role === 'admin'}">Admin</button></div></li>`; }).join('')}</ul>`;
+          <button class="tog ${p.role === 'admin' ? 'on' : ''}" style="--pc:var(--lav)" data-act="role" data-uid="${p.user_id}" ${me ? 'disabled title="You can’t change your own role"' : ''} aria-pressed="${p.role === 'admin'}">Admin</button></div>
+        <div class="row">${me ? (S.as ? '<button class="viewas" data-act="view-exit">View as</button>' : '') + '<button class="viewas" data-act="me-reset">Start fresh</button>' : `<button class="viewas" data-act="view-as" data-uid="${p.user_id}">View as</button>`}</div></li>`; }).join('')}</ul>`;
 }
 async function loadPeople() { try { S.people = await store.people(); } catch (e) { console.error(e); S.people = []; } render(); }
 

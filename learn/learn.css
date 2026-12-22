@@ -800,3 +800,7 @@ button.linkrow+.linkrow{margin-top:0}
 /* confirm dialogs: the yes button matches Cancel in size */
 dialog .row{align-items:center;gap:10px}
 dialog .row .solid{padding:.55em 1.15em;font-size:.9rem}
+/* admin: each person’s View as / Start fresh sits at the bottom, like the test customer’s */
+.person .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.person .row:empty{display:none}
+.person .row .viewas,.tcust .row .viewas{margin-top:0}
