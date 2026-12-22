@@ -116,7 +116,7 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
     fade(on);
   }
   function finish() { setPlaying(false); linger = true; fade(true); if (!done) { done = true; const msg = onDone?.(); if (msg) $('.st-end p').innerHTML = msg; $('.st-end').hidden = false; } }
-  function close() { cancelAnimationFrame(raf); playing = false; linger = false; fade(false); if (!gain) music.pause(); el.classList.remove('st-in'); document.documentElement.classList.remove('kstory-open'); setTimeout(() => el.remove(), 450); onClose?.(); }
+  function close(keep) { cancelAnimationFrame(raf); playing = false; linger = false; clearTimeout(pauseT); if (!keep) fade(false); if (!gain && !keep) music.pause(); el.classList.remove('st-in'); document.documentElement.classList.remove('kstory-open'); setTimeout(() => el.remove(), 450); onClose?.(); }
 
   /* the bar: tap a chapter to jump to it, or drag along it to scrub (only through chapters that are ready) */
   const bar = $('.st-bar');
@@ -133,9 +133,10 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
   $('.st-big').onclick = () => setPlaying(true);
   if (autoplay) setPlaying(true);   // opened with a tap: it starts at once
   $('.st-pp').onclick = () => setPlaying(!playing);
-  $('.st-begin').onclick = () => { close(); onBegin?.(); };
+  /* Begin Step 1 from the end frame: the music keeps playing, and learn.js carries it on in a mini player */
+  $('.st-begin').onclick = () => { const keep = linger && !music.paused; close(keep); onBegin?.(keep ? { music, gain } : null); };
   $('.st-again').onclick = () => { t = 0; music.currentTime = 0; setPlaying(true); };
-  $('.st-x').onclick = close;
+  $('.st-x').onclick = () => close();
   if (onFeedback) $('.st-fb').onclick = () => { setPlaying(false); onFeedback(); };
   /* a tap on the picture pauses or plays */
   $('.st-stage').parentElement.addEventListener('click', e => { if (e.target === el || e.target.classList.contains('st-veil') || e.target.classList.contains('st-words')) { if (!$('.st-start').hidden) return; setPlaying(!playing); } });
@@ -143,5 +144,5 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
   addEventListener('keydown', onKey);
 
   last = performance.now(); raf = requestAnimationFrame(tick);
-  return { close, get t() { return t; }, set t(v) { t = v; }, get playing() { return playing; }, total: TOTAL };
+  return { close: () => close(), get t() { return t; }, set t(v) { t = v; }, get playing() { return playing; }, total: TOTAL };
 }

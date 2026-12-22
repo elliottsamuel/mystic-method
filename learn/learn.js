@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.153';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.154';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -266,7 +266,7 @@ const KP = { m: null, v: null, on: false, raf: 0 };
 function kpEls() { if (KP.m) return; KP.m = new Audio(KUM_AUD + 'kum-music.mp3'); KP.v = new Audio(KUM_AUD + 'kum-voice.mp3'); KP.m.preload = KP.v.preload = 'auto'; KP.m.volume = .6;
   KP.m.addEventListener('ended', () => { KP.on = false; KP.v.pause(); KP.m.currentTime = KP.v.currentTime = 0; kpPaint(); });
   KP.m.addEventListener('loadedmetadata', () => kpPaint(true)); }
-function kpPlay(on) { kpEls(); KP.on = on;
+function kpPlay(on) { kpEls(); KP.on = on; if (on) miniStop();
   if (on) { if (Math.abs(KP.v.currentTime - KP.m.currentTime) > .1) KP.v.currentTime = KP.m.currentTime; KP.m.play().catch(() => {}); KP.v.play().catch(() => {}); kpLoop(); }
   else { KP.m.pause(); KP.v.pause(); }
   kpPaint(); }
@@ -579,12 +579,13 @@ function reveal(still) {
 function intro() {
   if (!betaSeen()) return betaNote(intro);
   if (KP.on) kpPlay(false);   // the story has its own music
+  miniStop();
   /* made in the tap itself, so it may play once the story opens; its loudness goes through a Web Audio gain so pause can fade on iPhone too */
   const music = new Audio(STORY_MUSIC); let gain = null;
   try { const AC = window.AudioContext || window.webkitAudioContext, c = new AC(); gain = c.createGain(); gain.gain.value = 0;
     c.createMediaElementSource(music).connect(gain); gain.connect(c.destination); c.resume().catch(() => {}); } catch (e) { gain = null; music.volume = 0; }
   music.play().catch(() => {});
-  import('./story.js?v=36').then(m => window.__story = m.openStory({ autoplay: true, music, gain, onFeedback: () => feedback(), onBegin: beginStep1, onDone: () => { const first = !S.km.intro; watched();
+  import('./story.js?v=37').then(m => window.__story = m.openStory({ autoplay: true, music, gain, onFeedback: () => feedback(), onBegin: beginStep1, onDone: () => { const first = !S.km.intro; watched();
       return first ? '<b>Day 1 is unlocked.</b>' : ''; } }))
     .catch(e => { console.error(e); introVideo(); });
 }
@@ -594,7 +595,30 @@ const KGET = ['What you want for yourself: your body, your health, your joy.', '
 const KDAYS = ['Self', 'Ohana', 'Collective', 'Afterglow', 'Kumara'];
 /* from the story’s last screen: Day 1 is put in place underneath while the story is still covering the screen,
    so the story fades away once, onto a page that’s already there, and its pictures then fade in on their own */
-function beginStep1() {
+/* the story’s music, carried on into Day 1 in a small player when Begin Step 1 is tapped while it plays */
+const MINI = { el: null, music: null, gain: null };
+function miniFade(on, then) { const { music, gain } = MINI; if (!music) return;
+  if (gain) { const c = gain.context, now = c.currentTime; gain.gain.cancelScheduledValues(now); gain.gain.setValueAtTime(gain.gain.value, now); gain.gain.setTargetAtTime(on ? .55 : 0, now, on ? .4 : .25); }
+  else { const v0 = music.volume, t0 = performance.now(), step = () => { const k = Math.min(1, (performance.now() - t0) / 700); music.volume = v0 + ((on ? .55 : 0) - v0) * k; if (k < 1) requestAnimationFrame(step); }; step(); }
+  if (on) music.play().catch(() => {}); else setTimeout(() => { if (MINI.music === music) { music.pause(); then?.(); } }, 900); }
+function miniStop() { const el = MINI.el; if (!el) return; MINI.el = null; el.classList.remove('on'); setTimeout(() => el.remove(), 500);
+  const m = MINI.music; miniFade(false, () => { if (MINI.music === m) { MINI.music = MINI.gain = null; } }); }
+function miniOpen(music, gain) {
+  miniStop(); Object.assign(MINI, { music, gain }); const el = document.createElement('div'); el.className = 'mini'; MINI.el = el;
+  el.innerHTML = `<img src="img/story/onward.webp" alt=""><div class="mini-t"><b>Kumara</b><span>Music by Isaac Haines</span></div>
+    <button class="mini-pp" aria-label="Pause"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg></button>
+    <button class="mini-x" aria-label="Stop the music">×</button>`;
+  document.body.append(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+  const pp = el.querySelector('.mini-pp'), paint = on => { pp.setAttribute('aria-label', on ? 'Pause' : 'Play'); pp.innerHTML = on
+    ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>'; el.classList.toggle('paused', !on); };
+  let on = true;
+  pp.onclick = () => { on = !on; paint(on); if (on) miniFade(true); else { const m = MINI.music; if (gain) { const c = gain.context, now = c.currentTime; gain.gain.cancelScheduledValues(now); gain.gain.setValueAtTime(gain.gain.value, now); gain.gain.setTargetAtTime(0, now, .2); setTimeout(() => { if (!on && MINI.music === m) m.pause(); }, 700); } else { m.pause(); } } };
+  el.querySelector('.mini-x').onclick = miniStop;
+  music.loop = true;   // the soundtrack plays on in the background until it’s stopped (music only: the voiceover, when it comes, stays with the story)
+}
+function beginStep1(keep) {
+  if (keep?.music) miniOpen(keep.music, keep.gain);
   if (!S.km.intro) { setTimeout(() => $('.kday[data-n="1"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 450); return; }
   S.view.kday = 1; S.view.kform = null; render(); scrollTo(0, 0); if (KP.m) kpPaint();
   const go = reveal(); setTimeout(() => go?.(), 350); }
