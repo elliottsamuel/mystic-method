@@ -11,7 +11,7 @@ const CHAPTERS = [
     { img: 'lake', secs: 7.5, text: 'In the beginning, there was <em>Lake.</em>', from: [1.18, 0, -4], to: [1.06, 0, -1] },
     { img: 'lake', secs: 7.5, text: 'Lake was calm and placid and peaceful.', from: [1.06, 0, -1], to: [1.28, 0, 12] },
     { img: 'cosmos', secs: 9, text: 'Lake was connected to <em>everything.</em>', from: [2.1, 0, 30], to: [1.04, 0, 0] },
-    { img: 'hungry', secs: 10, text: 'But in an eternity of stillness, Lake became hungry for <em>something more.</em>', from: [1.04, 0, 0], to: [1.22, 0, 10] },
+    { img: 'hungry', secs: 10, text: 'But in an eternity of stillness, Lake grew <em>lonely.</em>', from: [1.04, 0, 0], to: [1.22, 0, 10] },
     { img: 'flowing', secs: 9, text: 'Lake traveled all throughout the land,', from: [1.25, 0, -12], to: [1.08, 0, 6] },
     { img: 'river', secs: 8, text: 'and became <em>River.</em>', from: [1.08, 0, -8], to: [1.2, 0, 8] },
     { img: 'gorge', secs: 7, text: 'River rushed and roared,', from: [1.3, -4, 10], to: [1.08, 3, -4] },
@@ -33,8 +33,11 @@ const CHAPTERS = [
     { img: 'palace', secs: 9, text: 'Kumara was raised in the palace, shaped for a life that wasn’t <em>theirs.</em>', from: [1.06, 0, 0], to: [1.25, 0, -6] },
     { img: 'stars', secs: 9, text: 'But every night, Kumara looked to the stars and wondered who they <em>really were.</em>', from: [1.3, 0, 12], to: [1.05, 0, -10] },
     { img: 'pool', secs: 7, text: 'Now, at last, Kumara was <em>free.</em>', from: [1.05, 0, -2], to: [1.14, 2, 3] },
-    { img: 'pool', secs: 7, text: 'River is a gift, never meant to be <em>held.</em>', from: [1.14, 2, 3], to: [1.24, 4, 6] },
-    { img: 'sky', secs: 7, text: 'And Lake is who we <em>really are.</em>', from: [1.5, 0, 22], to: [1.3, 0, 12] },
+    { img: 'pool', secs: 7, text: 'Kumara had come home to <em>Lake.</em>', from: [1.14, 2, 3], to: [1.24, 4, 6] },
+    { img: 'reunion', secs: 7, text: 'Kumara smiled, and Lake smiled <em>back.</em>', from: [1.24, 0, -14], to: [1.1, 0, -4] },
+    { img: 'reunion', secs: 8, text: 'Lake was no longer <em>alone.</em>', from: [1.1, 0, -4], to: [1.02, 0, 4] },
+    { img: 'sky', secs: 7, text: 'River is a gift, never meant to be <em>held.</em>', from: [1.5, 0, 22], to: [1.38, 0, 16] },
+    { img: 'sky', secs: 7, text: 'And Lake is who we <em>really are.</em>', from: [1.38, 0, 16], to: [1.3, 0, 12] },
     { img: 'sky', secs: 7, text: 'Each of us is made of <em>stardust.</em>', from: [1.3, 0, 12], to: [1.12, 0, 3] },
     { img: 'sky', secs: 9, text: 'The seed of Kumara<br><em>now lives inside of you.</em>', from: [1.12, 0, 3], to: [1.04, 0, -2] } ] } ];
 
