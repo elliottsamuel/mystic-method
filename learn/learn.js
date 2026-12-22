@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.138';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.139';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -553,7 +553,7 @@ function reveal(still) {
   revealObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { show(e.target); revealObs.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
   let els = [...app.querySelectorAll('.k1-panel,.k1-circles,.kday-hero~.block,.kday-hero~.card')];
   /* a gentle page change leaves alone what’s already on screen and ready; only what’s below, or still loading its picture, fades in */
-  if (still) els = els.filter(el => { const img = el.querySelector(':scope > img'); return el.getBoundingClientRect().top > innerHeight * .92 || (img && !img.complete); });
+  if (still) els = els.filter(el => { const img = el.querySelector(':scope > img'); return el.getBoundingClientRect().top >= innerHeight || (img && !img.complete); });
   els.forEach(el => el.classList.add('rv'));
   return () => els.forEach(el => revealObs.observe(el));
 }
