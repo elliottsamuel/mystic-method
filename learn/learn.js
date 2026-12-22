@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.60';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.61';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -461,7 +461,7 @@ function noteSheet(img, kick, h2, body, btn, then) {
 function betaNote(then) {
   try { sessionStorage.setItem('mm-beta-shown', '1'); } catch (e) {}
   if (!lsGet('mm-beta-kumara')) { lsSet('mm-beta-kumara', '1'); store.setUpdates(true).catch(e => console.error(e)); }   // they’ll hear when it’s updated
-  noteSheet('kumara-path', ['Beta', '#9BE3A8'], 'Still putting on the <em>finishing touches.</em>',
+  noteSheet('kumara-path', ['Beta', '#9BE3A8'], 'Still putting the finishing touches on <em>the 5-day mini course.</em>',
     `<p>I’d love for you to take an early look, and to hear what you think. Tap ${FB_IC} anytime.</p>`,
     then ? 'Start the story' : 'Let’s begin', then);
 }
