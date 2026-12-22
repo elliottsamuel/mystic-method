@@ -7,9 +7,9 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.31';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.32';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
-const MM_SALES = 'https://midlife-mystic.com/stage/course/';            // the sales page is on staging until it launches
+const MM_SALES = 'https://midlife-mystic.com/course/';            // the sales page is on staging until it launches
 const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_code=FOUNDING';
 const MLAM_SALES = 'https://marketlikeamystic.com/';
 const MLAM_BUY = 'https://marketlikeamystic.com/enroll/';
