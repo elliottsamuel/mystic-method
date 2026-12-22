@@ -1186,3 +1186,22 @@ g.k1-ring[data-c="0"]:not(.on) text{opacity:.6}
 .home .upd-card+.fcard{margin-top:30px}
 .start-card .arr{color:#fff;opacity:1}
 .start-card+.kum{margin-top:16px}
+/* desktop: more air between the home cards and in the Programs menu */
+@media (min-width:900px){
+  .home .hero{margin-bottom:8px}
+  .home .hero+.start-card{margin-top:34px}
+  .start-card{padding:16px 52px 16px 16px;gap:18px}
+  .start-card img{width:96px;height:96px}
+  .start-card+.kum{margin-top:30px}
+  .home .kum+.upd-card{margin-top:22px}
+  .home .upd-card+.fcard{margin-top:56px}
+  .home{padding-bottom:40px}
+  .dmenu{padding:14px 12px}
+  .dmenu .dopt{padding-top:12px;padding-bottom:12px}
+  .dmenu .dm-h{margin:8px 12px 8px}
+  .dmenu .dm-h:not(:first-child){margin-top:18px;padding-top:16px}
+}
+/* phone menu: room around Your programs; no rule above More programs */
+.menu .mhead.mine{padding:30px 2px 16px}
+.menu .mhead.mmore{border-top:0;margin-top:14px;padding-top:24px}
+.dmenu .dm-h:not(:first-child){border-top:0}
