@@ -33,7 +33,7 @@ const CHAPTERS = [
     { img: 'stars', secs: 9, text: 'But every night, Kumara looked up at the stars, and dreamed of <em>something more.</em>', from: [1.3, 0, 12], to: [1.05, 0, -10] },
     { img: 'blame', secs: 7, text: 'When the wall broke, the great city descended into <em>conflict.</em>', from: [1.02, 0, 0], to: [1.14, 4, -4] },
     { img: 'blame', secs: 8, text: 'Some blamed the hard-working builders. Others blamed <em>River.</em>', from: [1.14, 4, -4], to: [1.26, 8, -8] },
-    { img: 'blame', secs: 7, text: 'But Kumara listened to everyone, and agreed with <em>no one.</em>', from: [1.26, 8, -8], to: [1.9, -45, 45] },
+    { img: 'blame', secs: 7, text: 'Kumara listened to everyone, and agreed with <em>no one.</em>', from: [1.26, 8, -8], to: [1.9, -45, 45] },
     { img: 'blame', secs: 8, text: 'Above all the shouting, all Kumara could hear was the rushing of <em>River.</em>', from: [1.9, -45, 45], to: [2.05, -48, 48] },
     { img: 'lotus', secs: 9, text: 'So Kumara stepped onto a lotus leaf, and let River <em>carry them.</em>', from: [1.28, 6, 10], to: [1.06, 0, 0] },
     { img: 'pool', secs: 7, text: 'At last, Kumara was <em>free.</em>', from: [1.05, 0, -2], to: [1.14, 2, 3] },
