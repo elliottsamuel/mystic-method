@@ -804,3 +804,7 @@ dialog .row .solid{padding:.55em 1.15em;font-size:.9rem}
 .person .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .person .row:empty{display:none}
 .person .row .viewas,.tcust .row .viewas{margin-top:0}
+
+/* the mini course’s header card: tap anywhere to watch the intro */
+.k-cover{cursor:pointer;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.k-cover:active{transform:scale(.99)}
