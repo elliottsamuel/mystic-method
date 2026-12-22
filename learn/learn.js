@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.111';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.112';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -421,9 +421,8 @@ function kCircles() {
   const rings = KCIRCLES.map(([n, c], k) => `<g class="k1-ring ${k ? '' : 'on'}" data-act="kcircle" data-c="${k}" style="--rc:${c}" tabindex="0" role="button" aria-label="${n}">
       <circle class="hit" cx="200" cy="200" r="${R[k]}"/>${k ? `<circle class="glow" cx="200" cy="200" r="${R[k]}"/><circle class="line" cx="200" cy="200" r="${R[k]}"/>` : `<circle class="halo" cx="200" cy="200" r="${R[0] + 22}"/><circle class="core" cx="200" cy="200" r="${R[0]}"/>`}
       <text x="200" y="${k ? 200 - R[k] + 4 : 205}" text-anchor="middle" dominant-baseline="middle">${k ? n : 'Self'}</text></g>`).reverse().join('');
-  return `<div class="k1-circles"><h3 class="k1-hl">Tap a circle to learn what each one holds.</h3><div class="k1-art"><img src="img/circles-lake.webp" alt=""><svg viewBox="0 0 400 400" aria-label="The five circles. Tap one to learn about it.">
-      <defs><radialGradient id="k1core"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#d9d5ff"/><stop offset="1" stop-color="#a9a4ff" stop-opacity=".15"/></radialGradient></defs>${rings}</svg></div>
-    <div class="k1-info" aria-live="polite">${KCIRCLES.map((x, k) => `<div class="k1-i ${k ? '' : 'on'}" data-c="${k}">${kCircleInfo(k)}</div>`).join('')}</div></div>`;
+  return `<div class="k1-circles"><div class="k1-info k1-top" aria-live="polite"><div class="k1-i on" data-c="-1"><h3 class="k1-hl">Tap a circle to learn what each one holds.</h3></div>${KCIRCLES.map((x, k) => `<div class="k1-i" data-c="${k}">${kCircleInfo(k)}</div>`).join('')}</div><div class="k1-art"><img src="img/circles-lake.webp" alt=""><svg viewBox="0 0 400 400" aria-label="The five circles. Tap one to learn about it.">
+      <defs><radialGradient id="k1core"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#d9d5ff"/><stop offset="1" stop-color="#a9a4ff" stop-opacity=".15"/></radialGradient></defs>${rings}</svg></div></div>`;
 }
 function kCircleInfo(k) { const [n, c] = KCIRCLES[k];
   return `<h3 style="color:${c}">${n}</h3><p>${k === 4 ? 'Revealed on Day 5.' : KGET[k]}</p>`; }
@@ -935,7 +934,7 @@ document.addEventListener('click', async e => {
     const fin = S.mm.finished, told = S.mm.told; S.mm = { finished: fin, told }; saveMM(false); S.view.day = null; render(); scrollTo(0, 0); });
   if (act === 'day') glide(() => { S.view.day = i; render(); scrollTo(0, 0); });
   if (act === 'home') glide(() => { S.view.day = null; render(); scrollTo(0, 0); });
-  if (act === 'kcircle') { const k = +el.dataset.c; app.querySelectorAll('.k1-ring').forEach(g => g.classList.toggle('on', g === el)); app.querySelectorAll('.k1-i').forEach(d => d.classList.toggle('on', +d.dataset.c === k)); return; }
+  if (act === 'kcircle') { const k = +el.dataset.c; app.querySelectorAll('.k1-ring').forEach(g => g.classList.toggle('on', g === el)); app.querySelectorAll('.k1-circles .k1-i').forEach(d => d.classList.toggle('on', +d.dataset.c === k)); return; }
   if (['kopen', 'ksave', 'kedit', 'knew', 'kcancel', 'kdel'].includes(act)) { const E = kEntries(), last = E[E.length - 1], now = new Date().toISOString();
     const back = fresh => glide(() => { S.view.kform = null; S.view.kfresh = fresh; delete S.km.d1draft; render(); if (KP.m) kpPaint(); S.view.kfresh = null;
       const b = app.querySelector('.kf'); if (b) scrollTo(0, b.getBoundingClientRect().top + scrollY - 90); });

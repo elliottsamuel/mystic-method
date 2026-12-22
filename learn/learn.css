@@ -1086,3 +1086,9 @@ g.k1-ring[data-c="0"]:not(.on) text{opacity:.6}
 .kf-add span{font-size:1.2rem;line-height:1}.kf-add:hover{background:rgba(255,255,255,.04)}
 .bh .kf-add{width:auto;margin:0;padding:.35em .8em;gap:5px;border:1px solid rgba(244,237,227,.2);border-style:solid;border-radius:999px;font-size:.8rem}
 .bh .kf-add span{font-size:1rem}
+/* the words above the circles swap as they tap */
+.k1-cblock .k1-info.k1-top{padding:0 4px 14px;text-align:center;align-items:center;min-height:5.2rem}
+.k1-top .k1-hl{margin:0;font-size:1.45rem;line-height:1.25}
+.k1-top .k1-i h3{margin:0 0 .2rem;font-size:1.6rem}
+.k1-top .k1-i p{margin:0;font-size:1rem}
+.k1-top .k1-i p{text-align:center}
