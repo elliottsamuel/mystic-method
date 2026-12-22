@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.83';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.84';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -392,9 +392,10 @@ function about(k) {
 /* Kumara Step 1: the mini course (open to everyone) */
 function kumara() {
   setTheme('var(--leaf)');
+  if (S.view.kday === 1 && S.km.intro) return kDay1();
   const seen = !!S.km.intro;
   const day = n => n === 1
-    ? `<li><button class="kday ${seen ? 'open' : 'shut'}" data-act="kday" data-n="1"><i>1</i><span><small>Day 1</small><b>Self</b><span>${KGET[0]}</span></span>${seen ? '<span class="chip">Unlocked</span>' : KLOCK}</button></li>`
+    ? `<li><button class="kday ${seen ? 'open' : 'shut'}" data-act="kday" data-n="1"><i>1</i><span><small>Day 1</small><b>Self</b><span>${KGET[0]}</span></span>${S.km.d1done ? '<span class="chip">✓ Done</span>' : seen ? '<span class="chip">Open</span>' : KLOCK}</button></li>`
     : `<li><button class="kday shut" data-act="kday" data-n="${n}"><i>${n}</i><span><small>Day ${n}</small><b>${KDAYS[n - 1]}</b><span>${KGET[n - 1]}</span></span>${KLOCK}</button></li>`;
   return `<div class="cover fade k-cover" data-act="intro"><img src="img/kumara-path-tall.webp" alt=""><div class="in">
       <span class="tag">Kumara · Step 1 ${BETA}</span>
@@ -404,6 +405,27 @@ function kumara() {
     <ol class="days">${[1, 2, 3, 4, 5].map(day).join('')}</ol>
     <a class="card" href="${KUM}" target="_blank" rel="noopener"><b>Kūm, a guided meditation →</b><span>The first three steps of Kumara, in about five minutes. A good way to begin each day.</span></a>`;
 }
+
+/* Day 1 · Self. Built from Mystic’s River and Lake: River is how it looks, Lake is how it feels. Lake before River. */
+function kDay1() {
+  const a = S.km.self || {}, dn = !!S.km.d1done;
+  return `<button class="ghost back" data-act="khome">‹ All five days</button>
+    <div class="kday-hero" data-n="1"><i>1</i><div><small>Day 1</small><h1>Self</h1><p>${KGET[0]}</p></div></div>
+    <div class="block k1-read"><div class="bh"><b>River and Lake</b><span>1 min</span></div>
+      <p>Everything you want has two sides.</p>
+      <p><b class="k-river">River</b> is the outside: <em>how it looks.</em> The body, the skill, the thing you can point to.</p>
+      <p><b class="k-lake">Lake</b> is the inside: <em>how it feels</em> to have it.</p>
+      <p>Most of us chase River. Here, Lake comes first. When you align with the feeling behind what you want, it draws what you want toward you.</p></div>
+    <div class="block"><div class="bh"><b>Your River</b><span>How it looks</span></div>
+      <label class="q"><span>What do you want for yourself in 2027?</span><textarea rows="3" data-km="river" placeholder="Stronger and healthier. Playing an instrument…">${esc(a.river)}</textarea></label></div>
+    <div class="block"><div class="bh"><b>Your Lake</b><span>How it feels</span></div>
+      <label class="q"><span>Now picture it as already yours. How does it feel?</span><textarea rows="3" data-km="lake" placeholder="In a word, or a few…">${esc(a.lake)}</textarea></label>
+      <p class="saved" id="saved"></p></div>
+    <a class="card k1-kum" href="${KUM}" target="_blank" rel="noopener"><b>Feel it with Kūm →</b><span>Five minutes. In step 3, Feel the Lake, hold the feeling you just named as if it’s already yours.</span></a>
+    <button class="done-btn ${dn ? 'is-done' : ''}" data-act="kdone">${dn ? '✓ Day 1 complete' : 'Complete Day 1'}</button>`;
+}
+function flashDone() { const d = $('.kday[data-n="1"]'); if (d) { d.classList.remove('glow'); d.offsetWidth; d.classList.add('glow'); } }
+function openDay1() { S.view.kday = 1; render(); scrollTo(0, 0); }
 
 /* the intro: watching it to the end unlocks Day 1 */
 /* the intro is the storybook (story.js); the old video window stays as a fallback and for the admin test buttons */
@@ -423,7 +445,7 @@ function intro() {
 const KLOCK = '<span class="klock" aria-label="Locked"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>';
 const KGET = ['What you really want for yourself in 2027.', 'What you want with the people closest to you.', 'What you want to create in your work and the world.', 'The legacy you want to leave behind.', 'Bring it all together into one clear path.'];
 const KDAYS = ['Self', 'Ohana', 'Collective', 'Afterglow', 'Kumara'];
-function beginStep1() { const d = $('.kday[data-n="1"]'); if (!d) return; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); d.classList.remove('glow'); d.offsetWidth; d.classList.add('glow'); }
+function beginStep1() { if (S.km.intro) return openDay1(); const d = $('.kday[data-n="1"]'); if (!d) return; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 function introVideo() {
   dlg.classList.add('wide');
   dlg.innerHTML = `<div class="vid"><button class="x" aria-label="Close"></button>
@@ -732,7 +754,7 @@ function render() {
   if (p === 'home') { meadowLife(); kpPaint(); }
   paintAvatars();
 }
-const go = p => { S.product = p; S.view.day = null; try { localStorage.setItem('mm-library-product', p); } catch (e) {} history.replaceState(null, '', '#' + p); render(); scrollTo(0, 0);
+const go = p => { S.product = p; S.view.day = null; S.view.kday = null; try { localStorage.setItem('mm-library-product', p); } catch (e) {} history.replaceState(null, '', '#' + p); render(); scrollTo(0, 0);
   if (PRODUCTS[p]?.beta) { if (!betaSeen()) betaNote(); } else if (p === 'home') preview(); };   // the course has its own note; home has the Meadow preview
 
 function ask(title, body, yes, onYes) {
@@ -789,8 +811,9 @@ document.addEventListener('click', async e => {
   if (act === 'avatar') return avatarEditor();
   if (act === 'kday') { const n = +el.dataset.n; const lk = el.querySelector('.klock');
     if (lk) { lk.classList.remove('nudge'); lk.offsetWidth; lk.classList.add('nudge'); }
+    if (n === 1 && S.km.intro) return openDay1();
     if (!S.km.intro) setTimeout(() => ask('Start with the intro', 'Watch the intro to unlock Day 1. After that, a new day opens each day.', 'Watch the intro', intro), 350);
-    else if (n > 1) setTimeout(() => ask(`Day ${n} isn’t open yet`, 'A new day opens each day. Begin with Day 1.', 'Go to Day 1', beginStep1), 350);
+    else if (n > 1) setTimeout(() => S.km.d1done ? ask(`Day ${n} isn’t open yet`, 'A new day opens each day. It’s on its way.', 'Got it', () => {}) : ask(`Day ${n} isn’t open yet`, 'A new day opens each day. Begin with Day 1.', 'Go to Day 1', openDay1), 350);
     return; }
   if (act === 'product') { menu(false); if (dlg.open) dlg.close(); return go(el.dataset.p); }
   /* admins: their own account back to the beginning: course progress cleared, notes show again; programs and avatar stay */
@@ -822,6 +845,8 @@ document.addEventListener('click', async e => {
     const fin = S.mm.finished, told = S.mm.told; S.mm = { finished: fin, told }; saveMM(false); S.view.day = null; render(); scrollTo(0, 0); });
   if (act === 'day') { S.view.day = i; render(); scrollTo(0, 0); }
   if (act === 'home') { S.view.day = null; render(); scrollTo(0, 0); }
+  if (act === 'khome') { S.view.kday = null; render(); scrollTo(0, 0); }
+  if (act === 'kdone') { S.km.d1done = new Date().toISOString(); store.saveProgress('kumara', S.km).catch(x => console.error(x)); S.view.kday = null; render(); scrollTo(0, 0); flashDone(); }
   if (act === 'preview') { S.preview = !S.preview; render(); }
   if (act === 'done') { S.mm.done = S.mm.done || {}; S.mm.done[i + 1] = true; if (Object.keys(S.mm.done).length === 5) S.mm.finished = true; saveMM(false); S.view.day = null; render(); scrollTo(0, 0); }
   if (act === 'rate') { const n = +el.dataset.n; app.querySelectorAll('[data-act=rate]').forEach(b => { b.classList.toggle('on', +b.dataset.n <= n); b.setAttribute('aria-checked', String(+b.dataset.n === n)); }); $('#story').dataset.rating = n; }
@@ -861,6 +886,13 @@ app.addEventListener('submit', async e => {
     catch (x) { btn.disabled = false; btn.textContent = 'Send'; err.textContent = 'That didn’t send. Please try again.'; } }
 });
 let tmr;
+let kmT = 0;
+app.addEventListener('input', e => {
+  const t = e.target; if (!t.matches('textarea[data-km]')) return;
+  fit(t); S.km.self = S.km.self || {}; S.km.self[t.dataset.km] = t.value;
+  clearTimeout(kmT); kmT = setTimeout(() => store.saveProgress('kumara', S.km).catch(x => console.error(x)), 700);
+  clearTimeout(tmr); flash('Saved'); tmr = setTimeout(() => flash(''), 1500);
+});
 app.addEventListener('input', e => {
   const t = e.target; if (!t.matches('textarea[data-day]')) return;
   fit(t);
@@ -868,7 +900,8 @@ app.addEventListener('input', e => {
   a[t.dataset.n] = t.value; if (t.dataset.day === '1' && t.dataset.n === '0') S.mm.name = t.value.trim();
   saveMM(); clearTimeout(tmr); flash('Saved'); tmr = setTimeout(() => flash(''), 1500);
 });
-addEventListener('pagehide', () => { if (saveT) { clearTimeout(saveT); store.saveProgress('mystic-method', S.mm); } });
+addEventListener('pagehide', () => { if (kmT) { clearTimeout(kmT); store.saveProgress('kumara', S.km); }
+  if (saveT) { clearTimeout(saveT); store.saveProgress('mystic-method', S.mm); } });
 
 /* ---------- start ---------- */
 const BOOT = document.querySelector('.boot')?.outerHTML || '<p class="loading">Opening Mystic Meadow…</p>';

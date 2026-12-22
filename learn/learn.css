@@ -864,3 +864,16 @@ button.kday:hover::before{transform:scale(1.05)}
 .st-next .st-begin{width:100%;padding:1em 1.4em;font-size:1rem}
 .st-next .st-again{display:inline-flex;align-items:center;gap:7px;padding:.5em 1em;background:none;color:rgba(255,255,255,.8);font:500 .85rem var(--body)}
 .st-next .st-again:hover{color:#fff}
+/* Day 1 page: the star tile, grown into a header */
+.kday-hero{position:relative;overflow:hidden;isolation:isolate;margin-top:14px;min-height:190px;border-radius:24px;display:grid;grid-template-columns:auto 1fr;align-items:end;gap:6px 18px;padding:24px 22px;box-shadow:0 18px 36px -22px rgba(0,0,0,.9)}
+.kday-hero::before{content:"";position:absolute;inset:0;z-index:-2;background:url(img/sky-1.webp) 50% 50%/180% auto no-repeat;filter:saturate(1.5) brightness(1.6) contrast(1.1)}
+.kday-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(14,10,24,.05),rgba(14,10,24,.7))}
+.kday-hero i{font:300 5rem/1 var(--display);font-style:normal;color:#fff;text-shadow:0 0 30px rgba(190,170,255,.75)}
+.kday-hero small{display:block;font:500 .64rem var(--body);letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.75)}
+.kday-hero h1{margin:.1rem 0 .2rem;color:#fff}
+.kday-hero p{margin:0;color:rgba(255,255,255,.82);text-shadow:0 1px 10px rgba(8,6,16,.85)}
+.k1-read p{margin:.5rem 0 0;color:var(--muted)}
+.k1-read p:first-of-type{font:italic 300 1.2rem/1.4 var(--display);color:var(--ink);margin-top:0}
+.k-river{color:#7fd3e6;font-weight:500}.k-lake{color:#c9b8ff;font-weight:500}
+.k1-kum{margin-top:14px}
+.kday-hero~.block,.kday-hero~.card{border:0;box-shadow:0 18px 36px -22px rgba(0,0,0,.9)}
