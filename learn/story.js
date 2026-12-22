@@ -17,7 +17,7 @@ const CHAPTERS = [
     { img: 'gorge', secs: 7, text: 'River rushed and roared,', from: [1.3, -4, 10], to: [1.08, 3, -4] },
     { img: 'falls', secs: 6.5, text: 'and rained', from: [1.06, 0, -2], to: [1.22, 0, 6] },
     { img: 'canyon', secs: 7.5, text: 'and <em>forged.</em>', from: [1.3, 0, 10], to: [1.05, 0, -2] },
-    { img: 'village', secs: 9, text: 'River was powerful, powerful enough to sweep away an entire village,', from: [1.06, 0, -6], to: [1.32, 0, 12] },
+    { img: 'village', secs: 9, text: 'River became powerful enough to sweep away an entire village,', from: [1.06, 0, -6], to: [1.32, 0, 12] },
     { img: 'waste', secs: 10, text: 'and leave its people with <em>nothing.</em>', from: [1.45, 0, 10], to: [1.04, 0, -2] } ] },
   /* Acts II and III: pictures in place; Mystic speaks the words, and they go in as he gives them */
   { name: 'The Dam', beats: [
