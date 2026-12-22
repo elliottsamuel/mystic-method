@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.84';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.85';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -409,15 +409,29 @@ function kumara() {
 /* Day 1 · Self. Built from Mystic’s River and Lake: River is how it looks, Lake is how it feels. Lake before River. */
 function kDay1() {
   const a = S.km.self || {}, dn = !!S.km.d1done;
+  /* the five circles, Self at the center; colors from the Currents app */
+  const C = [['Self', '#9098e6'], ['Ohana', '#ec8aa8'], ['Collective', '#5cc3d6'], ['Afterglow', '#e0b563'], ['Kumara', '#7fcf9f']];
+  const rings = C.map(([n, c], k) => { const r = 26 + k * 26; return `<circle cx="160" cy="160" r="${r}" fill="none" stroke="${c}" stroke-width="${k ? 1.4 : 0}" opacity="${k ? .75 : 0}"/>${k ? `<text x="160" y="${160 - r + 15}" text-anchor="middle" fill="${c}">${n}</text>` : ''}`; }).reverse().join('');
+  const panel = (img, html, pos = '50% 50%') => `<figure class="k1-panel"><img src="img/story/${img}.webp" alt="" style="object-position:${pos}"><figcaption>${html}</figcaption></figure>`;
   return `<button class="ghost back" data-act="khome">‹ All five days</button>
     <div class="kday-hero" data-n="1"><i>1</i><div><small>Day 1</small><h1>Self</h1><p>${KGET[0]}</p></div></div>
-    <div class="block k1-read"><div class="bh"><b>River and Lake</b><span>1 min</span></div>
+    <div class="k1-story">
+      ${panel('pool', 'Free of old obligations, Kumara had a whole new life to <em>live.</em>', '50% 70%')}
+      ${panel('reunion', 'And Lake had a wisdom to <em>share.</em>', '50% 62%')}
+      ${panel('sky', 'A life, Lake said, flows through five <em>circles.</em>', '50% 40%')}
+    </div>
+    <div class="block k1-circles"><svg viewBox="0 0 320 320" role="img" aria-label="Five circles: Self at the center, then Ohana, Collective, Afterglow and Kumara">
+        <defs><radialGradient id="k1g"><stop offset="0" stop-color="#c9c3ff"/><stop offset=".6" stop-color="#9098e6"/><stop offset="1" stop-color="#9098e6" stop-opacity="0"/></radialGradient></defs>
+        ${rings}<circle cx="160" cy="160" r="34" fill="url(#k1g)" class="k1-core"/><text x="160" y="165" text-anchor="middle" class="k1-self">Self</text></svg>
+      <p>Self, Ohana, Collective, Afterglow, and Kumara. Over five days, we’ll walk through all five.</p>
+      <p>But Kumara began at the center, with the one we forget the most. Before family, before work, before anyone else: <em>what do I want, just for me?</em></p></div>
+    <div class="block k1-read"><div class="bh"><b>River and Lake</b><span>The two sides</span></div>
       <p>Everything you want has two sides.</p>
-      <p><b class="k-river">River</b> is the outside: <em>how it looks.</em> The body, the skill, the thing you can point to.</p>
-      <p><b class="k-lake">Lake</b> is the inside: <em>how it feels</em> to have it.</p>
-      <p>Most of us chase River. Here, Lake comes first. When you align with the feeling behind what you want, it draws what you want toward you.</p></div>
+      <p><b class="k-river">River</b> is what it looks like: <em>how you’d describe it.</em> The body, the skill, the thing you can point to.</p>
+      <p><b class="k-lake">Lake</b> is the deeper quality inside it: <em>how you want it to feel.</em></p>
+      <p>Most of us chase River. But Lake comes first. When you align with the feeling behind what you want, it draws what you want toward you.</p></div>
     <div class="block"><div class="bh"><b>Your River</b><span>How it looks</span></div>
-      <label class="q"><span>What do you want for yourself in 2027?</span><textarea rows="3" data-km="river" placeholder="Stronger and healthier. Playing an instrument…">${esc(a.river)}</textarea></label></div>
+      <label class="q"><span>Forget about everyone else for a minute. What do you want in 2027, just for you?</span><textarea rows="3" data-km="river" placeholder="Stronger and healthier. Playing an instrument…">${esc(a.river)}</textarea></label></div>
     <div class="block"><div class="bh"><b>Your Lake</b><span>How it feels</span></div>
       <label class="q"><span>Now picture it as already yours. How does it feel?</span><textarea rows="3" data-km="lake" placeholder="In a word, or a few…">${esc(a.lake)}</textarea></label>
       <p class="saved" id="saved"></p></div>

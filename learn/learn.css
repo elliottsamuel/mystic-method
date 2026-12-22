@@ -877,3 +877,18 @@ button.kday:hover::before{transform:scale(1.05)}
 .k-river{color:#7fd3e6;font-weight:500}.k-lake{color:#c9b8ff;font-weight:500}
 .k1-kum{margin-top:14px}
 .kday-hero~.block,.kday-hero~.card{border:0;box-shadow:0 18px 36px -22px rgba(0,0,0,.9)}
+/* Day 1: Kumara’s story continues, in panels */
+.k1-story{display:grid;gap:12px;margin-top:14px}
+.k1-panel{position:relative;margin:0;border-radius:22px;overflow:hidden;aspect-ratio:4/5;box-shadow:0 18px 36px -22px rgba(0,0,0,.9)}
+.k1-panel img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.k1-panel::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,10,24,0) 45%,rgba(14,10,24,.85))}
+.k1-panel figcaption{position:absolute;z-index:1;left:22px;right:22px;bottom:22px;font:300 1.45rem/1.3 var(--display);color:#fff8ec;text-shadow:0 2px 16px rgba(8,6,16,.8)}
+.k1-panel figcaption em{color:#ffe3a3}
+.k1-circles{text-align:center}
+.k1-circles svg{width:min(100%,300px);display:block;margin:0 auto 6px;overflow:visible}
+.k1-circles text{font:500 9px var(--body);letter-spacing:.14em;text-transform:uppercase}
+.k1-circles .k1-self{font:italic 400 15px var(--display);letter-spacing:0;text-transform:none;fill:#17121f}
+.k1-core{animation:k1breath 5s ease-in-out infinite;transform-origin:160px 160px}
+@keyframes k1breath{50%{transform:scale(1.12)}}
+.k1-circles p{margin:.6rem 0 0;color:var(--muted);text-align:left}
+.k1-circles p em{color:var(--ink);font-family:var(--display)}
