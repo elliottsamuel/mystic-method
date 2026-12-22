@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.126';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.127';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -176,12 +176,14 @@ function top() {
   const ad = (k, p) => `<li><button class="opt ad ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}" ${S.product === k ? 'aria-current="true"' : ''}>
       <img src="img/${p.img}.webp" alt=""><span class="ad-tx"><small>${p.sub}${p.beta ? BETA : ''}</small><b>${p.name}</b><span>${p.blurb}</span></span>
       ${S.product === k ? '<i class="here"><span></span>You’re here</i>' : ''}</button></li>`;
+  const all = Object.entries(PRODUCTS), yours = all.filter(([k]) => has(k)), more = all.filter(([k]) => !has(k));
+  const dopt = ([k, p]) => `<button class="dopt ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}"><img src="img/${p.img}.webp" alt=""><span><small>${p.sub}${p.beta ? BETA : ''}</small><b>${p.name}</b><em>${p.blurb}</em></span></button>`;
   return `<div class="bar" id="switch">
     <button class="homebtn" data-act="product" data-p="home" aria-label="Mystic Meadow"><img class="hb-av" src="img/mystic-avatar.webp" alt=""><span class="dwm" aria-hidden="true">Mystic Meadow</span></button>
     <nav class="dtabs" aria-label="Programs">${dtab('home', { name: 'Home', c: 'var(--orange)' })}
       <div class="dprog">
         <button class="dprog-btn ${PRODUCTS[S.product] ? 'on' : ''}" data-act="dmenu" aria-haspopup="menu" aria-expanded="false" style="--pc:${PRODUCTS[S.product]?.c || 'var(--orange)'}"><span>Programs</span><i class="chev" aria-hidden="true"></i></button>
-        <div class="dmenu" role="menu" aria-label="Your programs">${Object.entries(PRODUCTS).map(([k, p]) => `<button class="dopt ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}"><img src="img/${p.img}.webp" alt=""><span><small>${p.sub}${p.beta ? BETA : ''}</small><b>${p.name}</b><em>${p.blurb}</em></span></button>`).join('')}</div>
+        <div class="dmenu" role="menu" aria-label="Programs">${yours.length ? `<p class="dm-h">Your programs</p>${yours.map(dopt).join('')}` : ''}${more.length ? `<p class="dm-h">More programs</p>${more.map(dopt).join('')}` : ''}</div>
       </div>${isAdmin() ? dtab('admin', { name: 'Admin', c: 'var(--lav)' }) : ''}</nav>
     <button class="cur" data-act="menu" aria-haspopup="menu" aria-expanded="false" style="--pc:${cur.c}"><b>${label}</b><span class="chev" aria-hidden="true"></span></button>
     <button class="tb fb-open" data-act="feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.6.5-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z"/></svg><span>Feedback</span></button>
@@ -190,8 +192,10 @@ function top() {
     <div class="menu" role="menu" aria-label="Your programs">
       <button class="opt mhome ${onHome ? 'on' : ''}" role="menuitem" data-act="product" data-p="home" style="--pc:var(--orange)"><img src="img/meadow.webp" alt="">
         <span class="mh-tx"><small>Home</small><b>Mystic Meadow</b></span>${onHome ? '<i class="here"><span></span>You’re here</i>' : '<i class="arr">→</i>'}</button>
-      <div class="mhead"><span>Your programs</span></div>
-      <ul class="ads">${Object.entries(PRODUCTS).map(([k, p]) => ad(k, p)).join('')}</ul>
+      ${yours.length ? `<div class="mhead"><span>Your programs</span></div>
+      <ul class="ads">${yours.map(([k, p]) => ad(k, p)).join('')}</ul>` : ''}
+      ${more.length ? `<div class="mhead mmore"><span>More programs</span></div>
+      <ul class="ads">${more.map(([k, p]) => ad(k, p)).join('')}</ul>` : ''}
       ${isAdmin() ? `<button class="opt madmin ${S.product === 'admin' ? 'on' : ''}" role="menuitem" data-act="product" data-p="admin">Admin · People and access</button>` : ''}</div></div>`;
 }
 
