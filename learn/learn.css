@@ -580,3 +580,11 @@ html.kstory-open,html.kstory-open body{overflow:hidden}
 .gate .pill:focus-within{border-color:var(--pc);box-shadow:0 0 0 4px color-mix(in srgb,var(--pc) 20%,transparent)}
 .gate-foot{line-height:1.9;color:var(--soft);letter-spacing:.02em}
 .gate-bg[data-for=mlam] img{opacity:.4;filter:blur(3px) saturate(.9)}   /* the neon lettering would compete with the words */
+.home-gate{position:relative;z-index:1}
+.home-gate h1 em{display:block;color:var(--orange)}
+.gate-bar{margin-top:30px;transform:none!important;cursor:default}
+.gate-bar .kum-tx small{color:color-mix(in srgb,var(--pc) 80%,#fff)}
+.gate-bar .gb-name{font:400 1.45rem/1.15 var(--display);color:var(--ink)}
+.gate-bar .thumb{background:conic-gradient(from 200deg,var(--pc),#FF8A3D,#FF4F9A,var(--pc))}
+.home-gate .lede{margin-top:26px}
+.home-gate h1,.home-gate .lede,.home-gate .gate-foot{text-shadow:0 2px 18px rgba(10,6,14,.65)}
