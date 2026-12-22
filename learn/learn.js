@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.113';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.115';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -421,7 +421,7 @@ function kCircles() {
   const rings = KCIRCLES.map(([n, c], k) => `<g class="k1-ring ${k ? '' : 'on'}" data-act="kcircle" data-c="${k}" style="--rc:${c}" tabindex="0" role="button" aria-label="${n}">
       <circle class="hit" cx="200" cy="200" r="${R[k]}"/>${k ? `<circle class="glow" cx="200" cy="200" r="${R[k]}"/><circle class="line" cx="200" cy="200" r="${R[k]}"/>` : `<circle class="halo" cx="200" cy="200" r="${R[0] + 22}"/><circle class="core" cx="200" cy="200" r="${R[0]}"/>`}
       <text x="200" y="${k ? 200 - R[k] + 4 : 205}" text-anchor="middle" dominant-baseline="middle">${k ? n : 'Self'}</text></g>`).reverse().join('');
-  return `<div class="k1-circles"><div class="k1-info k1-top" aria-live="polite"><div class="k1-i on" data-c="-1"><h3 class="k1-hl">Tap a circle to learn what each one holds.</h3></div>${KCIRCLES.map((x, k) => `<div class="k1-i" data-c="${k}">${kCircleInfo(k)}</div>`).join('')}</div><div class="k1-art"><img src="img/circles-lake.webp" alt=""><svg viewBox="0 0 400 400" aria-label="The five circles. Tap one to learn about it.">
+  return `<div class="k1-circles"><div class="k1-info k1-top" aria-live="polite"><div class="k1-i on" data-c="-1"><h3 class="k1-hl">Tap a circle to learn what it holds.</h3></div>${KCIRCLES.map((x, k) => `<div class="k1-i" data-c="${k}">${kCircleInfo(k)}</div>`).join('')}</div><div class="k1-art"><img src="img/circles-lake.webp" alt=""><svg viewBox="0 0 400 400" aria-label="The five circles. Tap one to learn about it.">
       <defs><radialGradient id="k1core"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#d9d5ff"/><stop offset="1" stop-color="#a9a4ff" stop-opacity=".15"/></radialGradient></defs>${rings}</svg></div></div>`;
 }
 function kCircleInfo(k) { const [n, c] = KCIRCLES[k];
@@ -475,14 +475,14 @@ function kDay1() {
     <div class="block k1-begin-card"><img src="img/story/onward.webp" alt="">
       <p class="k1-begin">Over 5 days, we’ll walk through all 5 circles. But Kumara began at the center, with the one we forget the most. Before family, before work, before anyone else: <em>what do I want, just for me?</em></p></div>
     <div class="block k1-read"><div class="bh"><b>River &amp; Lake</b><span>The two sides</span></div>
-      <h3 class="k1-hl">Everything you want has 2 sides.</h3>
       <div class="k1-rl" role="tablist">
         <button class="on" data-act="krl" data-s="river" role="tab" aria-selected="true"><img src="img/story/river.webp" alt=""><span><b class="k-river">River</b><small>How it looks</small></span></button>
         <button data-act="krl" data-s="lake" role="tab" aria-selected="false"><img src="img/story/lake.webp" alt=""><span><b class="k-lake">Lake</b><small>How it feels</small></span></button></div>
-      <p class="k1-tap">Tap to learn more about River &amp; Lake.</p>
+      <div class="k1-rlcard"><h3 class="k1-hl">Everything you want has 2 sides.</h3>
+        <p class="k1-tap"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Tap above to learn more about each.</p>
       <div class="k1-rli">
         <div class="k1-i on" data-s="river"><p><b class="k-river">River</b> is what it looks like: how you’d describe it. The body, the skill, the thing you can point to.</p></div>
-        <div class="k1-i" data-s="lake"><p><b class="k-lake">Lake</b> is the deeper quality inside it: how you want it to feel.</p></div></div>
+        <div class="k1-i" data-s="lake"><p><b class="k-lake">Lake</b> is the deeper quality inside it: how you want it to feel.</p></div></div></div>
       <p class="k1-after">Most of us chase River. But Lake comes first. When you align with the feeling behind what you want, it draws what you want toward you.</p></div>
     <div class="block kf"><div class="bh"><b>What I want</b>${kEntries().length ? '<button class="kf-add" data-act="knew"><span>+</span>Add for me</button>' : '<span>Just for me</span>'}</div>${kMine()}</div>
     ${kumCard('Feel it with Kūm. In step 3, Feel the Lake, hold what you just named as if it’s already yours.', 'k1-kumc')}
