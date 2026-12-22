@@ -7,14 +7,15 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.42';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.43';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
 const MLAM_SALES = 'https://marketlikeamystic.com/';
 const MLAM_BUY = 'https://marketlikeamystic.com/enroll/';
 const KUM = 'https://midlife-mystic.com/?from=meadow';   // from=meadow: at the end, Kūm offers the way back here
-const KUM_INTRO = '';   // the Kumara intro video (a video file’s address). Until it’s set, the intro shows a placeholder
+const KUM_INTRO = '';
+const STORY_MUSIC = 'https://midlife-mystic.com/relax/listen/kum-music.mp3';   // keep in step with MUSIC in story.js   // the Kumara intro video (a video file’s address). Until it’s set, the intro shows a placeholder
 
 const PRODUCTS = {
   kumara: { name: 'Align with your desire', sub: '5-day mini course', c: 'var(--leaf)', free: true, img: 'kumara-path',
@@ -217,10 +218,30 @@ function home() {
         <button class="fpk" data-act="about" data-k="kumara" style="--pc:var(--leaf)"><img src="img/kumara-path.webp" alt=""><span><b>Kumara</b><small>For going within</small></span></button>
         <button class="fpk" data-act="about" data-k="mm" style="--pc:#FF8A3D"><img src="img/mm-path-wide.webp" alt=""><span><b>Mystic Method</b><small>For creating</small></span></button>
       </div><button class="fby" data-act="about" data-k="me">from <span>The Midlife Mystic</span></button></div>
-    <a class="kum" href="${KUM}" target="_blank" rel="noopener"><span class="thumb"><img src="img/kum-tree.webp" alt=""></span>
-      <span class="kum-tx"><small>Guided meditation · 5 min</small><b class="kw">Kūm</b><span>The first 3 steps of Kumara. A good way to begin each day.</span></span><i class="arr">→</i></a>
+    <div class="kum kplay" id="kumCard"><button class="thumb kp-btn" data-act="kum-play" aria-label="Play Kūm"><img src="img/kum-tree.webp" alt=""><span class="kp-ic" aria-hidden="true"></span></button>
+      <button class="kum-tx kp-tx" data-act="kum-play"><small>Guided meditation · 5 min</small><b class="kw">Kūm</b><span>The first 3 steps of Kumara. A good way to begin each day.</span></button>
+      <div class="kp-ctl"><div><div class="kp-bar" role="slider" aria-label="Kūm progress"><i></i></div>
+        <div class="kp-row"><span class="kp-t">0:00</span><a class="kp-full" href="${KUM}" target="_blank" rel="noopener">Open the full experience ↗</a><span class="kp-d">-5:46</span></div></div></div></div>
   </div>`;
 }
+
+/* Kūm, played right here in the Meadow: its music and its voice, two recordings of the same length, kept in step */
+const KUM_AUD = 'https://midlife-mystic.com/relax/listen/';
+const KP = { m: null, v: null, on: false, raf: 0 };
+function kpEls() { if (KP.m) return; KP.m = new Audio(KUM_AUD + 'kum-music.mp3'); KP.v = new Audio(KUM_AUD + 'kum-voice.mp3'); KP.m.preload = KP.v.preload = 'auto'; KP.m.volume = .6;
+  KP.m.addEventListener('ended', () => { KP.on = false; KP.v.pause(); KP.m.currentTime = KP.v.currentTime = 0; kpPaint(); });
+  KP.m.addEventListener('loadedmetadata', () => kpPaint(true)); }
+function kpPlay(on) { kpEls(); KP.on = on;
+  if (on) { if (Math.abs(KP.v.currentTime - KP.m.currentTime) > .1) KP.v.currentTime = KP.m.currentTime; KP.m.play().catch(() => {}); KP.v.play().catch(() => {}); kpLoop(); }
+  else { KP.m.pause(); KP.v.pause(); }
+  kpPaint(); }
+function kpLoop() { cancelAnimationFrame(KP.raf); const f = () => { if (!KP.on) return; if (!KP.v.seeking && Math.abs(KP.v.currentTime - KP.m.currentTime) > .25) KP.v.currentTime = KP.m.currentTime; kpPaint(true); KP.raf = requestAnimationFrame(f); }; f(); }
+const mmss = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+function kpPaint(timeOnly) { const c = $('#kumCard'); if (!c) return; const d = KP.m?.duration || 346, t = KP.m?.currentTime || 0;
+  if (!timeOnly) { c.classList.toggle('kp-on', KP.on); c.classList.toggle('kp-open', !!KP.m && (KP.on || t > 0)); c.querySelector('.kp-btn').setAttribute('aria-label', KP.on ? 'Pause Kūm' : 'Play Kūm'); }
+  c.querySelector('.kp-bar i').style.transform = `scaleX(${Math.min(1, t / d)})`; c.querySelector('.kp-t').textContent = mmss(t); c.querySelector('.kp-d').textContent = '-' + mmss(Math.max(0, d - t)); }
+document.addEventListener('pointerdown', e => { const b = e.target.closest('.kp-bar'); if (!b || !KP.m) return; const r = b.getBoundingClientRect(), d = KP.m.duration || 346, x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * d;
+  KP.m.currentTime = KP.v.currentTime = x; kpPaint(true); });
 
 /* ---------- avatars: each person draws their own (Lorelei by Lisa Wischofsky, public domain, via DiceBear), saved as choices ---------- */
 let avMod = null;
@@ -352,7 +373,9 @@ function kumara() {
 /* the intro: watching it to the end unlocks Day 1 */
 /* the intro is the storybook (story.js); the old video window stays as a fallback and for the admin test buttons */
 function intro() {
-  import('./story.js?v=5').then(m => window.__story = m.openStory({ onDone: () => { const first = !S.km.intro; watched();
+  if (KP.on) kpPlay(false);   // the story has its own music
+  const music = new Audio(STORY_MUSIC); music.volume = 0; music.play().catch(() => {});   // unlocked in the tap itself, so it can play once the story opens
+  import('./story.js?v=6').then(m => window.__story = m.openStory({ autoplay: true, music, onDone: () => { const first = !S.km.intro; watched();
       return first ? '<b>Day 1 is unlocked.</b>' : ''; } }))
     .catch(e => { console.error(e); introVideo(); });
 }
@@ -530,7 +553,7 @@ function render() {
   const body = p === 'admin' && isAdmin() ? admin() : p === 'home' ? home() : p === 'kumara' ? kumara() : !has(p) ? locked(p) : p === 'mystic-method' ? course() : mlam();
   app.innerHTML = (S.as ? `<div class="asbar"><span>Viewing as ${esc(S.as)}</span><button data-act="view-exit">Back to admin</button></div>` : '') + top() + body;
   app.querySelectorAll('textarea').forEach(fit);
-  if (p === 'home') meadowLife();
+  if (p === 'home') { meadowLife(); kpPaint(); }
   paintAvatars();
 }
 const go = p => { S.product = p; S.view.day = null; try { localStorage.setItem('mm-library-product', p); } catch (e) {} history.replaceState(null, '', '#' + p); render(); scrollTo(0, 0); };
@@ -578,6 +601,7 @@ document.addEventListener('click', async e => {
   if (act === 'again') return render2();
   if (act === 'menu') return menu();
   if (act === 'dmenu') return dmenu();
+  if (act === 'kum-play') return kpPlay(!KP.on);
   if (act === 'intro') return intro();
   if (act === 'intro-done') return watched();
   if (act === 'intro-reset') { delete S.km.intro; store.saveProgress('kumara', S.km).catch(x => console.error(x)); dlg.close(); return render(); }

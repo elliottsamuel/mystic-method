@@ -3,7 +3,7 @@
    all just move t. Words are Mystic’s own; chapters with no beats yet show as “coming soon”. */
 
 const IMG = 'img/story/';
-const MUSIC = 'https://midlife-mystic.com/relax/listen/kum-music.mp3';   // a stand-in until the voiceover is recorded
+const MUSIC = 'https://midlife-mystic.com/relax/listen/kum-music.mp3';   // a stand-in; learn.js passes its own (STORY_MUSIC), unlocked in the tap
 
 /* a beat: one picture for a while, maybe with words. from/to: the slow camera move, as [scale, x%, y%] */
 const CHAPTERS = [
@@ -14,9 +14,10 @@ const CHAPTERS = [
     { img: 'hungry', secs: 10, text: 'But in an eternity of stillness, Lake became hungry for <em>something more.</em>', from: [1.04, 0, 0], to: [1.22, 0, 10] },
     { img: 'flowing', secs: 9, text: 'Lake traveled all throughout the land,', from: [1.25, 0, -12], to: [1.08, 0, 6] },
     { img: 'river', secs: 8, text: 'and became <em>River.</em>', from: [1.08, 0, -8], to: [1.2, 0, 8] },
-    { img: 'gorge', secs: 7, text: 'River rushed and roared.', from: [1.3, -4, 10], to: [1.08, 3, -4] },
-    { img: 'falls', secs: 6, from: [1.08, 0, -10], to: [1.3, 0, 12] },
-    { img: 'canyon', secs: 8, text: 'River was <em>powerful.</em>', from: [1.35, 0, 18], to: [1.05, 0, -4] },
+    { img: 'gorge', secs: 7, text: 'River rushed and roared,', from: [1.3, -4, 10], to: [1.08, 3, -4] },
+    { img: 'rain', secs: 6.5, text: 'and rained', from: [1.06, 0, -2], to: [1.22, 0, 6] },
+    { img: 'canyon', secs: 7.5, text: 'and <em>forged.</em>', from: [1.3, 0, 10], to: [1.05, 0, -2] },
+    { img: 'falls', secs: 7, text: 'River was <em>powerful.</em>', from: [1.08, 0, -6], to: [1.28, 0, 8] },
     { img: 'village', secs: 8, from: [1.06, 0, -6], to: [1.32, 0, 12] },
     { img: 'waste', secs: 10, from: [1.45, 0, 10], to: [1.04, 0, -2] } ] },
   /* Acts II and III: pictures in place; Mystic speaks the words, and they go in as he gives them */
@@ -32,13 +33,13 @@ const CHAPTERS = [
     { img: 'palace', secs: 8, from: [1.06, 0, 0], to: [1.25, 0, -6] },
     { img: 'stars', secs: 8, from: [1.3, 0, 12], to: [1.05, 0, -10] },
     { img: 'pool', secs: 10, from: [1.05, 0, -6], to: [1.24, 6, 10] },
-    { img: 'sky', secs: 11, text: 'You are <em>Kumara.</em>', from: [1.5, 0, 22], to: [1.04, 0, -6] } ] } ];
+    { img: 'sky', secs: 11, text: 'The seed of Kumara<br><em>now lives inside of you.</em>', from: [1.5, 0, 22], to: [1.04, 0, -6] } ] } ];
 
 const FADE = 1.6;   // seconds of crossfade between pictures
 const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 const lerp = (a, b, k) => a + (b - a) * k;
 
-export function openStory({ onDone, onClose } = {}) {
+export function openStory({ onDone, onClose, autoplay, music: given } = {}) {
   /* lay the beats out on one timeline */
   let at = 0; const beats = [], chap = [];
   CHAPTERS.forEach((c, ci) => { const start = at; c.beats.forEach(b => { beats.push({ ...b, ci, t0: at, t1: at + b.secs }); at += b.secs; }); chap.push({ ...c, t0: start, t1: at, ready: c.beats.length > 0 }); });
@@ -60,13 +61,14 @@ export function openStory({ onDone, onClose } = {}) {
   requestAnimationFrame(() => el.classList.add('st-in'));
 
   const $ = s => el.querySelector(s), words = $('.st-words'), segs = [...el.querySelectorAll('.st-seg')], pics = Object.fromEntries([...el.querySelectorAll('.st-stage img')].map(i => [i.dataset.k, i]));
-  const music = new Audio(MUSIC); music.loop = true; music.preload = 'auto'; music.volume = 0;
+  const music = given || new Audio(MUSIC); music.loop = true; music.preload = 'auto'; music.volume = 0;
   let t = 0, playing = false, last = 0, raf = 0, shown = null, done = false;
 
   function draw() {
     const i = Math.max(0, beats.findIndex(b => t < b.t1)), b = beats[i === -1 ? beats.length - 1 : i], prev = beats[i - 1];
     const k = Math.min(1, (t - b.t0) / b.secs), m = ease(k);
-    const cam = (bt, kk) => { const e = ease(Math.max(0, Math.min(1, kk))); return `translate(${lerp(bt.from[1], bt.to[1], e)}%, ${lerp(bt.from[2], bt.to[2], e)}%) scale(${lerp(bt.from[0], bt.to[0], e)})`; };
+    const cam = (bt, kk) => { const e = ease(Math.max(0, Math.min(1, kk))), sc = lerp(bt.from[0], bt.to[0], e), lim = (sc - 1) * 50, cl = v => Math.max(-lim, Math.min(lim, v));
+      return `translate(${cl(lerp(bt.from[1], bt.to[1], e))}%, ${cl(lerp(bt.from[2], bt.to[2], e))}%) scale(${sc})`; };
     /* the picture: this beat’s, crossfading in over the last one’s when the picture changes */
     const into = prev && prev.img !== b.img ? Math.min(1, (t - b.t0) / FADE) : 1;
     Object.entries(pics).forEach(([key, im]) => {
@@ -111,6 +113,7 @@ export function openStory({ onDone, onClose } = {}) {
   bar.addEventListener('keydown', e => { if (e.key === 'ArrowRight') t = Math.min(TOTAL - .01, t + 5); if (e.key === 'ArrowLeft') t = Math.max(0, t - 5); });
 
   $('.st-big').onclick = () => setPlaying(true);
+  if (autoplay) setPlaying(true);   // opened with a tap: it starts at once
   $('.st-pp').onclick = () => setPlaying(!playing);
   $('.st-again').onclick = () => { t = 0; setPlaying(true); };
   $('.st-x').onclick = close;
