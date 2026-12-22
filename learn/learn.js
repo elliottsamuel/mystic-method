@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.137';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.138';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -402,6 +402,7 @@ function about(k) {
 /* Kumara Step 1: the mini course (open to everyone) */
 function kumara() {
   setTheme('var(--leaf)');
+  if (S.km.intro && !S.view.kday) (window.requestIdleCallback || setTimeout)(() => prepDay1());
   if (S.view.kday === 1 && S.km.intro) return S.view.kform ? kForm() : kDay1();
   const seen = !!S.km.intro;
   const day = n => n === 1
@@ -522,7 +523,13 @@ function kDay1() {
 function kRepaint(k) { const b = app.querySelector(`.kf[data-kf="${k}"]`); if (!b) return; const t = document.createElement('div'); t.innerHTML = kDay1();
   b.replaceWith(t.querySelector(`.kf[data-kf="${k}"]`)); app.querySelectorAll('.kf textarea').forEach(fit); }
 function flashDone() { const d = $('.kday[data-n="1"]'); if (d) { d.classList.remove('glow'); d.offsetWidth; d.classList.add('glow'); } }
-function openDay1() { glide(() => { S.view.kday = 1; S.view.kform = null; render(); scrollTo(0, 0); if (KP.m) kpPaint(); }, true); }
+/* Day 1’s first pictures are fetched and decoded before the page changes, so they’re simply there when it opens, with nothing fading out and back in */
+let d1Ready = null;
+function prepDay1() { if (d1Ready) return d1Ready; const t = document.createElement('div'); t.innerHTML = kDay1();
+  const srcs = [...new Set([...t.querySelectorAll('img')].map(i => i.src))].slice(0, 5);
+  d1Ready = Promise.all(srcs.map(src => { const im = new Image(); im.src = src; return im.decode().catch(() => {}); })); return d1Ready; }
+async function openDay1() { await Promise.race([prepDay1(), new Promise(r => setTimeout(r, 700))]);
+  glide(() => { S.view.kday = 1; S.view.kform = null; render(); scrollTo(0, 0); if (KP.m) kpPaint(); }, true); }
 /* moving between pages: the old page fades and sinks, the new one rises in (view transitions where the browser has them) */
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 function glide(swap, still) {
