@@ -1062,3 +1062,27 @@ g.k1-ring[data-c="0"]:not(.on) text{opacity:.6}
 .k1-begin-card{padding:0;overflow:hidden}
 .k1-begin-card img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:50% 45%}
 .k1-begin-card .k1-begin{margin:0;padding:18px 20px 22px}
+/* River and Lake: 2 cards to tap, each one’s words below */
+.k1-rl button{position:relative;margin:0;padding:0;border:0;aspect-ratio:3/4;border-radius:16px;overflow:hidden;cursor:pointer;color:#fff;font:inherit;text-align:left;box-shadow:0 14px 28px -18px rgba(0,0,0,.9);opacity:.55;transform:scale(.97);transition:opacity .45s ease,transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s;-webkit-tap-highlight-color:transparent}
+.k1-rl button.on{opacity:1;transform:none;box-shadow:0 0 0 2px rgba(255,255,255,.55),0 18px 34px -18px rgba(0,0,0,.9)}
+.k1-rl button img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.k1-rl button::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(12,9,22,.85))}
+.k1-rl button span{position:absolute;z-index:1;left:12px;right:12px;bottom:12px;display:grid;gap:1px}
+.k1-rl button b{font:400 1.35rem var(--display)}.k1-rl button small{font-size:.8rem;color:rgba(255,255,255,.85)}
+.k1-read .k1-tap{text-align:center;margin:.6rem 0 0}
+.k1-rli{display:grid;margin-top:8px}
+.k1-rli .k1-i p{margin:.5rem 0 0}
+.k1-read .k1-tap{font:400 .82rem var(--body);font-style:normal;color:var(--soft)}
+.k1-rli .k1-i p{font:300 1.05rem/1.55 var(--body);color:var(--ink)}
+.k1-after{margin:16px 0 0;padding-top:14px;border-top:1px solid rgba(244,237,227,.1)}
+.k1-read p.k1-tap{font:400 .82rem/1.4 var(--body);color:var(--soft);margin:.7rem 0 0}
+.kf-gf{display:grid;grid-template-columns:28px 1fr;align-items:center;gap:8px}
+.kf-gf img{width:28px;height:28px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1.5px rgba(255,255,255,.18)}
+/* Save and Cancel stay in reach at the bottom of the screen */
+.kf-row.kform-row{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;padding:12px max(16px,calc(50% - 260px)) calc(12px + env(safe-area-inset-bottom));background:rgba(18,14,28,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid rgba(244,237,227,.08);animation:rise .4s cubic-bezier(.2,.8,.2,1) both}
+.kform-space{height:84px}
+.kf-btns .kf-x{color:#ff9a9a;border-color:rgba(255,140,140,.3)}
+.kf-add{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;padding:13px;border:1px dashed rgba(244,237,227,.22);border-radius:14px;background:none;color:var(--ink);font:500 .95rem var(--body);cursor:pointer;transition:background .2s}
+.kf-add span{font-size:1.2rem;line-height:1}.kf-add:hover{background:rgba(255,255,255,.04)}
+.bh .kf-add{width:auto;margin:0;padding:.35em .8em;gap:5px;border:1px solid rgba(244,237,227,.2);border-style:solid;border-radius:999px;font-size:.8rem}
+.bh .kf-add span{font-size:1rem}

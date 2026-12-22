@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.105';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.111';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -446,7 +446,7 @@ function kMine() {
   if (!last) return `<div class="q"><span>Forget about everyone else for a minute. What do you want in 2027, just for you?</span></div>
     <button class="kf-open" data-act="kopen"><span>Define what I want</span><small>A headline, how it looks and feels, and five goals</small><i>→</i></button>`;
   return `<div class="kf-saved ${S.view.kfresh ? 'kf-new' : ''}">${kEntry(last)}
-    <div class="kf-meta"><span class="kf-ok">${CHK.replace(/17/g, '14')}${last.edited ? 'Updated' : 'Saved'} ${kDate(last.edited || last.at)}</span><span class="kf-btns"><button class="kf-edit" data-act="kedit">Update</button><button class="kf-edit" data-act="knew">Add new</button></span></div></div>${log}`;
+    <div class="kf-meta"><span class="kf-ok">${CHK.replace(/17/g, '14')}${last.edited ? 'Updated' : 'Saved'} ${kDate(last.edited || last.at)}</span><span class="kf-btns"><button class="kf-edit" data-act="kedit">Update</button><button class="kf-edit kf-x" data-act="kdel">Delete</button></span></div></div>${log}`;
 }
 /* the view where they write it: one flow, look then feel then five goals */
 function kForm() {
@@ -458,8 +458,8 @@ function kForm() {
     <div class="block kform"><div class="bh"><b class="k-river"><img src="img/story/river.webp" alt="">River</b><span>How it looks</span></div><label class="q"><span>Describe how you want it to look.</span>${ta('look', 'What you’d see, what you could point to…')}</label></div>
     <div class="block kform"><div class="bh"><b class="k-lake"><img src="img/story/lake.webp" alt="">Lake</b><span>How it feels</span></div><label class="q"><span>Describe how you want it to feel.</span>${ta('feel', 'The feeling inside it…')}</label></div>
     <div class="block kform"><div class="bh"><b>Up to 5 personal goals</b><span>Each with its feeling</span></div>
-      <ol class="kf-goals">${RPH.map((ph, i) => `<li><textarea rows="1" data-g="r" data-i="${i}" placeholder="${ph}">${esc(g(i).r || '')}</textarea><textarea rows="1" class="kf-gl" data-g="l" data-i="${i}" placeholder="How do you want it to feel?">${esc(g(i).l || '')}</textarea></li>`).join('')}</ol></div>
-    <div class="kf-row kform-row"><button class="kf-save" data-act="ksave">${CHK}${ed ? 'Save changes' : last ? 'Save new entry' : 'Save'}</button><button class="kf-cancel" data-act="kcancel">Cancel</button>${ed ? `<button class="kf-del" data-act="kdel" aria-label="Delete this entry">${TRASH}Delete</button>` : ''}</div>`;
+      <ol class="kf-goals">${RPH.map((ph, i) => `<li><span class="kf-gf"><img src="img/story/river.webp" alt="River"><textarea rows="1" data-g="r" data-i="${i}" placeholder="${ph}">${esc(g(i).r || '')}</textarea></span><span class="kf-gf"><img src="img/story/lake.webp" alt="Lake"><textarea rows="1" class="kf-gl" data-g="l" data-i="${i}" placeholder="How do you want it to feel?">${esc(g(i).l || '')}</textarea></span></li>`).join('')}</ol></div>
+    <div class="kform-space"></div><div class="kf-row kform-row"><button class="kf-save" data-act="ksave">${CHK}${ed ? 'Save changes' : last ? 'Save new entry' : 'Save'}</button><button class="kf-cancel" data-act="kcancel">Cancel</button>${ed ? `<button class="kf-del" data-act="kdel" aria-label="Delete this entry">${TRASH}Delete</button>` : ''}</div>`;
 }
 const kCollect = () => { const v = q => app.querySelector(q)?.value || '';
   return { head: v('[data-f="head"]'), look: v('[data-f="look"]'), feel: v('[data-f="feel"]'), goals: RPH.map((_, i) => ({ r: v(`[data-g="r"][data-i="${i}"]`), l: v(`[data-g="l"][data-i="${i}"]`) })) }; };
@@ -476,14 +476,16 @@ function kDay1() {
     <div class="block k1-begin-card"><img src="img/story/onward.webp" alt="">
       <p class="k1-begin">Over 5 days, we’ll walk through all 5. But Kumara began at the center, with the one we forget the most. Before family, before work, before anyone else: <em>what do I want, just for me?</em></p></div>
     <div class="block k1-read"><div class="bh"><b>River and Lake</b><span>The two sides</span></div>
-      <p>Everything you want has two sides.</p>
-      <div class="k1-rl">
-        <figure><img src="img/story/river.webp" alt=""><figcaption><b class="k-river">River</b><span>How it looks</span></figcaption></figure>
-        <figure><img src="img/story/lake.webp" alt=""><figcaption><b class="k-lake">Lake</b><span>How it feels</span></figcaption></figure></div>
-      <p><b class="k-river">River</b> is what it looks like: how you’d describe it. The body, the skill, the thing you can point to.</p>
-      <p><b class="k-lake">Lake</b> is the deeper quality inside it: how you want it to feel.</p>
-      <p>Most of us chase River. But Lake comes first. When you align with the feeling behind what you want, it draws what you want toward you.</p></div>
-    <div class="block kf"><div class="bh"><b>What I want</b><span>Just for me</span></div>${kMine()}</div>
+      <h3 class="k1-hl">Everything you want has 2 sides.</h3>
+      <div class="k1-rl" role="tablist">
+        <button class="on" data-act="krl" data-s="river" role="tab" aria-selected="true"><img src="img/story/river.webp" alt=""><span><b class="k-river">River</b><small>How it looks</small></span></button>
+        <button data-act="krl" data-s="lake" role="tab" aria-selected="false"><img src="img/story/lake.webp" alt=""><span><b class="k-lake">Lake</b><small>How it feels</small></span></button></div>
+      <p class="k1-tap">Tap to learn more about River and Lake.</p>
+      <div class="k1-rli">
+        <div class="k1-i on" data-s="river"><p><b class="k-river">River</b> is what it looks like: how you’d describe it. The body, the skill, the thing you can point to.</p></div>
+        <div class="k1-i" data-s="lake"><p><b class="k-lake">Lake</b> is the deeper quality inside it: how you want it to feel.</p></div></div>
+      <p class="k1-after">Most of us chase River. But Lake comes first. When you align with the feeling behind what you want, it draws what you want toward you.</p></div>
+    <div class="block kf"><div class="bh"><b>What I want</b>${kEntries().length ? '<button class="kf-add" data-act="knew"><span>+</span>Add for me</button>' : '<span>Just for me</span>'}</div>${kMine()}</div>
     ${kumCard('Feel it with Kūm. In step 3, Feel the Lake, hold what you just named as if it’s already yours.', 'k1-kumc')}
     <button class="done-btn ${dn ? 'is-done' : ''}" data-act="kdone">${dn ? '✓ Day 1 complete' : 'Complete Day 1'}</button>`;
 }
@@ -940,11 +942,14 @@ document.addEventListener('click', async e => {
     const save = () => { clearTimeout(kmT); store.saveProgress('kumara', S.km).catch(x => console.error(x)); };
     if (act === 'kopen' || act === 'knew' || act === 'kedit') return glide(() => { S.view.kform = act === 'kedit' ? 'edit' : 'new'; delete S.km.d1draft; render(); scrollTo(0, 0); });
     if (act === 'kcancel') return back(false);
-    if (act === 'kdel') return ask('Delete this entry?', E.length > 1 ? 'Your previous entry will take its place.' : 'This can’t be undone.', 'Delete', () => { E.pop(); delete S.km.d1draft; save(); back(false); });
+    if (act === 'kdel') return ask('Delete this entry?', E.length > 1 ? 'Your previous entry will take its place.' : 'This can’t be undone.', 'Delete', () => { E.pop(); delete S.km.d1draft; save();
+      if (S.view.kform) return back(false); const b = app.querySelector('.kf'), t = document.createElement('div'); t.innerHTML = kDay1(); b?.replaceWith(t.querySelector('.kf')); });
     const d = kCollect(), t = x => x.trim(), entry = { head: t(d.head), look: t(d.look), feel: t(d.feel), goals: d.goals.map(g => ({ r: t(g.r), l: t(g.l) })).filter(g => g.r) };
     if (!entry.head && !entry.look && !entry.feel && !entry.goals.length) { const x = app.querySelector('[data-f="head"]'); x.classList.remove('nudge'); x.offsetWidth; x.classList.add('nudge'); return x.focus(); }
     if (S.view.kform === 'edit' && last) Object.assign(last, entry, { edited: now }); else E.push({ at: now, ...entry });
     save(); return back(true); }
+  if (act === 'krl') { const k = el.dataset.s; app.querySelectorAll('.k1-rl button').forEach(x => { x.classList.toggle('on', x === el); x.setAttribute('aria-selected', x === el); });
+    app.querySelectorAll('.k1-rli .k1-i').forEach(d => d.classList.toggle('on', d.dataset.s === k)); return; }
   if (act === 'khome') glide(() => { S.view.kday = null; S.view.kform = null; render(); scrollTo(0, 0); });
   if (act === 'kdone') { S.km.d1done = new Date().toISOString(); store.saveProgress('kumara', S.km).catch(x => console.error(x)); glide(() => { S.view.kday = null; render(); scrollTo(0, 0); flashDone(); }); }
   if (act === 'preview') { S.preview = !S.preview; render(); }
