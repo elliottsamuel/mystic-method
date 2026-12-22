@@ -1,6 +1,6 @@
 /* The Kumara intro: a storybook told in pictures and words, full screen.
    Everything on screen is a function of one clock (t, in seconds), so playing, pausing, jumping to a chapter and scrubbing
-   all just move t. Words are Mystic’s own; chapters with no beats yet show as “coming soon”. */
+   all just move t. Words: Mystic’s, with the rest drafted in his voice at his request; chapters with no beats yet show as “coming soon”. */
 
 const IMG = 'img/story/';
 const MUSIC = 'https://midlife-mystic.com/relax/listen/kum-music.mp3';   // a stand-in; learn.js passes its own (STORY_MUSIC), unlocked in the tap
@@ -18,22 +18,25 @@ const CHAPTERS = [
     { img: 'rain', secs: 6.5, text: 'and rained', from: [1.06, 0, -2], to: [1.22, 0, 6] },
     { img: 'canyon', secs: 7.5, text: 'and <em>forged.</em>', from: [1.3, 0, 10], to: [1.05, 0, -2] },
     { img: 'falls', secs: 7, text: 'River was <em>powerful.</em>', from: [1.08, 0, -6], to: [1.28, 0, 8] },
-    { img: 'village', secs: 8, from: [1.06, 0, -6], to: [1.32, 0, 12] },
-    { img: 'waste', secs: 10, from: [1.45, 0, 10], to: [1.04, 0, -2] } ] },
+    { img: 'village', secs: 8, text: 'River swept through the village and carried it <em>away.</em>', from: [1.06, 0, -6], to: [1.32, 0, 12] },
+    { img: 'waste', secs: 10, text: 'The people were left with <em>nothing.</em>', from: [1.45, 0, 10], to: [1.04, 0, -2] } ] },
   /* Acts II and III: pictures in place; Mystic speaks the words, and they go in as he gives them */
   { name: 'The Dam', beats: [
-    { img: 'rebuild', secs: 8, from: [1.06, 0, 6], to: [1.24, 0, -6] },
-    { img: 'city', secs: 8, from: [1.3, 0, -10], to: [1.06, 0, 4] },
-    { img: 'dam', secs: 8, from: [1.06, 0, 10], to: [1.26, 0, -8] },
-    { img: 'festival', secs: 9, from: [1.3, 0, 8], to: [1.08, 0, -2] },
-    { img: 'heron', secs: 8, from: [1.08, 0, -12], to: [1.28, 0, 6] },
+    { img: 'rebuild', secs: 8, text: 'So they decided River must be <em>tamed.</em>', from: [1.06, 0, 6], to: [1.24, 0, -6] },
+    { img: 'city', secs: 8, text: 'They bent River to their will, and their city grew <em>great.</em>', from: [1.3, 0, -10], to: [1.06, 0, 4] },
+    { img: 'dam', secs: 8, text: 'They built a wall to hold River <em>still.</em>', from: [1.06, 0, 10], to: [1.26, 0, -8] },
+    { img: 'festival', secs: 9, text: 'And they celebrated their power over <em>River.</em>', from: [1.3, 0, 8], to: [1.08, 0, -2] },
+    { img: 'heron', secs: 8, text: 'Only the heron saw the <em>crack.</em>', from: [1.08, 0, -12], to: [1.28, 0, 6] },
     { img: 'burst', secs: 9, text: 'River was too powerful a force to be contained <em>forever.</em>', from: [1.04, 0, 0], to: [1.3, 0, 6] } ] },
   { name: 'Kumara', beats: [
-    { img: 'lotus', secs: 9, from: [1.28, 6, 10], to: [1.06, 0, 0] },
-    { img: 'palace', secs: 8, from: [1.06, 0, 0], to: [1.25, 0, -6] },
-    { img: 'stars', secs: 8, from: [1.3, 0, 12], to: [1.05, 0, -10] },
-    { img: 'pool', secs: 10, from: [1.05, 0, -6], to: [1.24, 6, 10] },
-    { img: 'sky', secs: 11, text: 'The seed of Kumara<br><em>now lives inside of you.</em>', from: [1.5, 0, 22], to: [1.04, 0, -6] } ] } ];
+    { img: 'lotus', secs: 9, text: 'From the flood came a child named <em>Kumara.</em>', from: [1.28, 6, 10], to: [1.06, 0, 0] },
+    { img: 'palace', secs: 9, text: 'Kumara was raised in the palace, shaped for a life that wasn’t <em>theirs.</em>', from: [1.06, 0, 0], to: [1.25, 0, -6] },
+    { img: 'stars', secs: 9, text: 'But every night, Kumara looked to the stars and wondered who they <em>really were.</em>', from: [1.3, 0, 12], to: [1.05, 0, -10] },
+    { img: 'pool', secs: 7, text: 'Now, at last, Kumara was <em>free.</em>', from: [1.05, 0, -2], to: [1.14, 2, 3] },
+    { img: 'pool', secs: 7, text: 'River is a gift, never meant to be <em>held.</em>', from: [1.14, 2, 3], to: [1.24, 4, 6] },
+    { img: 'sky', secs: 7, text: 'And Lake is who we <em>really are.</em>', from: [1.5, 0, 22], to: [1.3, 0, 12] },
+    { img: 'sky', secs: 7, text: 'Each of us is made of <em>stardust.</em>', from: [1.3, 0, 12], to: [1.12, 0, 3] },
+    { img: 'sky', secs: 9, text: 'The seed of Kumara<br><em>now lives inside of you.</em>', from: [1.12, 0, 3], to: [1.04, 0, -2] } ] } ];
 
 const FADE = 1.6;   // seconds of crossfade between pictures
 const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
