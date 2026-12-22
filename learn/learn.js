@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.65';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.66';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -395,7 +395,7 @@ function kumara() {
   const seen = !!S.km.intro;
   const day = n => n === 1
     ? `<li><button class="kday ${seen ? 'open' : 'shut'}" data-act="kday" data-n="1"><i>1</i><span><b>Day 1</b><span>${seen ? 'Your lesson arrives by email' : 'Watch the intro to unlock'}</span></span><span class="chip">${seen ? 'Unlocked' : 'Locked'}</span></button></li>`
-    : `<li class="kday"><i>${n}</i><span><b>Day ${n}</b><span>Your lesson arrives by email</span></span><span class="chip">Soon</span></li>`;
+    : `<li class="kday" data-n="${n}"><i>${n}</i><span><b>Day ${n}</b><span>Your lesson arrives by email</span></span><span class="chip">Soon</span></li>`;
   return `<div class="cover fade k-cover" data-act="intro"><img src="img/kumara-path.webp" alt=""><div class="in">
       <span class="tag">Kumara · Step 1 ${BETA}</span>
       <h1>What do you<br><em>want in 2027?</em></h1>

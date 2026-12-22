@@ -816,3 +816,20 @@ dialog.fb-still .fb-fold,dialog.fb-still .sh-in{transition:none!important}
 .st-begin{padding:.65em 1.4em;border:0;border-radius:999px;background:#FF4F9A;color:#fff;font:500 .9rem var(--body);cursor:pointer;box-shadow:0 8px 24px -8px rgba(255,79,154,.7)}
 .kday.glow{animation:kglow 1.8s ease 2}
 @keyframes kglow{50%{box-shadow:0 0 0 2px #FF4F9A,0 0 30px rgba(255,79,154,.45)}}
+
+/* the five days as star tiles: one Milky Way, a different patch of sky each day */
+.kday{position:relative;overflow:hidden;isolation:isolate;min-height:104px;grid-template-columns:64px 1fr auto;padding:16px 18px;border-color:rgba(255,255,255,.08)}
+.kday::before{content:"";position:absolute;inset:0;z-index:-2;background:url(img/sky-1.webp) var(--bp,50% 50%)/var(--bs,260%) auto no-repeat;filter:hue-rotate(var(--h,0deg)) saturate(1.5) brightness(1.6) contrast(1.1);transition:transform 1.2s ease}
+.kday::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(14,10,24,.05),rgba(14,10,24,.25) 45%,rgba(14,10,24,.6))}
+.kday i{width:64px;height:64px;border-radius:0;background:none;color:#fff;font:300 3.4rem/1 var(--display);text-shadow:0 0 24px rgba(190,170,255,.7),0 0 4px rgba(255,255,255,.4)}
+.kday b{color:#fff;font-size:1.2rem}
+.kday span{color:rgba(255,255,255,.72)}
+.kday .chip{backdrop-filter:blur(6px);background:rgba(255,255,255,.12)!important;color:#fff!important}
+.kday.open .chip{background:var(--leaf)!important;color:#0f1a14!important}
+.kday:not(.open) i{opacity:.75}
+button.kday:hover::before{transform:scale(1.05)}
+[data-n="1"].kday{--bp:50% 50%;--bs:230%}
+[data-n="2"].kday{--bp:48% 30%;--bs:260%;--h:25deg}
+[data-n="3"].kday{--bp:47% 62%;--bs:250%;--h:-30deg}
+[data-n="4"].kday{--bp:52% 40%;--bs:300%;--h:55deg}
+[data-n="5"].kday{--bp:49% 72%;--bs:220%;--h:-60deg}
