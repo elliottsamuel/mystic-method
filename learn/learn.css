@@ -810,3 +810,9 @@ dialog .row .solid{padding:.55em 1.15em;font-size:.9rem}
 .k-cover:active{transform:scale(.99)}
 
 dialog.fb-still .fb-fold,dialog.fb-still .sh-in{transition:none!important}
+
+/* story end: Watch again and Begin Step 1, side by side */
+.st-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.st-begin{padding:.65em 1.4em;border:0;border-radius:999px;background:#FF4F9A;color:#fff;font:500 .9rem var(--body);cursor:pointer;box-shadow:0 8px 24px -8px rgba(255,79,154,.7)}
+.kday.glow{animation:kglow 1.8s ease 2}
+@keyframes kglow{50%{box-shadow:0 0 0 2px #FF4F9A,0 0 30px rgba(255,79,154,.45)}}
