@@ -892,3 +892,17 @@ button.kday:hover::before{transform:scale(1.05)}
 @keyframes k1breath{50%{transform:scale(1.12)}}
 .k1-circles p{margin:.6rem 0 0;color:var(--muted);text-align:left}
 .k1-circles p em{color:var(--ink);font-family:var(--display)}
+/* page transitions */
+::view-transition-old(root){animation:pgOut .26s cubic-bezier(.4,0,1,1) both}
+::view-transition-new(root){animation:pgIn .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pgOut{to{opacity:0;transform:translateY(-10px) scale(.985)}}
+@keyframes pgIn{from{opacity:0;transform:translateY(18px)}}
+#app.pg-out{opacity:0;transform:translateY(-10px);transition:opacity .22s ease,transform .22s ease}
+#app.pg-in{animation:pgIn .55s cubic-bezier(.2,.8,.2,1) both}
+.rv{opacity:0;transform:translateY(26px) scale(.985);transition:opacity .9s ease,transform 1.1s cubic-bezier(.2,.8,.2,1)}
+.rv.rv-in{opacity:1;transform:none}
+.k1-panel.rv img{transform:scale(1.08);transition:transform 2.4s cubic-bezier(.2,.8,.2,1)}
+.k1-panel.rv-in img{transform:scale(1)}
+.k1-panel.rv figcaption{opacity:0;transform:translateY(10px);transition:opacity 1s .5s ease,transform 1.2s .5s cubic-bezier(.2,.8,.2,1)}
+.k1-panel.rv-in figcaption{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.rv,.k1-panel.rv img,.k1-panel.rv figcaption{opacity:1;transform:none;transition:none}}

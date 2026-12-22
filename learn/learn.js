@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.85';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.86';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -439,7 +439,23 @@ function kDay1() {
     <button class="done-btn ${dn ? 'is-done' : ''}" data-act="kdone">${dn ? '✓ Day 1 complete' : 'Complete Day 1'}</button>`;
 }
 function flashDone() { const d = $('.kday[data-n="1"]'); if (d) { d.classList.remove('glow'); d.offsetWidth; d.classList.add('glow'); } }
-function openDay1() { S.view.kday = 1; render(); scrollTo(0, 0); }
+function openDay1() { glide(() => { S.view.kday = 1; render(); scrollTo(0, 0); }); }
+/* moving between pages: the old page fades and sinks, the new one rises in (view transitions where the browser has them) */
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function glide(swap) {
+  if (calm.matches) return swap();
+  if (document.startViewTransition) { document.startViewTransition(() => { swap(); reveal(); }); return; }
+  app.classList.add('pg-out');
+  setTimeout(() => { swap(); app.classList.remove('pg-out'); app.classList.add('pg-in'); reveal(); setTimeout(() => app.classList.remove('pg-in'), 700); }, 220);
+}
+/* story panels and blocks drift up as they scroll into view */
+let revealObs = null;
+function reveal() {
+  if (!('IntersectionObserver' in window) || calm.matches) return;
+  revealObs?.disconnect();
+  revealObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('rv-in'); revealObs.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  app.querySelectorAll('.k1-panel,.k1-circles,.kday-hero~.block,.kday-hero~.card').forEach(el => { el.classList.add('rv'); revealObs.observe(el); });
+}
 
 /* the intro: watching it to the end unlocks Day 1 */
 /* the intro is the storybook (story.js); the old video window stays as a fallback and for the admin test buttons */
@@ -857,10 +873,10 @@ document.addEventListener('click', async e => {
   if (act === 'path') { S.mm.path = el.dataset.path; S.mm.start = S.mm.start || dayStr(new Date()); saveMM(false); S.view.day = null; render(); scrollTo(0, 0); }
   if (act === 'switch') ask('Switch paths?', 'You can save progress for one project at a time. Switching clears what you’ve written so far' + (S.mm.finished ? '.' : ', and the days unlock one at a time again.'), 'Switch', () => {
     const fin = S.mm.finished, told = S.mm.told; S.mm = { finished: fin, told }; saveMM(false); S.view.day = null; render(); scrollTo(0, 0); });
-  if (act === 'day') { S.view.day = i; render(); scrollTo(0, 0); }
-  if (act === 'home') { S.view.day = null; render(); scrollTo(0, 0); }
-  if (act === 'khome') { S.view.kday = null; render(); scrollTo(0, 0); }
-  if (act === 'kdone') { S.km.d1done = new Date().toISOString(); store.saveProgress('kumara', S.km).catch(x => console.error(x)); S.view.kday = null; render(); scrollTo(0, 0); flashDone(); }
+  if (act === 'day') glide(() => { S.view.day = i; render(); scrollTo(0, 0); });
+  if (act === 'home') glide(() => { S.view.day = null; render(); scrollTo(0, 0); });
+  if (act === 'khome') glide(() => { S.view.kday = null; render(); scrollTo(0, 0); });
+  if (act === 'kdone') { S.km.d1done = new Date().toISOString(); store.saveProgress('kumara', S.km).catch(x => console.error(x)); glide(() => { S.view.kday = null; render(); scrollTo(0, 0); flashDone(); }); }
   if (act === 'preview') { S.preview = !S.preview; render(); }
   if (act === 'done') { S.mm.done = S.mm.done || {}; S.mm.done[i + 1] = true; if (Object.keys(S.mm.done).length === 5) S.mm.finished = true; saveMM(false); S.view.day = null; render(); scrollTo(0, 0); }
   if (act === 'rate') { const n = +el.dataset.n; app.querySelectorAll('[data-act=rate]').forEach(b => { b.classList.toggle('on', +b.dataset.n <= n); b.setAttribute('aria-checked', String(+b.dataset.n === n)); }); $('#story').dataset.rating = n; }
