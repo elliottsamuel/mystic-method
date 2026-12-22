@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.88';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.90';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -358,7 +358,7 @@ function about(k) {
       <h3>Ways to practice</h3>
       <ul class="mine">
         <li><button data-act="product" data-p="kumara" style="--pc:var(--leaf)"><img src="img/kumara-path.webp" alt=""><span><b>Align with your desire</b><small>5-day mini course</small></span><i>→</i></button></li>
-        <li><a href="${KUM}" target="_blank" rel="noopener" style="--pc:#FFB36B"><img src="img/kum-tree.webp" alt=""><span><b>Kūm</b><small>Guided meditation · 5 min</small></span><i>→</i></a></li>
+        <li><button data-act="kum-here" style="--pc:#FFB36B"><img src="img/kum-tree.webp" alt=""><span><b>Kūm</b><small>Guided meditation · 5 min</small></span><i>▶</i></button></li>
       </ul>` : `
       <h2>Mystic Method</h2>
       <p class="sh-lede">A simple 5-step process for clearer marketing and better products.</p>
@@ -409,11 +409,11 @@ function kumara() {
 /* Day 1 · Self. Built from Mystic’s River and Lake: River is how it looks, Lake is how it feels. Lake before River. */
 /* the five circles, Self at the center (colors from the Currents app) */
 const KCIRCLES = [
-  ['Self', '#a9a4ff', 'Your relationship with yourself: your body, your health, your joy, and what you want just for you.'],
-  ['Ohana', '#f29bb7', 'Family, close friends, and the people nearest to you.'],
-  ['Collective', '#62d0e2', 'Your work in the world: your clients, your community, your impact.'],
-  ['Afterglow', '#ecc174', 'The legacy you leave: what outlasts you.'],
-  ['Kumara', '#86dca6', 'The practice that holds it all together, bringing all five circles into one clear path.']];
+  ['Self', '#a9a4ff', 'What you want for yourself: for your own body, your health, your growth, and your joy.'],
+  ['Ohana', '#f29bb7', 'What you want with your family, your close friends, and the people nearest to you.'],
+  ['Collective', '#62d0e2', 'What you want to create in the world: for your work, your community, and the impact you make.'],
+  ['Afterglow', '#ecc174', 'What you want to leave behind: the legacy that outlasts you.'],
+  ['Kumara', '#86dca6', 'How it all comes together: the practice that weaves all five circles into one clear path.']];
 function kCircles() {
   const R = [44, 80, 112, 144, 176];
   const rings = KCIRCLES.map(([n, c], k) => `<g class="k1-ring ${k ? '' : 'on'}" data-act="kcircle" data-c="${k}" style="--rc:${c}" tabindex="0" role="button" aria-label="${n}">
@@ -425,7 +425,7 @@ function kCircles() {
     <p class="k1-tap">Today is just about Self. Tap a circle to see what the others hold.</p></div>`;
 }
 function kCircleInfo(k) { const [n, c, d] = KCIRCLES[k];
-  return `<span class="k1-day" style="--rc:${c}">Day ${k + 1}${k ? '' : ' · Today'}</span><h3 style="color:${c}">${n}</h3><p>${d}</p>`; }
+  return `<span class="k1-day" style="--rc:${c}">Day ${k + 1}</span><h3 style="color:${c}">${n}</h3><p>${d}</p>`; }
 
 /* a saved answer: every save is kept with its date, so they can update it and see how it’s changed */
 const kList = k => { const v = (S.km.self || {})[k]; return Array.isArray(v) ? v : v ? [{ text: v, at: S.km.d1done || new Date().toISOString() }] : []; };
@@ -856,6 +856,12 @@ document.addEventListener('click', async e => {
   if (act === 'menu') return menu();
   if (act === 'dmenu') return dmenu();
   if (act === 'kum-play') return kpPlay(!KP.on);
+  /* from the Kumara sheet: close it, start Kūm at once (inside the tap, so phones allow the sound), and bring its card into view, lit up so they can see where it’s playing */
+  if (act === 'kum-here') { kpPlay(true); dlg.close();
+    const spot = () => { const c = $('#kumCard'); if (!c) return; kpPaint(); c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.remove('kp-spot'); c.offsetWidth; c.classList.add('kp-spot'); setTimeout(() => c.classList.remove('kp-spot'), 4200); };
+    if (S.product !== 'home') glide(() => { S.product = 'home'; S.view.day = null; S.view.kday = null; history.replaceState(null, '', '#home'); render(); scrollTo(0, 0); setTimeout(spot, 120); });
+    else setTimeout(spot, 250);
+    return; }
   if (act === 'intro') return intro();
   if (act === 'feedback') { menu(false); return feedback(); }
   if (act === 'updates') { menu(false); return updates(); }

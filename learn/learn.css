@@ -960,3 +960,8 @@ g.k1-ring[data-c="0"] text{font:italic 400 16px var(--display);letter-spacing:0;
 .kday span span{font-size:1.02rem;line-height:1.35;color:rgba(255,255,255,.88)}
 .kday-hero p{font-size:1.08rem}
 .k1-info,.k1-tap{text-align:center}
+/* Kūm started from the Kumara sheet: its card lights up so they see where it’s playing */
+.kum.kp-spot{animation:kpSpot 1.4s ease 3}
+@keyframes kpSpot{0%,100%{box-shadow:0 0 0 0 rgba(255,179,107,0)}40%{box-shadow:0 0 0 3px rgba(255,179,107,.9),0 0 40px 6px rgba(255,138,61,.45)}}
+.kum.kp-spot::before{content:"Now playing";position:absolute;top:10px;right:14px;z-index:2;padding:.2rem .55rem;border-radius:999px;font:500 .58rem var(--body);letter-spacing:.16em;text-transform:uppercase;background:#FFB36B;color:#1b1209;animation:kfIn .5s ease both}
+.days{gap:16px}
