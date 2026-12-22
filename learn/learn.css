@@ -1218,3 +1218,8 @@ g.k1-ring[data-c="0"]:not(.on) text{opacity:.6}
 .kstory .st-ctrl{transition:opacity .6s}
 .kstory:has(.st-end:not([hidden])) .st-ctrl{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
 .kstory .st-end{padding-bottom:calc(env(safe-area-inset-bottom) + 40px)}
+/* the gentle page change: old and new overlap in one short crossfade, with no blank moment between */
+@keyframes vtFadeOut{to{opacity:0}}@keyframes vtFadeIn{from{opacity:0}}
+html.vt-still::view-transition-old(root){animation:vtFadeOut .24s ease both}
+html.vt-still::view-transition-new(root){animation:vtFadeIn .24s ease both}
+html.vt-still::view-transition-group(root){animation-duration:.24s}

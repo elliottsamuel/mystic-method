@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.135';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.136';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -503,8 +503,10 @@ function flashDone() { const d = $('.kday[data-n="1"]'); if (d) { d.classList.re
 function openDay1() { glide(() => { S.view.kday = 1; S.view.kform = null; render(); scrollTo(0, 0); if (KP.m) kpPaint(); }); }
 /* moving between pages: the old page fades and sinks, the new one rises in (view transitions where the browser has them) */
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-function glide(swap) {
+function glide(swap, still) {
   if (calm.matches) return swap();
+  /* still: one soft crossfade and nothing more (into and out of the What I want form), so fields don’t vanish and come back */
+  if (still) { if (!document.startViewTransition) return swap(); const h = document.documentElement; h.classList.add('vt-still'); document.startViewTransition(swap).finished.finally(() => h.classList.remove('vt-still')); return; }
   /* the new page is hidden-then-revealed only after the page change has finished, so nothing starts fading mid-transition and jumps */
   if (document.startViewTransition) { let go; document.startViewTransition(() => { swap(); go = reveal(); }).finished.then(() => go?.(), () => go?.()); return; }
   app.classList.add('pg-out');
@@ -956,9 +958,9 @@ document.addEventListener('click', async e => {
   if (act === 'kcircle') { const k = +el.dataset.c; app.querySelectorAll('.k1-ring').forEach(g => g.classList.toggle('on', g === el)); app.querySelectorAll('.k1-circles .k1-i').forEach(d => d.classList.toggle('on', +d.dataset.c === k)); return; }
   if (['kopen', 'ksave', 'kedit', 'knew', 'kcancel', 'kdel'].includes(act)) { const E = kEntries(), last = E[E.length - 1], now = new Date().toISOString();
     const back = fresh => glide(() => { S.view.kform = null; S.view.kfresh = fresh; delete S.km.d1draft; render(); if (KP.m) kpPaint(); S.view.kfresh = null;
-      const b = app.querySelector('.kf'); if (b) scrollTo(0, b.getBoundingClientRect().top + scrollY - 90); });
+      const b = app.querySelector('.kf'); if (b) scrollTo(0, b.getBoundingClientRect().top + scrollY - 90); }, true);
     const save = () => { clearTimeout(kmT); store.saveProgress('kumara', S.km).catch(x => console.error(x)); };
-    if (act === 'kopen' || act === 'knew' || act === 'kedit') return glide(() => { S.view.kform = act === 'kedit' ? 'edit' : 'new'; delete S.km.d1draft; render(); scrollTo(0, 0); });
+    if (act === 'kopen' || act === 'knew' || act === 'kedit') return glide(() => { S.view.kform = act === 'kedit' ? 'edit' : 'new'; delete S.km.d1draft; render(); scrollTo(0, 0); }, true);
     if (act === 'kcancel') return back(false);
     if (act === 'kdel') return ask('Delete this entry?', E.length > 1 ? 'Your previous entry will take its place.' : 'This can’t be undone.', 'Delete', () => { E.pop(); delete S.km.d1draft; save();
       if (S.view.kform) return back(false); const b = app.querySelector('.kf'), t = document.createElement('div'); t.innerHTML = kDay1(); b?.replaceWith(t.querySelector('.kf')); });
