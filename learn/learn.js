@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.29';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.30';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://midlife-mystic.com/stage/course/';            // the sales page is on staging until it launches
 const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_code=FOUNDING';
@@ -60,7 +60,7 @@ const S = { user: null, avatar: null, role: 'member', owns: new Set(), product: 
 let client = null;
 
 /* the store: Supabase for a real account, or this browser for ?demo */
-const store = DEMO ? (() => {
+let store = DEMO ? (() => {
   const K = 'mm-library-demo', get = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } }, put = d => { try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) {} };
   const member = /[?&]member\b/.test(location.search);
   return {
@@ -99,6 +99,27 @@ const store = DEMO ? (() => {
     const { error } = await client.storage.from('profile-avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: true }); if (error) throw error;
     return client.storage.from('profile-avatars').getPublicUrl(path).data.publicUrl; },
   async story(row) { const { error } = await client.from('course_testimonials').insert(row); if (error) throw error; } };
+
+/* The test customer: lets an admin see the library as a customer would. Everything about them lives in this browser only. */
+const TC = 'mm-test-customer', tcGet = () => { try { return JSON.parse(localStorage.getItem(TC)) || {}; } catch (e) { return {}; } }, tcPut = d => { try { localStorage.setItem(TC, JSON.stringify(d)); } catch (e) {} };
+const testStore = { ...store,
+  async role() { return 'member'; },
+  async owns() { return new Set(tcGet().owns || []); },
+  async progress(p) { return (tcGet().progress || {})[p] || {}; },
+  async saveProgress(p, st) { const d = tcGet(); d.progress = d.progress || {}; d.progress[p] = st; tcPut(d); },
+  async avatar() { return tcGet().avatar || null; },
+  async setAvatar(a) { const d = tcGet(); d.avatar = a; tcPut(d); },
+  async uploadPhoto(blob) { return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }); },
+  async story() {} };
+let realStore = null, realUser = null;
+async function viewAs(on) {
+  if (on) { realStore = store; realUser = S.user; store = testStore; S.as = true; S.user = { ...realUser, email: 'Test customer' }; try { sessionStorage.setItem('mm-as', '1'); } catch (e) {} }
+  else { store = realStore; S.user = realUser; S.as = false; try { sessionStorage.removeItem('mm-as'); } catch (e) {} }
+  if (dlg.open) dlg.close();
+  S.people = null; S.view.day = null; S.preview = false;
+  [S.role, S.owns, S.mm, S.km, S.avatar] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara'), store.avatar().catch(() => null)]);
+  S.product = on ? 'home' : 'admin'; history.replaceState(null, '', '#' + S.product); render(); scrollTo(0, 0);
+}
 
 /* ---------- pieces ---------- */
 const has = p => PRODUCTS[p].free || S.owns.has(p);
@@ -430,6 +451,9 @@ function admin() {
   const sellable = Object.entries(PRODUCTS).filter(([, p]) => !p.free);
   return `<span class="eyebrow">Admin</span><h1>People <em>and products</em></h1>
     <p class="lede">Switch a product on or off for anyone, yourself included. Kumara Step 1 is free for everyone.</p>
+    <div class="tcust"><div class="who"><b>Test customer</b><small>Only on this device. Nothing here touches real accounts.</small></div>
+      <div class="toggles">${sellable.map(([k, pr]) => { const on = (tcGet().owns || []).includes(k); return `<button class="tog ${on ? 'on' : ''}" style="--pc:${pr.c}" data-act="tc-grant" data-p="${k}" aria-pressed="${on}">${pr.name}</button>`; }).join('')}</div>
+      <div class="row"><button class="solid" data-act="view-as">View as test customer</button><button class="ghost" data-act="tc-reset">Start fresh</button></div></div>
     <ul class="people">${S.people.map(p => { const me = p.user_id === S.user.id;
       return `<li class="person"><div class="who"><b>${esc(p.email || 'No email')}${me ? ' (you)' : ''}</b><small>Joined ${new Date(p.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</small></div>
         <div class="toggles">${sellable.map(([k, pr]) => `<button class="tog ${p.products.includes(k) ? 'on' : ''}" style="--pc:${pr.c}" data-act="grant" data-uid="${p.user_id}" data-p="${k}" aria-pressed="${p.products.includes(k)}">${pr.name}</button>`).join('')}
@@ -467,7 +491,7 @@ function render() {
   if (!S.user) { app.innerHTML = auth(); return; }
   const p = S.product;
   const body = p === 'admin' && isAdmin() ? admin() : p === 'home' ? home() : p === 'kumara' ? kumara() : !has(p) ? locked(p) : p === 'mystic-method' ? course() : mlam();
-  app.innerHTML = top() + body;
+  app.innerHTML = (S.as ? '<div class="asbar"><span>Viewing as the test customer</span><button data-act="view-exit">Back to admin</button></div>' : '') + top() + body;
   app.querySelectorAll('textarea').forEach(fit);
   if (p === 'home') meadowLife();
   paintAvatars();
@@ -542,6 +566,10 @@ document.addEventListener('click', async e => {
   if (act === 'preview') { S.preview = !S.preview; render(); }
   if (act === 'done') { S.mm.done = S.mm.done || {}; S.mm.done[i + 1] = true; if (Object.keys(S.mm.done).length === 5) S.mm.finished = true; saveMM(false); S.view.day = null; render(); scrollTo(0, 0); }
   if (act === 'rate') { const n = +el.dataset.n; app.querySelectorAll('[data-act=rate]').forEach(b => { b.classList.toggle('on', +b.dataset.n <= n); b.setAttribute('aria-checked', String(+b.dataset.n === n)); }); $('#story').dataset.rating = n; }
+  if (act === 'tc-grant') { const d = tcGet(), s = new Set(d.owns || []), k = el.dataset.p; s.has(k) ? s.delete(k) : s.add(k); d.owns = [...s]; tcPut(d); return render(); }
+  if (act === 'tc-reset') return ask('Start fresh?', 'The test customer’s progress, answers and avatar are cleared. Their programs stay as they are.', 'Start fresh', () => { const d = tcGet(); tcPut({ owns: d.owns || [] }); flash('The test customer is starting fresh.'); });
+  if (act === 'view-as') return viewAs(true);
+  if (act === 'view-exit') return viewAs(false);
   if (act === 'grant') {
     const uid = el.dataset.uid, p = el.dataset.p, on = !el.classList.contains('on'); el.disabled = true;
     try { await store.grant(uid, p, on); const person = S.people.find(x => x.user_id === uid); person.products = on ? [...person.products, p] : person.products.filter(x => x !== p);
@@ -591,9 +619,11 @@ async function enter(user) {
   const p = location.hash.slice(1);
   S.product = PRODUCTS[p] || (p === 'admin' && isAdmin()) ? p : 'home';
   render(); preview();
+  try { if (sessionStorage.getItem('mm-as') && isAdmin()) viewAs(true); } catch (e) {}
 }
 /* While friends test: a note on every visit that this is a preview (once per visit, not on every page) */
 function preview() {
+  if (S.as) return;
   try { if (sessionStorage.getItem('mm-preview')) return; sessionStorage.setItem('mm-preview', '1'); } catch (e) {}
   if (dlg.open) return;
   dlg.classList.add('sheet');
