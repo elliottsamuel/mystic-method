@@ -682,7 +682,7 @@ dialog.swiped.closing[open]{animation:none!important;opacity:0}
 .fb-opts button:hover{background:rgba(244,237,227,.06)}
 .fb-opts button.on{color:#FFB36B;background:rgba(255,179,107,.1)}
 .fb-opts .arr{font-style:normal;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
-.fb-opts button.on .arr{transform:rotate(90deg)}
+.fb-opts button:has(+ .fb-sub.open) .arr{transform:rotate(90deg)}
 .fb-sub .fb-opts{margin-left:14px;padding:2px 0 4px;border-left:1px solid rgba(255,179,107,.3)}
 .fb-sub .fb-opts button{font-size:.88rem;padding:8px 12px}
 .fb-tx{transition:border-color .25s,box-shadow .25s}
@@ -772,3 +772,17 @@ dialog.sheet .cc-hero~.x{position:absolute;top:14px;right:14px;z-index:3}
 .cc-cover img{aspect-ratio:4/5;max-height:72vh;object-position:50% 0;-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}
 .cc-cover .in{margin-top:-90px;position:relative}
 .bt-chk{justify-content:center}
+
+/* feedback: the share line holds its space while it fades, so switching kinds never resizes the sheet */
+.fb-fold.fb-sharewrap{grid-template-rows:1fr;transform:none;transition:opacity .35s ease}
+.fb-fold.fb-sharewrap:not(.open){opacity:.0;pointer-events:none}
+.fb-tx{transition:border-color .3s ease}
+/* share as: the label runs across the top, then the avatar and the name field sit level on one line */
+.fb-whoin{display:grid;grid-template-columns:auto 1fr;column-gap:12px;row-gap:8px;align-items:center;padding:8px 2px 6px}
+.fb-name{display:contents}
+.fb-name small{grid-column:1/-1;grid-row:1}
+.fb-av{grid-row:2;position:relative;display:block}
+.fb-avpic{width:50px;height:50px;box-sizing:border-box}
+.fb-av i{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);padding:2px 7px;border-radius:999px;background:#2a2234;border:1px solid rgba(244,237,227,.18);color:var(--ink);font-size:.6rem;letter-spacing:.04em;text-decoration:none;white-space:nowrap}
+.fb-name input{grid-row:2;min-width:0;width:100%;box-sizing:border-box;height:50px}
+.fb-name input:focus{outline:0;border-color:#FFB36B}

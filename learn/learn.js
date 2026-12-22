@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.50';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.51';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -474,7 +474,7 @@ function swapSheet(html, after) {
 function feedback(kind = 'insight', inbox = isAdmin() && !S.as) {
   if (inbox) return feedbackInbox();
   const inStory = document.documentElement.classList.contains('kstory-open');
-  let about = inStory ? 'story' : PRODUCTS[S.product] ? 'program' : 'meadow', prog = PRODUCTS[S.product] ? S.product : null, av = S.avatar;
+  let prevAbout = 'meadow', about = inStory ? 'story' : PRODUCTS[S.product] ? 'program' : 'meadow', prog = PRODUCTS[S.product] ? S.product : null, av = S.avatar;
   const label = () => about === 'program' ? (prog ? FB_PROGRAMS.find(x => x[0] === prog)[1] : 'A program') : FB_ABOUT.find(x => x[0] === about)[1];
   sheet(`<small class="sh-k" style="--pc:#FFB36B">Feedback</small><h2>What’s on your <em>mind?</em></h2>
     <div class="fb-kinds" role="radiogroup" aria-label="Kind">${FB_KINDS.map(([k, n]) => `<button role="radio" data-k="${k}" aria-checked="${k === kind}"><span>${n}</span></button>`).join('')}</div>
@@ -483,10 +483,10 @@ function feedback(kind = 'insight', inbox = isAdmin() && !S.as) {
           ? `<div class="fb-fold fb-sub"><div><div class="fb-opts">${FB_PROGRAMS.map(([k, n]) => `<button data-p="${k}">${n}</button>`).join('')}</div></div></div>` : '')).join('')}</div></div></div></div>
     <textarea class="fb-tx" rows="5" maxlength="5000"></textarea>
     <div class="fb-fold fb-sharewrap"><div>
-      <label class="chk fb-share"><input type="checkbox"><span>Mystic can share this (first name only)</span></label>
+      <label class="chk fb-share"><input type="checkbox"><span>Mystic can share this</span></label>
       <div class="fb-fold fb-who"><div><div class="fb-whoin">
         <button class="fb-av" aria-label="Choose your avatar"><span class="fb-avpic"></span><i>Change</i></button>
-        <label class="fb-name"><small>First name</small><input type="text" maxlength="60" autocomplete="given-name"></label></div>
+        <label class="fb-name"><small>Your name, as you’d like it shown</small><input type="text" maxlength="80" autocomplete="name" placeholder="Leave blank to stay anonymous"></label></div>
         <div class="fb-fold fb-avfold"><div><div class="fb-avhost"></div></div></div></div></div></div></div>
     <button class="watch fb-send"><span>Send</span></button>${isAdmin() ? '<button class="sh-alt fb-inbox">See the feedback inbox</button>' : ''}`, 'fb-in');
   const q = x => dlg.querySelector(x), tx = q('.fb-tx'), fold = (el, on) => el.classList.toggle('open', on);
@@ -496,13 +496,16 @@ function feedback(kind = 'insight', inbox = isAdmin() && !S.as) {
   const paintAv = () => { const el = q('.fb-avpic');
     if (av?.photo) el.innerHTML = `<img src="${esc(av.photo)}" alt="">`; else if (av) loadAv().then(m => { el.innerHTML = avHtml(m, av); }); else el.textContent = ((S.user?.email || '?')[0]).toUpperCase(); };
   const pick = k => { kind = k; dlg.querySelectorAll('.fb-kinds button').forEach(b => b.setAttribute('aria-checked', b.dataset.k === k));
-    tx.placeholder = FB_KINDS.find(x => x[0] === k)[2] + '…'; fold(q('.fb-sharewrap'), k === 'insight'); };
+    tx.placeholder = FB_KINDS.find(x => x[0] === k)[2] + '…';
+    /* the share line keeps its place for every kind, so the sheet never jumps: it just fades, and folds away only what it had opened */
+    const ins = k === 'insight', box = q('.fb-share input'); fold(q('.fb-sharewrap'), ins); box.disabled = !ins;
+    fold(q('.fb-who'), ins && box.checked); if (!ins) fold(q('.fb-avfold'), false); };
   pick(kind); paintAbout(); paintAv();
   if (about === 'program') fold(q('.fb-sub'), true);
   q('.fb-kinds').onclick = e => { const b = e.target.closest('button'); if (b) pick(b.dataset.k); };
   q('.fb-dd').onclick = () => { const on = !q('.fb-about > .fb-fold').classList.contains('open'); fold(q('.fb-about > .fb-fold'), on); q('.fb-dd').setAttribute('aria-expanded', on); };
   q('.fb-opts').onclick = e => { const a = e.target.closest('[data-a]'), pp = e.target.closest('[data-p]');
-    if (a) { about = a.dataset.a; if (about !== 'program') { prog = null; fold(q('.fb-sub'), false); setTimeout(() => { fold(q('.fb-about > .fb-fold'), false); q('.fb-dd').setAttribute('aria-expanded', false); }, 160); } else fold(q('.fb-sub'), true); }
+    if (a) { if (a.dataset.a === 'program' && about !== 'program') prevAbout = about; about = a.dataset.a; if (about !== 'program') { prog = null; fold(q('.fb-sub'), false); setTimeout(() => { fold(q('.fb-about > .fb-fold'), false); q('.fb-dd').setAttribute('aria-expanded', false); }, 160); } else { const sub = q('.fb-sub'), open = sub.classList.contains('open'); fold(sub, !open); if (open && !prog) about = prevAbout; } }   // tap again to fold the programs away
     if (pp) { about = 'program'; prog = pp.dataset.p; setTimeout(() => { fold(q('.fb-about > .fb-fold'), false); q('.fb-dd').setAttribute('aria-expanded', false); }, 160); }
     paintAbout(); };
   q('.fb-share input').onchange = e => { fold(q('.fb-who'), e.target.checked); if (e.target.checked) setTimeout(() => q('.fb-name input').focus({ preventScroll: true }), 300); };
@@ -513,7 +516,7 @@ function feedback(kind = 'insight', inbox = isAdmin() && !S.as) {
     const share = kind === 'insight' && q('.fb-share input').checked;
     btn.disabled = true; btn.classList.add('busy'); btn.querySelector('span').textContent = 'Sending';
     try { await store.feedback({ kind, body: smart(body), place: inStory && about === 'story' ? 'Kumara story' : label(), share,
-        ...(share ? { name: q('.fb-name input').value.trim().slice(0, 60) || null, avatar: av || null } : {}) });
+        ...(share ? { name: q('.fb-name input').value.trim().slice(0, 80) || null, avatar: av || null } : {}) });
       swapSheet(`<small class="sh-k" style="--pc:#FFB36B">Feedback</small><h2>Thank <em>you.</em></h2><p>I read every one.</p><button class="watch" data-act="close-dlg"><span>Close</span></button>`); }
     catch (x) { console.error(x); btn.disabled = false; btn.classList.remove('busy'); btn.querySelector('span').textContent = 'Try again'; } };
 }
@@ -626,8 +629,8 @@ function story() {
     <div class="stars" role="radiogroup" aria-label="How helpful was it?">${[1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" aria-checked="false" aria-label="${n} of 5" data-act="rate" data-n="${n}">★</button>`).join('')}</div>
     <label class="q"><span>What changed for you over these five days?</span><textarea name="what_changed" rows="3" maxlength="3000"></textarea></label>
     <label class="q"><span>If a friend asked about it, what would you tell them?</span><textarea name="quote" rows="2" maxlength="1000"></textarea></label>
-    <label class="q"><span>Your first name</span><input name="first_name" maxlength="80" autocomplete="given-name"></label>
-    <label class="check"><input type="checkbox" name="may_share"> Mystic may share what I wrote, with my first name.</label>
+    <label class="q"><span>Your name, as you’d like it shown</span><input name="first_name" maxlength="80" autocomplete="name" placeholder="Leave blank to stay anonymous"></label>
+    <label class="check"><input type="checkbox" name="may_share"> Mystic may share what I wrote.</label>
     <button class="done-btn" type="submit">Send</button>
     <p class="err" id="storyErr"></p>
   </form>`;
@@ -714,7 +717,7 @@ function render() {
   paintAvatars();
 }
 const go = p => { S.product = p; S.view.day = null; try { localStorage.setItem('mm-library-product', p); } catch (e) {} history.replaceState(null, '', '#' + p); render(); scrollTo(0, 0);
-  if (PRODUCTS[p]?.beta && !betaSeen() && !S.as) betaNote(); };
+  if (PRODUCTS[p]?.beta) { if (!betaSeen()) betaNote(); } else if (p === 'home') preview(); };   // the course has its own note; home has the Meadow preview
 
 function ask(title, body, yes, onYes) {
   dlg.innerHTML = `<h2>${title}</h2><p>${body}</p><div class="row"><button class="ghost" value="no">Cancel</button><button class="solid" value="yes">${yes}</button></div>`;
@@ -857,7 +860,6 @@ async function enter(user) {
 }
 /* While friends test: a note on every visit that this is a preview (once per visit, not on every page) */
 function preview() {
-  if (S.as) return;
   try { if (sessionStorage.getItem('mm-preview')) return; sessionStorage.setItem('mm-preview', '1'); } catch (e) {}
   if (dlg.open) return;
   dlg.classList.add('sheet');
