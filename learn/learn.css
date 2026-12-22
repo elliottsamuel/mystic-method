@@ -530,3 +530,7 @@ html.kstory-open,html.kstory-open body{overflow:hidden}
 .tcust .row{display:flex;gap:10px;flex-wrap:wrap}
 .asbar{position:relative;z-index:40;display:flex;justify-content:center;align-items:center;gap:12px;padding:8px 12px calc(8px);padding-top:max(8px,env(safe-area-inset-top));background:var(--lav);color:#1a1424;font-size:.88rem;font-weight:500}
 .asbar button{border:0;border-radius:999px;padding:.4rem .9rem;background:#1a1424;color:#fff;font:inherit;font-size:.82rem;cursor:pointer}
+.viewas{display:inline-flex;align-items:center;margin-top:8px;padding:.3rem .75rem;border-radius:999px;border:1px solid color-mix(in srgb,var(--lav) 55%,transparent);background:none;color:var(--ink);font:500 .78rem/1 var(--body);cursor:pointer}
+.viewas:hover{background:color-mix(in srgb,var(--lav) 18%,transparent)}
+.person .who .viewas{display:flex;width:max-content}
+.tcust .row{gap:8px}
