@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.51';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.52';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -170,7 +170,7 @@ const isAdmin = () => S.role === 'admin';
 const dtab = (k, p) => `<button class="dtab ${S.product === k ? 'on' : ''}" data-act="product" data-p="${k}" style="--pc:${p.c}" ${S.product === k ? 'aria-current="page"' : ''}>${p.name}</button>`;
 function top() {
   const onHome = S.product === 'home', cur = PRODUCTS[S.product] || (onHome ? HOME : ADMIN);
-  const label = onHome ? 'Choose a program' : cur.name, init = esc(((S.user?.email || '?')[0]).toUpperCase());
+  const label = 'Programs', init = esc(((S.user?.email || '?')[0]).toUpperCase());
   /* each program in the menu is a small poster for itself: its picture, its name, one line on what it does */
   const ad = (k, p) => `<li><button class="opt ad ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}" ${S.product === k ? 'aria-current="true"' : ''}>
       <img src="img/${p.img}.webp" alt=""><span class="ad-tx"><small>${p.sub}${p.beta ? BETA : ''}</small><b>${p.name}</b><span>${p.blurb}</span></span>
@@ -179,7 +179,7 @@ function top() {
     <button class="homebtn" data-act="product" data-p="home" aria-label="Mystic Meadow"><span class="sun"></span><span class="dwm" aria-hidden="true">Mystic Meadow</span></button>
     <nav class="dtabs" aria-label="Programs">${dtab('home', { name: 'Home', c: 'var(--orange)' })}
       <div class="dprog">
-        <button class="dprog-btn ${PRODUCTS[S.product] ? 'on' : ''}" data-act="dmenu" aria-haspopup="menu" aria-expanded="false" style="--pc:${PRODUCTS[S.product]?.c || 'var(--orange)'}"><span>${PRODUCTS[S.product]?.name || 'Programs'}</span><i class="chev" aria-hidden="true"></i></button>
+        <button class="dprog-btn ${PRODUCTS[S.product] ? 'on' : ''}" data-act="dmenu" aria-haspopup="menu" aria-expanded="false" style="--pc:${PRODUCTS[S.product]?.c || 'var(--orange)'}"><span>Programs</span><i class="chev" aria-hidden="true"></i></button>
         <div class="dmenu" role="menu" aria-label="Your programs">${Object.entries(PRODUCTS).map(([k, p]) => `<button class="dopt ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}"><img src="img/${p.img}.webp" alt=""><span><small>${p.sub}${p.beta ? BETA : ''}</small><b>${p.name}</b><em>${p.blurb}</em></span></button>`).join('')}</div>
       </div>${isAdmin() ? dtab('admin', { name: 'Admin', c: 'var(--lav)' }) : ''}</nav>
     <button class="cur" data-act="menu" aria-haspopup="menu" aria-expanded="false" style="--pc:${cur.c}"><b>${label}</b><span class="chev" aria-hidden="true"></span></button>
