@@ -29,7 +29,7 @@ const CHAPTERS = [
     { img: 'burst', secs: 9, text: 'River was too powerful a force to be <em>contained.</em>', from: [1.04, 0, 0], to: [1.3, 0, 6] } ] },
   { name: 'Kumara', beats: [
     { img: 'palace', secs: 7, text: 'In the palace lived a child named <em>Kumara.</em>', from: [1.04, 0, 0], to: [1.14, 0, -3] },
-    { img: 'family', secs: 8, text: 'Kumara was born to one day rule the great <em>city.</em>', from: [1.04, 0, 2], to: [1.16, 0, -4] },
+    { img: 'family', secs: 8, text: 'Kumara lived in a world of <em>expectations.</em>', from: [1.04, 0, 2], to: [1.16, 0, -4] },
     { img: 'stars', secs: 9, text: 'But every night, Kumara looked up at the stars, and dreamed of <em>something more.</em>', from: [1.3, 0, 12], to: [1.05, 0, -10] },
     { img: 'blame', secs: 7, text: 'When the wall broke, the great city descended into <em>discord.</em>', from: [1.02, 0, 0], to: [1.14, 4, -4] },
     { img: 'blame', secs: 8, text: 'Some blamed the hard-working builders. Others blamed <em>River.</em>', from: [1.14, 4, -4], to: [1.26, 8, -8] },
