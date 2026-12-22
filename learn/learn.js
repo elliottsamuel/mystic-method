@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.62';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.63';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -507,8 +507,10 @@ function feedback(kind = 'insight', inbox = isAdmin() && !S.as) {
     /* the share line keeps its place for every kind, so the sheet never jumps: it just fades, and folds away only what it had opened */
     const ins = k === 'insight', box = q('.fb-share input'); fold(q('.fb-sharewrap'), ins); box.disabled = !ins;
     fold(q('.fb-who'), ins && box.checked); if (!ins) fold(q('.fb-avfold'), false); };
-  pick(kind); paintAbout(); paintAv();
+  /* set the starting folds with no animation, so the sheet rises already its full size and doesn’t jump */
+  dlg.classList.add('fb-still'); pick(kind); paintAbout(); paintAv();
   if (about === 'program') fold(q('.fb-sub'), true);
+  dlg.offsetHeight; requestAnimationFrame(() => requestAnimationFrame(() => dlg.classList.remove('fb-still')));
   q('.fb-kinds').onclick = e => { const b = e.target.closest('button'); if (b) pick(b.dataset.k); };
   q('.fb-dd').onclick = () => { const on = !q('.fb-about > .fb-fold').classList.contains('open'); fold(q('.fb-about > .fb-fold'), on); q('.fb-dd').setAttribute('aria-expanded', on); };
   q('.fb-opts').onclick = e => { const a = e.target.closest('[data-a]'), pp = e.target.closest('[data-p]');
