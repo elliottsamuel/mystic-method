@@ -50,7 +50,7 @@ const FADE = 1.6;   // seconds of crossfade between pictures
 const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 const lerp = (a, b, k) => a + (b - a) * k;
 
-export function openStory({ onDone, onClose, onFeedback, autoplay, music: given } = {}) {
+export function openStory({ onDone, onClose, onFeedback, autoplay, music: given, gain } = {}) {
   /* lay the beats out on one timeline */
   let at = 0; const beats = [], chap = [];
   CHAPTERS.forEach((c, ci) => { const start = at; c.beats.forEach(b => { beats.push({ ...b, ci, t0: at, t1: at + b.secs }); at += b.secs; }); chap.push({ ...c, t0: start, t1: at, ready: c.beats.length > 0 }); });
@@ -72,7 +72,12 @@ export function openStory({ onDone, onClose, onFeedback, autoplay, music: given 
   requestAnimationFrame(() => el.classList.add('st-in'));
 
   const $ = s => el.querySelector(s), words = $('.st-words'), segs = [...el.querySelectorAll('.st-seg')], pics = Object.fromEntries([...el.querySelectorAll('.st-stage img')].map(i => [i.dataset.k, i]));
-  const music = given || new Audio(MUSIC); music.preload = 'auto'; music.volume = 0;
+  const music = given || new Audio(MUSIC); music.preload = 'auto'; music.volume = gain ? 1 : 0;
+  /* fades: through a Web Audio gain when we have one (iPhones ignore an audio element’s volume), else the element’s volume */
+  let pauseT = 0;
+  const fade = on => { if (!gain) return; const c = gain.context, now = c.currentTime; if (on && c.state === 'suspended') c.resume().catch(() => {});
+    gain.gain.cancelScheduledValues(now); gain.gain.setValueAtTime(gain.gain.value, now); gain.gain.setTargetAtTime(on ? .55 : 0, now, on ? .4 : .22);
+    clearTimeout(pauseT); if (!on) pauseT = setTimeout(() => { if (!playing) music.pause(); }, 1000); };
   let t = 0, playing = false, last = 0, raf = 0, shown = null, done = false;
 
   function draw() {
@@ -100,16 +105,17 @@ export function openStory({ onDone, onClose, onFeedback, autoplay, music: given 
     const dt = Math.min(.1, (now - last) / 1000); last = now;
     if (playing) { t += dt; if (t >= TOTAL) { t = TOTAL - .001; finish(); } }
     /* the music follows play and pause, softly */
-    const want = playing ? .55 : 0; music.volume = Math.max(0, Math.min(1, music.volume + (want - music.volume) * Math.min(1, dt * 2.5)));
-    if (!playing && music.volume < .01 && !music.paused) music.pause();
+    if (!gain) { const want = playing ? .55 : 0; music.volume = Math.max(0, Math.min(1, music.volume + (want - music.volume) * Math.min(1, dt * 2.5)));
+      if (!playing && music.volume < .01 && !music.paused) music.pause(); }
     draw(); raf = requestAnimationFrame(tick);
   }
   function setPlaying(on) {
     playing = on; el.classList.toggle('playing', on); $('.st-pp').setAttribute('aria-label', on ? 'Pause' : 'Play');
     if (on) { $('.st-start').hidden = true; $('.st-end').hidden = true; done = false; music.play().catch(() => {}); }
+    fade(on);
   }
   function finish() { setPlaying(false); if (!done) { done = true; const msg = onDone?.(); if (msg) $('.st-end p').innerHTML = msg; $('.st-end').hidden = false; } }
-  function close() { cancelAnimationFrame(raf); music.pause(); el.classList.remove('st-in'); document.documentElement.classList.remove('kstory-open'); setTimeout(() => el.remove(), 450); onClose?.(); }
+  function close() { cancelAnimationFrame(raf); playing = false; fade(false); if (!gain) music.pause(); el.classList.remove('st-in'); document.documentElement.classList.remove('kstory-open'); setTimeout(() => el.remove(), 450); onClose?.(); }
 
   /* the bar: tap a chapter to jump to it, or drag along it to scrub (only through chapters that are ready) */
   const bar = $('.st-bar');

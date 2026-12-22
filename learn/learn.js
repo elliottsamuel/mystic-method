@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.49';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.50';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -406,8 +406,12 @@ function kumara() {
 function intro() {
   if (!betaSeen()) return betaNote(intro);
   if (KP.on) kpPlay(false);   // the story has its own music
-  const music = new Audio(STORY_MUSIC); music.volume = 0; music.play().catch(() => {});   // unlocked in the tap itself, so it can play once the story opens
-  import('./story.js?v=11').then(m => window.__story = m.openStory({ autoplay: true, music, onFeedback: () => feedback(), onDone: () => { const first = !S.km.intro; watched();
+  /* made in the tap itself, so it may play once the story opens; its loudness goes through a Web Audio gain so pause can fade on iPhone too */
+  const music = new Audio(STORY_MUSIC); let gain = null;
+  try { const AC = window.AudioContext || window.webkitAudioContext, c = new AC(); gain = c.createGain(); gain.gain.value = 0;
+    c.createMediaElementSource(music).connect(gain); gain.connect(c.destination); c.resume().catch(() => {}); } catch (e) { gain = null; music.volume = 0; }
+  music.play().catch(() => {});
+  import('./story.js?v=12').then(m => window.__story = m.openStory({ autoplay: true, music, gain, onFeedback: () => feedback(), onDone: () => { const first = !S.km.intro; watched();
       return first ? '<b>Day 1 is unlocked.</b>' : ''; } }))
     .catch(e => { console.error(e); introVideo(); });
 }
