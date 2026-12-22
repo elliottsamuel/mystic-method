@@ -1257,3 +1257,16 @@ html.vt-still::view-transition-group(root){animation-duration:.24s}
 .kg-more{display:grid;gap:2px;width:100%;padding:.9em 1em;border:1px dashed rgba(255,127,182,.55);border-radius:14px;background:none;color:#FF8FC0;font:600 .95rem var(--body);cursor:pointer}
 .kg-more span{font:400 .8rem var(--body);color:var(--muted)}
 .kg-full{margin:4px 0 0;text-align:center;color:var(--muted);font-size:.88rem}
+/* Help me, unfolding */
+.kh-pop{display:grid;grid-template-rows:0fr;opacity:0;margin-top:0;padding:0 12px;animation:none;transition:grid-template-rows .5s cubic-bezier(.2,.8,.2,1),opacity .4s ease,margin-top .5s cubic-bezier(.2,.8,.2,1),padding .5s cubic-bezier(.2,.8,.2,1)}
+.kh-pop.open{grid-template-rows:1fr;opacity:1;margin-top:10px;padding:12px}
+.kh-in{min-height:0;overflow:hidden}
+.kh-pop .kh-in>p{opacity:0;transform:translateY(-4px);transition:opacity .4s .1s ease,transform .5s .1s cubic-bezier(.2,.8,.2,1)}
+.kh-pop.open .kh-in>p{opacity:1;transform:none}
+.kh-pop .kh-chips button{opacity:0;transform:translateY(6px);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .2s,background .2s}
+.kh-pop.open .kh-chips button{opacity:1;transform:none;transition-delay:calc(.12s + var(--i) * .05s),calc(.12s + var(--i) * .05s),0s,0s}
+.kh-chips button.chosen{background:color-mix(in srgb,#FF4F9A 30%,var(--card2));box-shadow:inset 0 0 0 1px #FF7FB6}
+.kf-help{transition:background .25s}
+.kf-help::after{content:"";width:6px;height:6px;margin-left:2px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.kf-help[aria-expanded="true"]::after{transform:translateY(1px) rotate(-135deg)}
+@media (prefers-reduced-motion:reduce){.kh-pop,.kh-pop *{transition:none!important}}

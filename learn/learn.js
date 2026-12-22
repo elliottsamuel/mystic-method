@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.139';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.140';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -464,6 +464,9 @@ const KHELP = {
   feel: ['Name the feeling inside it. Start with “I feel.”', ['I feel alive and strong in my body.', 'I feel calm and unhurried.', 'I feel free and light.', 'I feel proud of who I’m becoming.', 'I feel playful and full of joy.']],
   gr: ['Write it as something you’ve already done or have, in the present tense.', ['I’ve added 5 pounds of muscle.', 'I run 3 times a week.', 'I sleep 8 hours most nights.', 'I’ve finished my first painting.', 'I play guitar every Sunday.']],
   gl: ['How does it feel, now that it’s true? Start with “I feel.”', ['I feel strong and capable.', 'I feel rested and clear.', 'I feel proud of myself.', 'I feel creative and alive.', 'I feel at peace.']] };
+/* Help me opens and closes by unfolding: the space eases open, then the examples drift in one after another */
+function khClose(pop) { const btn = pop.previousElementSibling; btn?.setAttribute('aria-expanded', 'false'); pop.classList.remove('open');
+  let gone = false; const rm = () => { if (!gone) { gone = true; pop.remove(); } }; pop.addEventListener('transitionend', e => { if (e.target === pop) rm(); }); setTimeout(rm, 600); }
 const kHelpBtn = k => `<button type="button" class="kf-help" data-act="khelp" data-k="${k}" aria-expanded="false">Help me</button>`;
 const kGoals = d => (d.goals || []).filter(g => (g.r || '').trim() || (g.l || '').trim());
 function kGoalsBlock(d) {
@@ -1001,12 +1004,12 @@ document.addEventListener('click', async e => {
     if (S.view.kform === 'edit' && last) Object.assign(last, entry, { edited: now }); else E.push({ at: now, ...entry });
     save(); return back(true); }
   if (act === 'khelp') { const k = el.dataset.k, nx = el.nextElementSibling;
-    if (nx?.classList.contains('kh-pop')) { nx.remove(); el.setAttribute('aria-expanded', 'false'); return; }
+    if (nx?.classList.contains('kh-pop')) return khClose(nx);
     const [tip, ex] = KHELP[k], p = document.createElement('div'); p.className = 'kh-pop';
-    p.innerHTML = `<p>${tip}</p><div class="kh-chips">${ex.map(x => `<button type="button" data-act="kpick">${x}</button>`).join('')}</div>`;
-    el.after(p); el.setAttribute('aria-expanded', 'true'); return; }
+    p.innerHTML = `<div class="kh-in"><p>${tip}</p><div class="kh-chips">${ex.map((x, i) => `<button type="button" data-act="kpick" style="--i:${i}">${x}</button>`).join('')}</div></div>`;
+    el.after(p); el.setAttribute('aria-expanded', 'true'); p.offsetHeight; requestAnimationFrame(() => p.classList.add('open')); return; }
   if (act === 'kpick') { const pop = el.closest('.kh-pop'), btn = pop.previousElementSibling, f = btn.previousElementSibling.querySelector('textarea');
-    f.value = el.textContent; fit(f); f.dispatchEvent(new Event('input', { bubbles: true })); pop.remove(); btn.setAttribute('aria-expanded', 'false');
+    el.classList.add('chosen'); f.value = el.textContent; fit(f); f.dispatchEvent(new Event('input', { bubbles: true })); setTimeout(() => khClose(pop), 220);
     f.classList.remove('kpicked'); f.offsetWidth; f.classList.add('kpicked'); return; }
   if (act === 'kgadd') { const r = app.querySelector('[data-cur][data-g="r"]'); if (!r.value.trim()) { r.classList.remove('nudge'); r.offsetWidth; r.classList.add('nudge'); return r.focus(); }
     const d = kCollect(); d.goals.push(d.cur); d.cur = {}; S.view.kgo = false; S.km.d1draft = d; const blk = app.querySelector('.kf-goalsblock'), t = document.createElement('div');
