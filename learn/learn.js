@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.53';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.54';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -261,6 +261,9 @@ function kpPlay(on) { kpEls(); KP.on = on;
   if (on) { if (Math.abs(KP.v.currentTime - KP.m.currentTime) > .1) KP.v.currentTime = KP.m.currentTime; KP.m.play().catch(() => {}); KP.v.play().catch(() => {}); kpLoop(); }
   else { KP.m.pause(); KP.v.pause(); }
   kpPaint(); }
+/* off to the full experience: the card goes back to how it started, stopped at the beginning */
+function kpReset() { if (!KP.m) return; KP.on = false; KP.m.pause(); KP.v.pause(); KP.m.currentTime = KP.v.currentTime = 0; cancelAnimationFrame(KP.raf); kpPaint(); kpPaint(true); }
+document.addEventListener('click', e => { if (e.target.closest('.kp-full')) setTimeout(kpReset, 0); });
 function kpLoop() { cancelAnimationFrame(KP.raf); const f = () => { if (!KP.on) return; if (!KP.v.seeking && Math.abs(KP.v.currentTime - KP.m.currentTime) > .25) KP.v.currentTime = KP.m.currentTime; kpPaint(true); KP.raf = requestAnimationFrame(f); }; f(); }
 const mmss = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
 function kpPaint(timeOnly) { const c = $('#kumCard'); if (!c) return; const d = KP.m?.duration || 346, t = KP.m?.currentTime || 0;
