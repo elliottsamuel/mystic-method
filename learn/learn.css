@@ -522,3 +522,4 @@ html.kstory-open,html.kstory-open body{overflow:hidden}
 .st-seg.soon{background:rgba(255,255,255,.1)}
 .st-name{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.75)}
 @media (prefers-reduced-motion:reduce){.st-big{animation:none}}
+.pv-in .pv-ok{padding:.9rem 1.6rem;margin-top:.6rem}

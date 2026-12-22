@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.28';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.29';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://midlife-mystic.com/stage/course/';            // the sales page is on staging until it launches
 const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_code=FOUNDING';
@@ -590,7 +590,19 @@ async function enter(user) {
   catch (e) { console.error(e); app.innerHTML = '<p class="loading">Couldn’t open your library. Please refresh.</p>'; return; }
   const p = location.hash.slice(1);
   S.product = PRODUCTS[p] || (p === 'admin' && isAdmin()) ? p : 'home';
-  render();
+  render(); preview();
+}
+/* While friends test: a note on every visit that this is a preview (once per visit, not on every page) */
+function preview() {
+  try { if (sessionStorage.getItem('mm-preview')) return; sessionStorage.setItem('mm-preview', '1'); } catch (e) {}
+  if (dlg.open) return;
+  dlg.classList.add('sheet');
+  dlg.innerHTML = `<div class="sh-art me-art"><img src="img/meadow.webp" alt=""><button class="x" aria-label="Close"></button></div>
+    <div class="sh-in me-in pv-in"><small class="sh-k" style="--pc:#FFB36B">Preview</small><h2>This is a preview.</h2>
+      <p>Mystic Meadow is still in testing. I’ll let you know when it’s finished.</p>
+      <button class="watch pv-ok">Got it</button></div>`;
+  dlg.querySelector('.x').onclick = dlg.querySelector('.pv-ok').onclick = () => dlg.close();
+  dlg.showModal();
 }
 if (DEMO) store.me().then(enter);
 else {
