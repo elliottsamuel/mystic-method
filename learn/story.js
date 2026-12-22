@@ -22,8 +22,8 @@ const CHAPTERS = [
   /* Acts II and III: pictures in place; Mystic speaks the words, and they go in as he gives them */
   { name: 'The Dam', beats: [
     { img: 'rebuild', secs: 8, text: 'So the people decided to tame River,', from: [1.06, 0, 6], to: [1.24, 0, -6] },
-    { img: 'city', secs: 8, text: 'and bend River to their <em>will.</em>', from: [1.3, 0, -10], to: [1.06, 0, 4] },
-    { img: 'dam', secs: 8, text: 'They built a wall to hold River <em>still.</em>', from: [1.06, 0, 10], to: [1.26, 0, -8] },
+    { img: 'city', secs: 8, text: 'to bend River to their <em>will,</em>', from: [1.3, 0, -10], to: [1.06, 0, 4] },
+    { img: 'dam', secs: 8, text: 'and build a wall to hold River <em>still.</em>', from: [1.06, 0, 10], to: [1.26, 0, -8] },
     { img: 'festival', secs: 9, text: 'And they celebrated their <em>ingenuity.</em>', from: [1.3, 0, 8], to: [1.08, 0, -2] },
     { img: 'heron', secs: 8, text: 'Only the heron saw the <em>crack.</em>', from: [1.08, 0, -12], to: [1.28, 0, 6] },
     { img: 'burst', secs: 9, text: 'River was too powerful a force to be <em>contained.</em>', from: [1.04, 0, 0], to: [1.3, 0, 6] } ] },
