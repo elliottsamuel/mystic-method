@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&family=Jost:wght@300;400;500&family=Abril+Fatface&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="learn.css?v=69">
+<link rel="stylesheet" href="learn.css?v=70">
 <style>
 /* the first thing anyone sees: a dusk sky, a breathing sun, the name. Pure CSS, no images, under 2 KB. Gone as soon as the Meadow draws. */
 .boot{position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;background:radial-gradient(150% 60% at 50% 100%,#9c4466 0%,#5a2a52 26%,#2c1b3a 52%,#16111B 82%);animation:bootIn .8s ease both}
@@ -27,7 +27,7 @@
  radial-gradient(1.5px 1.5px at 78% 14%,#fffd 50%,#0000 51%),radial-gradient(1px 1px at 88% 38%,#fffa 50%,#0000 51%),
  radial-gradient(1px 1px at 8% 46%,#fff9 50%,#0000 51%),radial-gradient(1.5px 1.5px at 54% 44%,#fff8 50%,#0000 51%);animation:twinkle 4s ease-in-out infinite alternate}
 .boot-in{position:relative;display:grid;justify-items:center;gap:22px}
-.boot-sun{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 38% 36%,#FFE36B,#FF8A3D 55%,#FF4F9A);box-shadow:0 0 40px 8px rgba(255,138,61,.35),0 0 120px 30px rgba(255,79,154,.18);animation:breathe 4.8s ease-in-out infinite}
+.boot-sun{width:64px;height:64px;border-radius:50%;object-fit:cover;background:radial-gradient(circle at 38% 36%,#FFE36B,#FF8A3D 55%,#FF4F9A);box-shadow:0 0 40px 8px rgba(255,138,61,.35),0 0 120px 30px rgba(255,79,154,.18);animation:breathe 4.8s ease-in-out infinite}
 .boot-wm{font:italic 300 1.55rem/1 "Fraunces",Georgia,serif;letter-spacing:.01em;color:#F4EDE3;opacity:.92}
 .boot-wm em{color:#FFB36B}
 .boot-dots{display:flex;gap:7px}.boot-dots i{width:5px;height:5px;border-radius:50%;background:#F4EDE3;opacity:.25;animation:dot 1.4s ease-in-out infinite}
@@ -39,9 +39,9 @@
 </style>
 </head>
 <body>
-<div class="wrap" id="app"><div class="boot" role="status" aria-label="Opening Mystic Meadow"><div class="boot-in"><div class="boot-sun"></div><div class="boot-wm">Mystic <em>Meadow</em></div><div class="boot-dots" aria-hidden="true"><i></i><i></i><i></i></div></div></div></div>
+<div class="wrap" id="app"><div class="boot" role="status" aria-label="Opening Mystic Meadow"><div class="boot-in"><img class="boot-sun" src="img/mystic-avatar-160.webp" alt=""><div class="boot-wm">Mystic <em>Meadow</em></div><div class="boot-dots" aria-hidden="true"><i></i><i></i><i></i></div></div></div></div>
 <dialog id="dlg"></dialog>
 <script src="../vendor/supabase.js"></script>
-<script src="learn.js?v=86"></script>
+<script src="learn.js?v=87"></script>
 </body>
 </html>

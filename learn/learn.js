@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.69';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.70';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -395,8 +395,8 @@ function kumara() {
   const seen = !!S.km.intro;
   const day = n => n === 1
     ? `<li><button class="kday ${seen ? 'open' : 'shut'}" data-act="kday" data-n="1"><i>1</i><span><small>Day 1</small><b>Self</b><span>${KGET[0]}</span></span>${seen ? '<span class="chip">Unlocked</span>' : KLOCK}</button></li>`
-    : `<li class="kday" data-n="${n}"><i>${n}</i><span><small>Day ${n}</small><b>${KDAYS[n - 1]}</b><span>${KGET[n - 1]}</span></span>${KLOCK}</li>`;
-  return `<div class="cover fade k-cover" data-act="intro"><img src="img/kumara-path.webp" alt=""><div class="in">
+    : `<li><button class="kday shut" data-act="kday" data-n="${n}"><i>${n}</i><span><small>Day ${n}</small><b>${KDAYS[n - 1]}</b><span>${KGET[n - 1]}</span></span>${KLOCK}</button></li>`;
+  return `<div class="cover fade k-cover" data-act="intro"><img src="img/kumara-path-tall.webp" alt=""><div class="in">
       <span class="tag">Kumara · Step 1 ${BETA}</span>
       <h1>What do you<br><em>want in 2027?</em></h1>
       <p>A 5-day mini course. One small step a day to get clear on what you want most next year, and start creating it.</p>
@@ -786,7 +786,11 @@ document.addEventListener('click', async e => {
   if (act === 'close-dlg') return dlg.close();
   if (act === 'about') return about(el.dataset.k);
   if (act === 'avatar') return avatarEditor();
-  if (act === 'kday') { if (!S.km.intro) ask('Watch the intro first', 'Watch the intro to unlock Day 1.', 'Watch the intro', intro); return; }
+  if (act === 'kday') { const n = +el.dataset.n; const lk = el.querySelector('.klock');
+    if (lk) { lk.classList.remove('nudge'); lk.offsetWidth; lk.classList.add('nudge'); }
+    if (!S.km.intro) setTimeout(() => ask('Start with the intro', 'Watch the intro to unlock Day 1. After that, a new day opens each day.', 'Watch the intro', intro), 350);
+    else if (n > 1) setTimeout(() => ask(`Day ${n} isn’t open yet`, 'A new day opens each day. Begin with Day 1.', 'Go to Day 1', beginStep1), 350);
+    return; }
   if (act === 'product') { menu(false); if (dlg.open) dlg.close(); return go(el.dataset.p); }
   /* admins: their own account back to the beginning: course progress cleared, notes show again; programs and avatar stay */
   if (act === 'me-reset') return ask('Start fresh?', 'Your progress in the courses goes back to the start, and the notes show again. Your programs and avatar stay as they are.', 'Start fresh', async () => {
