@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.52';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.53';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -161,6 +161,7 @@ async function viewAs(on, person) {
   S.people = null; S.view.day = null; S.preview = false;
   [S.role, S.owns, S.mm, S.km, S.avatar] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara'), store.avatar().catch(() => null)]);
   S.product = on ? 'home' : 'admin'; history.replaceState(null, '', '#' + S.product); render(); scrollTo(0, 0);
+  if (on) preview();   // arriving as them: the home note, if this visit hasn’t shown it
 }
 
 /* ---------- pieces ---------- */
@@ -801,7 +802,9 @@ document.addEventListener('click', async e => {
   if (act === 'done') { S.mm.done = S.mm.done || {}; S.mm.done[i + 1] = true; if (Object.keys(S.mm.done).length === 5) S.mm.finished = true; saveMM(false); S.view.day = null; render(); scrollTo(0, 0); }
   if (act === 'rate') { const n = +el.dataset.n; app.querySelectorAll('[data-act=rate]').forEach(b => { b.classList.toggle('on', +b.dataset.n <= n); b.setAttribute('aria-checked', String(+b.dataset.n === n)); }); $('#story').dataset.rating = n; }
   if (act === 'tc-grant') { const d = tcGet(), s = new Set(d.owns || []), k = el.dataset.p; s.has(k) ? s.delete(k) : s.add(k); d.owns = [...s]; tcPut(d); return render(); }
-  if (act === 'tc-reset') return ask('Start fresh?', 'The test customer’s progress, answers and avatar are cleared. Their programs stay as they are.', 'Start fresh', () => { const d = tcGet(); tcPut({ owns: d.owns || [] }); flash('The test customer is starting fresh.'); });
+  if (act === 'tc-reset') return ask('Start fresh?', 'The test customer’s progress, answers and avatar are cleared. Their programs stay as they are.', 'Start fresh', () => { const d = tcGet(); tcPut({ owns: d.owns || [] });
+    try { ['mm-preview', 'mm-beta-shown'].forEach(k => sessionStorage.removeItem(k)); ['mm-beta-kumara', 'mm-upd-seen'].forEach(k => localStorage.removeItem(k)); } catch (e) {}   // a first-timer again: the notes show again
+    flash('The test customer is starting fresh.'); });
   if (act === 'view-as') return viewAs(true, el.dataset.uid ? S.people.find(x => x.user_id === el.dataset.uid) : null);
   if (act === 'view-exit') return viewAs(false);
   if (act === 'grant') {
