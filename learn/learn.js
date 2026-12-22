@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.54';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.55';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -447,20 +447,25 @@ function sheet(html, cls = '') {
   dlg.classList.add('sheet'); dlg.innerHTML = `<div class="sh-bare"><button class="x" aria-label="Close"></button></div><div class="sh-in ${cls}">${html}</div>`;
   dlg.querySelector('.x').onclick = () => dlg.close(); if (!dlg.open) dlg.showModal(); else dlg.scrollTop = 0;
 }
-/* the mini course is in beta: say so once, offer update emails (on by default), and show where feedback goes */
-function betaNote(then) {
-  try { sessionStorage.setItem('mm-beta-shown', '1'); } catch (e) {}
+/* the beta notes. Home: the Meadow is still getting its finishing touches, with the update-email choice.
+   The mini course: its own note, about this experience and where feedback goes. Each shows once per visit. */
+function noteSheet(img, kick, h2, body, btn, then) {
   const asked = !!lsGet('mm-beta-kumara');
   dlg.classList.add('sheet');
-  dlg.innerHTML = `<div class="sh-art me-art"><img src="img/kumara-path.webp" alt=""><button class="x" aria-label="Close"></button></div>
-    <div class="sh-in me-in pv-in bt-in"><small class="sh-k" style="--pc:#9BE3A8">Beta</small><h2>Still putting on the <em>finishing touches.</em></h2>
-      <p>I’d love for you to take an early look, and to hear what you think. Tap ${FB_IC} anytime.</p>
+  dlg.innerHTML = `<div class="sh-art me-art"><img src="img/${img}.webp" alt=""><button class="x" aria-label="Close"></button></div>
+    <div class="sh-in me-in pv-in bt-in"><small class="sh-k" style="--pc:#9BE3A8">${kick}</small><h2>${h2}</h2>${body}
       ${asked ? '' : '<label class="chk bt-chk"><input type="checkbox" checked><span>Email me when it’s updated</span></label>'}
-      <button class="watch pv-ok bt-go">${then ? 'Start the story' : 'Let’s begin'}</button></div>`;
+      <button class="watch pv-ok bt-go">${btn}</button></div>`;
   const done = () => { if (!asked) { lsSet('mm-beta-kumara', '1'); store.setUpdates(dlg.querySelector('.bt-chk input').checked).catch(e => console.error(e)); } };
   dlg.querySelector('.x').onclick = () => { done(); dlg.close(); };
   dlg.querySelector('.bt-go').onclick = () => { done(); dlg.close(); if (then) then(); };
   if (!dlg.open) dlg.showModal();
+}
+function betaNote(then) {
+  try { sessionStorage.setItem('mm-beta-shown', '1'); } catch (e) {}
+  noteSheet('kumara-path', 'Beta', 'I’d love your <em>feedback.</em>',
+    `<p>I’m still finishing this experience, and I’d love for you to take an early look. If something comes up during or after, tap ${FB_IC}.</p>`,
+    then ? 'Start the story' : 'Let’s begin', then);
 }
 const FB_KINDS = [['insight', 'Insight', 'Something you realized, noticed or woke up to'], ['question', 'Question', 'Anything you’d like to know'],
   ['issue', 'Issue', 'Something isn’t working the way you expected'], ['idea', 'General', 'Anything else on your mind']];
@@ -864,17 +869,12 @@ async function enter(user) {
   render(); if (PRODUCTS[S.product]?.beta && !betaSeen()) betaNote(); else preview();
   try { if (sessionStorage.getItem('mm-as') && isAdmin()) viewAs(true); } catch (e) {}
 }
-/* While friends test: a note on every visit that this is a preview (once per visit, not on every page) */
+/* the home note, once per visit */
 function preview() {
   try { if (sessionStorage.getItem('mm-preview')) return; sessionStorage.setItem('mm-preview', '1'); } catch (e) {}
   if (dlg.open) return;
-  dlg.classList.add('sheet');
-  dlg.innerHTML = `<div class="sh-art me-art"><img src="img/meadow.webp" alt=""><button class="x" aria-label="Close"></button></div>
-    <div class="sh-in me-in pv-in"><small class="sh-k" style="--pc:#FFB36B">Preview</small><h2>This is a preview.</h2>
-      <p>Mystic Meadow is still in testing. I’ll let you know when it’s finished.</p>
-      <button class="watch pv-ok">Got it</button></div>`;
-  dlg.querySelector('.x').onclick = dlg.querySelector('.pv-ok').onclick = () => dlg.close();
-  dlg.showModal();
+  noteSheet('meadow', 'Beta', 'Still putting on the <em>finishing touches.</em>',
+    `<p>I’d love for you to take an early look, and to hear what you think. Tap ${FB_IC} anytime.</p>`, 'Let’s begin');
 }
 if (DEMO) store.me().then(enter);
 else {
