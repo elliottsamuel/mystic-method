@@ -1291,3 +1291,9 @@ html.vt-still::view-transition-group(root){animation-duration:.24s}
 .kf-tap:focus-visible{outline:2px solid #FF7FB6;outline-offset:3px}
 .kf-tapedit{display:inline-flex;align-items:center;gap:6px;font:500 .82rem var(--body);color:#FF8FC0}
 .kf-tapedit::after{content:"›";font-size:1.1rem;line-height:1}
+/* edit and delete as icons on the saved card */
+.kf-saved .kf-btns{display:flex;gap:8px}
+.kf-ic{width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.07);color:var(--ink);cursor:pointer;transition:background .2s,color .2s}
+.kf-ic:hover{background:rgba(255,255,255,.13)}
+.kf-ic.kf-icx{color:#ff9fb0}
+.kf-ic.kf-icx:hover{background:rgba(255,79,154,.16)}

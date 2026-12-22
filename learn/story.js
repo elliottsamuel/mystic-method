@@ -35,7 +35,7 @@ const CHAPTERS = [
     { img: 'blame', secs: 8, text: 'Some blamed the hard-working builders. Others blamed <em>River.</em>', from: [1.14, 4, -4], to: [1.26, 8, -8] },
     { img: 'blame', secs: 7, text: 'Kumara listened to everyone, and agreed with <em>no one.</em>', from: [1.26, 8, -8], to: [1.9, -45, 45] },
     { img: 'blame', secs: 8, text: 'Above all the shouting, Kumara heard River <em>calling.</em>', from: [1.9, -45, 45], to: [2.05, -48, 48] },
-    { img: 'lotus', secs: 9, text: 'So Kumara stepped onto a lotus leaf, and let River <em>carry them.</em>', from: [1.28, 6, 10], to: [1.06, 0, 0] },
+    { img: 'lotus', secs: 9, text: 'Kumara let River <em>carry them away.</em>', from: [1.28, 6, 10], to: [1.06, 0, 0] },
     { img: 'pool', secs: 7, text: 'At last, Kumara was <em>free.</em>', from: [1.05, 0, -2], to: [1.14, 2, 3] },
     { img: 'pool', secs: 7, text: 'River had led Kumara to <em>Lake.</em>', from: [1.14, 2, 3], to: [1.24, 4, 6] },
     { img: 'reunion', secs: 7, text: 'Kumara smiled, and Lake smiled <em>back.</em>', from: [1.24, 0, -14], to: [1.1, 0, -4] },

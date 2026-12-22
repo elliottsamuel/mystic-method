@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.144';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.145';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -439,6 +439,7 @@ function kCircleInfo(k) { const [n, c] = KCIRCLES[k];
 /* a saved answer: every save is kept with its date, so they can update it and see how it’s changed */
 /* Day 1 answers: each entry is a headline, how it looks (River), how it feels (Lake), and five goals each with its feeling, kept with its date */
 const CHK = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const PENCIL = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
 const TRASH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
 const RPH = ['Your body, your health…', 'Something to learn or create…', 'How you spend your time…', 'Something you’ve always wanted…', 'Anything else, just for you…'];
 const kEntries = () => { if (Array.isArray(S.km.d1)) return S.km.d1;
@@ -453,9 +454,9 @@ function kMine() {
   const log = E.length > 1 ? `<details class="kf-log"><summary>Earlier entries · ${E.length - 1}</summary><ol>${E.slice(0, -1).reverse().map(e => `<li><time>${kDate(e.edited || e.at)}</time>${kEntry(e)}</li>`).join('')}</ol></details>` : '';
   if (!last) return `<div class="kf-intro"><h3>Forget about everyone else for a minute.</h3><p>What do you want in 2027, just for you?</p></div>
     <button class="kf-open" data-act="kopen"><span>Define what I want</span><i>→</i></button>`;
-  /* the whole card opens it for editing; Delete lives inside the form */
+  /* the whole card opens it for editing; the pencil does too, and the trash deletes it */
   return `<div class="kf-saved kf-tap ${S.view.kfresh ? 'kf-new' : ''}" data-act="kedit" role="button" tabindex="0" aria-label="Edit what I want">${kEntry(last)}
-    <div class="kf-meta"><span class="kf-ok">${CHK.replace(/17/g, '14')}${last.edited ? 'Updated' : 'Saved'} ${kDate(last.edited || last.at)}</span><span class="kf-tapedit">Tap to edit</span></div></div>${log}`;
+    <div class="kf-meta"><span class="kf-ok">${CHK.replace(/17/g, '14')}${last.edited ? 'Updated' : 'Saved'} ${kDate(last.edited || last.at)}</span><span class="kf-btns"><button class="kf-ic" data-act="kedit" aria-label="Edit">${PENCIL}</button><button class="kf-ic kf-icx" data-act="kdel" aria-label="Delete">${TRASH.replace(/16/g, '17')}</button></span></div></div>${log}`;
 }
 /* the view where they write it: one flow, look then feel then five goals */
 /* Help me: a tip and 5 examples for each field, all in the present tense, as if it’s already true. Tapping one fills the field. */
@@ -501,7 +502,7 @@ function kForm() {
     <div class="block kform"><div class="bh"><b class="k-river"><img src="img/story/river.webp" alt="">River</b><span>How it looks</span></div><label class="q"><span>Describe how you want it to look.</span>${ta('look', 'I…')}</label>${kHelpBtn('look')}</div>
     <div class="block kform"><div class="bh"><b class="k-lake"><img src="img/story/lake.webp" alt="">Lake</b><span>How it feels</span></div><label class="q"><span>Describe how you want it to feel.</span>${ta('feel', 'I feel…')}</label>${kHelpBtn('feel')}</div>
     ${kGoalsBlock(d)}
-    <div class="kform-space"></div><div class="kf-row kform-row"><button class="kf-save" data-act="ksave">${CHK}${ed ? 'Save changes' : last ? 'Save new entry' : 'Save'}</button><button class="kf-cancel" data-act="kcancel">Cancel</button>${ed ? `<button class="kf-del" data-act="kdel" aria-label="Delete this entry">${TRASH}Delete</button>` : ''}</div>`;
+    <div class="kform-space"></div><div class="kf-row kform-row"><button class="kf-save" data-act="ksave">${CHK}${ed ? 'Save changes' : last ? 'Save new entry' : 'Save'}</button><button class="kf-cancel" data-act="kcancel">Cancel</button></div>`;
 }
 /* the form as it stands: the goals already added, plus the one being written (kept as cur until it’s added) */
 const kCollect = () => { const v = q => app.querySelector(q)?.value || '';
