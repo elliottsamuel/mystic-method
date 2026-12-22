@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.101';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.102';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -458,7 +458,7 @@ function kForm() {
     <div class="block kform"><label class="q"><span>In a headline, what do you want in 2027, just for you?</span>${ta('head', 'A line that sums it up…', 1)}</label></div>
     <div class="block kform"><div class="bh"><b class="k-river"><img src="img/story/river.webp" alt="">River</b><span>How it looks</span></div><label class="q"><span>Describe how you want it to look.</span>${ta('look', 'What you’d see, what you could point to…')}</label></div>
     <div class="block kform"><div class="bh"><b class="k-lake"><img src="img/story/lake.webp" alt="">Lake</b><span>How it feels</span></div><label class="q"><span>Describe how you want it to feel.</span>${ta('feel', 'The feeling inside it…')}</label></div>
-    <div class="block kform"><div class="bh"><b>Five personal goals</b><span>Each with its feeling</span></div>
+    <div class="block kform"><div class="bh"><b>Up to 5 personal goals</b><span>Each with its feeling</span></div>
       <ol class="kf-goals">${RPH.map((ph, i) => `<li><textarea rows="1" data-g="r" data-i="${i}" placeholder="${ph}">${esc(g(i).r || '')}</textarea><textarea rows="1" class="kf-gl" data-g="l" data-i="${i}" placeholder="How do you want it to feel?">${esc(g(i).l || '')}</textarea></li>`).join('')}</ol></div>
     <div class="kf-row kform-row"><button class="kf-save" data-act="ksave">${CHK}${ed ? 'Save changes' : last ? 'Save new entry' : 'Save'}</button><button class="kf-cancel" data-act="kcancel">Cancel</button>${ed ? `<button class="kf-del" data-act="kdel" aria-label="Delete this entry">${TRASH}Delete</button>` : ''}</div>`;
 }
