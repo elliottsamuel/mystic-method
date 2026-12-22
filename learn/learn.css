@@ -965,3 +965,39 @@ g.k1-ring[data-c="0"] text{font:italic 400 16px var(--display);letter-spacing:0;
 @keyframes kpSpot{0%,100%{box-shadow:0 0 0 0 rgba(255,179,107,0)}40%{box-shadow:0 0 0 3px rgba(255,179,107,.9),0 0 40px 6px rgba(255,138,61,.45)}}
 .kum.kp-spot::before{content:"Now playing";position:absolute;top:10px;right:14px;z-index:2;padding:.2rem .55rem;border-radius:999px;font:500 .58rem var(--body);letter-spacing:.16em;text-transform:uppercase;background:#FFB36B;color:#1b1209;animation:kfIn .5s ease both}
 .days{gap:16px}
+/* Day 1 header: compact, like a tall day card */
+.kday-hero{min-height:0;padding:16px 18px;align-items:center;gap:4px 16px}
+.kday-hero i{font-size:3.4rem}
+.kday-hero h1{font-size:1.7rem;margin:0}
+.kday-hero p{font-size:1rem}
+button.kday-hero{width:100%;border:0;text-align:left;color:inherit;font:inherit;cursor:pointer;margin-top:16px;padding-top:44px}
+.kh-back{position:absolute;top:12px;left:14px;padding:.3em .75em;border-radius:999px;font:500 .78rem var(--body);color:#fff;background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+button.kday-hero:active{transform:scale(.99)}
+button.kday-hero{margin-top:12px;padding:14px 16px 14px;gap:2px 14px}
+.kh-back{top:12px;left:auto;right:12px;padding:.25em .7em;font-size:.74rem}
+button.kday-hero i{font-size:3rem}
+button.kday-hero h1{font-size:1.55rem;line-height:1.1}
+button.kday-hero p{font-size:.95rem;line-height:1.35;margin-top:2px}
+/* circles: every description sits in the same spot and crossfades, so nothing changes height; rings only fade (no animated blur) */
+.k1-info{display:grid;min-height:0}
+.k1-i{grid-area:1/1;opacity:0;transform:translateY(6px);transition:opacity .45s ease,transform .6s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.k1-i.on{opacity:1;transform:none;pointer-events:auto}
+.k1-ring .glow{filter:none;stroke-width:12;opacity:.07;transition:opacity .5s ease}
+.k1-ring .line{stroke-width:1.6;transition:opacity .5s ease}
+.k1-ring.on .glow{stroke-width:12;opacity:.32}.k1-ring.on .line{stroke-width:1.6;opacity:1}
+.k1-ring text{transition:opacity .5s ease}
+.k1-info{padding-top:14px}.k1-i h3{margin:0 0 .15rem}.k1-tap{margin-top:.5rem}
+.k1-circles .k1-tap{text-align:center}
+/* River and Lake, side by side */
+.k1-rl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 6px}
+.k1-rl figure{position:relative;margin:0;aspect-ratio:3/4;border-radius:16px;overflow:hidden;box-shadow:0 14px 28px -18px rgba(0,0,0,.9)}
+.k1-rl img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.k1-rl figure::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(12,9,22,.85))}
+.k1-rl figcaption{position:absolute;z-index:1;left:12px;right:12px;bottom:12px;display:grid;gap:1px}
+.k1-rl figcaption b{font:400 1.35rem var(--display)}
+.k1-rl figcaption span{font-size:.8rem;color:rgba(255,255,255,.85)}
+.kf-btns{display:inline-flex;gap:6px}
+.kf-row{align-items:center}
+.kf-del{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:.5em .8em;border:0;border-radius:999px;background:none;color:#ff8f8f;font:500 .85rem var(--body);cursor:pointer}
+.kf-del:hover{background:rgba(255,120,120,.1)}
+.kf-save,.kf-cancel,.kf-del,.kf-edit{white-space:nowrap;flex:none}.kf-meta{flex-wrap:wrap}

@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.92';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.97';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -421,28 +421,28 @@ function kCircles() {
       <text x="200" y="${k ? 200 - R[k] + 4 : 205}" text-anchor="middle" dominant-baseline="middle">${k ? n : 'Self'}</text></g>`).reverse().join('');
   return `<div class="k1-circles"><div class="k1-art"><img src="img/circles-lake.webp" alt=""><svg viewBox="0 0 400 400" aria-label="The five circles. Tap one to learn about it.">
       <defs><radialGradient id="k1core"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#d9d5ff"/><stop offset="1" stop-color="#a9a4ff" stop-opacity=".15"/></radialGradient></defs>${rings}</svg></div>
-    <div class="k1-info" aria-live="polite">${kCircleInfo(0)}</div>
-    <p class="k1-tap">Today is just about Self. Tap a circle to see what the others hold.</p></div>`;
+    <div class="k1-info" aria-live="polite">${KCIRCLES.map((x, k) => `<div class="k1-i ${k ? '' : 'on'}" data-c="${k}">${kCircleInfo(k)}</div>`).join('')}</div>
+    <p class="k1-tap">Tap a circle to explore.</p></div>`;
 }
-function kCircleInfo(k) { const [n, c, d] = KCIRCLES[k];
-  return `<span class="k1-day" style="--rc:${c}">Day ${k + 1}</span><h3 style="color:${c}">${n}</h3><p>${d}</p>`; }
+function kCircleInfo(k) { const [n, c] = KCIRCLES[k];
+  return `<h3 style="color:${c}">${n}</h3><p>${k === 4 ? 'Revealed on Day 5.' : KGET[k]}</p>`; }
 
 /* a saved answer: every save is kept with its date, so they can update it and see how it’s changed */
 const kList = k => { const v = (S.km.self || {})[k]; return Array.isArray(v) ? v : v ? [{ text: v, at: S.km.d1done || new Date().toISOString() }] : []; };
 const kDate = iso => { const d = new Date(iso), y = d.getFullYear() !== new Date().getFullYear(); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(y ? { year: 'numeric' } : {}) }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); };
 function kField(k, q, ph) {
-  const list = kList(k), last = list[list.length - 1], ed = (S.view.kedit || {})[k] || !last, draft = (S.km.selfDraft || {})[k];
+  const list = kList(k), last = list[list.length - 1], mode = (S.view.kedit || {})[k] || (last ? '' : 'new'), ed = !!mode, draft = (S.km.selfDraft || {})[k];
   const log = list.length > 1 ? `<details class="kf-log"><summary>Earlier versions · ${list.length - 1}</summary><ol>${list.slice(0, -1).reverse().map(e => `<li><time>${kDate(e.at)}</time><p>${esc(e.text)}</p></li>`).join('')}</ol></details>` : '';
-  if (ed) return `<label class="q"><span>${q}</span><textarea rows="3" data-km="${k}" placeholder="${ph}">${esc(draft ?? last?.text ?? '')}</textarea></label>
-    <div class="kf-row"><button class="kf-save" data-act="ksave" data-k="${k}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${last ? 'Save update' : 'Save'}</button>${last ? `<button class="kf-cancel" data-act="kcancel" data-k="${k}">Cancel</button>` : ''}</div>${log}`;
+  if (ed) return `<label class="q"><span>${q}</span><textarea rows="3" data-km="${k}" placeholder="${mode === 'new' && last ? 'Something new…' : ph}">${esc(draft ?? (mode === 'edit' ? last.text : ''))}</textarea></label>
+    <div class="kf-row"><button class="kf-save" data-act="ksave" data-k="${k}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${mode === 'edit' ? 'Save changes' : last ? 'Save new' : 'Save'}</button>${last ? `<button class="kf-cancel" data-act="kcancel" data-k="${k}">Cancel</button>` : ''}
+      ${mode === 'edit' ? `<button class="kf-del" data-act="kdel" data-k="${k}" aria-label="Delete this answer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>Delete</button>` : ''}</div>${log}`;
   return `<div class="q"><span>${q}</span></div><div class="kf-saved ${S.view.kfresh === k ? 'kf-new' : ''}"><p>${esc(last.text)}</p>
-    <div class="kf-meta"><span class="kf-ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Saved ${kDate(last.at)}</span><button class="kf-edit" data-act="kedit" data-k="${k}">Update</button></div></div>${log}`;
+    <div class="kf-meta"><span class="kf-ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${last.edited ? 'Updated' : 'Saved'} ${kDate(last.edited || last.at)}</span><span class="kf-btns"><button class="kf-edit" data-act="kedit" data-k="${k}">Update</button><button class="kf-edit" data-act="knew" data-k="${k}">Add new</button></span></div></div>${log}`;
 }
 function kDay1() {
   const dn = !!S.km.d1done;
   const panel = (img, html, pos = '50% 50%') => `<figure class="k1-panel"><img src="img/story/${img}.webp" alt="" style="object-position:${pos}"><figcaption>${html}</figcaption></figure>`;
-  return `<button class="ghost back" data-act="khome">‹ All five days</button>
-    <div class="kday-hero" data-n="1"><i>1</i><div><small>Day 1</small><h1>Self</h1><p>${KGET[0]}</p></div></div>
+  return `<button class="kday-hero" data-n="1" data-act="khome" aria-label="Back to all five days"><span class="kh-back">‹ All five days</span><i>1</i><div><small>Day 1</small><h1>Self</h1><p>${KGET[0]}</p></div></button>
     <div class="k1-story">
       ${panel('pool', 'Free of old obligations, Kumara had a whole new life to <em>live.</em>', '50% 70%')}
       ${panel('reunion', 'And Lake had a wisdom to <em>share.</em>', '50% 62%')}
@@ -452,8 +452,11 @@ function kDay1() {
       <p class="k1-begin">Over five days, we’ll walk through all five. But Kumara began at the center, with the one we forget the most. Before family, before work, before anyone else: <em>what do I want, just for me?</em></p></div>
     <div class="block k1-read"><div class="bh"><b>River and Lake</b><span>The two sides</span></div>
       <p>Everything you want has two sides.</p>
-      <p><b class="k-river">River</b> is what it looks like: <em>how you’d describe it.</em> The body, the skill, the thing you can point to.</p>
-      <p><b class="k-lake">Lake</b> is the deeper quality inside it: <em>how you want it to feel.</em></p>
+      <div class="k1-rl">
+        <figure><img src="img/story/river.webp" alt=""><figcaption><b class="k-river">River</b><span>How it looks</span></figcaption></figure>
+        <figure><img src="img/story/lake.webp" alt=""><figcaption><b class="k-lake">Lake</b><span>How it feels</span></figcaption></figure></div>
+      <p><b class="k-river">River</b> is what it looks like: how you’d describe it. The body, the skill, the thing you can point to.</p>
+      <p><b class="k-lake">Lake</b> is the deeper quality inside it: how you want it to feel.</p>
       <p>Most of us chase River. But Lake comes first. When you align with the feeling behind what you want, it draws what you want toward you.</p></div>
     <div class="block kf" data-kf="river"><div class="bh"><b>Your River</b><span>How it looks</span></div>${kField('river', 'Forget about everyone else for a minute. What do you want in 2027, just for you?', 'Stronger and healthier. Playing an instrument…')}</div>
     <div class="block kf" data-kf="lake"><div class="bh"><b>Your Lake</b><span>How it feels</span></div>${kField('lake', 'Now picture it as already yours. How does it feel?', 'In a word, or a few…')}</div>
@@ -906,16 +909,22 @@ document.addEventListener('click', async e => {
     const fin = S.mm.finished, told = S.mm.told; S.mm = { finished: fin, told }; saveMM(false); S.view.day = null; render(); scrollTo(0, 0); });
   if (act === 'day') glide(() => { S.view.day = i; render(); scrollTo(0, 0); });
   if (act === 'home') glide(() => { S.view.day = null; render(); scrollTo(0, 0); });
-  if (act === 'kcircle') { const k = +el.dataset.c; app.querySelectorAll('.k1-ring').forEach(g => g.classList.toggle('on', g === el)); const inf = app.querySelector('.k1-info');
-    inf.classList.add('sw'); setTimeout(() => { inf.innerHTML = kCircleInfo(k); inf.classList.remove('sw'); }, 160); return; }
-  if (act === 'ksave' || act === 'kedit' || act === 'kcancel') { const k = el.dataset.k; S.view.kedit = S.view.kedit || {}; S.km.selfDraft = S.km.selfDraft || {};
+  if (act === 'kcircle') { const k = +el.dataset.c; app.querySelectorAll('.k1-ring').forEach(g => g.classList.toggle('on', g === el)); app.querySelectorAll('.k1-i').forEach(d => d.classList.toggle('on', +d.dataset.c === k)); return; }
+  if (act === 'ksave' || act === 'kedit' || act === 'knew' || act === 'kcancel' || act === 'kdel') { const k = el.dataset.k; S.view.kedit = S.view.kedit || {}; S.km.selfDraft = S.km.selfDraft || {};
     if (act === 'ksave') { const ta = app.querySelector(`textarea[data-km="${k}"]`), v = ta.value.trim(), list = kList(k);
       if (!v) { ta.classList.remove('nudge'); ta.offsetWidth; ta.classList.add('nudge'); return ta.focus(); }
-      if (!list.length || list[list.length - 1].text !== v) { list.push({ text: v, at: new Date().toISOString() }); S.km.self = S.km.self || {}; S.km.self[k] = list; S.view.kfresh = k; }
+      const now = new Date().toISOString(), last = list[list.length - 1];
+      if (S.view.kedit[k] === 'edit' && last) { if (last.text !== v) { last.text = v; last.edited = now; S.view.kfresh = k; } }
+      else if (!last || last.text !== v) { list.push({ text: v, at: now }); S.view.kfresh = k; }
+      S.km.self = S.km.self || {}; S.km.self[k] = list;
       delete S.km.selfDraft[k]; S.view.kedit[k] = false; clearTimeout(kmT); store.saveProgress('kumara', S.km).catch(x => console.error(x)); }
-    if (act === 'kedit') S.view.kedit[k] = true;
+    if (act === 'kedit') S.view.kedit[k] = 'edit';
+    if (act === 'knew') { S.view.kedit[k] = 'new'; delete S.km.selfDraft[k]; }
+    if (act === 'kdel') return ask('Delete this answer?', kList(k).length > 1 ? 'Your previous version will take its place.' : 'This can’t be undone.', 'Delete', () => {
+      const list = kList(k); list.pop(); S.km.self = S.km.self || {}; S.km.self[k] = list; S.view.kedit[k] = false; delete S.km.selfDraft[k];
+      store.saveProgress('kumara', S.km).catch(x => console.error(x)); kRepaint(k); });
     if (act === 'kcancel') { S.view.kedit[k] = false; delete S.km.selfDraft[k]; }
-    kRepaint(k); if (act === 'kedit') { const ta = app.querySelector(`textarea[data-km="${k}"]`); ta?.focus(); ta?.setSelectionRange(ta.value.length, ta.value.length); }
+    kRepaint(k); if (act === 'kedit' || act === 'knew') { const ta = app.querySelector(`textarea[data-km="${k}"]`); ta?.focus(); ta?.setSelectionRange(ta.value.length, ta.value.length); }
     return; }
   if (act === 'khome') glide(() => { S.view.kday = null; render(); scrollTo(0, 0); });
   if (act === 'kdone') { S.km.d1done = new Date().toISOString(); store.saveProgress('kumara', S.km).catch(x => console.error(x)); glide(() => { S.view.kday = null; render(); scrollTo(0, 0); flashDone(); }); }
