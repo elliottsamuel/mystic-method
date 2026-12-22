@@ -19,10 +19,20 @@ const CHAPTERS = [
     { img: 'canyon', secs: 8, text: 'River was <em>powerful.</em>', from: [1.35, 0, 18], to: [1.05, 0, -4] },
     { img: 'village', secs: 8, from: [1.06, 0, -6], to: [1.32, 0, 12] },
     { img: 'waste', secs: 10, from: [1.45, 0, 10], to: [1.04, 0, -2] } ] },
-  { name: 'Chapter 2', beats: [] },
-  { name: 'Chapter 3', beats: [] },
-  { name: 'Chapter 4', beats: [] },
-  { name: 'Chapter 5', beats: [] } ];
+  /* Acts II and III: pictures in place; Mystic speaks the words, and they go in as he gives them */
+  { name: 'The Dam', beats: [
+    { img: 'rebuild', secs: 8, from: [1.06, 0, 6], to: [1.24, 0, -6] },
+    { img: 'city', secs: 8, from: [1.3, 0, -10], to: [1.06, 0, 4] },
+    { img: 'dam', secs: 8, from: [1.06, 0, 10], to: [1.26, 0, -8] },
+    { img: 'festival', secs: 9, from: [1.3, 0, 8], to: [1.08, 0, -2] },
+    { img: 'heron', secs: 8, from: [1.08, 0, -12], to: [1.28, 0, 6] },
+    { img: 'burst', secs: 9, text: 'River was too powerful a force to be contained <em>forever.</em>', from: [1.04, 0, 0], to: [1.3, 0, 6] } ] },
+  { name: 'Kumara', beats: [
+    { img: 'lotus', secs: 9, from: [1.28, 6, 10], to: [1.06, 0, 0] },
+    { img: 'palace', secs: 8, from: [1.06, 0, 0], to: [1.25, 0, -6] },
+    { img: 'stars', secs: 8, from: [1.3, 0, 12], to: [1.05, 0, -10] },
+    { img: 'pool', secs: 10, from: [1.05, 0, -6], to: [1.24, 6, 10] },
+    { img: 'sky', secs: 11, text: 'You are <em>Kumara.</em>', from: [1.5, 0, 22], to: [1.04, 0, -6] } ] } ];
 
 const FADE = 1.6;   // seconds of crossfade between pictures
 const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
@@ -40,7 +50,7 @@ export function openStory({ onDone, onClose } = {}) {
     <p class="st-words" aria-live="polite"></p>
     <button class="st-x" aria-label="Close"></button>
     <div class="st-start"><button class="st-big" aria-label="Play"><span class="st-tri"></span></button><small>Turn your sound on</small></div>
-    <div class="st-end" hidden><p>More chapters are on their way.</p><button class="st-again">Watch again</button></div>
+    <div class="st-end" hidden><p></p><button class="st-again">Watch again</button></div>
     <div class="st-ctrl">
       <button class="st-pp" aria-label="Play"><span></span></button>
       <div class="st-bar" role="slider" aria-label="Chapters" tabindex="0">${chap.map((c, i) => `<span class="st-seg ${c.ready ? '' : 'soon'}" data-i="${i}"><i></i></span>`).join('')}</div>

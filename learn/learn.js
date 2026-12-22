@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.41';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.42';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -352,8 +352,8 @@ function kumara() {
 /* the intro: watching it to the end unlocks Day 1 */
 /* the intro is the storybook (story.js); the old video window stays as a fallback and for the admin test buttons */
 function intro() {
-  import('./story.js?v=4').then(m => window.__story = m.openStory({ onDone: () => { const first = !S.km.intro; watched();
-      return first ? '<b>Day 1 is unlocked.</b><br>More chapters are on their way.' : 'More chapters are on their way.'; } }))
+  import('./story.js?v=5').then(m => window.__story = m.openStory({ onDone: () => { const first = !S.km.intro; watched();
+      return first ? '<b>Day 1 is unlocked.</b>' : ''; } }))
     .catch(e => { console.error(e); introVideo(); });
 }
 function introVideo() {

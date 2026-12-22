@@ -588,3 +588,4 @@ html.kstory-open,html.kstory-open body{overflow:hidden}
 .gate-bar .thumb{background:conic-gradient(from 200deg,var(--pc),#FF8A3D,#FF4F9A,var(--pc))}
 .home-gate .lede{margin-top:26px}
 .home-gate h1,.home-gate .lede,.home-gate .gate-foot{text-shadow:0 2px 18px rgba(10,6,14,.65)}
+.st-end p:empty{display:none}
