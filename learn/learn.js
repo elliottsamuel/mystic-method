@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.45';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.46';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -18,12 +18,20 @@ const KUM_INTRO = '';
 const STORY_MUSIC = 'https://midlife-mystic.com/relax/listen/kum-music.mp3';   // keep in step with MUSIC in story.js   // the Kumara intro video (a video file’s address). Until it’s set, the intro shows a placeholder
 
 const PRODUCTS = {
-  kumara: { name: 'Align with your desire', sub: '5-day mini course', c: 'var(--leaf)', free: true, img: 'kumara-path',
+  kumara: { name: 'Align with your desire', sub: '5-day mini course', c: 'var(--leaf)', free: true, beta: true, img: 'kumara-path',
     blurb: 'Five days to get clear on what you want in 2027.' },
   'mystic-method': { name: 'Mystic Method', sub: '5-day mini course', c: 'var(--clay)', img: 'mm-path-wide', price: 'Pre-order $5',
     blurb: 'A simple process for clearer marketing and better products.' },
   mlam: { name: 'Market Like a Mystic', sub: '5-week program', c: 'var(--sun)', img: 'mlam', price: 'Enroll',
     blurb: 'Five weeks with Mystic. Find a message that magnetizes.' } };
+/* updates: newest first. The latest shows on the home page; the bell in the top bar lights up until it’s been read */
+const UPDATES = [
+  { d: '2026-12-22', t: 'Welcome to Mystic Meadow.', b: `<p>This is my home for what I teach: courses, meditations and stories to help you get clear on what you want, and start creating it.</p>
+    <p>I’m still building it, so please share any feedback.</p>
+    <p><b>Align with your desire</b>, my 5-day mini course, is still in beta, but I’ve decided to open it up for an early peek.</p>
+    <p>Whenever something comes up, tap <b>Feedback</b> <span class="fb-ic"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.6.5-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z"/></svg></span> at the top of any page. That’s always where to find me.</p><p>Mystic</p>` } ];
+const fmtDay = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const BETA = '<i class="beta">Beta</i>';
 const BRAND = `<span class="brand"><b>Mystic Method</b><small>by The Midlife Mystic</small></span>`;
 const HOME = { name: 'Mystic Meadow', sub: 'Welcome', c: 'var(--orange)', blurb: 'Where you are, and where to go next.' };
 const ADMIN = { name: 'Admin', sub: 'People and access', c: 'var(--lav)' };
@@ -87,7 +95,11 @@ let store = DEMO ? (() => {
     async avatar() { return get().avatar || null; },
     async setAvatar(a) { const d = get(); d.avatar = a; put(d); },
     async uploadPhoto(blob) { return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }); },
-    async story() {} };
+    async story() {},
+    async feedback(row) { const d = get(); d.fb = [{ id: String(Date.now()), email: 'you@example.com', created_at: new Date().toISOString(), done: false, ...row }, ...(d.fb || [])]; put(d); },
+    async feedbackList() { return get().fb || []; },
+    async markFeedback(id, done) { const d = get(); (d.fb || []).forEach(f => { if (f.id === id) f.done = done; }); put(d); },
+    async setUpdates() {} };
 })() : {
   async me() { return S.user; },
   async role() { const { data } = await client.from('profiles').select('role').eq('user_id', S.user.id).maybeSingle(); return data?.role || 'member'; },
@@ -108,7 +120,11 @@ let store = DEMO ? (() => {
   async uploadPhoto(blob) { const path = `${S.user.id}/avatar-${Date.now()}.jpg`;
     const { error } = await client.storage.from('profile-avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: true }); if (error) throw error;
     return client.storage.from('profile-avatars').getPublicUrl(path).data.publicUrl; },
-  async story(row) { const { error } = await client.from('course_testimonials').insert(row); if (error) throw error; } };
+  async story(row) { const { error } = await client.from('course_testimonials').insert(row); if (error) throw error; },
+  async feedback(row) { const { error } = await client.from('feedback').insert({ ...row, user_id: S.user.id, email: S.user.email }); if (error) throw error; },
+  async feedbackList() { const { data, error } = await client.from('feedback').select('*').order('created_at', { ascending: false }).limit(300); if (error) throw error; return data; },
+  async markFeedback(id, done) { const { error } = await client.from('feedback').update({ done }).eq('id', id); if (error) throw error; },
+  async setUpdates(on) { const { error } = await client.rpc('set_updates', { on_: on }); if (error) throw error; } };
 
 /* The test customer: lets an admin see the library as a customer would. Everything about them lives in this browser only. */
 const TC = 'mm-test-customer', tcGet = () => { try { return JSON.parse(localStorage.getItem(TC)) || {}; } catch (e) { return {}; } }, tcPut = d => { try { localStorage.setItem(TC, JSON.stringify(d)); } catch (e) {} };
@@ -151,16 +167,18 @@ function top() {
   const label = onHome ? 'Choose a program' : cur.name, init = esc(((S.user?.email || '?')[0]).toUpperCase());
   /* each program in the menu is a small poster for itself: its picture, its name, one line on what it does */
   const ad = (k, p) => `<li><button class="opt ad ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}" ${S.product === k ? 'aria-current="true"' : ''}>
-      <img src="img/${p.img}.webp" alt=""><span class="ad-tx"><small>${p.sub}</small><b>${p.name}</b><span>${p.blurb}</span></span>
+      <img src="img/${p.img}.webp" alt=""><span class="ad-tx"><small>${p.sub}${p.beta ? BETA : ''}</small><b>${p.name}</b><span>${p.blurb}</span></span>
       ${S.product === k ? '<i class="here"><span></span>You’re here</i>' : ''}</button></li>`;
   return `<div class="bar" id="switch">
     <button class="homebtn" data-act="product" data-p="home" aria-label="Mystic Meadow"><span class="sun"></span><span class="dwm" aria-hidden="true">Mystic Meadow</span></button>
     <nav class="dtabs" aria-label="Programs">${dtab('home', { name: 'Home', c: 'var(--orange)' })}
       <div class="dprog">
         <button class="dprog-btn ${PRODUCTS[S.product] ? 'on' : ''}" data-act="dmenu" aria-haspopup="menu" aria-expanded="false" style="--pc:${PRODUCTS[S.product]?.c || 'var(--orange)'}"><span>${PRODUCTS[S.product]?.name || 'Programs'}</span><i class="chev" aria-hidden="true"></i></button>
-        <div class="dmenu" role="menu" aria-label="Your programs">${Object.entries(PRODUCTS).map(([k, p]) => `<button class="dopt ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}"><img src="img/${p.img}.webp" alt=""><span><small>${p.sub}</small><b>${p.name}</b><em>${p.blurb}</em></span></button>`).join('')}</div>
+        <div class="dmenu" role="menu" aria-label="Your programs">${Object.entries(PRODUCTS).map(([k, p]) => `<button class="dopt ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}"><img src="img/${p.img}.webp" alt=""><span><small>${p.sub}${p.beta ? BETA : ''}</small><b>${p.name}</b><em>${p.blurb}</em></span></button>`).join('')}</div>
       </div>${isAdmin() ? dtab('admin', { name: 'Admin', c: 'var(--lav)' }) : ''}</nav>
     <button class="cur" data-act="menu" aria-haspopup="menu" aria-expanded="false" style="--pc:${cur.c}"><b>${label}</b><span class="chev" aria-hidden="true"></span></button>
+    <button class="tb fb-open" data-act="feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.6.5-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z"/></svg><span>Feedback</span></button>
+    <button class="tb up-open ${updSeen() ? '' : 'dot'}" data-act="updates" aria-label="Updates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.4 15.4A1 1 0 0 0 5.3 17h13.4a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6zM9.5 19a2.5 2.5 0 0 0 5 0"/></svg><span class="tb-l">Updates</span></button>
     <button class="me-btn" data-act="account" aria-label="Your account"><span data-av>${init}</span></button>
     <div class="menu" role="menu" aria-label="Your programs">
       <button class="opt mhome ${onHome ? 'on' : ''}" role="menuitem" data-act="product" data-p="home" style="--pc:var(--orange)"><img src="img/meadow.webp" alt="">
@@ -215,13 +233,14 @@ function home() {
     <p class="lede">A place to learn, stretch, and discover.</p></div>
     <div class="fcard"><small class="ft-tag">Featuring</small>
       <div class="duo">
-        <button class="fpk" data-act="about" data-k="kumara" style="--pc:var(--leaf)"><img src="img/kumara-path.webp" alt=""><span><b>Kumara</b><small>For going within</small></span></button>
+        <button class="fpk" data-act="about" data-k="kumara" style="--pc:var(--leaf)"><img src="img/kumara-path.webp" alt=""><span><b>Kumara ${BETA}</b><small>For going within</small></span></button>
         <button class="fpk" data-act="about" data-k="mm" style="--pc:#FF8A3D"><img src="img/mm-path-wide.webp" alt=""><span><b>Mystic Method</b><small>For creating</small></span></button>
       </div><button class="fby" data-act="about" data-k="me">from <span>The Midlife Mystic</span></button></div>
     <div class="kum kplay" id="kumCard"><button class="thumb kp-btn" data-act="kum-play" aria-label="Play Kūm"><img src="img/kum-tree.webp" alt=""><span class="kp-ic" aria-hidden="true"></span></button>
       <button class="kum-tx kp-tx" data-act="kum-play"><small>Guided meditation · 5 min</small><b class="kw">Kūm</b><span>The first 3 steps of Kumara. A good way to begin each day.</span></button>
       <div class="kp-ctl"><div><div class="kp-bar" role="slider" aria-label="Kūm progress"><i></i></div>
         <div class="kp-row"><span class="kp-t">0:00</span><a class="kp-full" href="${KUM}" target="_blank" rel="noopener">Open the full experience ↗</a><span class="kp-d">-5:46</span></div></div></div></div>
+    <button class="upd-card" data-act="updates"><small>Latest update · ${fmtDay(UPDATES[0].d)}</small><b>${UPDATES[0].t}</b><span>${UPDATES[0].b.replace(/<[^>]+>/g, ' ').trim().split(/(?<=\.)\s/)[0]}</span><i class="arr">→</i></button>
   </div>`;
 }
 
@@ -349,7 +368,7 @@ function about(k) {
     e.preventDefault(); dlg.style.transform = `translateY(${dy}px)`; }, { passive: false });
   const end = () => { if (!on) return; on = false; const v = dy / Math.max(1, performance.now() - t0);
     dlg.style.transition = 'transform .25s cubic-bezier(.2,.8,.2,1)';
-    if (dy > 110 || (dy > 40 && v > .6)) { dlg.style.transform = 'translateY(100%)'; setTimeout(() => { dlg.close(); reset(); }, 230); }
+    if (dy > 110 || (dy > 40 && v > .6)) { dlg.style.transform = 'translateY(100%)'; setTimeout(() => { dlg.classList.add('swiped'); dlg.close(); setTimeout(() => { dlg.classList.remove('swiped'); reset(); }, 300); }, 230); }
     else { dlg.style.transform = ''; setTimeout(reset, 260); } };
   dlg.addEventListener('touchend', end); dlg.addEventListener('touchcancel', end);
 })();
@@ -362,7 +381,7 @@ function kumara() {
     ? `<li><button class="kday ${seen ? 'open' : 'shut'}" data-act="kday" data-n="1"><i>1</i><span><b>Day 1</b><span>${seen ? 'Your lesson arrives by email' : 'Watch the intro to unlock'}</span></span><span class="chip">${seen ? 'Unlocked' : 'Locked'}</span></button></li>`
     : `<li class="kday"><i>${n}</i><span><b>Day ${n}</b><span>Your lesson arrives by email</span></span><span class="chip">Soon</span></li>`;
   return `<div class="cover fade"><img src="img/kumara-path.webp" alt=""><div class="in">
-      <span class="tag">Kumara · Step 1</span>
+      <span class="tag">Kumara · Step 1 ${BETA}</span>
       <h1>What do you<br><em>want in 2027?</em></h1>
       <p>A 5-day mini course. One small step a day to get clear on what you want most next year, and start creating it.</p>
       <button class="watch" data-act="intro"><span class="tri" aria-hidden="true"></span>Watch the intro</button></div></div>
@@ -373,9 +392,10 @@ function kumara() {
 /* the intro: watching it to the end unlocks Day 1 */
 /* the intro is the storybook (story.js); the old video window stays as a fallback and for the admin test buttons */
 function intro() {
+  if (!betaSeen()) return betaNote(intro);
   if (KP.on) kpPlay(false);   // the story has its own music
   const music = new Audio(STORY_MUSIC); music.volume = 0; music.play().catch(() => {});   // unlocked in the tap itself, so it can play once the story opens
-  import('./story.js?v=8').then(m => window.__story = m.openStory({ autoplay: true, music, onDone: () => { const first = !S.km.intro; watched();
+  import('./story.js?v=9').then(m => window.__story = m.openStory({ autoplay: true, music, onFeedback: () => feedback(), onDone: () => { const first = !S.km.intro; watched();
       return first ? '<b>Day 1 is unlocked.</b>' : ''; } }))
     .catch(e => { console.error(e); introVideo(); });
 }
@@ -398,6 +418,70 @@ function watched() {
   vid.insertAdjacentHTML('beforeend', '<div class="unlocked"><b>Day 1 is unlocked.</b><button class="solid" data-act="close-dlg">Continue</button></div>');
 }
 dlg.addEventListener('close', () => { if (dlg.open) return; dlg.querySelector('video')?.pause(); dlg.classList.remove('wide', 'acct-dlg', 'sheet', 'av-dlg'); });   // (an earlier dialog’s close can arrive after the next one opened)
+
+/* ---------- beta, feedback, updates ---------- */
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const betaSeen = () => !!lsGet('mm-beta-kumara');
+const updSeen = () => lsGet('mm-upd-seen') >= UPDATES[0].d;
+function sheet(html, cls = '') {
+  dlg.classList.add('sheet'); dlg.innerHTML = `<div class="sh-bare"><button class="x" aria-label="Close"></button></div><div class="sh-in ${cls}">${html}</div>`;
+  dlg.querySelector('.x').onclick = () => dlg.close(); if (!dlg.open) dlg.showModal(); else dlg.scrollTop = 0;
+}
+/* the mini course is in beta: say so once, offer update emails (on by default), and show where feedback goes */
+function betaNote(then) {
+  sheet(`<small class="sh-k" style="--pc:var(--leaf)">Beta</small><h2>Still putting on the <em>finishing touches.</em></h2>
+    <p>I’m still finishing this experience, but I’d love for you to take an early look, and I’d love your feedback.</p>
+    <p>If you’d like to share something during or after, just tap <b class="fb-hint">Feedback</b> <span class="fb-ic"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.6.5-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z"/></svg></span> at the top of the page.</p>
+    <label class="chk"><input type="checkbox" checked><span>Email me when this experience is updated</span></label>
+    <button class="watch bt-go">${then ? 'Start the story' : 'Let’s begin'}</button>`, 'bt-in');
+  dlg.querySelector('.bt-go').onclick = () => { lsSet('mm-beta-kumara', '1');
+    store.setUpdates(dlg.querySelector('.chk input').checked).catch(e => console.error(e));
+    dlg.close(); if (then) then(); };
+}
+const FB_KINDS = [['insight', 'Insight', 'Something you realized, noticed or woke up to'], ['question', 'Question', 'Anything you’d like to know'],
+  ['issue', 'Issue', 'Something isn’t working the way you expected'], ['idea', 'General', 'Anything else on your mind']];
+function feedback(kind = 'insight', inbox = isAdmin() && !S.as) {
+  if (inbox) return feedbackInbox();
+  const place = document.documentElement.classList.contains('kstory-open') ? 'kumara story' : S.product;
+  sheet(`<small class="sh-k" style="--pc:#FFB36B">Feedback</small><h2>What’s on your <em>mind?</em></h2>
+    <div class="fb-kinds" role="radiogroup" aria-label="Kind">${FB_KINDS.map(([k, n]) => `<button role="radio" data-k="${k}" aria-checked="${k === kind}">${n}</button>`).join('')}</div>
+    <textarea class="fb-tx" rows="5" maxlength="5000"></textarea>
+    <label class="chk fb-share"><input type="checkbox"><span>Mystic can share this (first name only)</span></label>
+    <button class="watch fb-send">Send</button>${isAdmin() ? '<button class="sh-alt fb-inbox">See the feedback inbox</button>' : ''}`, 'fb-in');
+  const tx = dlg.querySelector('.fb-tx'), share = dlg.querySelector('.fb-share');
+  const pick = k => { kind = k; dlg.querySelectorAll('.fb-kinds button').forEach(b => b.setAttribute('aria-checked', b.dataset.k === k));
+    tx.placeholder = FB_KINDS.find(x => x[0] === k)[2] + '…'; share.hidden = k !== 'insight'; };
+  pick(kind);
+  dlg.querySelector('.fb-kinds').onclick = e => { const b = e.target.closest('button'); if (b) { pick(b.dataset.k); tx.focus(); } };
+  dlg.querySelector('.fb-inbox')?.addEventListener('click', feedbackInbox);
+  dlg.querySelector('.fb-send').onclick = async e => { const body = tx.value.trim(); if (!body) return tx.focus();
+    e.target.disabled = true; e.target.textContent = 'Sending…';
+    try { await store.feedback({ kind, body: smart(body), place, share: kind === 'insight' && share.querySelector('input').checked });
+      dlg.querySelector('.sh-in').innerHTML = `<small class="sh-k" style="--pc:#FFB36B">Feedback</small><h2>Thank <em>you.</em></h2><p>I read every one.</p><button class="watch" data-act="close-dlg">Close</button>`; }
+    catch (x) { console.error(x); e.target.disabled = false; e.target.textContent = 'Try again'; } };
+}
+/* admins: everything people have sent, newest first; tick one off when it’s handled */
+async function feedbackInbox(filter = 'new') {
+  sheet('<p class="loading">Opening feedback…</p>', 'fb-in');
+  let list = []; try { list = await store.feedbackList(); } catch (e) { console.error(e); }
+  const draw = () => { const shown = list.filter(f => filter === 'all' || (filter === 'new' ? !f.done : f.kind === filter));
+    const n = list.filter(f => !f.done).length;
+    dlg.querySelector('.sh-in').innerHTML = `<small class="sh-k" style="--pc:#FFB36B">Feedback inbox</small><h2>${n} <em>new</em></h2>
+      <div class="fb-kinds fb-filter">${[['new', 'New'], ['all', 'All'], ...FB_KINDS.map(([k, l]) => [k, l])].map(([k, l]) => `<button data-f="${k}" aria-pressed="${k === filter}">${l}</button>`).join('')}</div>
+      <ul class="fb-list">${shown.map(f => `<li class="${f.done ? 'done' : ''}"><div class="fb-meta"><span class="fb-k k-${f.kind}">${FB_KINDS.find(x => x[0] === f.kind)?.[1] || f.kind}</span>
+        <span>${esc(f.email || '')}</span><span>${fmtDay(f.created_at.slice(0, 10))}${f.place ? ' · ' + esc(f.place) : ''}</span>${f.share ? '<span class="fb-ok">OK to share</span>' : ''}</div>
+        <p>${esc(f.body).replace(/\n/g, '<br>')}</p><button data-id="${f.id}">${f.done ? 'Mark as new' : 'Done'}</button></li>`).join('') || '<li class="fb-none">Nothing here.</li>'}</ul>
+      <button class="sh-alt fb-write">Send feedback yourself</button>`;
+    dlg.querySelector('.fb-filter').onclick = e => { const b = e.target.closest('button'); if (b) { filter = b.dataset.f; draw(); } };
+    dlg.querySelector('.fb-list').onclick = e => { const b = e.target.closest('button[data-id]'); if (!b) return; const f = list.find(x => String(x.id) === b.dataset.id);
+      f.done = !f.done; store.markFeedback(f.id, f.done).catch(x => console.error(x)); draw(); };
+    dlg.querySelector('.fb-write').onclick = () => feedback('insight', false); };
+  draw();
+}
+function updates() {
+  sheet(`<small class="sh-k" style="--pc:#FFB36B">Updates</small>${UPDATES.map(u => `<article class="upd"><small>${fmtDay(u.d)}</small><h2>${u.t}</h2>${u.b}</article>`).join('')}`, 'up-in');
+  lsSet('mm-upd-seen', UPDATES[0].d); document.querySelectorAll('.up-open').forEach(b => b.classList.remove('dot'));
+}
 
 /* a product they don’t have yet: what it is, why it matters, and the way in */
 function locked(k) {
@@ -556,7 +640,8 @@ function render() {
   if (p === 'home') { meadowLife(); kpPaint(); }
   paintAvatars();
 }
-const go = p => { S.product = p; S.view.day = null; try { localStorage.setItem('mm-library-product', p); } catch (e) {} history.replaceState(null, '', '#' + p); render(); scrollTo(0, 0); };
+const go = p => { S.product = p; S.view.day = null; try { localStorage.setItem('mm-library-product', p); } catch (e) {} history.replaceState(null, '', '#' + p); render(); scrollTo(0, 0);
+  if (PRODUCTS[p]?.beta && !betaSeen() && !S.as) setTimeout(() => betaNote(), 350); };
 
 function ask(title, body, yes, onYes) {
   dlg.innerHTML = `<h2>${title}</h2><p>${body}</p><div class="row"><button class="ghost" value="no">Cancel</button><button class="solid" value="yes">${yes}</button></div>`;
@@ -603,6 +688,8 @@ document.addEventListener('click', async e => {
   if (act === 'dmenu') return dmenu();
   if (act === 'kum-play') return kpPlay(!KP.on);
   if (act === 'intro') return intro();
+  if (act === 'feedback') { menu(false); return feedback(); }
+  if (act === 'updates') { menu(false); return updates(); }
   if (act === 'intro-done') return watched();
   if (act === 'intro-reset') { delete S.km.intro; store.saveProgress('kumara', S.km).catch(x => console.error(x)); dlg.close(); return render(); }
   if (act === 'close-dlg') return dlg.close();

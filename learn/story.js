@@ -29,9 +29,14 @@ const CHAPTERS = [
     { img: 'heron', secs: 8, text: 'Only the heron saw the <em>crack.</em>', from: [1.08, 0, -12], to: [1.28, 0, 6] },
     { img: 'burst', secs: 9, text: 'River was too powerful a force to be contained <em>forever.</em>', from: [1.04, 0, 0], to: [1.3, 0, 6] } ] },
   { name: 'Kumara', beats: [
-    { img: 'lotus', secs: 9, text: 'From the flood came a child named <em>Kumara.</em>', from: [1.28, 6, 10], to: [1.06, 0, 0] },
-    { img: 'palace', secs: 9, text: 'Kumara was raised in the palace, shaped for a life that wasn’t <em>theirs.</em>', from: [1.06, 0, 0], to: [1.25, 0, -6] },
-    { img: 'stars', secs: 9, text: 'But every night, Kumara looked to the stars and wondered who they <em>really were.</em>', from: [1.3, 0, 12], to: [1.05, 0, -10] },
+    { img: 'palace', secs: 7, text: 'In the palace lived a child named <em>Kumara.</em>', from: [1.04, 0, 0], to: [1.14, 0, -3] },
+    { img: 'palace', secs: 7, text: 'Kumara was being shaped for a life that wasn’t <em>theirs.</em>', from: [1.14, 0, -3], to: [1.26, 0, -6] },
+    { img: 'stars', secs: 9, text: 'But every night, Kumara looked up at the stars and dreamed of writing their own <em>story.</em>', from: [1.3, 0, 12], to: [1.05, 0, -10] },
+    { img: 'blame', secs: 7, text: 'When the wall broke, the people needed someone to <em>blame.</em>', from: [1.02, 0, 0], to: [1.14, 4, -4] },
+    { img: 'blame', secs: 8, text: 'Some blamed River. Others blamed the wall, and the people who built <em>it.</em>', from: [1.14, 4, -4], to: [1.26, 8, -8] },
+    { img: 'blame', secs: 6, text: 'Everyone took a <em>side.</em>', from: [1.26, 8, -8], to: [1.34, 0, 0] },
+    { img: 'blame', secs: 8, text: 'But Kumara didn’t believe either <em>story.</em>', from: [1.34, 0, 0], to: [1.9, -45, 45] },
+    { img: 'lotus', secs: 9, text: 'So Kumara stepped onto a lotus leaf, and let River carry them <em>away.</em>', from: [1.28, 6, 10], to: [1.06, 0, 0] },
     { img: 'pool', secs: 7, text: 'Now, at last, Kumara was <em>free.</em>', from: [1.05, 0, -2], to: [1.14, 2, 3] },
     { img: 'pool', secs: 7, text: 'Kumara had come home to <em>Lake.</em>', from: [1.14, 2, 3], to: [1.24, 4, 6] },
     { img: 'reunion', secs: 7, text: 'Kumara smiled, and Lake smiled <em>back.</em>', from: [1.24, 0, -14], to: [1.1, 0, -4] },
@@ -39,13 +44,13 @@ const CHAPTERS = [
     { img: 'sky', secs: 7, text: 'River is a gift, never meant to be <em>held.</em>', from: [1.5, 0, 22], to: [1.38, 0, 16] },
     { img: 'sky', secs: 7, text: 'And Lake is who we <em>really are.</em>', from: [1.38, 0, 16], to: [1.3, 0, 12] },
     { img: 'sky', secs: 7, text: 'Each of us is made of <em>stardust.</em>', from: [1.3, 0, 12], to: [1.12, 0, 3] },
-    { img: 'sky', secs: 9, text: 'The seed of Kumara<br><em>now lives inside of you.</em>', from: [1.12, 0, 3], to: [1.04, 0, -2] } ] } ];
+    { img: 'onward', secs: 11, text: 'The seed of Kumara<br><em>now lives inside of you.</em>', from: [1.02, 0, 0], to: [1.22, 0, -8] } ] } ];
 
 const FADE = 1.6;   // seconds of crossfade between pictures
 const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 const lerp = (a, b, k) => a + (b - a) * k;
 
-export function openStory({ onDone, onClose, autoplay, music: given } = {}) {
+export function openStory({ onDone, onClose, onFeedback, autoplay, music: given } = {}) {
   /* lay the beats out on one timeline */
   let at = 0; const beats = [], chap = [];
   CHAPTERS.forEach((c, ci) => { const start = at; c.beats.forEach(b => { beats.push({ ...b, ci, t0: at, t1: at + b.secs }); at += b.secs; }); chap.push({ ...c, t0: start, t1: at, ready: c.beats.length > 0 }); });
@@ -55,7 +60,7 @@ export function openStory({ onDone, onClose, autoplay, music: given } = {}) {
   el.innerHTML = `<div class="st-stage">${imgs.map(k => `<img data-k="${k}" src="${IMG}${k}.webp" alt="" draggable="false">`).join('')}</div>
     <div class="st-veil"></div>
     <p class="st-words" aria-live="polite"></p>
-    <button class="st-x" aria-label="Close"></button>
+    <button class="st-x" aria-label="Close"></button>${onFeedback ? '<button class="st-fb">Feedback</button>' : ''}
     <div class="st-start"><button class="st-big" aria-label="Play"><span class="st-tri"></span></button><small>Turn your sound on</small></div>
     <div class="st-end" hidden><p></p><button class="st-again">Watch again</button></div>
     <div class="st-ctrl">
@@ -123,6 +128,7 @@ export function openStory({ onDone, onClose, autoplay, music: given } = {}) {
   $('.st-pp').onclick = () => setPlaying(!playing);
   $('.st-again').onclick = () => { t = 0; setPlaying(true); };
   $('.st-x').onclick = close;
+  if (onFeedback) $('.st-fb').onclick = () => { setPlaying(false); onFeedback(); };
   /* a tap on the picture pauses or plays */
   $('.st-stage').parentElement.addEventListener('click', e => { if (e.target === el || e.target.classList.contains('st-veil') || e.target.classList.contains('st-words')) { if (!$('.st-start').hidden) return; setPlaying(!playing); } });
   const onKey = e => { if (!document.body.contains(el)) return removeEventListener('keydown', onKey); if (e.key === 'Escape') close(); if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); } };
