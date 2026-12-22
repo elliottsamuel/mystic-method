@@ -1143,3 +1143,4 @@ g.k1-ring[data-c="0"]:not(.on) text{opacity:.6}
 .kf-open i{grid-row:1}
 .k1-begin-card .k1-bh{margin:0;padding:18px 18px 0;font:400 1.35rem/1.25 var(--display)}
 .k1-begin-card .k1-begin{padding-top:8px}
+.k1-begin .k1-sub{display:block;margin-bottom:.35rem;font-weight:600;color:var(--ink)}

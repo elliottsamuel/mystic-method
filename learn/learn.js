@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.123';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.124';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -473,7 +473,7 @@ function kDay1() {
     </div>
     <div class="block k1-cblock">${kCircles()}</div>
     <div class="block k1-begin-card"><img src="img/story/onward.webp" alt="">
-      <h3 class="k1-bh">Over 5 days, we’ll walk through all 5 circles.</h3><p class="k1-begin">Kumara began at the center, with the one we forget the most. Before family, before work, before anyone else: <em>what do I want, just for me?</em></p></div>
+      <h3 class="k1-bh">Over 5 days, we’ll walk through all 5 circles.</h3><p class="k1-begin"><b class="k1-sub">Kumara began at the center, with the one we forget the most.</b> Before family, before work, before anyone else: <em>what do I want, just for me?</em></p></div>
     <div class="block k1-read"><div class="bh"><b>River &amp; Lake</b><span>The two sides</span></div>
       <div class="k1-rl hint" role="tablist">
         <button data-act="krl" data-s="river" role="tab" aria-selected="false"><img src="img/story/river.webp" alt=""><span><b class="k-river">River</b><small>How it looks</small></span></button>
