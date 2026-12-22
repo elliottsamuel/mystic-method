@@ -12,7 +12,7 @@ const CHAPTERS = [
     { img: 'lake', secs: 7.5, text: 'Lake was calm, and placid, and peaceful.', from: [1.06, 0, -1], to: [1.28, 0, 12] },
     { img: 'cosmos', secs: 9, text: 'Lake was connected to <em>everything.</em>', from: [2.1, 0, 30], to: [1.04, 0, 0] },
     { img: 'hungry', secs: 10, text: 'But in an eternity of stillness, Lake became hungry for <em>something more.</em>', from: [1.04, 0, 0], to: [1.22, 0, 10] },
-    { img: 'flowing', secs: 9, text: 'Lake traveled all throughout the land,', from: [1.25, 0, -12], to: [1.08, 0, 6] },
+    { img: 'flowing', secs: 9, text: 'Lake traveled throughout the land,', from: [1.25, 0, -12], to: [1.08, 0, 6] },
     { img: 'river', secs: 8, text: 'and became <em>River.</em>', from: [1.08, 0, -8], to: [1.2, 0, 8] },
     { img: 'gorge', secs: 7, text: 'River rushed and roared,', from: [1.3, -4, 10], to: [1.08, 3, -4] },
     { img: 'falls', secs: 6.5, text: 'and rained', from: [1.06, 0, -2], to: [1.22, 0, 6] },
