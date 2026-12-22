@@ -1297,3 +1297,5 @@ html.vt-still::view-transition-group(root){animation-duration:.24s}
 .kf-ic:hover{background:rgba(255,255,255,.13)}
 .kf-ic.kf-icx{color:#ff9fb0}
 .kf-ic.kf-icx:hover{background:rgba(255,79,154,.16)}
+/* end frame: the buttons sit up off the bottom edge */
+.kstory .st-end{padding-bottom:calc(env(safe-area-inset-bottom) + 9vh)!important}

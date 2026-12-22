@@ -78,8 +78,8 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
   let pauseT = 0;
   const fade = on => { if (!gain) return; const c = gain.context, now = c.currentTime; if (on && c.state === 'suspended') c.resume().catch(() => {});
     gain.gain.cancelScheduledValues(now); gain.gain.setValueAtTime(gain.gain.value, now); gain.gain.setTargetAtTime(on ? .55 : 0, now, on ? .4 : .22);
-    clearTimeout(pauseT); if (!on) pauseT = setTimeout(() => { if (!playing) music.pause(); }, 1000); };
-  let t = 0, playing = false, last = 0, raf = 0, shown = null, done = false;
+    clearTimeout(pauseT); if (!on) pauseT = setTimeout(() => { if (!playing && !linger) music.pause(); }, 1000); };
+  let t = 0, playing = false, last = 0, raf = 0, shown = null, done = false, linger = false;   // linger: the music plays on over the end frame
 
   function draw() {
     const i = Math.max(0, beats.findIndex(b => t < b.t1)), b = beats[i === -1 ? beats.length - 1 : i], prev = beats[i - 1];
@@ -106,23 +106,23 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
     const dt = Math.min(.1, (now - last) / 1000); last = now;
     if (playing) { t += dt; if (t >= TOTAL) { t = TOTAL - .001; finish(); } }
     /* the music follows play and pause, softly */
-    if (!gain) { const want = playing ? .55 : 0; music.volume = Math.max(0, Math.min(1, music.volume + (want - music.volume) * Math.min(1, dt * 2.5)));
-      if (!playing && music.volume < .01 && !music.paused) music.pause(); }
+    if (!gain) { const want = playing || linger ? .55 : 0; music.volume = Math.max(0, Math.min(1, music.volume + (want - music.volume) * Math.min(1, dt * 2.5)));
+      if (!playing && !linger && music.volume < .01 && !music.paused) music.pause(); }
     draw(); raf = requestAnimationFrame(tick);
   }
   function setPlaying(on) {
-    playing = on; el.classList.toggle('playing', on); $('.st-pp').setAttribute('aria-label', on ? 'Pause' : 'Play');
+    playing = on; linger = false; el.classList.toggle('playing', on); $('.st-pp').setAttribute('aria-label', on ? 'Pause' : 'Play');
     if (on) { $('.st-start').hidden = true; $('.st-end').hidden = true; done = false; music.play().catch(() => {}); }
     fade(on);
   }
-  function finish() { setPlaying(false); if (!done) { done = true; const msg = onDone?.(); if (msg) $('.st-end p').innerHTML = msg; $('.st-end').hidden = false; } }
-  function close() { cancelAnimationFrame(raf); playing = false; fade(false); if (!gain) music.pause(); el.classList.remove('st-in'); document.documentElement.classList.remove('kstory-open'); setTimeout(() => el.remove(), 450); onClose?.(); }
+  function finish() { setPlaying(false); linger = true; fade(true); if (!done) { done = true; const msg = onDone?.(); if (msg) $('.st-end p').innerHTML = msg; $('.st-end').hidden = false; } }
+  function close() { cancelAnimationFrame(raf); playing = false; linger = false; fade(false); if (!gain) music.pause(); el.classList.remove('st-in'); document.documentElement.classList.remove('kstory-open'); setTimeout(() => el.remove(), 450); onClose?.(); }
 
   /* the bar: tap a chapter to jump to it, or drag along it to scrub (only through chapters that are ready) */
   const bar = $('.st-bar');
   const seek = x => { const r = bar.getBoundingClientRect(), n = chap.length, f = Math.max(0, Math.min(.9999, (x - r.left) / r.width)), ci = Math.floor(f * n), c = chap[ci];
     if (!c.ready) { const lastReady = chap.filter(cc => cc.ready).pop(); t = lastReady.t1 - .001; return; }
-    t = c.t0 + (f * n - ci) * (c.t1 - c.t0); done = false; $('.st-end').hidden = true; $('.st-start').hidden = true; };
+    t = c.t0 + (f * n - ci) * (c.t1 - c.t0); done = false; linger = false; $('.st-end').hidden = true; $('.st-start').hidden = true; };
   let dragging = false, wasPlaying = false;
   bar.addEventListener('pointerdown', e => { dragging = true; wasPlaying = playing; playing = false; bar.setPointerCapture(e.pointerId); seek(e.clientX); });
   bar.addEventListener('pointermove', e => { if (dragging) seek(e.clientX); });
