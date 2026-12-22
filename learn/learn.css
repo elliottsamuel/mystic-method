@@ -788,3 +788,7 @@ dialog.sheet .cc-hero~.x{position:absolute;top:14px;right:14px;z-index:3}
 .fb-name input:focus{outline:0;border-color:#FFB36B}
 /* the program menu scrolls all the way: room under the last card, clear of the phone’s home bar */
 .menu::after{content:"";display:block;height:calc(36px + env(safe-area-inset-bottom))}
+/* the header’s Programs label never gets cut off: it keeps its width, and on the narrowest phones the bar tightens around it */
+.cur{min-width:max-content}
+.cur b{overflow:visible;text-overflow:clip}
+@media (max-width:360px){.bar{gap:6px}.cur{padding:0 10px;gap:5px}.cur b{font-size:.98rem}}
