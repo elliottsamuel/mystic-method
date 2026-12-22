@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.115';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.116';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -475,7 +475,7 @@ function kDay1() {
     <div class="block k1-begin-card"><img src="img/story/onward.webp" alt="">
       <p class="k1-begin">Over 5 days, we’ll walk through all 5 circles. But Kumara began at the center, with the one we forget the most. Before family, before work, before anyone else: <em>what do I want, just for me?</em></p></div>
     <div class="block k1-read"><div class="bh"><b>River &amp; Lake</b><span>The two sides</span></div>
-      <div class="k1-rl" role="tablist">
+      <div class="k1-rl hint" role="tablist">
         <button class="on" data-act="krl" data-s="river" role="tab" aria-selected="true"><img src="img/story/river.webp" alt=""><span><b class="k-river">River</b><small>How it looks</small></span></button>
         <button data-act="krl" data-s="lake" role="tab" aria-selected="false"><img src="img/story/lake.webp" alt=""><span><b class="k-lake">Lake</b><small>How it feels</small></span></button></div>
       <div class="k1-rlcard"><h3 class="k1-hl">Everything you want has 2 sides.</h3>
@@ -947,7 +947,7 @@ document.addEventListener('click', async e => {
     if (!entry.head && !entry.look && !entry.feel && !entry.goals.length) { const x = app.querySelector('[data-f="head"]'); x.classList.remove('nudge'); x.offsetWidth; x.classList.add('nudge'); return x.focus(); }
     if (S.view.kform === 'edit' && last) Object.assign(last, entry, { edited: now }); else E.push({ at: now, ...entry });
     save(); return back(true); }
-  if (act === 'krl') { const k = el.dataset.s; app.querySelectorAll('.k1-rl button').forEach(x => { x.classList.toggle('on', x === el); x.setAttribute('aria-selected', x === el); });
+  if (act === 'krl') { const k = el.dataset.s; el.parentElement.classList.remove('hint'); app.querySelectorAll('.k1-rl button').forEach(x => { x.classList.toggle('on', x === el); x.setAttribute('aria-selected', x === el); });
     app.querySelectorAll('.k1-rli .k1-i').forEach(d => d.classList.toggle('on', d.dataset.s === k)); return; }
   if (act === 'khome') glide(() => { S.view.kday = null; S.view.kform = null; render(); scrollTo(0, 0); });
   if (act === 'kdone') { S.km.d1done = new Date().toISOString(); store.saveProgress('kumara', S.km).catch(x => console.error(x)); glide(() => { S.view.kday = null; render(); scrollTo(0, 0); flashDone(); }); }
