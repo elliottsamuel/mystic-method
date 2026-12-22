@@ -43,7 +43,7 @@ const CHAPTERS = [
     { img: 'reunion', secs: 8, text: 'Only then did Lake know what it had been <em>searching for.</em>', from: [1.1, 0, -4], to: [1.04, 0, 2] },
     { img: 'sky', secs: 7, text: 'River is a gift, never meant to be <em>held.</em>', from: [1.5, 0, 22], to: [1.38, 0, 16] },
     { img: 'sky', secs: 7, text: 'And Lake is our eternal <em>home.</em>', from: [1.38, 0, 16], to: [1.3, 0, 12] },
-    { img: 'onward', secs: 11, text: 'The seed of Kumara<br><em>now lives inside of you.</em>', from: [1.02, 0, 0], to: [1.22, 0, -8] } ] } ];
+    { img: 'onward', secs: 11, text: 'The seed of Kumara<br><em>lives inside of you.</em>', from: [1.02, 0, 0], to: [1.22, 0, -8] } ] } ];
 
 const FADE = 1.6;   // seconds of crossfade between pictures
 const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
