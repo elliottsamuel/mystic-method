@@ -7,12 +7,13 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.47';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.48';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
 const MLAM_SALES = 'https://marketlikeamystic.com/';
 const MLAM_BUY = 'https://marketlikeamystic.com/enroll/';
+const CC_BUY = 'https://buy.stripe.com/cNieVd3yNg6c6tRcf77ok09';   // Cosmic Creativity, $25,000 (Stripe plink_1UpUYVEXm8HEVWG3IaYFsac6)
 const KUM = 'https://midlife-mystic.com/?from=meadow';   // from=meadow: at the end, Kūm offers the way back here
 const KUM_INTRO = '';
 const STORY_MUSIC = 'audio/evena-sorel.mp3';   // the story’s music: “Evena” by Sorel. Keep in step with MUSIC in story.js
@@ -175,7 +176,7 @@ function top() {
       <div class="dprog">
         <button class="dprog-btn ${PRODUCTS[S.product] ? 'on' : ''}" data-act="dmenu" aria-haspopup="menu" aria-expanded="false" style="--pc:${PRODUCTS[S.product]?.c || 'var(--orange)'}"><span>${PRODUCTS[S.product]?.name || 'Programs'}</span><i class="chev" aria-hidden="true"></i></button>
         <div class="dmenu" role="menu" aria-label="Your programs">${Object.entries(PRODUCTS).map(([k, p]) => `<button class="dopt ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}"><img src="img/${p.img}.webp" alt=""><span><small>${p.sub}${p.beta ? BETA : ''}</small><b>${p.name}</b><em>${p.blurb}</em></span></button>`).join('')}
-          <button class="dopt cc-opt" role="menuitem" data-act="cosmic"><span class="cc-mark" aria-hidden="true"><i></i><i></i><i></i></span><span><small>Premium program · Coming soon</small><b>Cosmic Creativity</b><em>User experience design, at the highest level.</em></span></button></div>
+          <button class="dopt cc-opt" role="menuitem" data-act="cosmic"><img src="img/cosmic-thumb.webp" alt=""><span><small>5-week masterclass</small><b>Cosmic Creativity</b><em>Designing transformative experiences.</em></span></button></div>
       </div>${isAdmin() ? dtab('admin', { name: 'Admin', c: 'var(--lav)' }) : ''}</nav>
     <button class="cur" data-act="menu" aria-haspopup="menu" aria-expanded="false" style="--pc:${cur.c}"><b>${label}</b><span class="chev" aria-hidden="true"></span></button>
     <button class="tb fb-open" data-act="feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.6.5-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z"/></svg><span>Feedback</span></button>
@@ -186,7 +187,7 @@ function top() {
         <span class="mh-tx"><small>Home</small><b>Mystic Meadow</b></span>${onHome ? '<i class="here"><span></span>You’re here</i>' : '<i class="arr">→</i>'}</button>
       <div class="mhead"><span>Your programs</span></div>
       <ul class="ads">${Object.entries(PRODUCTS).map(([k, p]) => ad(k, p)).join('')}</ul>
-      <button class="opt cc-opt" role="menuitem" data-act="cosmic"><span class="cc-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="cc-tx"><small>Premium program · Coming soon</small><b>Cosmic Creativity</b></span><i class="arr">→</i></button>
+      <button class="opt cc-opt" role="menuitem" data-act="cosmic"><img class="cc-thumb" src="img/cosmic-thumb.webp" alt=""><span class="cc-tx"><small>5-week masterclass</small><b>Cosmic Creativity</b></span><i class="arr">→</i></button>
       ${isAdmin() ? `<button class="opt madmin ${S.product === 'admin' ? 'on' : ''}" role="menuitem" data-act="product" data-p="admin">Admin · People and access</button>` : ''}</div></div>`;
 }
 
@@ -403,7 +404,7 @@ function intro() {
   if (!betaSeen()) return betaNote(intro);
   if (KP.on) kpPlay(false);   // the story has its own music
   const music = new Audio(STORY_MUSIC); music.volume = 0; music.play().catch(() => {});   // unlocked in the tap itself, so it can play once the story opens
-  import('./story.js?v=10').then(m => window.__story = m.openStory({ autoplay: true, music, onFeedback: () => feedback(), onDone: () => { const first = !S.km.intro; watched();
+  import('./story.js?v=11').then(m => window.__story = m.openStory({ autoplay: true, music, onFeedback: () => feedback(), onDone: () => { const first = !S.km.intro; watched();
       return first ? '<b>Day 1 is unlocked.</b>' : ''; } }))
     .catch(e => { console.error(e); introVideo(); });
 }
@@ -526,13 +527,13 @@ async function feedbackInbox(filter = 'new') {
 /* Cosmic Creativity: the next program, introduced here first. No price yet; Mystic’s words from the voice call */
 function cosmic() {
   dlg.classList.add('sheet');
-  dlg.innerHTML = `<div class="cc-art" aria-hidden="true"><span class="cc-grid"></span><span class="cc-o1"></span><span class="cc-o2"></span><span class="cc-o3"></span><span class="cc-bar"></span><span class="cc-star"></span></div>
+  dlg.innerHTML = `<div class="cc-hero"><img src="img/cosmic.webp" alt="A hand with a brass compass draws a golden line that rises off the page into a galaxy"></div>
     <button class="x" aria-label="Close"></button>
-    <div class="sh-in cc-in"><small class="sh-k" style="--pc:#C9B8FF">Premium program · Coming soon</small><h2>Cosmic <em>Creativity</em></h2>
-      <p class="sh-lede">A 5-week program that teaches user experience design, at a very high level.</p>
-      <p>User experience is one of the most valuable skills there is when it comes to building a valuable company. This is about learning how to develop incredibly valuable experiences.</p>
-      <p>From Mystic, who led user experience design for a startup that was acquired for $1 billion.</p>
-      <div class="cc-note"><b>A premium program.</b> More information will be available shortly.</div></div>`;
+    <div class="sh-in cc-in"><small class="sh-k" style="--pc:#F2C14E">Premium · 5-week masterclass</small><h2>Cosmic <em>Creativity</em></h2>
+      <p class="sh-lede">A 5-week masterclass on designing transformative experiences.</p>
+      <p>User experience is one of the most valuable skills there is when it comes to building a valuable company.</p>
+      <p>Taught by Mystic, who led user experience design for a startup that was acquired for $1 billion.</p>
+      <div class="cc-buy"><b>$25,000</b><a class="solid cc-go" href="${CC_BUY}" target="_blank" rel="noopener">Enroll</a></div></div>`;
   dlg.querySelector('.x').onclick = () => dlg.close();
   if (!dlg.open) dlg.showModal(); else dlg.scrollTop = 0;
 }

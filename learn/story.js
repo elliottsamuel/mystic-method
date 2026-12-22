@@ -72,7 +72,7 @@ export function openStory({ onDone, onClose, onFeedback, autoplay, music: given 
   requestAnimationFrame(() => el.classList.add('st-in'));
 
   const $ = s => el.querySelector(s), words = $('.st-words'), segs = [...el.querySelectorAll('.st-seg')], pics = Object.fromEntries([...el.querySelectorAll('.st-stage img')].map(i => [i.dataset.k, i]));
-  const music = given || new Audio(MUSIC); music.loop = true; music.preload = 'auto'; music.volume = 0;
+  const music = given || new Audio(MUSIC); music.preload = 'auto'; music.volume = 0;
   let t = 0, playing = false, last = 0, raf = 0, shown = null, done = false;
 
   function draw() {
@@ -126,7 +126,7 @@ export function openStory({ onDone, onClose, onFeedback, autoplay, music: given 
   $('.st-big').onclick = () => setPlaying(true);
   if (autoplay) setPlaying(true);   // opened with a tap: it starts at once
   $('.st-pp').onclick = () => setPlaying(!playing);
-  $('.st-again').onclick = () => { t = 0; setPlaying(true); };
+  $('.st-again').onclick = () => { t = 0; music.currentTime = 0; setPlaying(true); };
   $('.st-x').onclick = close;
   if (onFeedback) $('.st-fb').onclick = () => { setPlaying(false); onFeedback(); };
   /* a tap on the picture pauses or plays */

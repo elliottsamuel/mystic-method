@@ -745,3 +745,21 @@ dialog.sheet .cc-art~.x{top:14px;right:14px;z-index:2}
 .menu .cc-opt b{font:400 1.2rem/1.15 var(--display);color:#141018}
 .menu .cc-opt .arr{font-style:normal;color:#141018}
 .dmenu .cc-opt small{color:#C9B8FF}
+/* Cosmic Creativity v1.48: the hero image */
+.cc-hero{position:relative;aspect-ratio:4/5;max-height:62vh;overflow:hidden;border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0;background:#0d0b1a}
+.cc-hero img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block;animation:ccIn 1.6s cubic-bezier(.2,.8,.2,1) both}
+.cc-hero::after{content:"";position:absolute;inset:auto 0 0;height:40%;background:linear-gradient(transparent,var(--dlg-bg,#15121f))}
+@keyframes ccIn{from{transform:scale(1.08);filter:brightness(.6) blur(4px)}to{transform:none;filter:none}}
+dialog.sheet .cc-hero~.x{position:absolute;top:14px;right:14px;z-index:3}
+.cc-in{margin-top:-40px;position:relative}
+.cc-buy{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:20px;padding:16px 16px 16px 20px;border-radius:18px;border:1px solid rgba(242,193,78,.35);background:linear-gradient(135deg,rgba(242,193,78,.12),rgba(167,149,255,.08))}
+.cc-buy b{font:400 1.8rem/1 var(--display);color:#F7E3B0;letter-spacing:.01em}
+.cc-go{padding:.85rem 1.6rem;border-radius:999px;color:#1a1206;background:linear-gradient(135deg,#FFE9A8,#F2C14E);text-decoration:none;font-weight:600}
+.cc-thumb{flex:none;width:54px;height:54px;border-radius:14px;object-fit:cover}
+.menu .cc-opt{background:#120f1c url(img/cosmic-thumb.webp) center/cover;color:#fff;position:relative;isolation:isolate;overflow:hidden}
+.menu .cc-opt::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(13,11,26,.88),rgba(13,11,26,.45))}
+.menu .cc-opt .cc-thumb{display:none}
+.menu .cc-opt b,.menu .cc-opt .arr{color:#fff}
+.menu .cc-opt small{color:#F2C14E}
+.dmenu .cc-opt small{color:#F2C14E}
+.menu .cc-opt{min-height:112px;background-position:center 30%}
