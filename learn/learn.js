@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.38';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.39';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://midlife-mystic.com/course/';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -487,19 +487,30 @@ function admin() {
 async function loadPeople() { try { S.people = await store.people(); } catch (e) { console.error(e); S.people = []; } render(); }
 
 /* ---------- sign in ---------- */
+/* The sign-in page features what they came for. With no ?for= it’s the free 5-day course; a purchase
+   link adds ?for=<product> (mystic-method, mlam), and the page leads with that. The choice is kept on
+   this device, so after the email link they land on it. */
+const GATE = {
+  kumara: { kick: 'Free 5-day mini course', h: 'Align with your <em>desire.</em>', lede: 'Enter your email and we’ll send you a link to start.' },
+  'mystic-method': { kick: 'Thank you for your order', h: 'Mystic <em>Method.</em>', lede: 'Enter the email you used at checkout. We’ll send you a link to create your account and access your course.' },
+  mlam: { kick: 'Welcome to the program', h: 'Market Like a <em>Mystic.</em>', lede: 'Enter the email you used at checkout. We’ll send you a link to create your account and access the program.' } };
+const gateFor = () => { const q = (location.search.match(/[?&]for=([^&]+)/) || [])[1]; if (q && GATE[q]) { try { localStorage.setItem('mm-gate-for', q); } catch (e) {} return q; }
+  try { const k = localStorage.getItem('mm-gate-for'); if (GATE[k]) return k; } catch (e) {} return 'kumara'; };
 function auth(msg, sent) {
-  setTheme('var(--leaf)');
+  const k = gateFor(), g = GATE[k], pr = PRODUCTS[k];
+  setTheme(pr.c);
   const pre = (location.hash.match(/email=([^&]+)/) || [])[1];
-  const bg = '<div class="gate-bg" aria-hidden="true"><img src="img/kumara-path.webp" alt=""></div>';
-  const head = `<div class="logo"><img src="img/mm-wordmark.webp" alt="Mystic Method"><small>by The Midlife Mystic</small></div><div class="face"><img src="img/mystic-face.webp" alt=""></div>`;
-  const foot = `<p class="gate-foot"><a href="https://midlife-mystic.com" target="_blank" rel="noopener">midlife-mystic.com</a></p>`;
-  if (sent) return `${bg}<div class="gate fade">${head}
+  const bg = `<div class="gate-bg" data-for="${k}" aria-hidden="true"><img src="img/${pr.img}.webp" alt=""></div>`;
+  const head = `<div class="gate-mark"><img src="img/mm-wordmark.webp" alt="Mystic Method"></div>
+    <p class="gate-kick" style="--pc:${pr.c}">${g.kick}</p>`;
+  const foot = `<p class="gate-foot">Already have an account? Same email, same link.<br><a href="https://midlife-mystic.com" target="_blank" rel="noopener">midlife-mystic.com</a></p>`;
+  if (sent) return `${bg}<div class="gate fade" style="--pc:${pr.c}">${head}
     <h1>Check your <em>email.</em></h1>
     <p class="lede">${msg}</p>
-    <button class="textlink" data-act="again">Use a different email</button>${foot}</div>`;
-  return `${bg}<div class="gate fade">${head}
-    <h1>Your <em>library.</em></h1>
-    <p class="lede">Enter your email and we’ll send you a link to come in.</p>
+    <button class="textlink" data-act="again">Use a different email</button></div>`;
+  return `${bg}<div class="gate fade" style="--pc:${pr.c}">${head}
+    <h1>${g.h}</h1>
+    <p class="lede">${g.lede}</p>
     <form id="magic" class="gate-form">
       <div class="pill"><input type="email" name="email" required autocomplete="email" aria-label="Email" placeholder="Your email" value="${esc(pre ? decodeURIComponent(pre) : '')}"><button class="go" aria-label="Send me a link"><span></span></button></div>
       <details class="pw"><summary>Use a password instead</summary>
@@ -651,7 +662,9 @@ async function enter(user) {
   app.innerHTML = '<p class="loading">Accessing Mystic Meadow…</p>';
   try { [S.role, S.owns, S.mm, S.km, S.avatar] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara'), store.avatar().catch(() => null)]); }
   catch (e) { console.error(e); app.innerHTML = '<p class="loading">Couldn’t open your library. Please refresh.</p>'; return; }
-  const p = location.hash.slice(1);
+  let p = location.hash.slice(1);
+  try { const f = (location.search.match(/[?&]for=([^&]+)/) || [])[1] || localStorage.getItem('mm-gate-for'); if (!PRODUCTS[p] && PRODUCTS[f] && f !== 'kumara') p = f; localStorage.removeItem('mm-gate-for'); } catch (e) {}   // they came for something: open it
+  if (location.search) history.replaceState(null, '', location.pathname + (PRODUCTS[p] ? '#' + p : ''));
   S.product = PRODUCTS[p] || (p === 'admin' && isAdmin()) ? p : 'home';
   render(); preview();
   try { if (sessionStorage.getItem('mm-as') && isAdmin()) viewAs(true); } catch (e) {}
