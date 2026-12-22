@@ -659,3 +659,89 @@ dialog.swiped.closing[open]{animation:none!important;opacity:0}
 .sh-bare .x{right:14px;top:14px;z-index:1}
 .fb-ic{display:inline-grid;place-items:center;width:22px;height:22px;margin:0 2px;border-radius:50%;vertical-align:-5px;background:linear-gradient(135deg,#FFE36B,#FFB36B)}
 .fb-ic svg{width:13px;height:13px;fill:none;stroke:#1a1206;stroke-width:2;stroke-linejoin:round}
+
+/* ---------- feedback, v1.47: smooth folds, chips that glow in, the avatar inline ---------- */
+.av-dlg .av-host{display:flex;flex-direction:column;max-height:inherit;min-height:0}
+.fb-fold{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .42s cubic-bezier(.2,.8,.2,1),opacity .3s ease,transform .42s cubic-bezier(.2,.8,.2,1);transform:translateY(-4px)}
+.fb-fold>div{min-height:0;overflow:hidden}
+.fb-fold.open{grid-template-rows:1fr;opacity:1;transform:none}
+.fb-kinds button{position:relative;isolation:isolate;overflow:hidden;transition:color .3s ease,border-color .3s ease,transform .2s ease}
+.fb-kinds button::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(135deg,#FFE36B,#FFB36B);opacity:0;transform:scale(.6);transition:opacity .3s ease,transform .4s cubic-bezier(.2,.8,.2,1)}
+.fb-kinds button[aria-checked=true],.fb-kinds button[aria-pressed=true]{background:none;border-color:transparent;color:#1a1206}
+.fb-kinds button[aria-checked=true]::before,.fb-kinds button[aria-pressed=true]::before{opacity:1;transform:none}
+.fb-kinds button:active{transform:scale(.96)}
+.fb-about{margin:0 0 12px}
+.fb-dd{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border-radius:14px;border:1px solid rgba(244,237,227,.14);background:rgba(244,237,227,.05);color:var(--ink);cursor:pointer;text-align:left;transition:border-color .25s,background .25s}
+.fb-dd:hover,.fb-dd[aria-expanded=true]{border-color:rgba(255,179,107,.5);background:rgba(244,237,227,.08)}
+.fb-dd small{font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.fb-dd b{flex:1;font-weight:500;font-size:.95rem}
+.fb-dd .chev{width:8px;height:8px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.fb-dd[aria-expanded=true] .chev{transform:rotate(-135deg) translateY(-2px)}
+.fb-opts{display:grid;gap:2px;padding:6px 0 2px}
+.fb-opts button{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border:0;border-radius:12px;background:none;color:var(--ink);font:400 .93rem/1.2 var(--body);text-align:left;cursor:pointer;transition:background .2s,color .2s,padding .3s}
+.fb-opts button:hover{background:rgba(244,237,227,.06)}
+.fb-opts button.on{color:#FFB36B;background:rgba(255,179,107,.1)}
+.fb-opts .arr{font-style:normal;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.fb-opts button.on .arr{transform:rotate(90deg)}
+.fb-sub .fb-opts{margin-left:14px;padding:2px 0 4px;border-left:1px solid rgba(255,179,107,.3)}
+.fb-sub .fb-opts button{font-size:.88rem;padding:8px 12px}
+.fb-tx{transition:border-color .25s,box-shadow .25s}
+.fb-tx.nudge{animation:nudge .4s ease}
+@keyframes nudge{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.fb-whoin{display:flex;align-items:center;gap:14px;padding:6px 0 4px}
+.fb-av{flex:none;display:grid;justify-items:center;gap:4px;border:0;background:none;color:var(--muted);cursor:pointer;padding:0}
+.fb-avpic{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;padding:3px;background:conic-gradient(from 200deg,#FFD43B,#FF8A3D,#FF4F9A,#A795FF,#FFD43B);font:500 1.3rem/1 var(--display);color:#1a1206;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.fb-av:hover .fb-avpic{transform:scale(1.05)}
+.fb-avpic svg,.fb-avpic img{width:100%;height:100%;border-radius:50%;display:block;object-fit:cover}
+.fb-av i{font-style:normal;font-size:.72rem;text-decoration:underline;text-underline-offset:2px}
+.fb-name{flex:1;display:grid;gap:4px}
+.fb-name small{font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.fb-name input{padding:10px 12px;border-radius:12px;border:1px solid rgba(244,237,227,.14);background:rgba(244,237,227,.05);color:var(--ink);font:400 1rem/1.2 var(--body)}
+.fb-name input:focus{outline:2px solid #FFB36B;outline-offset:1px}
+.fb-avhost .av-ed{margin:8px 0 4px;border-radius:18px;border:1px solid rgba(244,237,227,.1);background:rgba(10,8,18,.35);overflow:hidden}
+.fb-avhost .av-rows{max-height:280px}
+.fb-avhost .av-foot{padding-bottom:12px}
+.watch>span{transition:opacity .2s}
+.watch{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .3s,filter .3s,opacity .3s}
+.watch:active{transform:scale(.97)}
+.watch.busy{pointer-events:none;filter:saturate(.7)}
+.watch.busy::after{content:"";width:14px;height:14px;margin-left:2px;border-radius:50%;border:2px solid rgba(15,26,20,.25);border-top-color:#0f1a14;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+dialog.sheet .sh-in{transition:height .42s cubic-bezier(.2,.8,.2,1)}
+.sh-in>*{transition:opacity .18s ease,transform .3s cubic-bezier(.2,.8,.2,1)}
+.sh-in.sw-out{overflow:hidden}
+.sh-in.sw-out>*{opacity:0;transform:translateY(6px)}
+@media (prefers-reduced-motion:reduce){.fb-fold,.fb-kinds button,.fb-kinds button::before,dialog.sheet .sh-in,.sh-in>*{transition:none}}
+
+/* ---------- Cosmic Creativity: a design studio, not a meadow ---------- */
+.cc-mark{position:relative;flex:none;width:54px;height:54px;border-radius:14px;overflow:hidden;background:#F2ECE0}
+.cc-mark i{position:absolute;border-radius:50%}
+.cc-mark i:nth-child(1){width:30px;height:30px;left:6px;top:8px;background:#E8462E}
+.cc-mark i:nth-child(2){width:22px;height:22px;right:5px;bottom:6px;background:#1E3FA8;mix-blend-mode:multiply}
+.cc-mark i:nth-child(3){width:6px;height:6px;right:12px;top:10px;background:#141018}
+.cc-opt .cc-tx{flex:1;display:grid;gap:2px;text-align:left}
+.cc-opt small{color:#C9B8FF}
+.menu .cc-opt{display:flex;align-items:center;gap:12px;margin-top:10px;border-top:1px solid rgba(244,237,227,.08);padding-top:14px}
+.dmenu .cc-opt{border-top:1px solid rgba(244,237,227,.08)}
+.dmenu .cc-opt .cc-mark{width:64px;height:64px}
+.cc-art{position:relative;height:230px;overflow:hidden;background:#F2ECE0;border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.cc-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(20,16,24,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(20,16,24,.08) 1px,transparent 1px);background-size:24px 24px}
+.cc-o1,.cc-o2,.cc-o3,.cc-star,.cc-bar{position:absolute}
+.cc-o1{width:170px;height:170px;left:12%;top:22px;border-radius:50%;background:#E8462E;animation:ccDrift 9s ease-in-out infinite alternate}
+.cc-o2{width:120px;height:120px;left:46%;top:72px;border-radius:50%;background:#1E3FA8;mix-blend-mode:multiply;animation:ccDrift 11s ease-in-out infinite alternate-reverse}
+.cc-o3{width:64px;height:64px;right:12%;top:28px;border-radius:50%;border:10px solid #F2B705;box-sizing:border-box}
+.cc-bar{left:0;right:0;bottom:36px;height:10px;background:#141018}
+.cc-star{right:22%;bottom:62px;width:14px;height:14px;background:#141018;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
+@keyframes ccDrift{to{transform:translate(14px,-8px)}}
+dialog.sheet .cc-art~.x{top:14px;right:14px;z-index:2}
+.cc-in{margin-top:0;padding-top:20px}
+.cc-note{margin-top:16px;padding:14px 16px;border-radius:14px;border:1px solid rgba(201,184,255,.3);background:rgba(201,184,255,.07);font-size:.92rem;line-height:1.5}
+.cc-note b{color:#C9B8FF;font-weight:500}
+@media (prefers-reduced-motion:reduce){.cc-o1,.cc-o2{animation:none}}
+.menu .cc-opt{width:100%;min-height:84px;margin-top:14px;padding:14px 18px 14px 14px;border:0;border-radius:20px;background:#F2ECE0;color:#141018;cursor:pointer;background-image:linear-gradient(rgba(20,16,24,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(20,16,24,.06) 1px,transparent 1px);background-size:18px 18px;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.menu .cc-opt:hover{transform:translateY(-1px)}
+.menu .cc-opt .cc-mark{background:#fff}
+.menu .cc-opt small{font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:#E8462E;font-weight:600}
+.menu .cc-opt b{font:400 1.2rem/1.15 var(--display);color:#141018}
+.menu .cc-opt .arr{font-style:normal;color:#141018}
+.dmenu .cc-opt small{color:#C9B8FF}

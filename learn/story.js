@@ -3,7 +3,7 @@
    all just move t. Words: Mystic’s, with the rest drafted in his voice at his request; chapters with no beats yet show as “coming soon”. */
 
 const IMG = 'img/story/';
-const MUSIC = 'https://midlife-mystic.com/relax/listen/kum-music.mp3';   // a stand-in; learn.js passes its own (STORY_MUSIC), unlocked in the tap
+const MUSIC = 'audio/evena-sorel.mp3';   // learn.js passes its own copy (STORY_MUSIC), unlocked in the tap
 
 /* a beat: one picture for a while, maybe with words. from/to: the slow camera move, as [scale, x%, y%] */
 const CHAPTERS = [

@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.46';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.47';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -15,7 +15,7 @@ const MLAM_SALES = 'https://marketlikeamystic.com/';
 const MLAM_BUY = 'https://marketlikeamystic.com/enroll/';
 const KUM = 'https://midlife-mystic.com/?from=meadow';   // from=meadow: at the end, Kūm offers the way back here
 const KUM_INTRO = '';
-const STORY_MUSIC = 'https://midlife-mystic.com/relax/listen/kum-music.mp3';   // keep in step with MUSIC in story.js   // the Kumara intro video (a video file’s address). Until it’s set, the intro shows a placeholder
+const STORY_MUSIC = 'audio/evena-sorel.mp3';   // the story’s music: “Evena” by Sorel. Keep in step with MUSIC in story.js
 
 const PRODUCTS = {
   kumara: { name: 'Align with your desire', sub: '5-day mini course', c: 'var(--leaf)', free: true, beta: true, img: 'kumara-path',
@@ -174,7 +174,8 @@ function top() {
     <nav class="dtabs" aria-label="Programs">${dtab('home', { name: 'Home', c: 'var(--orange)' })}
       <div class="dprog">
         <button class="dprog-btn ${PRODUCTS[S.product] ? 'on' : ''}" data-act="dmenu" aria-haspopup="menu" aria-expanded="false" style="--pc:${PRODUCTS[S.product]?.c || 'var(--orange)'}"><span>${PRODUCTS[S.product]?.name || 'Programs'}</span><i class="chev" aria-hidden="true"></i></button>
-        <div class="dmenu" role="menu" aria-label="Your programs">${Object.entries(PRODUCTS).map(([k, p]) => `<button class="dopt ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}"><img src="img/${p.img}.webp" alt=""><span><small>${p.sub}${p.beta ? BETA : ''}</small><b>${p.name}</b><em>${p.blurb}</em></span></button>`).join('')}</div>
+        <div class="dmenu" role="menu" aria-label="Your programs">${Object.entries(PRODUCTS).map(([k, p]) => `<button class="dopt ${S.product === k ? 'on' : ''}" role="menuitem" data-act="product" data-p="${k}" style="--pc:${p.c}"><img src="img/${p.img}.webp" alt=""><span><small>${p.sub}${p.beta ? BETA : ''}</small><b>${p.name}</b><em>${p.blurb}</em></span></button>`).join('')}
+          <button class="dopt cc-opt" role="menuitem" data-act="cosmic"><span class="cc-mark" aria-hidden="true"><i></i><i></i><i></i></span><span><small>Premium program · Coming soon</small><b>Cosmic Creativity</b><em>User experience design, at the highest level.</em></span></button></div>
       </div>${isAdmin() ? dtab('admin', { name: 'Admin', c: 'var(--lav)' }) : ''}</nav>
     <button class="cur" data-act="menu" aria-haspopup="menu" aria-expanded="false" style="--pc:${cur.c}"><b>${label}</b><span class="chev" aria-hidden="true"></span></button>
     <button class="tb fb-open" data-act="feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.6.5-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z"/></svg><span>Feedback</span></button>
@@ -185,6 +186,7 @@ function top() {
         <span class="mh-tx"><small>Home</small><b>Mystic Meadow</b></span>${onHome ? '<i class="here"><span></span>You’re here</i>' : '<i class="arr">→</i>'}</button>
       <div class="mhead"><span>Your programs</span></div>
       <ul class="ads">${Object.entries(PRODUCTS).map(([k, p]) => ad(k, p)).join('')}</ul>
+      <button class="opt cc-opt" role="menuitem" data-act="cosmic"><span class="cc-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="cc-tx"><small>Premium program · Coming soon</small><b>Cosmic Creativity</b></span><i class="arr">→</i></button>
       ${isAdmin() ? `<button class="opt madmin ${S.product === 'admin' ? 'on' : ''}" role="menuitem" data-act="product" data-p="admin">Admin · People and access</button>` : ''}</div></div>`;
 }
 
@@ -276,20 +278,21 @@ const AV_PARTS = [['hair', 'Hair'], ['eyes', 'Eyes'], ['eyebrows', 'Brows'], ['m
 const AV_COLORS = { skin: ['Skin', ['fbe3d3', 'f5d6c0', 'e8b796', 'd29b77', 'a96e4c', '7b4a2f', '553220']],
   hairC: ['Hair color', ['2b1d17', '4a3022', '7a4b2a', 'b07a45', 'd9b16a', 'eadbb6', 'a9a9a9', 'b5523b', 'a795ff', 'ff4f9a']],
   bg: ['Background', ['ffb36b', 'ffd43b', 'ff4f9a', 'a795ff', '7fe0b4', '5cc8d8', 'f4ede3', '2a2236']] };
-async function avatarEditor() {
+/* the avatar maker, one piece used everywhere: the account window, the feedback sheet, and later the Mystic Method.
+   mountAvatar(root, { onDone }) draws it inside root; onDone(saved) runs after Save or Cancel. */
+async function mountAvatar(root, { onDone = () => {}, closeBtn = false } = {}) {
   const m = await loadAv(), V = m.VARIANTS, rnd = a => a[Math.floor(Math.random() * a.length)];
   const shuffle = () => { const o = {}; AV_PARTS.forEach(([k, , opt]) => { o[k] = opt && Math.random() < .7 ? null : rnd(V[k]); }); o.freckles = Math.random() < .15; Object.entries(AV_COLORS).forEach(([k, [, c]]) => { o[k] = rnd(c); }); return o; };
   let a = S.avatar && !S.avatar.photo ? { ...S.avatar } : shuffle(), mode = S.avatar?.photo ? 'photo' : 'draw', photo = S.avatar?.photo || null, photoBlob = null;
   const opts = k => { const p = AV_PARTS.find(x => x[0] === k); return p[2] ? [null, ...V[k]] : V[k]; };
   const draw = () => {
-    dlg.querySelector('.av-ed').dataset.mode = mode;
-    dlg.querySelectorAll('.av-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
-    dlg.querySelector('.av-big').innerHTML = mode === 'photo' ? (photo ? `<img src="${esc(photo)}" alt="">` : '<span class="av-empty">Your photo</span>') : m.avatarSvg(a);
-    AV_PARTS.forEach(([k]) => { const o = opts(k), i = o.indexOf(a[k] ?? null); dlg.querySelector(`[data-part="${k}"] em`).textContent = a[k] ? `${i + (o[0] === null ? 0 : 1)} of ${o.length - (o[0] === null ? 1 : 0)}` : 'None'; });
-    dlg.querySelector('[data-part="freckles"] em').textContent = a.freckles ? 'On' : 'Off';
-    dlg.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', a[b.dataset.k] === b.dataset.c)); };
-  dlg.classList.remove('sheet'); dlg.classList.add('acct-dlg', 'av-dlg');
-  dlg.innerHTML = `<div class="av-ed"><button class="x" aria-label="Close"></button>
+    root.querySelector('.av-ed').dataset.mode = mode;
+    root.querySelectorAll('.av-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+    root.querySelector('.av-big').innerHTML = mode === 'photo' ? (photo ? `<img src="${esc(photo)}" alt="">` : '<span class="av-empty">Your photo</span>') : m.avatarSvg(a);
+    AV_PARTS.forEach(([k]) => { const o = opts(k), i = o.indexOf(a[k] ?? null); root.querySelector(`[data-part="${k}"] em`).textContent = a[k] ? `${i + (o[0] === null ? 0 : 1)} of ${o.length - (o[0] === null ? 1 : 0)}` : 'None'; });
+    root.querySelector('[data-part="freckles"] em').textContent = a.freckles ? 'On' : 'Off';
+    root.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', a[b.dataset.k] === b.dataset.c)); };
+  root.innerHTML = `<div class="av-ed">${closeBtn ? '<button class="x" aria-label="Close"></button>' : ''}
     <div class="av-top"><div class="av-tabs" role="group" aria-label="Avatar or photo"><button data-av-act="mode" data-mode="draw">Draw</button><button data-av-act="mode" data-mode="photo">Photo</button></div>
       <span class="av-big"></span><button class="av-dice" data-av-act="shuffle">Shuffle</button>
       <label class="av-dice av-up">Choose a photo<input type="file" accept="image/*" hidden></label></div>
@@ -297,25 +300,30 @@ async function avatarEditor() {
       <div class="av-row" data-part="freckles"><span>Freckles</span><button data-av-act="frk" aria-label="Freckles">‹</button><em></em><button data-av-act="frk" aria-label="Freckles">›</button></div>
       ${Object.entries(AV_COLORS).map(([k, [n, cs]]) => `<div class="av-sw"><span>${n}</span><div>${cs.map(c => `<button class="sw" data-av-act="color" data-k="${k}" data-c="${c}" style="--sw:#${c}" aria-label="${n} ${c}"></button>`).join('')}</div></div>`).join('')}</div>
     <div class="av-foot"><button class="ghost" data-av-act="cancel">Cancel</button><button class="solid" data-av-act="save">Save</button></div></div>`;
-  dlg.onclick = null;
-  dlg.querySelector('.av-ed').addEventListener('click', async e => {
+  root.querySelector('.av-ed').addEventListener('click', async e => {
     const b = e.target.closest('[data-av-act]'); if (!b) return; const act = b.dataset.avAct, k = b.dataset.k;
     if (act === 'prev' || act === 'next') { const o = opts(k), i = o.indexOf(a[k] ?? null); a[k] = o[(i + (act === 'next' ? 1 : -1) + o.length) % o.length]; }
     if (act === 'frk') a.freckles = !a.freckles;
     if (act === 'color') a[k] = b.dataset.c;
     if (act === 'shuffle') a = shuffle();
     if (act === 'mode') mode = b.dataset.mode;
-    if (act === 'cancel') return dlg.close();
+    if (act === 'cancel') return onDone(false);
     if (act === 'save') { b.disabled = true; b.textContent = 'Saving…';
       try { let v = a;
         if (mode === 'photo') { if (!photo) { b.disabled = false; b.textContent = 'Save'; return; } v = { photo: photoBlob ? await store.uploadPhoto(photoBlob) : photo }; }
-        await store.setAvatar(v); S.avatar = v; dlg.close(); paintAvatars(); flash('Avatar saved.'); }
+        await store.setAvatar(v); S.avatar = v; paintAvatars(); onDone(true); }
       catch (x) { console.error(x); b.disabled = false; b.textContent = 'Save'; flash('That didn’t save. Check your connection.'); } return; }
     draw(); });
-  dlg.querySelector('.av-up input').onchange = async e => { const f = e.target.files[0]; if (!f) return;
+  root.querySelector('.av-up input').onchange = async e => { const f = e.target.files[0]; if (!f) return;
     try { photoBlob = await squarePhoto(f); photo = URL.createObjectURL(photoBlob); mode = 'photo'; draw(); } catch (x) { alert(x.message); } };
-  dlg.querySelector('.x').onclick = () => dlg.close();
-  draw(); if (!dlg.open) dlg.showModal();
+  root.querySelector('.x')?.addEventListener('click', () => onDone(false));
+  draw();
+}
+async function avatarEditor() {
+  dlg.classList.remove('sheet'); dlg.classList.add('acct-dlg', 'av-dlg'); dlg.onclick = null;
+  dlg.innerHTML = '<div class="av-host"></div>';
+  await mountAvatar(dlg.firstChild, { closeBtn: true, onDone: saved => { dlg.close(); if (saved) flash('Avatar saved.'); } });
+  if (!dlg.open) dlg.showModal();
 }
 
 /* the featured pair on home: a half sheet on each, saying what it is and where to go from here */
@@ -395,7 +403,7 @@ function intro() {
   if (!betaSeen()) return betaNote(intro);
   if (KP.on) kpPlay(false);   // the story has its own music
   const music = new Audio(STORY_MUSIC); music.volume = 0; music.play().catch(() => {});   // unlocked in the tap itself, so it can play once the story opens
-  import('./story.js?v=9').then(m => window.__story = m.openStory({ autoplay: true, music, onFeedback: () => feedback(), onDone: () => { const first = !S.km.intro; watched();
+  import('./story.js?v=10').then(m => window.__story = m.openStory({ autoplay: true, music, onFeedback: () => feedback(), onDone: () => { const first = !S.km.intro; watched();
       return first ? '<b>Day 1 is unlocked.</b>' : ''; } }))
     .catch(e => { console.error(e); introVideo(); });
 }
@@ -440,25 +448,62 @@ function betaNote(then) {
 }
 const FB_KINDS = [['insight', 'Insight', 'Something you realized, noticed or woke up to'], ['question', 'Question', 'Anything you’d like to know'],
   ['issue', 'Issue', 'Something isn’t working the way you expected'], ['idea', 'General', 'Anything else on your mind']];
+/* what the feedback is about: five answers, and “A program” opens a second, smaller choice */
+const FB_ABOUT = [['meadow', 'Mystic Meadow'], ['program', 'A program'], ['kum', 'Kūm, the meditation'], ['story', 'The Kumara story'], ['other', 'Something else']];
+const FB_PROGRAMS = [['kumara', 'Align with your desire'], ['mystic-method', 'The Mystic Method'], ['mlam', 'Market Like a Mystic']];
+/* change what’s inside the open sheet without a jump: fade out, swap, glide to the new height, fade in */
+function swapSheet(html, after) {
+  const box = dlg.querySelector('.sh-in'); if (!box) return;
+  const h0 = box.offsetHeight; box.classList.add('sw-out');
+  setTimeout(() => { box.innerHTML = html; after?.(); box.style.height = 'auto'; const h1 = box.offsetHeight;
+    box.style.height = h0 + 'px'; box.offsetHeight; box.style.height = h1 + 'px'; box.classList.remove('sw-out');
+    setTimeout(() => { box.style.height = ''; }, 420); }, 180);
+}
 function feedback(kind = 'insight', inbox = isAdmin() && !S.as) {
   if (inbox) return feedbackInbox();
-  const place = document.documentElement.classList.contains('kstory-open') ? 'kumara story' : S.product;
+  const inStory = document.documentElement.classList.contains('kstory-open');
+  let about = inStory ? 'story' : PRODUCTS[S.product] ? 'program' : 'meadow', prog = PRODUCTS[S.product] ? S.product : null, av = S.avatar;
+  const label = () => about === 'program' ? (prog ? FB_PROGRAMS.find(x => x[0] === prog)[1] : 'A program') : FB_ABOUT.find(x => x[0] === about)[1];
   sheet(`<small class="sh-k" style="--pc:#FFB36B">Feedback</small><h2>What’s on your <em>mind?</em></h2>
-    <div class="fb-kinds" role="radiogroup" aria-label="Kind">${FB_KINDS.map(([k, n]) => `<button role="radio" data-k="${k}" aria-checked="${k === kind}">${n}</button>`).join('')}</div>
+    <div class="fb-kinds" role="radiogroup" aria-label="Kind">${FB_KINDS.map(([k, n]) => `<button role="radio" data-k="${k}" aria-checked="${k === kind}"><span>${n}</span></button>`).join('')}</div>
+    <div class="fb-about"><button class="fb-dd" aria-expanded="false"><small>About</small><b></b><i class="chev" aria-hidden="true"></i></button>
+      <div class="fb-fold"><div><div class="fb-opts">${FB_ABOUT.map(([k, n]) => `<button data-a="${k}">${n}${k === 'program' ? '<i class="arr">›</i>' : ''}</button>` + (k === 'program'
+          ? `<div class="fb-fold fb-sub"><div><div class="fb-opts">${FB_PROGRAMS.map(([k, n]) => `<button data-p="${k}">${n}</button>`).join('')}</div></div></div>` : '')).join('')}</div></div></div></div>
     <textarea class="fb-tx" rows="5" maxlength="5000"></textarea>
-    <label class="chk fb-share"><input type="checkbox"><span>Mystic can share this (first name only)</span></label>
-    <button class="watch fb-send">Send</button>${isAdmin() ? '<button class="sh-alt fb-inbox">See the feedback inbox</button>' : ''}`, 'fb-in');
-  const tx = dlg.querySelector('.fb-tx'), share = dlg.querySelector('.fb-share');
+    <div class="fb-fold fb-sharewrap"><div>
+      <label class="chk fb-share"><input type="checkbox"><span>Mystic can share this (first name only)</span></label>
+      <div class="fb-fold fb-who"><div><div class="fb-whoin">
+        <button class="fb-av" aria-label="Choose your avatar"><span class="fb-avpic"></span><i>Change</i></button>
+        <label class="fb-name"><small>First name</small><input type="text" maxlength="60" autocomplete="given-name"></label></div>
+        <div class="fb-fold fb-avfold"><div><div class="fb-avhost"></div></div></div></div></div></div></div>
+    <button class="watch fb-send"><span>Send</span></button>${isAdmin() ? '<button class="sh-alt fb-inbox">See the feedback inbox</button>' : ''}`, 'fb-in');
+  const q = x => dlg.querySelector(x), tx = q('.fb-tx'), fold = (el, on) => el.classList.toggle('open', on);
+  const paintAbout = () => { q('.fb-dd b').textContent = label();
+    dlg.querySelectorAll('[data-a]').forEach(b => b.classList.toggle('on', b.dataset.a === about));
+    dlg.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === prog)); };
+  const paintAv = () => { const el = q('.fb-avpic');
+    if (av?.photo) el.innerHTML = `<img src="${esc(av.photo)}" alt="">`; else if (av) loadAv().then(m => { el.innerHTML = avHtml(m, av); }); else el.textContent = ((S.user?.email || '?')[0]).toUpperCase(); };
   const pick = k => { kind = k; dlg.querySelectorAll('.fb-kinds button').forEach(b => b.setAttribute('aria-checked', b.dataset.k === k));
-    tx.placeholder = FB_KINDS.find(x => x[0] === k)[2] + '…'; share.hidden = k !== 'insight'; };
-  pick(kind);
-  dlg.querySelector('.fb-kinds').onclick = e => { const b = e.target.closest('button'); if (b) { pick(b.dataset.k); tx.focus(); } };
-  dlg.querySelector('.fb-inbox')?.addEventListener('click', feedbackInbox);
-  dlg.querySelector('.fb-send').onclick = async e => { const body = tx.value.trim(); if (!body) return tx.focus();
-    e.target.disabled = true; e.target.textContent = 'Sending…';
-    try { await store.feedback({ kind, body: smart(body), place, share: kind === 'insight' && share.querySelector('input').checked });
-      dlg.querySelector('.sh-in').innerHTML = `<small class="sh-k" style="--pc:#FFB36B">Feedback</small><h2>Thank <em>you.</em></h2><p>I read every one.</p><button class="watch" data-act="close-dlg">Close</button>`; }
-    catch (x) { console.error(x); e.target.disabled = false; e.target.textContent = 'Try again'; } };
+    tx.placeholder = FB_KINDS.find(x => x[0] === k)[2] + '…'; fold(q('.fb-sharewrap'), k === 'insight'); };
+  pick(kind); paintAbout(); paintAv();
+  if (about === 'program') fold(q('.fb-sub'), true);
+  q('.fb-kinds').onclick = e => { const b = e.target.closest('button'); if (b) pick(b.dataset.k); };
+  q('.fb-dd').onclick = () => { const on = !q('.fb-about > .fb-fold').classList.contains('open'); fold(q('.fb-about > .fb-fold'), on); q('.fb-dd').setAttribute('aria-expanded', on); };
+  q('.fb-opts').onclick = e => { const a = e.target.closest('[data-a]'), pp = e.target.closest('[data-p]');
+    if (a) { about = a.dataset.a; if (about !== 'program') { prog = null; fold(q('.fb-sub'), false); setTimeout(() => { fold(q('.fb-about > .fb-fold'), false); q('.fb-dd').setAttribute('aria-expanded', false); }, 160); } else fold(q('.fb-sub'), true); }
+    if (pp) { about = 'program'; prog = pp.dataset.p; setTimeout(() => { fold(q('.fb-about > .fb-fold'), false); q('.fb-dd').setAttribute('aria-expanded', false); }, 160); }
+    paintAbout(); };
+  q('.fb-share input').onchange = e => { fold(q('.fb-who'), e.target.checked); if (e.target.checked) setTimeout(() => q('.fb-name input').focus({ preventScroll: true }), 300); };
+  q('.fb-av').onclick = async () => { const f = q('.fb-avfold'); if (f.classList.contains('open')) return fold(f, false);
+    await mountAvatar(q('.fb-avhost'), { onDone: saved => { if (saved) { av = S.avatar; paintAv(); } fold(f, false); } }); fold(f, true); };
+  q('.fb-inbox')?.addEventListener('click', () => feedbackInbox());
+  q('.fb-send').onclick = async e => { const body = tx.value.trim(), btn = e.currentTarget; if (!body) { tx.classList.remove('nudge'); tx.offsetWidth; tx.classList.add('nudge'); return tx.focus(); }
+    const share = kind === 'insight' && q('.fb-share input').checked;
+    btn.disabled = true; btn.classList.add('busy'); btn.querySelector('span').textContent = 'Sending';
+    try { await store.feedback({ kind, body: smart(body), place: inStory && about === 'story' ? 'Kumara story' : label(), share,
+        ...(share ? { name: q('.fb-name input').value.trim().slice(0, 60) || null, avatar: av || null } : {}) });
+      swapSheet(`<small class="sh-k" style="--pc:#FFB36B">Feedback</small><h2>Thank <em>you.</em></h2><p>I read every one.</p><button class="watch" data-act="close-dlg"><span>Close</span></button>`); }
+    catch (x) { console.error(x); btn.disabled = false; btn.classList.remove('busy'); btn.querySelector('span').textContent = 'Try again'; } };
 }
 /* admins: everything people have sent, newest first; tick one off when it’s handled */
 async function feedbackInbox(filter = 'new') {
@@ -469,7 +514,7 @@ async function feedbackInbox(filter = 'new') {
     dlg.querySelector('.sh-in').innerHTML = `<small class="sh-k" style="--pc:#FFB36B">Feedback inbox</small><h2>${n} <em>new</em></h2>
       <div class="fb-kinds fb-filter">${[['new', 'New'], ['all', 'All'], ...FB_KINDS.map(([k, l]) => [k, l])].map(([k, l]) => `<button data-f="${k}" aria-pressed="${k === filter}">${l}</button>`).join('')}</div>
       <ul class="fb-list">${shown.map(f => `<li class="${f.done ? 'done' : ''}"><div class="fb-meta"><span class="fb-k k-${f.kind}">${FB_KINDS.find(x => x[0] === f.kind)?.[1] || f.kind}</span>
-        <span>${esc(f.email || '')}</span><span>${fmtDay(f.created_at.slice(0, 10))}${f.place ? ' · ' + esc(f.place) : ''}</span>${f.share ? '<span class="fb-ok">OK to share</span>' : ''}</div>
+        <span>${esc(f.email || '')}</span><span>${fmtDay(f.created_at.slice(0, 10))}${f.place ? ' · ' + esc(f.place) : ''}</span>${f.share ? `<span class="fb-ok">OK to share${f.name ? ' as ' + esc(f.name) : ''}</span>` : ''}</div>
         <p>${esc(f.body).replace(/\n/g, '<br>')}</p><button data-id="${f.id}">${f.done ? 'Mark as new' : 'Done'}</button></li>`).join('') || '<li class="fb-none">Nothing here.</li>'}</ul>
       <button class="sh-alt fb-write">Send feedback yourself</button>`;
     dlg.querySelector('.fb-filter').onclick = e => { const b = e.target.closest('button'); if (b) { filter = b.dataset.f; draw(); } };
@@ -477,6 +522,19 @@ async function feedbackInbox(filter = 'new') {
       f.done = !f.done; store.markFeedback(f.id, f.done).catch(x => console.error(x)); draw(); };
     dlg.querySelector('.fb-write').onclick = () => feedback('insight', false); };
   draw();
+}
+/* Cosmic Creativity: the next program, introduced here first. No price yet; Mystic’s words from the voice call */
+function cosmic() {
+  dlg.classList.add('sheet');
+  dlg.innerHTML = `<div class="cc-art" aria-hidden="true"><span class="cc-grid"></span><span class="cc-o1"></span><span class="cc-o2"></span><span class="cc-o3"></span><span class="cc-bar"></span><span class="cc-star"></span></div>
+    <button class="x" aria-label="Close"></button>
+    <div class="sh-in cc-in"><small class="sh-k" style="--pc:#C9B8FF">Premium program · Coming soon</small><h2>Cosmic <em>Creativity</em></h2>
+      <p class="sh-lede">A 5-week program that teaches user experience design, at a very high level.</p>
+      <p>User experience is one of the most valuable skills there is when it comes to building a valuable company. This is about learning how to develop incredibly valuable experiences.</p>
+      <p>From Mystic, who led user experience design for a startup that was acquired for $1 billion.</p>
+      <div class="cc-note"><b>A premium program.</b> More information will be available shortly.</div></div>`;
+  dlg.querySelector('.x').onclick = () => dlg.close();
+  if (!dlg.open) dlg.showModal(); else dlg.scrollTop = 0;
 }
 function updates() {
   sheet(`<small class="sh-k" style="--pc:#FFB36B">Updates</small>${UPDATES.map(u => `<article class="upd"><small>${fmtDay(u.d)}</small><h2>${u.t}</h2>${u.b}</article>`).join('')}`, 'up-in');
@@ -690,6 +748,7 @@ document.addEventListener('click', async e => {
   if (act === 'intro') return intro();
   if (act === 'feedback') { menu(false); return feedback(); }
   if (act === 'updates') { menu(false); return updates(); }
+  if (act === 'cosmic') { menu(false); dmenu(false); return cosmic(); }
   if (act === 'intro-done') return watched();
   if (act === 'intro-reset') { delete S.km.intro; store.saveProgress('kumara', S.km).catch(x => console.error(x)); dlg.close(); return render(); }
   if (act === 'close-dlg') return dlg.close();
