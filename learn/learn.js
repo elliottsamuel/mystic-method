@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.32';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.33';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://midlife-mystic.com/course/';
 const MM_BUY = 'https://buy.stripe.com/dRmcN51qFaLS2dBa6Z7ok07?prefilled_promo_code=FOUNDING';
@@ -274,7 +274,7 @@ function about(k) {
         <p><b>Kumara</b> comes from a lifetime of spiritual practice, world travel, and a love of the arts.</p>
         <p><b>The Mystic Method</b> comes from 25 years of designing advertising and products for the world’s biggest brands.</p>
         <p><b>Mystic Meadow</b> is where the two meet: spirituality and business, together.</p>
-        <a class="sh-alt" href="https://midlife-mystic.com/" target="_blank" rel="noopener">More about Midlife Mystic ↗</a></div>`;
+        <a class="sh-alt" href="https://midlife-mystic.com/about/" target="_blank" rel="noopener">More about Midlife Mystic ↗</a></div>`;
     dlg.querySelector('.x').onclick = () => dlg.close();
     if (!dlg.open) dlg.showModal(); else dlg.scrollTop = 0; return;
   }
