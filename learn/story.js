@@ -60,7 +60,9 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
     <p class="st-words" aria-live="polite"></p>
     <button class="st-x" aria-label="Close"></button>${onFeedback ? '<button class="st-fb">Feedback</button>' : ''}
     <div class="st-start"><button class="st-big" aria-label="Play"><span class="st-tri"></span></button><small>Turn your sound on</small></div>
-    <div class="st-end" hidden><p></p><div class="st-btns"><button class="st-again">Watch again</button><button class="st-begin">Begin Step 1</button></div><small class="st-credits">Music by Isaac Haines · Story by Mystic</small></div>
+    <div class="st-end" hidden>
+      <div class="st-credits"><span class="st-cr"><small>Story by</small><b>Mystic</b></span><i aria-hidden="true"></i><span class="st-cr"><small>Music by</small><b>Isaac Haines</b></span></div>
+      <div class="st-next"><p></p><button class="st-begin">Begin Step 1</button><button class="st-again"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Watch again</button></div></div>
     <div class="st-ctrl">
       <button class="st-pp" aria-label="Play"><span></span></button>
       <div class="st-bar" role="slider" aria-label="Chapters" tabindex="0">${chap.map((c, i) => `<span class="st-seg ${c.ready ? '' : 'soon'}" data-i="${i}"><i></i></span>`).join('')}</div>

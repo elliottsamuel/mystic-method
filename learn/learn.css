@@ -849,4 +849,18 @@ button.kday:hover::before{transform:scale(1.05)}
 .k-cover h2{text-shadow:0 2px 18px rgba(8,6,16,.6)}
 .klock.nudge{animation:knudge .45s ease}
 @keyframes knudge{20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(4deg)}}
-.st-credits{display:block;margin-top:14px;font-size:.68rem;letter-spacing:.08em;color:rgba(255,255,255,.7);text-shadow:0 1px 8px rgba(8,6,16,.8)}
+/* the end: a closing title card. The picture dims, the credits rise like the last page of a book, then the way on */
+.kstory .st-end{position:absolute;inset:0;z-index:5;left:0;bottom:0;translate:none;width:auto;padding:12vh 28px calc(env(safe-area-inset-bottom) + 110px);border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;background:radial-gradient(120% 80% at 50% 40%,rgba(14,10,24,.35),rgba(14,10,24,.85))!important;animation:stEndIn 1.4s ease both}
+.kstory .st-end[hidden]{display:none}
+@keyframes stEndIn{from{opacity:0}}
+.st-credits{display:grid;justify-items:center;gap:22px;margin:auto 0;animation:stRise 1.8s .3s cubic-bezier(.2,.8,.2,1) both}
+.st-credits i{width:42px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,227,163,.8),transparent)}
+.st-cr{display:grid;gap:6px}
+.st-cr small{font:500 .62rem var(--body);letter-spacing:.3em;text-transform:uppercase;color:rgba(255,227,163,.75)}
+.st-cr b{font:italic 300 clamp(1.9rem,8vw,2.6rem)/1.05 var(--display);color:#fff8ec;text-shadow:0 2px 24px rgba(8,6,16,.7)}
+@keyframes stRise{from{opacity:0;transform:translateY(14px);filter:blur(4px)}}
+.st-next{display:grid;justify-items:center;gap:12px;width:min(100%,340px);animation:stRise 1.4s 1.4s cubic-bezier(.2,.8,.2,1) both}
+.st-next p{margin:0 0 2px;font-size:.95rem;color:rgba(255,255,255,.85)}
+.st-next .st-begin{width:100%;padding:1em 1.4em;font-size:1rem}
+.st-next .st-again{display:inline-flex;align-items:center;gap:7px;padding:.5em 1em;background:none;color:rgba(255,255,255,.8);font:500 .85rem var(--body)}
+.st-next .st-again:hover{color:#fff}
