@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.35';
+const VERSION = 'v0.36';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -801,6 +801,9 @@ function openMenu() {
       <p class="menu-ver">Mystic Method ${VERSION}</p>
     </div>`;
   document.body.appendChild(m);
+  /* the card hangs from a nail at the avatar: both pieces pivot around its centre */
+  const nx = r.left + r.width / 2, ny = r.top + r.height / 2;
+  m.querySelectorAll('.menu-card,.menu-tab').forEach(el => { const b = el.getBoundingClientRect(); el.style.transformOrigin = `${nx - b.left}px ${ny - b.top}px`; });
   [...m.querySelectorAll('.menu-card > *')].forEach((n, i) => n.style.setProperty('--d', 40 + i * 35 + 'ms'));
   me.classList.add('hide'); me.setAttribute('aria-expanded', 'true');
   dimBars(true); requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('in')));
@@ -808,9 +811,9 @@ function openMenu() {
 function closeMenu(now) {
   const m = $('#menu'); if (!m) return;
   const me = $('.me'); if (me) { me.classList.remove('hide'); me.setAttribute('aria-expanded', 'false'); }
-  m.classList.remove('in'); dimBars(false);
+  m.classList.remove('in'); m.classList.add('out'); dimBars(false);
   if (now) { m.parentNode.removeChild(m); return; }
-  setTimeout(() => m.parentNode && m.parentNode.removeChild(m), 340);
+  setTimeout(() => m.parentNode && m.parentNode.removeChild(m), 520);
 }
 
 /* ---------- taps ---------- */

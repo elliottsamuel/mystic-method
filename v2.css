@@ -606,3 +606,12 @@ html,body{overflow-x:clip;max-width:100%}
 .rc-v.empty{font-style:normal;font-family:inherit;font-size:14px;color:rgba(255,255,255,.62);border-style:dashed;display:flex;align-items:center;gap:10px}
 .rc-v .plus{width:24px;height:24px;border-radius:50%;background:#e0458f;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:17px;flex:none}
 .list.rest{opacity:.82}
+
+/* ---------- the menu swings down from the avatar like a sign on a nail, and flies off the other way ---------- */
+#menu .menu-card,#menu .menu-tab{transition:none;opacity:0;transform:rotate(68deg)}
+#menu.in .menu-card,#menu.in .menu-tab{animation:menuSwing 1.05s cubic-bezier(.3,.6,.35,1) both}
+#menu.out .menu-card,#menu.out .menu-tab{animation:menuFly .5s cubic-bezier(.5,0,.75,.4) both}
+@keyframes menuSwing{0%{opacity:0;transform:rotate(68deg)}14%{opacity:1}48%{transform:rotate(-9deg)}70%{transform:rotate(4deg)}86%{transform:rotate(-1.5deg)}100%{opacity:1;transform:rotate(0)}}
+@keyframes menuFly{0%{opacity:1;transform:rotate(0)}100%{opacity:0;transform:rotate(-80deg)}}
+#menu.out .menu-x span{transition-duration:.3s}
+@media (prefers-reduced-motion:reduce){#menu.in .menu-card,#menu.in .menu-tab{animation:none;opacity:1;transform:none}#menu.out .menu-card,#menu.out .menu-tab{animation:none;opacity:0}}
