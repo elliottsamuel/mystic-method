@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.19';
+const VERSION = 'v0.20';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -898,7 +898,7 @@ async function plantFirst(f) {
 let tourAt = 0, tourSigned = false, tourCycle = 0;
 function openTour(signed) {
   tourSigned = !!signed; tourAt = 0;
-  tour.innerHTML = `<div class="tour-hdr"><div class="top"><span class="brand">Mystic <b>Method</b></span>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}<div class="dots">${SLIDES.map((_, j) => `<button class="${j === i ? 'on' : ''}" data-tour="go" data-i="${j}" aria-label="Frame ${j + 1}"></button>`).join('')}<span class="swipe">${i < ADS - 1 ? 'Swipe to see more' : ''}</span></div><div class="btns tour-go"><button class="btn primary" data-tour="start">Get started</button></div></section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}${tourSigned ? '' : `<section class="slide fl" data-i="${ADS + FLOW.length}"><div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Welcome back</small><h1>Step back into <em>your lake.</em></h1>
+  tour.innerHTML = `<div class="tour-hdr"><div class="top"><span class="brand">Mystic <b>Method</b></span>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}<div class="dots">${SLIDES.map((_, j) => `<button class="${j === i ? 'on' : ''}" data-tour="go" data-i="${j}" aria-label="Frame ${j + 1}"></button>`).join('')}<span class="swipe">${i < ADS - 1 ? 'Swipe to see more' : ''}</span></div><div class="btns tour-go"><button class="btn primary" data-tour="start">Get started</button></div></section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}${tourSigned ? '' : `<section class="slide fl" data-i="${ADS + FLOW.length}"><div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Welcome back</small><h1>Step back <em>in.</em></h1>
     <form class="signForm" novalidate><p class="f-lede">Enter your email and I’ll send you a link. No password needed.</p>
     <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
     <p class="micnote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn" type="button" data-tour="go" data-i="0">Back</button><button class="btn primary" type="submit">Send my link</button></div></form></section>`}`;
