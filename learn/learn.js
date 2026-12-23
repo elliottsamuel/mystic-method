@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.172';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.173';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -90,10 +90,12 @@ const fit = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 
 const pendingWant = () => { try { const w = localStorage.getItem('mm-want-pending'); return w ? { want_2027: w } : {}; } catch (e) { return {}; } };
 /* ?check: a small panel that shows where their Kūm answer is at each step (stays on in this browser until ?check=off) */
 const wantCheck = (() => { try { const q = location.search.match(/[?&]check(=off)?\b/); if (q) q[1] ? localStorage.removeItem('mm-check') : localStorage.setItem('mm-check', '1'); return localStorage.getItem('mm-check') === '1'; } catch (e) { return false; } })();
-function showCheck(step) { if (!wantCheck) return; let b = document.getElementById('mmcheck'); if (!b) { b = document.createElement('div'); b.id = 'mmcheck';
-    b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:rgba(0,0,0,.85);color:#fff;font:12px/1.45 ui-monospace,monospace;padding:10px 12px;border-radius:10px;border:1px solid #FF4F9A;pointer-events:none;white-space:pre-wrap'; document.body.appendChild(b); }
+const wantCheckOn = () => { try { return localStorage.getItem('mm-check') === '1'; } catch (e) { return false; } };
+function showCheck(step) { if (!wantCheck) return; let b = document.getElementById('mmcheck'); if (!wantCheckOn()) return; if (!b) { b = document.createElement('div'); b.id = 'mmcheck';
+    b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:rgba(0,0,0,.85);color:#fff;font:12px/1.45 ui-monospace,monospace;padding:10px 12px;border-radius:10px;border:1px solid #FF4F9A;white-space:pre-wrap'; document.body.appendChild(b); }
   let lp = '', ls = ''; try { lp = localStorage.getItem('mm-want-pending') || ''; ls = localStorage.getItem('mm-want-seen') || ''; } catch (e) {}
-  b.textContent = `Check · ${VERSION} · ${step}\nSigned in: ${S.user?.email || 'no'}\nWaiting in this browser: ${lp ? '“' + lp + '”' : 'nothing'}${ls ? ' (link opened ' + ls + ')' : ''}\nFrom sign-up: ${S.user?.user_metadata?.want_2027 ? '“' + S.user.user_metadata.want_2027 + '”' : 'nothing'}\nSaved on account: ${S.km?.want ? '“' + S.km.want + '”' : 'nothing'}\nDay 1 entries: ${Array.isArray(S.km?.d1) ? S.km.d1.length : 'none yet'}`; }
+  b.innerHTML = '<button type="button" aria-label="Close the check" style="position:absolute;top:4px;right:6px;width:32px;height:32px;border:0;background:none;color:#FF4F9A;font:22px/1 sans-serif;cursor:pointer" onclick="try{localStorage.removeItem(\'mm-check\')}catch(e){}this.parentNode.remove()">×</button><div></div>';   /* × turns it off in this browser */
+  b.lastChild.textContent = `Check · ${VERSION} · ${step}\nSigned in: ${S.user?.email || 'no'}\nWaiting in this browser: ${lp ? '“' + lp + '”' : 'nothing'}${ls ? ' (link opened ' + ls + ')' : ''}\nFrom sign-up: ${S.user?.user_metadata?.want_2027 ? '“' + S.user.user_metadata.want_2027 + '”' : 'nothing'}\nSaved on account: ${S.km?.want ? '“' + S.km.want + '”' : 'nothing'}\nDay 1 entries: ${Array.isArray(S.km?.d1) ? S.km.d1.length : 'none yet'}`; }
 const S = { user: null, avatar: null, role: 'member', owns: new Set(), product: null, mm: {}, km: {}, view: { day: null }, preview: false, people: null };
 let client = null;
 
