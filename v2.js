@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v2.17';
+const VERSION = 'v0.19';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -723,14 +723,6 @@ window.addEventListener('message', e => {
   if (e.data.close) closeMeadow();
 });
 
-/* the first tap on Beta: a short note, then the feedback sheet whenever they’re ready */
-function betaNote() {
-  let seen = false; try { seen = !!localStorage.getItem('mm-beta-seen'); localStorage.setItem('mm-beta-seen', '1'); } catch (e) {}
-  if (seen) return openMeadow('feedback');
-  openSheet(`<p class="eyebrow">Beta</p><h2>Still in <em>progress.</em></h2>
-    <p class="lede">I’m still working on this app, and it’s growing every week. If anything feels unclear, broken, or wonderful, I’d love to hear it.</p>
-    <div class="btns"><button class="btn" data-act="close">Not now</button><button class="btn primary" data-act="beta-go">Share feedback</button></div>`);
-}
 /* the menu drops from your avatar, nearly the width of the screen; the avatar turns into a close */
 function openMenu() {
   const me = $('.me'); if (!me) return;
@@ -826,10 +818,11 @@ document.addEventListener('click', async e => {
     case 'ripple-remove': { const r = S.ripples.find(x => x.id === id); await removeRow('ripples', r); closeSheet(); return render(); }
     case 'me': return openMenu();
     case 'menu-close': return closeMenu();
-    case 'feedback': return el.classList.contains('beta') ? betaNote() : openMeadow('feedback');
-    case 'beta-go': closeSheet(true); return openMeadow('feedback');
+    case 'feedback': return openMeadow('feedback');
     case 'edit-avatar': return openMeadow('avatar');
-    case 'sign-out': await client.auth.signOut(); closeSheet(true); location.reload(); return;
+    case 'sign-out': closeMenu(true); return openSheet(`<p class="eyebrow">Your account</p><h2>Sign out?</h2><p class="lede">Everything stays saved. Come back anytime with a link to your email.</p>
+      <div class="btns"><button class="btn" data-act="close">Stay</button><button class="btn primary" data-act="sign-out-yes">Sign out</button></div>`);
+    case 'sign-out-yes': el.disabled = true; el.textContent = 'Signing out…'; await client.auth.signOut(); closeSheet(true); location.reload(); return;
     case 'replay-tour': closeSheet(true); closeMenu(true); return openTour(true);
   }
 });
@@ -852,12 +845,12 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = fal
 const SLIDES = [
   () => `<div class="bg">${lakeSvg(null, { all: true, view: TOUR_VIEW })}</div><small>Mystic Method</small><h1>Finally, one calm place for <em>everything</em> you want.</h1>
     <p>Your dreams, your family, your body, your work, your purpose. All of it held in one beautiful place, so nothing that matters slips away again.</p>`,
-  () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>The Lake</small><h1>5 circles. <em>Your whole life.</em></h1>
+  () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>The Lake</small><h1>5 circles.<br><em>Your whole life.</em></h1>
     <p>Self, Ohana, Collective, Afterglow and Kumara. Write how each one looks and feels when it’s true, and watch your days begin to arrange themselves around it.</p>`,
   () => `<div class="bg"><div class="river-bg"></div></div><small>The River</small><h1>Always know <em>where you are</em>, and where you’re going.</h1>
     <p>Every dream flows from A to B. When you can see both, the next step stops being a mystery and starts feeling obvious, even exciting.</p>
     <div class="mini-ab"><div class="abrow b"><i>B</i><span>My book is out in the world, and readers love it.</span></div><div class="abgap"></div><div class="abrow a"><i>A</i><span>Three chapters written, and a lot of doubt.</span></div></div>`,
-  () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Today</small><h1>Do less. <em>Arrive sooner.</em></h1>
+  () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Today</small><h1>Do less.<br><em>Arrive sooner.</em></h1>
     <p>A few small drops, placed on the right day, carry you further than a hundred to-do lists. Clarify, visualize, feel, follow, enjoy.</p>`,
   () => `<div class="bg">${lakeSvg(2, { view: TOUR_VIEW })}</div><small>Trees</small><h1>Never lose a <em>brilliant idea</em> again.</h1>
     <p>Speak it the moment it arrives. Watch it grow from seed to tree, and turn the best ones into something real with a single tap.</p>
@@ -905,17 +898,21 @@ async function plantFirst(f) {
 let tourAt = 0, tourSigned = false, tourCycle = 0;
 function openTour(signed) {
   tourSigned = !!signed; tourAt = 0;
-  tour.innerHTML = `<span class="brand">Mystic <b>Method</b></span>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}<div class="dots">${SLIDES.map((_, j) => `<button class="${j === i ? 'on' : ''}" data-tour="go" data-i="${j}" aria-label="Frame ${j + 1}"></button>`).join('')}<span class="swipe">${i < ADS - 1 ? 'Swipe to see more' : ''}</span></div><div class="btns tour-go"><button class="btn primary" data-tour="start">Get started</button></div></section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}`;
+  tour.innerHTML = `<div class="tour-hdr"><div class="top"><span class="brand">Mystic <b>Method</b></span>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}<div class="dots">${SLIDES.map((_, j) => `<button class="${j === i ? 'on' : ''}" data-tour="go" data-i="${j}" aria-label="Frame ${j + 1}"></button>`).join('')}<span class="swipe">${i < ADS - 1 ? 'Swipe to see more' : ''}</span></div><div class="btns tour-go"><button class="btn primary" data-tour="start">Get started</button></div></section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}${tourSigned ? '' : `<section class="slide fl" data-i="${ADS + FLOW.length}"><div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Welcome back</small><h1>Step back into <em>your lake.</em></h1>
+    <form class="signForm" novalidate><p class="f-lede">Enter your email and I’ll send you a link. No password needed.</p>
+    <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
+    <p class="micnote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn" type="button" data-tour="go" data-i="0">Back</button><button class="btn primary" type="submit">Send my link</button></div></form></section>`}`;
   $$('textarea', tour).forEach(grow);
   tour.hidden = false; nav.hidden = true; fab.hidden = true; hdr.hidden = true; document.documentElement.classList.add('locked');
   tourGo(0);
 }
 const tourLast = () => ADS + FLOW.length - 1;
 function tourGo(i) {
-  tourAt = Math.max(0, Math.min(tourLast(), i));
+  tourAt = Math.max(0, Math.min(tourLast() + (tourSigned ? 0 : 1), i));
+  const tin = $('.tour-in', tour); if (tin) tin.classList.toggle('gone', tourAt === tourLast() + 1);
   if (tourAt === tourLast()) { const f = tourAnswers(); $('.f-title', tour).textContent = firstTitle(f.want); $('.f-b', tour).textContent = one(f.b); $('.f-a', tour).textContent = one(f.a); }
   if (tourAt === ADS + 1) { const e = $('.slide.fl .echo', tour); if (e) e.textContent = firstTitle(tourAnswers().want) + '.'; }
-  $$('.slide', tour).forEach(s => s.classList.toggle('on', +s.dataset.i === tourAt));
+  $$('.slide', tour).forEach(s => { const k = +s.dataset.i; s.classList.toggle('on', k === tourAt); s.classList.toggle('past', k < tourAt); });
   clearInterval(tourCycle);
   if (tourAt === 1) { let p = 1; tourCycle = setInterval(() => { p = p % 5 + 1; $$('#tourLake .ring-hl').forEach(g => g.classList.toggle('on', +g.dataset.ring === p)); }, 1300); }
 }
@@ -928,6 +925,7 @@ tour.addEventListener('click', async e => {
   const b = e.target.closest('[data-tour]'); if (!b) return;
   const t = b.dataset.tour;
   if (t === 'start') { stopMic(); return tourGo(ADS); }
+  if (t === 'signin') { stopMic(); return tourGo(tourLast() + 1); }
   if (t === 'go') return tourGo(+b.dataset.i);
   if (t === 'done') return closeTour();
   if (t === 'want') { $$('.want', tour).forEach(x => x.classList.toggle('on', x === b)); const ta = $('[name="want"]', tour); ta.value = b.textContent; grow(ta); ta.closest('.fbox').classList.add('glow'); setTimeout(() => ta.closest('.fbox').classList.remove('glow'), 900); return; }
@@ -938,18 +936,24 @@ tour.addEventListener('click', async e => {
   if (t === 'f-save') { b.disabled = true; const c = await plantFirst(tourAnswers()).catch(() => null); closeTour(); if (c) openCurrent(c.id); }
 });
 tour.addEventListener('submit', async e => {
-  e.preventDefault(); const f = e.target, email = f.email.value.trim(), note = $('#tourNote');
+  e.preventDefault(); const f = e.target, email = f.email.value.trim(), note = f.querySelector('.micnote'), back = f.classList.contains('signForm');
   if (!/^\S+@\S+\.\S+$/.test(email)) { const b = f.querySelector('.fbox'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); b.style.borderColor = 'var(--pink)'; note.textContent = 'That email doesn’t look quite right.'; return; }
-  const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Sending…';
-  const first = tourAnswers(); firstSet({ ...first, at: Date.now() });
+  const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Sending…';
+  const first = back ? { want: '', b: '', a: '' } : tourAnswers(); if (!back) firstSet({ ...first, at: Date.now() });
   const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, data: { mm_first: { want: one(first.want), b: one(first.b), a: one(first.a) } } } });
   btn.disabled = false;
-  if (error) { btn.textContent = 'Send my link'; note.textContent = 'Couldn’t send it. ' + error.message; return; }
-  f.outerHTML = `<p class="f-sent">Your link is on its way to ${esc(email)}. Open it on this phone, and your first current will be waiting in your lake.</p>`;
+  if (error) { btn.textContent = back ? 'Send my link' : 'Save and step in'; note.textContent = 'Couldn’t send it. ' + error.message; return; }
+  f.outerHTML = back ? `<p class="f-sent">Your link is on its way to ${esc(email)}. Open it on this phone and you’ll be right back in your lake.</p>` : `<p class="f-sent">Your link is on its way to ${esc(email)}. Open it on this phone, and your first current will be waiting in your lake.</p>`;
 });
 (() => { let x0 = null;
+  const cur = () => $(`.slide[data-i="${tourAt}"]`, tour);
+  const letGo = () => { const s = cur(); if (s) { s.classList.remove('drag'); s.style.removeProperty('--dx'); } };
   tour.addEventListener('touchstart', e => { x0 = e.target.closest('input,textarea,button') || tourAt >= ADS ? null : e.touches[0].clientX; }, { passive: true });
-  tour.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) tourGo(Math.min(ADS - 1, tourAt + (dx < 0 ? 1 : -1))); }, { passive: true });
+  tour.addEventListener('touchmove', e => { if (x0 == null) return; const dx = e.touches[0].clientX - x0, s = cur(); if (!s) return;
+    const edge = (dx > 0 && tourAt === 0) || (dx < 0 && tourAt === ADS - 1) ? .25 : 1;   // a soft resistance at either end
+    s.classList.add('drag'); s.style.setProperty('--dx', dx * .55 * edge + 'px'); }, { passive: true });
+  tour.addEventListener('touchcancel', () => { x0 = null; letGo(); }, { passive: true });
+  tour.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; letGo(); if (Math.abs(dx) > 50) tourGo(Math.min(ADS - 1, tourAt + (dx < 0 ? 1 : -1))); }, { passive: true });
 })();
 
 /* ---------- start ---------- */

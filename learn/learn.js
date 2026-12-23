@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.193';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.194';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
 const EMBED = (location.search.match(/[?&]embed=(feedback|avatar)\b/) || [])[1] || null;
@@ -691,6 +691,15 @@ const FB_KINDS = [['insight', 'Insight', 'Something you realized, noticed or wok
   ['issue', 'Issue', 'Something isn’t working the way you expected'], ['idea', 'General', 'Anything else on your mind']];
 /* what the feedback is about: four answers, and “Programs and experiences” opens a second, smaller choice */
 const FB_ABOUT = [['meadow', 'Mystic Meadow'], ['app', 'The Mystic Method app'], ['program', 'Programs and experiences'], ['other', 'Something else']];
+/* the line under the title follows what the feedback is about */
+const FB_LINES = {
+  meadow: 'Mystic Meadow is still growing. Tell me what’s helping, and what could be easier.',
+  app: 'The Mystic Method app is brand new and still in testing. Tell me what feels clear, what’s confusing, and what you’d love it to do.',
+  program: 'Tell me how it’s landing for you: what’s helping, and what could be clearer.',
+  kum: 'Tell me what you felt, what you noticed, and anything that pulled you out of it.',
+  story: 'Tell me what moved you, and anything that didn’t quite land.',
+  other: 'Anything at all. I read every one.' };
+const fbLine = (about, prog) => FB_LINES[about === 'program' && FB_LINES[prog] ? prog : about] || FB_LINES.other;
 const FB_PROGRAMS = [['kumara', 'Align with your desire'], ['mystic-method', 'The Mystic Method'], ['mlam', 'Market Like a Mystic'], ['kum', 'Kūm, the meditation'], ['story', 'The Kumara story']];
 /* change what’s inside the open sheet without a jump: fade out, swap, glide to the new height, fade in */
 function swapSheet(html, after) {
@@ -705,7 +714,7 @@ function feedback(kind = 'insight', inbox = isAdmin() && !S.as, startAbout = nul
   const inStory = document.documentElement.classList.contains('kstory-open');
   let prevAbout = 'meadow', about = startAbout || (inStory || PRODUCTS[S.product] ? 'program' : 'meadow'), prog = inStory ? 'story' : PRODUCTS[S.product] ? S.product : null, av = S.avatar;
   const label = () => about === 'program' ? (prog ? FB_PROGRAMS.find(x => x[0] === prog)[1] : 'Programs and experiences') : FB_ABOUT.find(x => x[0] === about)[1];
-  sheet(`<small class="sh-k" style="--pc:#FFB36B">Feedback</small><h2>What’s on your <em>mind?</em></h2>
+  sheet(`<small class="sh-k" style="--pc:#FFB36B">Feedback</small><h2>What’s on your <em>mind?</em></h2><p class="fb-line"></p>
     <div class="fb-kinds" role="radiogroup" aria-label="Kind">${FB_KINDS.map(([k, n]) => `<button role="radio" data-k="${k}" aria-checked="${k === kind}"><span>${n}</span></button>`).join('')}</div>
     <div class="fb-about"><button class="fb-dd" aria-expanded="false"><small>About</small><b></b><i class="chev" aria-hidden="true"></i></button>
       <div class="fb-fold"><div><div class="fb-opts">${FB_ABOUT.map(([k, n]) => `<button data-a="${k}">${n}${k === 'program' ? '<i class="arr">›</i>' : ''}</button>` + (k === 'program'
@@ -720,6 +729,8 @@ function feedback(kind = 'insight', inbox = isAdmin() && !S.as, startAbout = nul
     <button class="watch fb-send"><span>Send</span></button>${isAdmin() ? '<button class="sh-alt fb-inbox">See the feedback inbox</button>' : ''}`, 'fb-in');
   const q = x => dlg.querySelector(x), tx = q('.fb-tx'), fold = (el, on) => el.classList.toggle('open', on);
   const paintAbout = () => { q('.fb-dd b').textContent = label();
+    const ln = q('.fb-line'), t = fbLine(about, prog);
+    if (ln.textContent !== t) { if (!ln.textContent) ln.textContent = t; else { ln.classList.add('swap'); clearTimeout(ln._t); ln._t = setTimeout(() => { ln.textContent = t; ln.classList.remove('swap'); }, 180); } }
     dlg.querySelectorAll('[data-a]').forEach(b => b.classList.toggle('on', b.dataset.a === about));
     dlg.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === prog)); };
   const paintAv = () => { const el = q('.fb-avpic');
