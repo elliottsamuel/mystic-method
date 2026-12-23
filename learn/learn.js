@@ -7,8 +7,12 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.191';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.192';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
+/* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
+const EMBED = (location.search.match(/[?&]embed=(feedback|avatar)\b/) || [])[1] || null;
+if (EMBED) document.documentElement.classList.add('embed');
+const toApp = msg => { try { parent.postMessage({ mm: true, ...msg }, location.origin); } catch (e) {} };
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
 const MLAM_SALES = 'https://marketlikeamystic.com/';
@@ -686,7 +690,7 @@ function betaNote(then) {
 const FB_KINDS = [['insight', 'Insight', 'Something you realized, noticed or woke up to'], ['question', 'Question', 'Anything you’d like to know'],
   ['issue', 'Issue', 'Something isn’t working the way you expected'], ['idea', 'General', 'Anything else on your mind']];
 /* what the feedback is about: five answers, and “A program” opens a second, smaller choice */
-const FB_ABOUT = [['meadow', 'Mystic Meadow'], ['program', 'A program'], ['kum', 'Kūm, the meditation'], ['story', 'The Kumara story'], ['other', 'Something else']];
+const FB_ABOUT = [['meadow', 'Mystic Meadow'], ['app', 'The Mystic Method app'], ['program', 'A program'], ['kum', 'Kūm, the meditation'], ['story', 'The Kumara story'], ['other', 'Something else']];
 const FB_PROGRAMS = [['kumara', 'Align with your desire'], ['mystic-method', 'The Mystic Method'], ['mlam', 'Market Like a Mystic']];
 /* change what’s inside the open sheet without a jump: fade out, swap, glide to the new height, fade in */
 function swapSheet(html, after) {
@@ -696,10 +700,10 @@ function swapSheet(html, after) {
     box.style.height = h0 + 'px'; box.offsetHeight; box.style.height = h1 + 'px'; box.classList.remove('sw-out');
     setTimeout(() => { box.style.height = ''; }, 420); }, 180);
 }
-function feedback(kind = 'insight', inbox = isAdmin() && !S.as) {
+function feedback(kind = 'insight', inbox = isAdmin() && !S.as, startAbout = null) {
   if (inbox) return feedbackInbox();
   const inStory = document.documentElement.classList.contains('kstory-open');
-  let prevAbout = 'meadow', about = inStory ? 'story' : PRODUCTS[S.product] ? 'program' : 'meadow', prog = PRODUCTS[S.product] ? S.product : null, av = S.avatar;
+  let prevAbout = 'meadow', about = startAbout || (inStory ? 'story' : PRODUCTS[S.product] ? 'program' : 'meadow'), prog = PRODUCTS[S.product] ? S.product : null, av = S.avatar;
   const label = () => about === 'program' ? (prog ? FB_PROGRAMS.find(x => x[0] === prog)[1] : 'A program') : FB_ABOUT.find(x => x[0] === about)[1];
   sheet(`<small class="sh-k" style="--pc:#FFB36B">Feedback</small><h2>What’s on your <em>mind?</em></h2>
     <div class="fb-kinds" role="radiogroup" aria-label="Kind">${FB_KINDS.map(([k, n]) => `<button role="radio" data-k="${k}" aria-checked="${k === kind}"><span>${n}</span></button>`).join('')}</div>
@@ -1190,8 +1194,17 @@ async function enter(user) {
   try { const f = (location.search.match(/[?&]for=([^&]+)/) || [])[1] || localStorage.getItem('mm-gate-for'); if (!PRODUCTS[p] && PRODUCTS[f] && f !== 'kumara') p = f; localStorage.removeItem('mm-gate-for'); } catch (e) {}   // they came for something: open it
   if (location.search) history.replaceState(null, '', location.pathname + (PRODUCTS[p] ? '#' + p : ''));
   S.product = PRODUCTS[p] || (p === 'admin' && isAdmin()) ? p : 'home';
+  if (EMBED) return openEmbed();
   render(); if (PRODUCTS[S.product]?.beta && !betaSeen()) betaNote(); else preview();
   try { if (sessionStorage.getItem('mm-as') && isAdmin()) viewAs(true); } catch (e) {}
+}
+/* inside the app: just the sheet, over the app; closing it tells the app */
+function openEmbed() {
+  app.innerHTML = '';
+  dlg.addEventListener('close', () => setTimeout(() => { if (!dlg.open) toApp({ close: true }); }, 0));
+  if (EMBED === 'feedback') { feedback('insight', false, 'app'); toApp({ ready: true }); return; }
+  sheet('<small class="sh-k" style="--pc:#7fe0c8">You</small><h2>Your <em>avatar</em></h2><div class="avhost"></div>', 'av-in');
+  mountAvatar(dlg.querySelector('.avhost'), { onDone: saved => { if (saved) toApp({ avatar: S.avatar || null }); dlg.close(); } }).then(() => toApp({ ready: true }));
 }
 /* the home note, once per visit */
 function preview() {
@@ -1203,7 +1216,7 @@ if (DEMO) store.me().then(enter);
 else {
   client = supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } });
   client.auth.onAuthStateChange((_e, session) => setTimeout(() => {
-    if (!session) { S.user = null; render(); showCheck('signed out'); return; }
+    if (!session) { S.user = null; if (EMBED) return toApp({ close: true }); render(); showCheck('signed out'); return; }
     if (S.user?.id !== session.user.id) enter(session.user);
   }, 0));
 }

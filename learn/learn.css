@@ -1398,3 +1398,7 @@ dialog.av-dlg{margin:auto;inset:0;max-width:min(400px,calc(100vw - 24px));transf
 /* the Mystic Method app, under the two paths: the lake’s colours, not pink */
 .start-card.app-card{margin-top:14px;text-decoration:none;background:linear-gradient(160deg,#24365c,#16284a 55%,#0f3a45);box-shadow:0 18px 40px -20px rgba(80,170,200,.6),inset 0 0 0 1px rgba(127,224,200,.28)}
 .app-card .sc-tx small{color:#9ff0dc}
+
+/* opened inside the Mystic Method app: only the sheet shows, over the app */
+html.embed,html.embed body{background:transparent!important}
+html.embed body::before,html.embed #app,html.embed .topbar,html.embed header{display:none!important}

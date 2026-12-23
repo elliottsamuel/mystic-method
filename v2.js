@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v2.7';
+const VERSION = 'v2.9';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -177,11 +177,13 @@ async function setRank(c, r) {
 /* ---------- pictures ---------- */
 const LV = { cx: 586, r: [[113, 22.5, 1024], [199, 41, 1024], [308, 64, 1031], [421, 87, 1038], [517, 107, 1044]] };
 let svgN = 0;
+/* an ellipse as a path, so a circle’s band (between its ring and the one inside) can be filled */
+const ellD = (cx, cy, rx, ry) => `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0z`;
 function lakeSvg(sel, { view = '0 0 1152 2064', all = false } = {}) {
   const f = 'gl' + (++svgN);
   return `<svg class="scene" viewBox="${view}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="${f}" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="9"/></filter></defs>
     <image href="img/lake.webp" width="1152" height="2064"/>
-    ${LV.r.map(([rx, ry, cy], i) => `<g class="ring-hl${sel === i + 1 || all ? ' on' : ''}" data-ring="${i + 1}"><ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" stroke="${COL[i + 1]}" stroke-width="18" filter="url(#${f})"/><ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" stroke="#fff6e4" stroke-width="3.6"/></g>`).join('')}</svg>`;
+    ${LV.r.map(([rx, ry, cy], i) => `<g class="ring-hl${sel === i + 1 || all ? ' on' : ''}" data-ring="${i + 1}">${all ? '' : `<path class="ring-fill" fill-rule="evenodd" fill="${COL[i + 1]}" d="${ellD(LV.cx, cy, rx, ry)}${i ? ellD(LV.cx, LV.r[i - 1][2], LV.r[i - 1][0], LV.r[i - 1][1]) : ''}"/>`}<ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" stroke="${COL[i + 1]}" stroke-width="18" filter="url(#${f})"/><ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" stroke="#fff6e4" stroke-width="3.6"/>${all ? '' : `<g class="ring-n" transform="translate(${LV.cx + rx} ${cy})"><circle r="40" fill="rgba(10,16,30,.85)" stroke="${COL[i + 1]}" stroke-width="5"/><text y="1" text-anchor="middle" dominant-baseline="central">${i + 1}</text></g>`}</g>`).join('')}</svg>`;
 }
 const RING_VIEW = '30 800 1092 460', TOUR_VIEW = '0 560 1152 1504';
 const ICON = {
@@ -252,6 +254,9 @@ const descendants = id => { const out = new Set([id]); let grew = true; while (g
 
 /* ---------- views ---------- */
 let navDir = '';
+const hdr = document.getElementById('hdr');
+const HDR = () => `<div class="top"><span class="brand">Mystic <b>Method</b></span><span class="you"><button class="beta" data-act="feedback" aria-label="Beta: send feedback">Beta</button><button class="me" data-act="me" aria-label="Menu" aria-expanded="false">${meFace()}</button></span></div>`;
+const TABS = [['lake', 'Lake'], ['river', 'River'], ['today', 'Today'], ['drops', 'Drops'], ['ripples', 'Ripples']];
 function render() {
   const y = window.scrollY, same = render.last === viewKey();
   if (!same && render.last && document.startViewTransition && !render.inVT && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -266,16 +271,18 @@ function render() {
   render.last = viewKey();
   if (same) window.scrollTo(0, y); else { window.scrollTo(0, 0); if (!render.inVT && app.firstElementChild) app.firstElementChild.classList.add('view'); }
   nav.hidden = false;
-  nav.innerHTML = [['lake', 'Lake'], ['river', 'River'], ['today', 'Today'], ['drops', 'Drops'], ['ripples', 'Ripples']]
-    .map(([k, n]) => `<button data-act="tab" data-tab="${k}" class="${!S.detail && S.tab === k ? 'on' : ''}"><img src="img/nav-${k}.png" alt="" width="26" height="26">${n}</button>`).join('');
+  /* one highlight that slides to the tab you tap (it has its own view-transition name, so it glides between the two pages) */
+  nav.innerHTML = TABS.map(([k, n]) => `<button data-act="tab" data-tab="${k}" class="${!S.detail && S.tab === k ? 'on' : ''}"><img src="img/nav-${k}.png" alt="" width="26" height="26">${n}</button>`).join('')
+    + `<i class="nav-pill${S.detail ? ' off' : ''}" style="--i:${TABS.findIndex(t => t[0] === S.tab)}" aria-hidden="true"></i>`;
   fab.hidden = false; onScroll();
+  if (!hdr.firstChild) hdr.innerHTML = HDR(); hdr.hidden = false;
 }
 const viewKey = () => S.detail ? 'c:' + S.detail : 't:' + S.tab;
 
 function lakeView() {
   const sel = S.circle;
   return `<div><section class="hero" id="hero">${lakeSvg(sel)}
-    <div class="top"><span class="brand">Mystic <b>Method</b><i class="beta">Beta</i></span><button class="me" data-act="me" aria-label="Account"></button></div>
+
     <div class="lakecap" id="lakecap"><div class="cap-l">${capHtml()}</div></div>
     <div class="rings">${[1, 2, 3, 4, 5].map(p => { const n = active().filter(c => (c.circles || []).includes(p)).length;
       return `<button class="ring${sel === p ? ' sel' : ''}" data-act="circle" data-pos="${p}" style="--c:${COL[p]}" aria-pressed="${sel === p}" aria-label="Circle ${p}, ${esc(cname(p))}: ${n} current${n === 1 ? '' : 's'}"><span class="o">${p}</span><b>${esc(cname(p))}</b></button>`; }).join('')}</div>
@@ -299,7 +306,7 @@ function belowHtml() {
   if (!sel) {
     const top = ranked().slice(0, 5), topIds = new Set(top.map(c => c.id));
     const rest = active().filter(c => !topIds.has(c.id)).sort((a, b) => (a.priority ?? 999) - (b.priority ?? 999));
-    return `<section class="sec"><h2 class="sec-h">In the current</h2><p class="sec-sub">Your top five, from where you are to where you’re going.</p>
+    return `<section class="sec"><h2 class="sec-h">In the current</h2><p class="sec-sub">Your top 5, from where you are to where you’re going.</p>
       ${top.length ? `<div class="flow">${top.map(c => `<div class="prio" style="--c:${firstCol(c)}"><span class="rank">${c.priority}</span>
         <button class="glass pcard" data-act="open" data-id="${c.id}"><h3>${esc(c.title)}</h3>${abBlock(c)}${metaOf(c)}</button></div>`).join('')}</div>`
         : `<button class="dash" data-act="new-current">+ Start your first current</button>`}
@@ -547,7 +554,7 @@ function visionSheet(pos) {
 function journeySheet() {
   const l = S.life;
   openSheet(`<p class="eyebrow">Your lake</p><h2>Where is your whole life flowing?</h2>
-    <p class="lede">One line for the life you’re moving toward, across all five circles. Write it as if it’s already true.</p>
+    <p class="lede">One line for the life you’re moving toward, across all 5 circles. Write it as if it’s already true.</p>
     <div class="vis">${lakeSvg(null, { view: RING_VIEW, all: true })}</div>
     ${field({ name: 'b', value: l ? head(l, 'b') : '', ph: 'Tap to write, or tap the mic and speak…', tone: 'b' })}${btns()}`,
   async () => { let life = S.life;
@@ -658,12 +665,78 @@ function placeTodaySheet() {
     ${open.length ? `<div class="list pick">${open.map(d => { const cur = byId(d.current_id); return `<button class="row" data-act="place" data-id="${d.id}" style="--c:${cur ? firstCol(cur) : 'var(--b)'}"><span class="dot"></span><span class="t">${esc(d.title)}${cur ? `<small>${esc(cur.title)}</small>` : ''}</span></button>`; }).join('')}</div>` : '<p class="lede">Every drop is already placed.</p>'}
     <div class="btns"><button class="btn primary" data-act="new-drop" data-day="${t}">+ A new drop for today</button></div>`);
 }
-function meSheet() {
-  openSheet(`<p class="eyebrow">Mystic Method ${VERSION}</p><h2>${S.user ? esc(S.user.email || 'Signed in') : 'Demo'}</h2>
-    <div class="choices"><button class="choice" data-act="replay-tour"><span class="ci">${ICON.lake}</span><span><b>See the welcome again</b><small>The short tour new people see</small></span></button>
-    <a class="choice" href="learn/"><span class="ci">${GICON.sapling}</span><span><b>The Meadow</b><small>Your courses, with the same account</small></span></a>
-    <a class="choice" href="classic/"><span class="ci">${ICON.river}</span><span><b>The classic app</b><small>The first version, as it was</small></span></a>
-    ${S.user ? `<button class="choice" data-act="sign-out"><span class="ci">↩</span><span><b>Sign out</b></span></button>` : ''}</div>`);
+/* ---------- you: the Meadow’s avatar, its avatar maker and its feedback sheet, shared ---------- */
+let avMod = null;
+const loadAv = () => avMod || (avMod = import('./learn/avatar.js?v=2'));
+function meFace() {
+  const a = S.avatar;
+  if (a && a.photo) return `<img src="${esc(a.photo)}" alt="">`;
+  if (a && S.avSvg) return S.avSvg;
+  return `<span class="me-init">${esc(((S.user && S.user.email) || 'M')[0].toUpperCase())}</span>`;
+}
+async function loadAvatar() {
+  if (!client || !S.user) return;
+  try { const { data } = await client.from('profiles').select('avatar').eq('user_id', S.user.id).maybeSingle(); S.avatar = (data && data.avatar) || null; } catch (e) { S.avatar = null; }
+  await paintMe();
+}
+async function paintMe() {
+  S.avSvg = null;
+  if (S.avatar && !S.avatar.photo) { try { const m = await loadAv(); S.avSvg = m.avatarSvg(S.avatar); } catch (e) { console.error(e); } }
+  $$('.me, .menu-me .face').forEach(el => (el.innerHTML = meFace()));
+}
+/* the Meadow’s own sheet, opened over the app in a clear frame, so it’s the very same code */
+function openMeadow(kind) {
+  closeMenu(true);
+  if (!S.user) { toast('Sign in to send feedback.'); return; }
+  let fr = $('#meadowFrame'); if (fr) return;
+  const shade = document.createElement('div'); shade.className = 'mf-shade'; document.body.appendChild(shade);
+  fr = document.createElement('iframe'); fr.id = 'meadowFrame'; fr.className = 'mf'; fr.title = kind === 'avatar' ? 'Your avatar' : 'Feedback';
+  fr.src = `learn/?embed=${kind}`; document.body.appendChild(fr);
+  document.documentElement.classList.add('locked');
+  requestAnimationFrame(() => shade.classList.add('in'));
+}
+function closeMeadow() {
+  const fr = $('#meadowFrame'), sh = $('.mf-shade'); if (!fr) return;
+  fr.classList.remove('in'); if (sh) sh.classList.remove('in');
+  document.documentElement.classList.remove('locked');
+  setTimeout(() => { fr.parentNode && fr.parentNode.removeChild(fr); sh && sh.parentNode && sh.parentNode.removeChild(sh); }, 320);
+}
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || !e.data.mm) return;
+  if (e.data.ready) { const fr = $('#meadowFrame'); if (fr) fr.classList.add('in'); const sh = $('.mf-shade'); if (sh) sh.classList.add('ready'); }
+  if ('avatar' in e.data) { S.avatar = e.data.avatar; paintMe(); }
+  if (e.data.close) closeMeadow();
+});
+
+/* the menu drops from your avatar, nearly the width of the screen; the avatar turns into a close */
+function openMenu() {
+  const me = $('.me'); if (!me) return;
+  if ($('#menu')) return closeMenu();
+  const r = me.getBoundingClientRect();
+  const m = document.createElement('div'); m.id = 'menu';
+  const email = S.user ? S.user.email || '' : 'Demo';
+  m.innerHTML = `<div class="menu-bg" data-act="menu-close"></div>
+    <button class="menu-x" data-act="menu-close" aria-label="Close menu" style="top:${r.top}px;left:${r.left}px;width:${r.width}px;height:${r.height}px"><span></span></button>
+    <div class="menu-card" role="menu" style="top:${r.bottom + 12}px">
+      <div class="menu-me"><span class="face">${meFace()}</span><span><b>Your account</b><small>${esc(email)}</small></span></div>
+      <button class="mi" data-act="edit-avatar" role="menuitem"><img src="img/menu-avatar.png" alt=""><span><b>Your avatar</b><small>Draw it, or use a photo</small></span></button>
+      <button class="mi" data-act="feedback" role="menuitem"><img src="img/menu-feedback.png" alt=""><span><b>Feedback</b><small>What’s working, what isn’t, what you’d love</small></span></button>
+      <a class="mi" href="learn/" role="menuitem"><img src="img/menu-meadow.png" alt=""><span><b>The Meadow</b><small>Your courses and meditations</small></span></a>
+      <button class="mi" data-act="replay-tour" role="menuitem"><img src="img/menu-tour.png" alt=""><span><b>The welcome</b><small>See it again</small></span></button>
+      ${S.user ? `<button class="mi" data-act="sign-out" role="menuitem"><img src="img/menu-signout.png" alt=""><span><b>Sign out</b></span></button>` : ''}
+      <p class="menu-ver">Mystic Method ${VERSION}</p>
+    </div>`;
+  document.body.appendChild(m);
+  [...m.querySelectorAll('.menu-card > *')].forEach((n, i) => n.style.setProperty('--d', 40 + i * 35 + 'ms'));
+  me.classList.add('hide'); me.setAttribute('aria-expanded', 'true');
+  requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('in')));
+}
+function closeMenu(now) {
+  const m = $('#menu'); if (!m) return;
+  const me = $('.me'); if (me) { me.classList.remove('hide'); me.setAttribute('aria-expanded', 'false'); }
+  m.classList.remove('in');
+  if (now) { m.parentNode.removeChild(m); return; }
+  setTimeout(() => m.parentNode && m.parentNode.removeChild(m), 340);
 }
 
 /* ---------- taps ---------- */
@@ -686,7 +759,7 @@ document.addEventListener('click', async e => {
       el.classList.toggle('on'); return;
     }
     case 'growth': $$('.gopt', card).forEach(x => x.classList.toggle('on', x === el)); return;
-    case 'tab': S.tab = el.dataset.tab; S.detail = null; history.replaceState({ tab: S.tab }, ''); return render();
+    case 'tab': { const ti = k => TABS.findIndex(t => t[0] === k), from = ti(S.tab), to = ti(el.dataset.tab); if (!S.detail && to !== from) navDir = to > from ? 'right' : 'left'; } S.tab = el.dataset.tab; S.detail = null; history.replaceState({ tab: S.tab }, ''); return render();
     case 'circle': return selectCircle(+el.dataset.pos);
     case 'go-circle': S.tab = 'lake'; S.circle = +el.dataset.pos; S.detail = null; history.pushState({ tab: 'lake' }, ''); return render();
     case 'open': closeSheet(true); return openCurrent(id);
@@ -729,15 +802,23 @@ document.addEventListener('click', async e => {
       await patch('ripples', r, { growth: 'tree', current_id: made.id }); closeSheet(true); return openCurrent(made.id);
     }
     case 'ripple-remove': { const r = S.ripples.find(x => x.id === id); await removeRow('ripples', r); closeSheet(); return render(); }
-    case 'me': return meSheet();
+    case 'me': return openMenu();
+    case 'menu-close': return closeMenu();
+    case 'feedback': return openMeadow('feedback');
+    case 'edit-avatar': return openMeadow('avatar');
     case 'sign-out': await client.auth.signOut(); closeSheet(true); location.reload(); return;
-    case 'replay-tour': closeSheet(true); return openTour(true);
+    case 'replay-tour': closeSheet(true); closeMenu(true); return openTour(true);
   }
 });
 fab.addEventListener('click', addSheet);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); closeMenu(); } });
 /* the + steps aside while the lake’s rings are on screen */
+/* the header stays on every page: it slips away as you scroll down, and comes back the moment you scroll up */
+let lastY = 0;
 function onScroll() {
+  const y = Math.max(0, window.scrollY), d = y - lastY;
+  if (Math.abs(d) > 6) { hdr.classList.toggle('away', d > 0 && y > 80 && !$('#menu')); lastY = y; }
+  hdr.classList.toggle('solid', y > 12);
   const hero = $('#hero'); document.documentElement.classList.toggle('on-lake-top', !!hero && !S.detail && window.scrollY < hero.offsetHeight - 260);
 }
 window.addEventListener('scroll', onScroll, { passive: true });
@@ -746,60 +827,112 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = fal
 
 /* ---------- welcome tour (new people) ---------- */
 const SLIDES = [
-  () => `<div class="bg">${lakeSvg(null, { all: true, view: TOUR_VIEW })}</div><small>Welcome</small><h1>This isn’t another <em>productivity</em> app.</h1>
-    <p>It’s a place to see your whole life clearly, feel where you’re going, and let the way there unfold with ease.</p>`,
-  () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>The Lake</small><h1>Five circles. <em>One life.</em></h1>
-    <p>Self, Ohana, Collective, Afterglow and Kumara. For each one, you hold a vision of how it looks and feels when it’s true.</p>`,
-  () => `<div class="bg"><div class="river-bg"></div></div><small>The River</small><h1>From <em>A</em> to <em>B</em>.</h1>
-    <p>Everything you’re moving toward is a current, flowing from where you are to where you’re going. Accept A, and you gain the power to move to B.</p>
+  () => `<div class="bg">${lakeSvg(null, { all: true, view: TOUR_VIEW })}</div><small>Mystic Method</small><h1>Finally, one calm place for <em>everything</em> you want.</h1>
+    <p>Your dreams, your family, your body, your work, your purpose. All of it held in one beautiful place, so nothing that matters slips away again.</p>`,
+  () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>The Lake</small><h1>5 circles. <em>Your whole life.</em></h1>
+    <p>Self, Ohana, Collective, Afterglow and Kumara. Write how each one looks and feels when it’s true, and watch your days begin to arrange themselves around it.</p>`,
+  () => `<div class="bg"><div class="river-bg"></div></div><small>The River</small><h1>Always know <em>where you are</em>, and where you’re going.</h1>
+    <p>Every dream flows from A to B. When you can see both, the next step stops being a mystery and starts feeling obvious, even exciting.</p>
     <div class="mini-ab"><div class="abrow b"><i>B</i><span>My book is out in the world, and readers love it.</span></div><div class="abgap"></div><div class="abrow a"><i>A</i><span>Three chapters written, and a lot of doubt.</span></div></div>`,
-  () => `<div class="bg">${lakeSvg(null, { view: '0 720 1152 1344', all: true })}</div><small>Drops and ripples</small><h1>Small actions. <em>Living ideas.</em></h1>
-    <p>Drops are the actions that move a current: clarify, visualize, feel, follow, enjoy. Ripples are ideas, growing from seed to tree at their own pace.</p>
+  () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Today</small><h1>Do less. <em>Arrive sooner.</em></h1>
+    <p>A few small drops, placed on the right day, carry you further than a hundred to-do lists. Clarify, visualize, feel, follow, enjoy.</p>`,
+  () => `<div class="bg">${lakeSvg(2, { view: TOUR_VIEW })}</div><small>Ripples</small><h1>Never lose a <em>brilliant idea</em> again.</h1>
+    <p>Speak it the moment it arrives. Watch it grow from seed to tree, and turn the best ones into something real with a single tap.</p>
     <div class="growrow">${Object.keys(GROWTH).map(g => `<span>${GICON[g]}${GROWTH[g]}</span>`).join('')}</div>`,
-  signed => signed ? `<div class="bg">${lakeSvg(3, { view: TOUR_VIEW })}</div><small>Begin</small><h1>Step into the <em>current</em>.</h1><p>That’s the welcome new people see.</p>
-    <div class="btns"><button class="btn primary" data-tour="done">Back to my lake</button></div>`
-  : `<div class="bg">${lakeSvg(3, { view: TOUR_VIEW })}</div><small>Begin</small><h1>Step into the <em>current</em>.</h1>
-    <p>Enter your email and we’ll send you a link to come in. No password needed.</p>
-    <form id="tourForm" novalidate><div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" style="padding-right:15px"></div>
-    <p class="micnote" id="tourNote" style="min-height:24px"></p><div class="btns" style="margin-top:12px"><button class="btn primary" type="submit">Send my link</button></div></form>`,
 ];
+const ADS = SLIDES.length;   // the frames people swipe through; after these comes their first current
+const WANTS = ['To feel calm and at home in my own body', 'To wake up with energy and feel strong', 'To trust myself and follow what lights me up', 'To have time that’s truly mine', 'To feel at peace with who I am'];
+const FLOW = [
+  () => `<div class="bg">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>Self · Circle 1</small><h1>What do you want, <em>just for you?</em></h1>
+    <p>Not for anyone else. Choose one to start from, or write your own.</p>
+    <div class="wants">${WANTS.map(w => `<button type="button" class="want" data-tour="want">${w}</button>`).join('')}</div>
+    ${field({ name: 'want', ph: 'Or write your own…' })}
+    <div class="btns"><button class="btn primary" data-tour="f-next" data-need="want">This is it</button></div>`,
+  () => `<div class="bg"><div class="river-bg"></div></div><small>B · Where you’re going</small><h1>Picture it, <em>already true.</em></h1>
+    <p class="echo"></p>
+    ${field({ name: 'b', ph: 'When it’s here, what’s it like?', tone: 'b' })}
+    <div class="btns"><button class="btn" data-tour="f-back">Back</button><button class="btn primary" data-tour="f-next" data-need="b">Next</button></div>`,
+  () => `<div class="bg"><div class="river-bg" style="background-position:30% center"></div></div><small>A · Where you are</small><h1>And today, <em>honestly?</em></h1>
+    <p>Accept where you are. That’s what gives you the power to move.</p>
+    ${field({ name: 'a', ph: 'What’s true right now…', tone: 'a' })}
+    <div class="btns"><button class="btn" data-tour="f-back">Back</button><button class="btn primary" data-tour="f-next" data-need="a">Next</button></div>`,
+  signed => `<div class="bg">${lakeSvg(1, { view: TOUR_VIEW, all: true })}</div><small>Your first current</small><h1>Now it’s <em>flowing.</em></h1>
+    <div class="glass pcard first"><h3 class="f-title"></h3><div class="ab"><div class="abrow b"><i>B</i><span class="f-b"></span></div><div class="abgap"></div><div class="abrow a"><i>A</i><span class="f-a"></span></div></div></div>
+    ${signed ? `<div class="btns"><button class="btn primary" data-tour="f-save">Add it to my lake</button></div>`
+    : `<form id="tourForm" novalidate><p class="f-lede">Save it, and step into your lake. We’ll email you a link: no password, nothing to download.</p>
+    <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
+    <p class="micnote" id="tourNote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn primary" type="submit">Save and step in</button></div></form>`}`,
+];
+const FIRST_KEY = 'mm-first-current';
+const firstGet = () => { try { return JSON.parse(localStorage.getItem(FIRST_KEY) || 'null'); } catch (e) { return null; } };
+const firstSet = v => { try { v ? localStorage.setItem(FIRST_KEY, JSON.stringify(v)) : localStorage.removeItem(FIRST_KEY); } catch (e) {} };
+const firstTitle = w => { const t = one(w).replace(/[.!]+$/, ''); return /^to /i.test(t) ? 'I ' + t.slice(3).replace(/^(feel|wake|trust|have)\b/i, m => m.toLowerCase()) : t; };
+/* after the email link, or straight away when they’re already in: the first current lands in Self */
+async function plantFirst(f) {
+  if (!f || !f.want || !store) return null;
+  const title = firstTitle(f.want);
+  let c = S.currents.find(x => x.title === title);
+  if (!c) {
+    c = await insert('currents', { title, circles: [1], status: 'active', shifts: [], a_text: '', b_text: '', a_history: [], b_history: [] });
+    if (f.b) await setHead(c, 'b', f.b); if (f.a) await setHead(c, 'a', f.a);
+    if (!ranked().length) await setRank(c, 1);
+  }
+  firstSet(null); return c;
+}
 let tourAt = 0, tourSigned = false, tourCycle = 0;
 function openTour(signed) {
   tourSigned = !!signed; tourAt = 0;
-  tour.innerHTML = `<span class="brand">Mystic <b>Method</b></span><button class="skip" data-tour="skip">Skip</button>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}${i < SLIDES.length - 1 ? `<div class="dots">${SLIDES.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div><div class="btns" style="margin-top:0"><button class="btn primary" data-tour="next">${i ? 'Continue' : 'Begin'}</button></div>` : ''}</section>`).join('')}`;
-  tour.hidden = false; nav.hidden = true; fab.hidden = true; document.documentElement.classList.add('locked');
+  tour.innerHTML = `<span class="brand">Mystic <b>Method</b></span>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}<div class="dots">${SLIDES.map((_, j) => `<button class="${j === i ? 'on' : ''}" data-tour="go" data-i="${j}" aria-label="Frame ${j + 1}"></button>`).join('')}<span class="swipe">${i < ADS - 1 ? 'Swipe to see more' : ''}</span></div><div class="btns tour-go"><button class="btn primary" data-tour="start">Get started</button></div></section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}`;
+  $$('textarea', tour).forEach(grow);
+  tour.hidden = false; nav.hidden = true; fab.hidden = true; hdr.hidden = true; document.documentElement.classList.add('locked');
   tourGo(0);
 }
+const tourLast = () => ADS + FLOW.length - 1;
 function tourGo(i) {
-  tourAt = Math.max(0, Math.min(SLIDES.length - 1, i));
+  tourAt = Math.max(0, Math.min(tourLast(), i));
+  if (tourAt === tourLast()) { const f = tourAnswers(); $('.f-title', tour).textContent = firstTitle(f.want); $('.f-b', tour).textContent = one(f.b); $('.f-a', tour).textContent = one(f.a); }
+  if (tourAt === ADS + 1) { const e = $('.slide.fl .echo', tour); if (e) e.textContent = firstTitle(tourAnswers().want) + '.'; }
   $$('.slide', tour).forEach(s => s.classList.toggle('on', +s.dataset.i === tourAt));
-  $('.skip', tour).hidden = tourAt === SLIDES.length - 1;
   clearInterval(tourCycle);
   if (tourAt === 1) { let p = 1; tourCycle = setInterval(() => { p = p % 5 + 1; $$('#tourLake .ring-hl').forEach(g => g.classList.toggle('on', +g.dataset.ring === p)); }, 1300); }
 }
 function closeTour() { clearInterval(tourCycle); tour.hidden = true; document.documentElement.classList.remove('locked'); if (store) render(); }
 tour.addEventListener('focusin', e => { if (e.target.matches('input') && kbGuess && vv && innerHeight - vv.height < 60) tour.style.height = (innerHeight - kbGuess) + 'px'; });
 tour.addEventListener('mousedown', e => { if (e.target.closest('button') && document.activeElement && document.activeElement.matches('input')) e.preventDefault(); });
-tour.addEventListener('click', e => { const b = e.target.closest('[data-tour]'); if (!b) return;
-  const t = b.dataset.tour; if (t === 'next') tourGo(tourAt + 1); else if (t === 'skip') tourGo(SLIDES.length - 1); else if (t === 'done') closeTour(); });
+const tourAnswers = () => ({ want: ($('[name="want"]', tour) || {}).value || '', b: ($('[name="b"]', tour) || {}).value || '', a: ($('[name="a"]', tour) || {}).value || '' });
+tour.addEventListener('input', e => { if (e.target.matches('textarea')) grow(e.target); });
+tour.addEventListener('click', async e => {
+  const b = e.target.closest('[data-tour]'); if (!b) return;
+  const t = b.dataset.tour;
+  if (t === 'start') { stopMic(); return tourGo(ADS); }
+  if (t === 'go') return tourGo(+b.dataset.i);
+  if (t === 'done') return closeTour();
+  if (t === 'want') { $$('.want', tour).forEach(x => x.classList.toggle('on', x === b)); const ta = $('[name="want"]', tour); ta.value = b.textContent; grow(ta); ta.closest('.fbox').classList.add('glow'); setTimeout(() => ta.closest('.fbox').classList.remove('glow'), 900); return; }
+  if (t === 'f-back') { stopMic(); return tourGo(tourAt - 1); }
+  if (t === 'f-next') { const el = $(`[name="${b.dataset.need}"]`, tour);
+    if (!one(el.value)) { const box = el.closest('.fbox'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); return; }
+    stopMic(); if (document.activeElement) document.activeElement.blur(); return tourGo(tourAt + 1); }
+  if (t === 'f-save') { b.disabled = true; const c = await plantFirst(tourAnswers()).catch(() => null); closeTour(); if (c) openCurrent(c.id); }
+});
 tour.addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target, email = f.email.value.trim(), note = $('#tourNote');
   if (!/^\S+@\S+\.\S+$/.test(email)) { const b = f.querySelector('.fbox'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); b.style.borderColor = 'var(--pink)'; note.textContent = 'That email doesn’t look quite right.'; return; }
   const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Sending…';
-  const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+  const first = tourAnswers(); firstSet({ ...first, at: Date.now() });
+  const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, data: { mm_first: { want: one(first.want), b: one(first.b), a: one(first.a) } } } });
   btn.disabled = false;
   if (error) { btn.textContent = 'Send my link'; note.textContent = 'Couldn’t send it. ' + error.message; return; }
-  f.outerHTML = `<p style="color:var(--b)">Your link is on its way to ${esc(email)}. Open it on this phone and you’ll arrive right here.</p>`;
+  f.outerHTML = `<p class="f-sent">Your link is on its way to ${esc(email)}. Open it on this phone, and your first current will be waiting in your lake.</p>`;
 });
 (() => { let x0 = null;
-  tour.addEventListener('touchstart', e => { x0 = e.target.closest('input,button') ? null : e.touches[0].clientX; }, { passive: true });
-  tour.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) tourGo(tourAt + (dx < 0 ? 1 : -1)); }, { passive: true });
+  tour.addEventListener('touchstart', e => { x0 = e.target.closest('input,textarea,button') || tourAt >= ADS ? null : e.touches[0].clientX; }, { passive: true });
+  tour.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) tourGo(Math.min(ADS - 1, tourAt + (dx < 0 ? 1 : -1))); }, { passive: true });
 })();
 
 /* ---------- start ---------- */
 const qs = new URLSearchParams(location.search);
 async function start() {
-  if (!app.querySelector('.loading')) app.innerHTML = '<div class="loading"><div class="lring"><i></i><i></i><i></i><i></i><i></i></div><p>Gathering your lake…</p></div>';
+  if (!app.querySelector('.loading')) app.innerHTML = '<div class="loading"><div class="lring"><i></i><i></i><i></i><i></i><i></i></div><p>Mystic <b>Method</b></p></div>';
   if (qs.has('demo')) { store = demoStore(); await reload(); render(); if (qs.has('tour')) openTour(true); return; }
   client = supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } });
   let started = false;
@@ -810,7 +943,10 @@ async function start() {
     if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname + location.search);
     try { await reload(); } catch (e) { console.error(e); app.innerHTML = '<div class="loading"><p>Couldn’t load your lake. Pull down to try again.</p></div>'; return; }
     if (!tour.hidden && !tourSigned) closeTour();
-    render(); if (qs.has('tour')) openTour(true);
+    render(); loadAvatar(); if (qs.has('tour')) openTour(true);
+    const f = firstGet() || (session.user.user_metadata || {}).mm_first;
+    if (f && f.want && !S.currents.length) { try { const c = await plantFirst(f); if (c) { openCurrent(c.id); toast('Your first current is flowing.'); } } catch (e) { console.error(e); } }
+    else if (f) firstSet(null);
   };
   client.auth.onAuthStateChange((_e, s) => setTimeout(() => onSession(s), 0));
 }
