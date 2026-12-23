@@ -593,3 +593,4 @@ html,body{overflow-x:clip;max-width:100%}
 .page-old{overflow-x:clip}
 .ring-n{transition:transform .55s cubic-bezier(.45,0,.2,1),opacity .45s}
 .ring-n circle{transition:fill .55s}
+.seg{margin:6px 0 20px}
