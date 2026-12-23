@@ -392,3 +392,6 @@ html[data-dir=left]::view-transition-new(root){animation:vtInL .55s cubic-bezier
 ::view-transition-group(hdr){animation:none}
 @media (min-width:700px){#hdr .top{max-width:560px;margin:0 auto}}
 .phead .bar{top:calc(66px + env(safe-area-inset-top,0px))}
+/* Beta stands as tall as the avatar beside it, with the same soft ring */
+.you{gap:10px}
+.you .beta{height:38px;padding:0 calc(15px - .16em) 0 15px;font-size:12px;letter-spacing:.16em;font-weight:600;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
