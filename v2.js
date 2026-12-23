@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.33';
+const VERSION = 'v0.35';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -114,7 +114,7 @@ function demoSeed() {
 
 /* ---------- state ---------- */
 const S = { circles: [], currents: [], life: null, drops: [], links: [], resources: [], ripples: [], user: null,
-  tab: 'lake', circle: null, detail: null, riverMode: 'nested' };
+  tab: 'lake', circle: null, detail: null, riverMode: 'circles' };
 let store = null, client = null;
 const app = $('#app'), nav = $('#nav'), fab = $('#fab'), ov = $('#ov'), card = $('#card'), tour = $('#tour');
 
@@ -366,13 +366,36 @@ function belowHtml() {
 function riverView() {
   const mode = S.riverMode, list = active();
   let body;
-  if (mode === 'nested') {
-    /* a branch sits as high as the highest priority flowing within it */
-    const best = c => Math.min(c.priority ?? 999, ...kids(c.id).map(best)), byBest = (a, b) => best(a) - best(b);
-    const tops = list.filter(isTop).sort(byBest);
-    const walk = c => `<div>${row(c)}${kids(c.id).length ? `<div class="kids">${kids(c.id).sort(byBest).map(walk).join('')}</div>` : ''}</div>`;
-    body = tops.length ? `<div class="list tree">${tops.map(walk).join('')}</div>` : '';
+  /* a branch sits as high as the highest priority flowing within it */
+  const best = c => Math.min(c.priority ?? 999, ...kids(c.id).map(best)), byBest = (a, b) => best(a) - best(b);
+  const walk = c => `<div>${row(c)}${kids(c.id).length ? `<div class="kids">${kids(c.id).sort(byBest).map(walk).join('')}</div>` : ''}</div>`;
+  if (mode === 'circles') {
+    /* each circle in turn: its number, its vision’s headline (or an invitation to write one), then what flows in it */
+    const tops = list.filter(isTop);
+    body = [1, 2, 3, 4, 5].map(pos => {
+      const c = circle(pos) || {}, v = (c.vision_river || c.vision || '').trim();
+      const head = v ? (v.split(/(?<=[.!?])\s/)[0] || v).slice(0, 140) : '';
+      const mine = tops.filter(x => (x.circles || [])[0] === pos).sort(byBest);
+      return `<div class="rc" style="--c:${COL[pos]}"><div class="rc-h"><span class="rc-n">${pos}</span><b>${esc(cname(pos))}</b><button class="act" data-act="new-current" data-circle="${pos}">+ Add</button></div>
+        ${head ? `<button class="rc-v" data-act="vision" data-pos="${pos}">${esc(head)}</button>`
+          : `<button class="rc-v empty" data-act="vision" data-pos="${pos}"><span class="plus">+</span>Write your ${esc(cname(pos))} vision</button>`}
+        ${mine.length ? `<div class="list tree">${mine.map(walk).join('')}</div>` : ''}</div>`; }).join('');
+    const loose = tops.filter(x => !(x.circles || []).length).sort(byBest);
+    if (loose.length) body += `<h2 class="h2">Not in a circle yet</h2><div class="list tree">${loose.map(walk).join('')}</div>`;
   } else {
+    /* the top five priorities in order, each with everything nested in it; then all the rest, quieter */
+    const five = list.filter(c => c.priority >= 1 && c.priority <= 5).sort((a, b) => a.priority - b.priority);
+    const shown = new Set(), mark = c => { shown.add(c.id); kids(c.id).forEach(mark); };
+    five.forEach(mark);
+    body = five.map(c => `<div class="rc" style="--c:${COL[(c.circles || [])[0]] || '#e0458f'}"><div class="rc-h"><span class="rc-n">${c.priority}</span><b>Priority ${c.priority}</b></div>
+      <div class="list tree">${walk(c)}</div></div>`).join('');
+    const rest = list.filter(c => !shown.has(c.id)), inRest = new Set(rest.map(c => c.id));
+    const walkR = c => { const k = kids(c.id).filter(x => inRest.has(x.id)).sort(byBest);
+      return `<div>${row(c)}${k.length ? `<div class="kids">${k.map(walkR).join('')}</div>` : ''}</div>`; };
+    const roots = rest.filter(c => !c.parent_id || !inRest.has(c.parent_id)).sort(byBest);
+    if (roots.length) body += `<h2 class="h2">Everything else</h2><p class="sec-sub" style="margin-top:-6px">Still flowing, at a lower level of importance.</p><div class="list tree rest">${roots.map(walkR).join('')}</div>`;
+  }
+  if (false) {
     const t = today(), m = ymd(addDays(new Date(), 31)), q = ymd(addDays(new Date(), 92));
     const groups = [['Past the date', c => c.target_date && c.target_date < t], ['This month', c => c.target_date && c.target_date >= t && c.target_date <= m],
       ['The next three months', c => c.target_date && c.target_date > m && c.target_date <= q], ['Later', c => c.target_date && c.target_date > q], ['No date yet', c => !c.target_date]];
@@ -380,8 +403,8 @@ function riverView() {
       return g.length ? `<h2 class="h2">${n}</h2><div class="list">${g.map(c => row(c)).join('')}</div>` : ''; }).join('');
   }
   const arrived = S.currents.filter(c => c.status === 'complete');
-  return `<div><header class="phead"><div class="ttl"><h1>The River</h1><p>Everything in flight, and when you want it to arrive.</p></div></header>
-    <section class="sec"><div class="seg"><button class="${mode === 'nested' ? 'on' : ''}" data-act="river-mode" data-mode="nested">Nested</button><button class="${mode === 'when' ? 'on' : ''}" data-act="river-mode" data-mode="when">By when</button></div>
+  return `<div><header class="phead"><div class="ttl"><h1>The River</h1><p>${mode === 'circles' ? 'Everything in flight, circle by circle.' : 'Everything in flight, by what matters most.'}</p></div></header>
+    <section class="sec"><div class="seg"><button class="${mode === 'circles' ? 'on' : ''}" data-act="river-mode" data-mode="circles">Circles</button><button class="${mode !== 'circles' ? 'on' : ''}" data-act="river-mode" data-mode="nested">Priorities</button></div>
     ${body || '<p class="empty-note">Nothing in the river yet.</p>'}
     <button class="dash" style="margin-top:14px" data-act="new-current">+ A new current</button>
     ${arrived.length ? `<h2 class="h2">Arrived</h2><div class="list">${arrived.map(c => row(c, { sub: false })).join('')}</div>` : ''}</section></div>`;
@@ -815,7 +838,7 @@ document.addEventListener('click', async e => {
     case 'go-circle': S.tab = 'lake'; S.circle = +el.dataset.pos; S.detail = null; history.pushState({ tab: 'lake' }, ''); return render();
     case 'open': closeSheet(true); return openCurrent(id);
     case 'back': if (history.state && history.state.detail) return history.back(); S.detail = null; return render();
-    case 'vision': return visionSheet(S.circle);
+    case 'vision': return visionSheet(+el.dataset.pos || S.circle);
     case 'journey': return journeySheet();
     case 'feelings': return feelingsSheet(S.circle);
     case 'ab': return abSheet(byId(id));
