@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v2.10';
+const VERSION = 'v2.11';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -718,8 +718,7 @@ function openMenu() {
   m.innerHTML = `<div class="menu-bg" data-act="menu-close"></div>
     <button class="menu-x" data-act="menu-close" aria-label="Close menu" style="top:${r.top}px;left:${r.left}px;width:${r.width}px;height:${r.height}px"><span></span></button>
     <div class="menu-card" role="menu" style="top:${r.bottom + 12}px">
-      <div class="menu-me"><span class="face">${meFace()}</span><span><b>Your account</b><small>${esc(email)}</small></span></div>
-      <button class="mi" data-act="edit-avatar" role="menuitem"><img src="img/menu-avatar.png" alt=""><span><b>Your avatar</b><small>Draw it, or use a photo</small></span></button>
+      <div class="menu-me"><button class="face-wrap" data-act="edit-avatar" aria-label="Edit your avatar"><span class="face">${meFace()}</span><i class="face-ed" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></i></button><span><b>Your account</b><small>${esc(email)}</small></span></div>
       <button class="mi" data-act="feedback" role="menuitem"><img src="img/menu-feedback.png" alt=""><span><b>Feedback</b><small>What’s working, what isn’t, what you’d love</small></span></button>
       <a class="mi" href="learn/" role="menuitem"><img src="img/menu-meadow.png" alt=""><span><b>The Meadow</b><small>Your courses and meditations</small></span></a>
       <button class="mi" data-act="replay-tour" role="menuitem"><img src="img/menu-tour.png" alt=""><span><b>The welcome</b><small>See it again</small></span></button>

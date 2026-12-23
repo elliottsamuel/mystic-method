@@ -395,3 +395,8 @@ html[data-dir=left]::view-transition-new(root){animation:vtInL .55s cubic-bezier
 /* Beta stands as tall as the avatar beside it, with the same soft ring */
 .you{gap:10px}
 .you .beta{height:38px;padding:0 calc(15px - .16em) 0 15px;font-size:12px;letter-spacing:.16em;font-weight:600;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+/* tap your face to change it: a small pink pencil in its corner */
+.face-wrap{position:relative;flex:0 0 52px;height:52px;padding:0;border-radius:50%}
+.face-wrap .face{display:grid;width:52px;height:52px}
+.face-ed{position:absolute;right:-3px;bottom:-3px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--pink);color:#fff;box-shadow:0 0 0 2.5px #18233d,0 4px 10px -2px rgba(255,79,160,.6);transition:transform .25s var(--ease)}
+.face-wrap:active .face-ed{transform:scale(.88)}
