@@ -845,6 +845,10 @@ button.kday:hover::before{transform:scale(1.05)}
 .k-cover img{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:50% 30%;-webkit-mask:none;mask:none;z-index:-2}
 .k-cover::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(14,10,24,0) 28%,rgba(14,10,24,.55) 55%,rgba(14,10,24,.92) 100%)}
 .k-cover .in{margin-top:0;padding-top:24px}
+/* their own words from Kūm, as the course headline */
+.k-cover .k-wantk{margin:0 0 .35rem;font:600 .68rem/1.2 var(--body,inherit);letter-spacing:.14em;text-transform:uppercase;color:var(--leaf)}
+.k-cover h1.k-want{text-wrap:balance}
+.k-cover h1.k-want.long{font-size:clamp(1.35rem,5.4vw,1.9rem);line-height:1.2}
 .k-cover p{color:rgba(255,255,255,.82)}
 .k-cover h2{text-shadow:0 2px 18px rgba(8,6,16,.6)}
 .klock.nudge{animation:knudge .45s ease}
