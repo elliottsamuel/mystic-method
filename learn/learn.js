@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.194';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.195';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
 const EMBED = (location.search.match(/[?&]embed=(feedback|avatar)\b/) || [])[1] || null;
@@ -720,13 +720,14 @@ function feedback(kind = 'insight', inbox = isAdmin() && !S.as, startAbout = nul
       <div class="fb-fold"><div><div class="fb-opts">${FB_ABOUT.map(([k, n]) => `<button data-a="${k}">${n}${k === 'program' ? '<i class="arr">›</i>' : ''}</button>` + (k === 'program'
           ? `<div class="fb-fold fb-sub"><div><div class="fb-opts">${FB_PROGRAMS.map(([k, n]) => `<button data-p="${k}">${n}</button>`).join('')}</div></div></div>` : '')).join('')}</div></div></div></div>
     <textarea class="fb-tx" rows="5" maxlength="5000"></textarea>
-    <div class="fb-fold fb-sharewrap"><div>
-      <label class="chk fb-share"><input type="checkbox"><span>Mystic can share this</span></label>
+    <div class="fb-foot"><div class="fb-fold fb-sharewrap"><div>
+      <label class="chk fb-share"><input type="checkbox"><span>Mystic can share this</span></label></div></div>
+      <button class="watch fb-send"><span>Send</span></button></div>
       <div class="fb-fold fb-who"><div><div class="fb-whoin">
         <button class="fb-av" aria-label="Choose your avatar"><span class="fb-avpic"></span><i>Change</i></button>
         <label class="fb-name"><small>Your name, as you’d like it shown</small><input type="text" maxlength="80" autocomplete="name" placeholder="Leave blank to stay anonymous"></label></div>
-        <div class="fb-fold fb-avfold"><div><div class="fb-avhost"></div></div></div></div></div></div></div>
-    <button class="watch fb-send"><span>Send</span></button>${isAdmin() ? '<button class="sh-alt fb-inbox">See the feedback inbox</button>' : ''}`, 'fb-in');
+        <div class="fb-fold fb-avfold"><div><div class="fb-avhost"></div></div></div></div></div>
+    ${isAdmin() ? '<button class="sh-alt fb-inbox">See the feedback inbox</button>' : ''}`, 'fb-in');
   const q = x => dlg.querySelector(x), tx = q('.fb-tx'), fold = (el, on) => el.classList.toggle('open', on);
   const paintAbout = () => { q('.fb-dd b').textContent = label();
     const ln = q('.fb-line'), t = fbLine(about, prog);
