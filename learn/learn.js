@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.185';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.186';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -310,46 +310,39 @@ const squarePhoto = file => new Promise((res, rej) => { const img = new Image(),
 function paintAvatars() { if (!S.avatar) return; (S.avatar.photo ? Promise.resolve(null) : loadAv()).then(m => { const svg = avHtml(m, S.avatar); document.querySelectorAll('[data-av]').forEach(el => { el.innerHTML = svg; el.classList.add('has-av'); }); }).catch(e => console.error(e)); }
 /* the avatar maker’s choices live in avatar-kit.js, shared with Kūm: change them there */
 let avKit = null;
-const loadKit = () => avKit || (avKit = import('./avatar-kit.js?v=1'));
+const loadKit = () => avKit || (avKit = import('./avatar-kit.js?v=2'));
 /* the avatar maker, one piece used everywhere: the account window, the feedback sheet, and later the Mystic Method.
    mountAvatar(root, { onDone }) draws it inside root; onDone(saved) runs after Save or Cancel. */
 async function mountAvatar(root, { onDone = () => {}, closeBtn = false } = {}) {
-  const [m, K] = await Promise.all([loadAv(), loadKit()]), { AV_PARTS, AV_EXTRA, AV_COLORS, face, shuffle } = K;
-  /* a face they already made keeps its own pieces (shown first), so opening the maker never changes it */
-  const own = S.avatar && !S.avatar.photo ? K.fromSaved(S.avatar) : null;
-  let a = own ? { ...own } : shuffle(), mode = S.avatar?.photo ? 'photo' : 'draw', photo = S.avatar?.photo || null, photoBlob = null;
-  const opts = k => { const list = AV_PARTS.find(x => x[0] === k)[2]; return own && own[k] && !list.includes(own[k]) ? [own[k], ...list] : list; };
-  const cols = k => { const list = AV_COLORS[k][1]; return own && own[k] && !list.includes(own[k]) ? [own[k], ...list] : list; };
-  const draw = () => {
-    root.querySelector('.av-ed').dataset.mode = mode;
-    root.querySelectorAll('.av-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
-    root.querySelector('.av-big').innerHTML = mode === 'photo' ? (photo ? `<img src="${esc(photo)}" alt="">` : '<span class="av-empty">Your photo</span>') : m.avatarSvg(face(a));
-    AV_PARTS.forEach(([k]) => { const o = opts(k), i = o.indexOf(a[k]); root.querySelector(`[data-part="${k}"] em`).textContent = k === 'extra' ? AV_EXTRA[a[k]] || 'Yours' : `${i + 1} of ${o.length}`; });
-    root.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', a[b.dataset.k] === b.dataset.c)); };
-  root.innerHTML = `<div class="av-ed">${closeBtn ? '<button class="x" aria-label="Close"></button>' : ''}
+  const [m, K] = await Promise.all([loadAv(), loadKit()]);
+  let a = K.fit5(S.avatar && !S.avatar.photo ? K.fromSaved(S.avatar) : K.shuffle()), mode = S.avatar?.photo ? 'photo' : 'draw', photo = S.avatar?.photo || null, photoBlob = null;
+  root.innerHTML = `<div class="av-ed" data-mode="${mode}">${closeBtn ? '<button class="x" aria-label="Close"></button>' : ''}
     <div class="av-top"><div class="av-tabs" role="group" aria-label="Avatar or photo"><button data-av-act="mode" data-mode="draw">Draw</button><button data-av-act="mode" data-mode="photo">Photo</button></div>
-      <span class="av-big"></span><button class="av-dice" data-av-act="shuffle">Shuffle</button>
-      <label class="av-dice av-up">Choose a photo<input type="file" accept="image/*" hidden></label></div>
-    <div class="av-rows">${AV_PARTS.map(([k, n]) => `<div class="av-row" data-part="${k}"><span>${n}</span><button data-av-act="prev" data-k="${k}" aria-label="Previous ${n}">‹</button><em></em><button data-av-act="next" data-k="${k}" aria-label="Next ${n}">›</button></div>`).join('')}
-      ${Object.entries(AV_COLORS).map(([k, [n]]) => `<div class="av-sw"><span>${n}</span><div>${cols(k).map(c => `<button class="sw" data-av-act="color" data-k="${k}" data-c="${c}" style="--sw:#${c}" aria-label="${n} ${c}"></button>`).join('')}</div></div>`).join('')}</div>
+      <span class="av-big"><span class="av-face"></span><span class="av-pic"></span></span>
+      <div class="av-acts"><button class="av-dice" data-av-act="shuffle">Shuffle</button><label class="av-dice av-up">Choose a photo<input type="file" accept="image/*" hidden></label></div></div>
+    <div class="av-rows"><div class="av-pane"></div></div>
     <div class="av-foot"><button class="ghost" data-av-act="cancel">Cancel</button><button class="solid" data-av-act="save">Save</button></div></div>`;
+  const ed = root.querySelector('.av-ed'), big = root.querySelector('.av-big');
+  const paintFace = pop => { root.querySelector('.av-face').innerHTML = m.avatarSvg(K.face(a)); if (pop) { big.classList.remove('pop'); big.offsetWidth; big.classList.add('pop'); } };
+  const paintPic = () => { root.querySelector('.av-pic').innerHTML = photo ? `<img src="${esc(photo)}" alt="">` : '<span class="av-empty">Your photo</span>'; };
+  /* the choices themselves come from avatar-kit.js, so they look and work the same everywhere */
+  const ch = K.mountChoices(root.querySelector('.av-pane'), { draw: m.avatarSvg, start: a, onChange: x => { a = x; paintFace(true); } });
+  /* Draw ↔ Photo: the face and the photo crossfade in the circle, and the rows fold away or back */
+  const setMode = md => { mode = md; ed.dataset.mode = md; root.querySelectorAll('.av-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === md)); };
   root.querySelector('.av-ed').addEventListener('click', async e => {
-    const b = e.target.closest('[data-av-act]'); if (!b) return; const act = b.dataset.avAct, k = b.dataset.k;
-    if (act === 'prev' || act === 'next') { const o = opts(k), i = o.indexOf(a[k]); a[k] = o[(i + (act === 'next' ? 1 : -1) + o.length) % o.length]; }
-    if (act === 'color') a[k] = b.dataset.c;
-    if (act === 'shuffle') a = shuffle();
-    if (act === 'mode') mode = b.dataset.mode;
+    const b = e.target.closest('[data-av-act]'); if (!b) return; const act = b.dataset.avAct;
+    if (act === 'shuffle') { a = K.fit5(K.shuffle()); ch.set(a); paintFace(true); }
+    if (act === 'mode') setMode(b.dataset.mode);
     if (act === 'cancel') return onDone(false);
     if (act === 'save') { b.disabled = true; b.textContent = 'Saving…';
-      try { let v = face(a);
+      try { let v = K.face(a);
         if (mode === 'photo') { if (!photo) { b.disabled = false; b.textContent = 'Save'; return; } v = { photo: photoBlob ? await store.uploadPhoto(photoBlob) : photo }; }
         await store.setAvatar(v); S.avatar = v; paintAvatars(); onDone(true); }
-      catch (x) { console.error(x); b.disabled = false; b.textContent = 'Save'; flash('That didn’t save. Check your connection.'); } return; }
-    draw(); });
+      catch (x) { console.error(x); b.disabled = false; b.textContent = 'Save'; flash('That didn’t save. Check your connection.'); } } });
   root.querySelector('.av-up input').onchange = async e => { const f = e.target.files[0]; if (!f) return;
-    try { photoBlob = await squarePhoto(f); photo = URL.createObjectURL(photoBlob); mode = 'photo'; draw(); } catch (x) { alert(x.message); } };
+    try { photoBlob = await squarePhoto(f); photo = URL.createObjectURL(photoBlob); paintPic(); setMode('photo'); } catch (x) { alert(x.message); } };
   root.querySelector('.x')?.addEventListener('click', () => onDone(false));
-  draw();
+  paintFace(); paintPic(); setMode(mode);
 }
 async function avatarEditor() {
   dlg.classList.remove('sheet'); dlg.classList.add('acct-dlg', 'av-dlg'); dlg.onclick = null;
