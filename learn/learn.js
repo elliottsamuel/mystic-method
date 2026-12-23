@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.175';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.176';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -1115,6 +1115,31 @@ app.addEventListener('submit', async e => {
 });
 let tmr;
 let kmT = 0;
+/* Speak instead of type: a small mic in each Day 1 field. Tap, speak, and the words are added to what’s there; tap again to stop.
+   Only where the browser can listen (Safari, Chrome). Follows patterns/forms-on-phones.md: it never moves focus, and tapping it
+   doesn’t take the keyboard away from a field they’re typing in. */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const MIC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
+let micOn = null;   // the one field listening right now: { rec, btn, ta }
+const micStop = () => { if (!micOn) return; const m = micOn; micOn = null; try { m.rec.stop(); } catch (e) {} m.btn.classList.remove('on'); m.btn.setAttribute('aria-pressed', 'false'); m.btn.setAttribute('aria-label', 'Speak your answer'); };
+function addMics() { if (!SR) return;
+  app.querySelectorAll('.kform textarea:not([data-mic])').forEach(ta => { ta.dataset.mic = '1';
+    const w = document.createElement('span'); w.className = 'kf-mwrap'; ta.before(w); w.append(ta);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'kf-mic'; b.innerHTML = MIC; b.setAttribute('aria-label', 'Speak your answer'); b.setAttribute('aria-pressed', 'false'); w.append(b); }); }
+app.addEventListener('mousedown', e => { if (e.target.closest('.kf-mic')) e.preventDefault(); });   // keep the keyboard where it is
+app.addEventListener('click', e => { const b = e.target.closest('.kf-mic'); if (!b) return; e.preventDefault(); e.stopPropagation();
+  const ta = b.parentNode.querySelector('textarea'); if (micOn?.btn === b) return micStop(); micStop();
+  const rec = new SR(), base = ta.value.replace(/\s+$/, ''); rec.lang = navigator.language || 'en-US'; rec.interimResults = true; rec.continuous = true;
+  let said = '';
+  rec.onresult = ev => { let fin = '', mid = ''; for (const r of ev.results) (r.isFinal ? (fin += r[0].transcript) : (mid += r[0].transcript));
+    said = (fin + mid).trim(); if (!said) return; const cap = !base || /[.!?]$/.test(base), t = cap ? said.charAt(0).toUpperCase() + said.slice(1) : said;   /* a capital only to start a sentence */
+    ta.value = (base ? base + ' ' : '') + t; ta.dispatchEvent(new Event('input', { bubbles: true })); };
+  rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') flash('To speak your answer, allow the microphone for this site.'); micStop(); };
+  rec.onend = () => { if (micOn?.rec === rec) micStop(); };
+  try { rec.start(); } catch (x) { return; }
+  micOn = { rec, btn: b, ta }; b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); b.setAttribute('aria-label', 'Stop listening');
+  if (window.mmTrack) window.mmTrack('day1_mic', { field: ta.dataset.f || ta.dataset.g || 'goal' }); });
+new MutationObserver(() => { addMics(); if (micOn && !micOn.ta.isConnected) micStop(); }).observe(app, { childList: true, subtree: true });
 app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.kf-tap')) { e.preventDefault(); e.target.click(); } });
 /* when a field in the form is tapped, it settles near the top of the screen with its label, clear of the keyboard */
 app.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.closest?.('.kform')) document.body.classList.remove('kf-typing'); }, 400));
