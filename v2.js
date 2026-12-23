@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v2.11';
+const VERSION = 'v2.12';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -183,7 +183,7 @@ function lakeSvg(sel, { view = '0 0 1152 2064', all = false } = {}) {
   const f = 'gl' + (++svgN);
   return `<svg class="scene" viewBox="${view}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="${f}" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="9"/></filter></defs>
     <image href="img/lake.webp" width="1152" height="2064"/>
-    ${LV.r.map(([rx, ry, cy], i) => `<g class="ring-hl${sel === i + 1 || all ? ' on' : ''}" data-ring="${i + 1}">${all ? '' : `<path class="ring-fill" fill-rule="evenodd" fill="${COL[i + 1]}" d="${ellD(LV.cx, cy, rx, ry)}${i ? ellD(LV.cx, LV.r[i - 1][2], LV.r[i - 1][0], LV.r[i - 1][1]) : ''}"/>`}<ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" stroke="${COL[i + 1]}" stroke-width="18" filter="url(#${f})"/><ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" stroke="#fff6e4" stroke-width="3.6"/>${all ? '' : `<g class="ring-n" transform="translate(${LV.cx + rx} ${cy})"><circle r="40" fill="rgba(10,16,30,.85)" stroke="${COL[i + 1]}" stroke-width="5"/><text y="1" text-anchor="middle" dominant-baseline="central">${i + 1}</text></g>`}</g>`).join('')}</svg>`;
+    ${LV.r.map(([rx, ry, cy], i) => `<g class="ring-hl${sel === i + 1 || all ? ' on' : ''}" data-ring="${i + 1}">${all ? '' : `<path class="ring-fill" fill-rule="evenodd" fill="${COL[i + 1]}" d="${ellD(LV.cx, cy, rx, ry)}${i ? ellD(LV.cx, LV.r[i - 1][2], LV.r[i - 1][0], LV.r[i - 1][1]) : ''}"/>`}<ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" stroke="${COL[i + 1]}" stroke-width="18" filter="url(#${f})"/><ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" stroke="#fff6e4" stroke-width="3.6"/>${all ? '' : `<g class="ring-n" transform="translate(${LV.cx - rx} ${cy})"><circle r="26" fill="${COL[i + 1]}"/><text y="1" text-anchor="middle" dominant-baseline="central">${i + 1}</text></g>`}</g>`).join('')}</svg>`;
 }
 const RING_VIEW = '30 800 1092 460', TOUR_VIEW = '0 560 1152 1504';
 const ICON = {
