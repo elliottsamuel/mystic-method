@@ -1,0 +1,791 @@
+/* Mystic Method v2: the Lake and the River.
+   One page, no build step. Same Supabase data as the first app, plus
+   circles.feelings, currents.target_date, drops.step, resources and ripples. */
+(() => {
+'use strict';
+const VERSION = 'v2.0';
+const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
+const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
+const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
+const NAMES = ['Self', 'Ohana', 'Collective', 'After Glow', 'Kumara'];
+const COL = { 1: '#ff8fc4', 2: '#ffd27a', 3: '#7fe0c8', 4: '#b79bff', 5: '#8fc8ff' };
+const STEPS = ['Clarify', 'Visualize', 'Feel', 'Follow', 'Enjoy'];
+const GROWTH = { seed: 'Seed', sapling: 'Sapling', branch: 'Branch', tree: 'Tree', stump: 'Stump' };
+const FEELS = ['Peaceful', 'Connected', 'Joyful', 'Loved', 'Free', 'Trusting', 'Alive', 'Abundant', 'Grateful', 'Proud', 'Playful', 'Safe'];
+
+/* ---------- helpers ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const smart = s => String(s ?? '')
+  .replace(/(^|[\s(\[{\u2014\u2013/-])'/g, '$1\u2018').replace(/'/g, '\u2019')
+  .replace(/(^|[\s(\[{\u2018\u2014\u2013/-])"/g, '$1\u201C').replace(/"/g, '\u201D');
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const today = () => ymd(new Date());
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const nowIso = () => new Date().toISOString();
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(36).slice(2) + Date.now());
+const fmtDate = s => { if (!s) return ''; const d = parseYmd(s), y = d.getFullYear() !== new Date().getFullYear();
+  return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', ...(y ? { year: 'numeric' } : {}) }).format(d); };
+const one = v => smart(v).replace(/\s*\n+\s*/g, ' ').trim();
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- reading A and B (same shapes as the first app) ---------- */
+function shiftsOf(c) {
+  const sh = Array.isArray(c.shifts) ? c.shifts : [];
+  if (sh.length) return sh;
+  return c.a_short || c.b_short ? [{ a: c.a_short || '', b: c.b_short || '' }] : [];
+}
+const snap = (c, k) => (c[k + '_text'] != null ? String(c[k + '_text']) : shiftsOf(c).map(x => (x[k] || '').trim()).filter(Boolean).join('\n')).trim();
+const head = (c, k) => snap(c, k).split('\n')[0] || '';
+function itemsOf(c, k) {
+  if (Array.isArray(c[k + '_items'])) return c[k + '_items'];
+  const lake = (c[k + '_lake'] || '').trim();
+  return [...snap(c, k).split('\n').slice(1).map(t => ({ text: t.trim(), kind: 'river' })),
+          ...(lake ? lake.split('\n') : []).map(t => ({ text: t.trim(), kind: 'lake' }))].filter(x => x.text);
+}
+
+/* ---------- drops ---------- */
+function daysOf(d) {
+  if (d.repeats === 'weekdays') return [1, 2, 3, 4, 5];
+  const list = (d.repeat_days || []).map(Number);
+  return list.length ? list : d.scheduled_on ? [parseYmd(d.scheduled_on).getDay()] : [];
+}
+function occursOn(d, k) {
+  if (!d.repeats) return d.scheduled_on === k;
+  if (!d.scheduled_on || k < d.scheduled_on) return false;
+  const a = parseYmd(d.scheduled_on), b = parseYmd(k);
+  return d.repeats === 'daily' || ((d.repeats === 'weekly' || d.repeats === 'weekdays') && daysOf(d).includes(b.getDay()))
+    || (d.repeats === 'monthly' && a.getDate() === b.getDate());
+}
+const doneOn = (d, k) => d.repeats ? (d.done_dates || []).includes(k || today()) : !!d.done_at;
+const isOpen = d => !d.set_down_at && (d.repeats || !d.done_at);
+
+/* ---------- stores ---------- */
+function supaStore(client) {
+  const ok = ({ data, error }) => { if (error) throw error; return data; };
+  return {
+    kind: 'cloud',
+    async load() {
+      const res = await Promise.all(TABLES.map(t => client.from(t).select('*')));
+      const out = {}; TABLES.forEach((t, i) => { if (res[i].error) console.warn(t, res[i].error); out[t] = res[i].data || []; }); return out;
+    },
+    async insert(t, row) { return ok(await client.from(t).insert(row).select().single()); },
+    async update(t, id, patch) { ok(await client.from(t).update(patch).eq('id', id)); },
+    async remove(t, id) { ok(await client.from(t).delete().eq('id', id)); },
+  };
+}
+function demoStore() {
+  const KEY = 'mm-v2-demo';
+  let db = JSON.parse(localStorage.getItem(KEY) || 'null') || demoSeed();
+  TABLES.forEach(t => (db[t] = db[t] || []));
+  const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+  save();
+  return {
+    kind: 'demo',
+    async load() { return JSON.parse(JSON.stringify(db)); },
+    async insert(t, row) { const r = { id: uid(), created_at: nowIso(), ...row }; db[t].push(r); save(); return { ...r }; },
+    async update(t, id, patch) { const r = db[t].find(x => x.id === id); if (r) Object.assign(r, patch); save(); },
+    async remove(t, id) { db[t] = db[t].filter(x => x.id !== id); save(); },
+  };
+}
+function demoSeed() {
+  const c = (title, o = {}) => ({ id: uid(), title, parent_id: null, circles: [], priority: null, status: 'active', a_text: '', b_text: '', created_at: nowIso(), ...o });
+  const life = c('My journey', { kind: 'life', b_text: 'I live with trust, and everything I touch is flowing.' });
+  const body = c('I feel strong and alive in my body', { circles: [1], priority: 2, b_text: 'Strong, rested and full of energy.', a_text: 'Out of shape and low on energy.' });
+  const home = c('Our home is calm, warm and full of laughter', { circles: [2], priority: 3, b_text: 'We laugh together every day.', a_text: 'We’re all busy and a little distant.' });
+  const work = c('I’m doing work I love with people I love', { circles: [3], priority: 1, b_text: 'Thriving on my own terms.', a_text: 'Talented, but stuck in work that drains me.', target_date: ymd(addDays(new Date(), 120)) });
+  const launch = c('My new program is full', { circles: [3], parent_id: work.id, priority: 4, b_text: 'Every seat is filled by someone it’s right for.', a_text: 'The outline is done; nobody knows about it yet.', target_date: ymd(addDays(new Date(), 45)) });
+  const book = c('My book is out in the world', { circles: [3, 4] });
+  const d = (title, cur, o = {}) => ({ id: uid(), current_id: cur.id, title, position: 0, scheduled_on: null, done_at: null, set_down_at: null, step: null, created_at: nowIso(), ...o });
+  return {
+    circles: NAMES.map((name, i) => ({ id: uid(), position: i + 1, name, vision: i === 0 ? 'I feel at home in my body, my mind and my spirit.' : '', feelings: i === 0 ? ['Peaceful', 'Alive'] : [] })),
+    currents: [life, body, home, work, launch, book],
+    drops: [d('Walk at sunrise', body, { scheduled_on: today(), step: 4 }), d('Write the launch email', launch, { step: 4 }),
+      d('Picture the first cohort’s first call', launch, { step: 2 }), d('Family dinner, phones away', home, { scheduled_on: today(), step: 5 }), d('Draft chapter one', book)],
+    links: [{ id: uid(), from_id: launch.id, to_id: book.id, kind: 'related' }],
+    resources: [{ id: uid(), current_id: launch.id, title: 'Program outline', url: 'https://docs.google.com/document/d/example', position: 0 }],
+    ripples: [{ id: uid(), text: 'A free five-day challenge before the launch', current_id: launch.id, growth: 'sapling', created_at: nowIso() },
+      { id: uid(), text: 'A podcast about building a life that flows', current_id: null, growth: 'seed', created_at: nowIso() }],
+  };
+}
+
+/* ---------- state ---------- */
+const S = { circles: [], currents: [], life: null, drops: [], links: [], resources: [], ripples: [], user: null,
+  tab: 'lake', circle: null, detail: null, riverMode: 'nested' };
+let store = null, client = null;
+const app = $('#app'), nav = $('#nav'), fab = $('#fab'), ov = $('#ov'), card = $('#card'), tour = $('#tour');
+
+const byId = id => S.currents.find(c => c.id === id) || (S.life && S.life.id === id ? S.life : null);
+const circle = pos => S.circles.find(c => c.position === pos);
+const cname = pos => (circle(pos) || {}).name || NAMES[pos - 1] || '';
+const active = () => S.currents.filter(c => c.status !== 'complete');
+const ranked = () => active().filter(c => c.priority != null).sort((a, b) => a.priority - b.priority);
+const isTop = c => !c.parent_id || !S.currents.some(x => x.id === c.parent_id && x.status !== 'complete');
+const kids = id => active().filter(c => c.parent_id === id);
+const dropsOf = id => S.drops.filter(d => d.current_id === id && isOpen(d)).sort((a, b) => (a.position || 0) - (b.position || 0) || String(a.created_at).localeCompare(String(b.created_at)));
+const related = id => S.links.filter(l => l.from_id === id || l.to_id === id).map(l => byId(l.from_id === id ? l.to_id : l.from_id)).filter(Boolean);
+const firstCol = c => COL[(c.circles || [])[0]] || 'var(--b)';
+
+async function reload() {
+  const data = await store.load();
+  S.circles = (data.circles || []).sort((a, b) => a.position - b.position);
+  S.life = (data.currents || []).find(c => c.kind === 'life') || null;
+  S.currents = (data.currents || []).filter(c => c.kind !== 'life');
+  ['drops', 'links', 'resources', 'ripples'].forEach(t => (S[t] = data[t] || []));
+  if (S.circles.length < 5) {
+    for (let p = 1; p <= 5; p++) if (!circle(p)) S.circles.push(await store.insert('circles', { position: p, name: NAMES[p - 1], vision: '' }));
+    S.circles.sort((a, b) => a.position - b.position);
+  }
+}
+async function patch(t, row, changes) {
+  const before = {}; Object.keys(changes).forEach(k => (before[k] = row[k]));
+  Object.assign(row, changes);
+  try { await store.update(t, row.id, changes); }
+  catch (e) { Object.assign(row, before); toast('Couldn’t save that. ' + (e.message || '')); throw e; }
+}
+async function insert(t, row) {
+  try { const r = await store.insert(t, row); if (t === 'currents' && r.kind === 'life') S.life = r; else S[t] = [...S[t], r]; return r; }
+  catch (e) { toast('Couldn’t save that. ' + (e.message || '')); throw e; }
+}
+async function removeRow(t, row) {
+  try { await store.remove(t, row.id); S[t] = S[t].filter(x => x.id !== row.id); }
+  catch (e) { toast('Couldn’t remove that. ' + (e.message || '')); throw e; }
+}
+/* A or B headline; the history keeps one entry per day, like the first app */
+async function setHead(c, k, text) {
+  text = one(text);
+  const lines = snap(c, k).split('\n'), prev = lines[0] || '';
+  if (prev === text) return;
+  lines[0] = text;
+  const now = nowIso(), items = itemsOf(c, k).filter(x => x.text), hist = (c[k + '_history'] || []).slice();
+  if (prev && !hist.some(h => h.items)) hist.push({ at: c[k + '_updated_at'] || c.created_at || now, head: prev, items });
+  const entry = { at: now, head: text, items }, last = hist[hist.length - 1];
+  if (last && last.items && ymd(new Date(last.at)) === today() && last.head !== prev) hist[hist.length - 1] = entry; else hist.push(entry);
+  await patch('currents', c, { [k + '_text']: lines.join('\n').trim(), [k + '_updated_at']: now, [k + '_history']: hist });
+}
+async function setRank(c, r) {
+  const list = ranked().filter(x => x.id !== c.id);
+  if (r) list.splice(Math.min(r - 1, list.length), 0, c);
+  const ups = list.map((x, i) => [x, i + 1]).filter(([x, p]) => x.priority !== p);
+  if (!r && c.priority != null) ups.push([c, null]);
+  for (const [x, p] of ups) await patch('currents', x, { priority: p });
+}
+
+/* ---------- pictures ---------- */
+const LV = { cx: 586, r: [[113, 22.5, 1024], [199, 41, 1024], [308, 64, 1031], [421, 87, 1038], [517, 107, 1044]] };
+let svgN = 0;
+function lakeSvg(sel, { view = '0 0 1152 2064', all = false } = {}) {
+  const f = 'gl' + (++svgN);
+  return `<svg class="scene" viewBox="${view}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="${f}" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+    <image href="img/lake.webp" width="1152" height="2064"/>
+    ${LV.r.map(([rx, ry, cy], i) => `<g class="ring-hl${sel === i + 1 || all ? ' on' : ''}" data-ring="${i + 1}"><ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" stroke="${COL[i + 1]}" stroke-width="18" filter="url(#${f})"/><ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" stroke="#fff6e4" stroke-width="3.6"/></g>`).join('')}</svg>`;
+}
+const RING_VIEW = '30 800 1092 460', TOUR_VIEW = '0 560 1152 1504';
+const ICON = {
+  lake: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="14" rx="9" ry="4"/><ellipse cx="12" cy="14" rx="4.5" ry="2"/><path d="M7 7l2-3 2 3M13 8l2.5-4L18 8" opacity=".6"/></svg>',
+  river: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7c3 0 3 3 6 3s3-3 6-3 3 3 6 3M3 14c3 0 3 3 6 3s3-3 6-3 3 3 6 3"/></svg>',
+  today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4.5 6.5l2 2M19.5 6.5l-2 2M2 18h20" /></svg>',
+  drops: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3c3 5 6 8 6 11a6 6 0 0 1-12 0c0-3 3-6 6-11z"/></svg>',
+  ripples: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="6" opacity=".6"/><circle cx="12" cy="12" r="10" opacity=".3"/></svg>',
+  mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+  pen: '<svg class="pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  doc: c => `<svg width="22" height="22" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" fill="${c}"/><path d="M8 9h8M8 12h8M8 15h5" stroke="#fff" stroke-width="1.6"/></svg>`,
+  web: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#dfe6f5" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
+};
+const GICON = {
+  seed: '<svg viewBox="0 0 24 24" fill="none" stroke="#ffd27a" stroke-width="1.6"><path d="M12 20c-3.3 0-5-2.4-5-5 0-3.2 2.6-5.6 5-7 2.4 1.4 5 3.8 5 7 0 2.6-1.7 5-5 5z" fill="rgba(255,210,122,.18)"/><path d="M12 8c0-2 .8-3.4 2.4-4.4"/><path d="M14.4 3.6c1.6-.2 2.8.4 3.3 1.6-1.5.5-2.7.2-3.3-1.6z" fill="rgba(255,210,122,.4)"/></svg>',
+  sapling: '<svg viewBox="0 0 24 24" fill="none" stroke="#9fe6a0" stroke-width="1.6"><path d="M12 21v-9"/><path d="M12 13c-4 0-6-2-6-5 3 0 6 1.5 6 5zM12 11c0-3.5 2.5-5.5 6-5.5 0 3.5-2.5 5.5-6 5.5z"/><path d="M8 21h8"/></svg>',
+  branch: '<svg viewBox="0 0 24 24" fill="none" stroke="#7fe0c8" stroke-width="1.6"><path d="M4 20L18 6M10 14l-3-6M14 10l5 1"/><circle cx="7" cy="7" r="1.6"/><circle cx="19.5" cy="11" r="1.6"/><circle cx="18.5" cy="5.5" r="1.6"/></svg>',
+  tree: '<svg viewBox="0 0 24 24" fill="none" stroke="#7fe0c8" stroke-width="1.6"><path d="M12 21v-6"/><path d="M12 15c-4.5 0-7-2.3-7-5.5S8 3 12 3s7 3.3 7 6.5-2.5 5.5-7 5.5z"/><path d="M8 21h8"/></svg>',
+  stump: '<svg viewBox="0 0 24 24" fill="none" stroke="#c9a27a" stroke-width="1.6"><ellipse cx="12" cy="10" rx="6" ry="2.5"/><path d="M6 10v7c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-7"/><ellipse cx="12" cy="10" rx="2.5" ry="1"/></svg>',
+};
+function linkIcon(url) {
+  if (/docs\.google\.com\/document/.test(url)) return ['Google Docs', ICON.doc('#4285f4')];
+  if (/docs\.google\.com\/spreadsheets/.test(url)) return ['Google Sheets', ICON.doc('#0f9d58')];
+  if (/docs\.google\.com\/presentation/.test(url)) return ['Google Slides', ICON.doc('#f4b400')];
+  if (/drive\.google\.com/.test(url)) return ['Google Drive', ICON.doc('#4285f4')];
+  let host = ''; try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (e) {}
+  return [host || 'Link', ICON.web, true];
+}
+
+/* ---------- small pieces ---------- */
+function abBlock(c) {
+  const b = head(c, 'b'), a = head(c, 'a');
+  return `<div class="ab"><div class="abrow b"><i>B</i><span class="${b ? '' : 'empty'}">${b ? esc(b) : 'Where I’m going…'}</span></div>
+    <div class="abgap"></div><div class="abrow a"><i>A</i><span class="${a ? '' : 'empty'}">${a ? esc(a) : 'Where I am…'}</span></div></div>`;
+}
+function metaOf(c) {
+  const n = dropsOf(c.id).length;
+  const circ = (c.circles || []).map(cname).filter(Boolean).join(' · ');
+  return `<div class="meta">${circ ? `<span><span class="dot" style="--c:${firstCol(c)}"></span>${esc(circ)}</span>` : ''}${n ? `<span>${n} drop${n > 1 ? 's' : ''}</span>` : ''}${c.target_date ? `<span class="when">By ${fmtDate(c.target_date)}</span>` : ''}</div>`;
+}
+function row(c, { sub = true } = {}) {
+  const b = head(c, 'b');
+  return `<button class="row" data-act="open" data-id="${c.id}" style="--c:${firstCol(c)}"><span class="dot"></span><span class="t">${esc(c.title)}${sub && b ? `<small>${esc(b)}</small>` : ''}</span>${c.target_date ? `<span class="n when">${fmtDate(c.target_date)}</span>` : c.priority ? `<span class="n">#${c.priority}</span>` : ''}<span class="chev">›</span></button>`;
+}
+function dropRow(d, { showCurrent = true } = {}) {
+  const cur = byId(d.current_id), done = doneOn(d);
+  const bits = [showCurrent && cur ? esc(cur.title) : '', d.step ? STEPS[d.step - 1] : '', d.scheduled_on && !d.repeats && d.scheduled_on !== today() ? fmtDate(d.scheduled_on) : ''].filter(Boolean).join(' · ');
+  return `<div class="drow${done ? ' done' : ''}"><button class="tick${done ? ' on' : ''}" data-act="tick" data-id="${d.id}" aria-label="${done ? 'Not done yet' : 'Done'}"></button>
+    <button class="t" data-act="drop" data-id="${d.id}"><span>${esc(d.title)}</span>${bits ? `<small>${bits}</small>` : ''}</button></div>`;
+}
+function field({ name, label, value = '', ph = '', tone = '', input = false, type = 'text', mic = true, mode = '' }) {
+  return `<label class="field">${label ? `<span>${label}</span>` : ''}<div class="fbox ${tone}">${input
+    ? `<input name="${name}" type="${type}" value="${esc(value)}" placeholder="${esc(ph)}" ${mode ? `inputmode="${mode}"` : ''} autocomplete="off" ${mic ? '' : 'style="padding-right:15px"'}>`
+    : `<textarea name="${name}" rows="1" placeholder="${esc(ph)}">${esc(value)}</textarea>`}
+    ${mic ? `<button type="button" class="mic" data-act="mic" aria-label="Speak">${ICON.mic}</button>` : ''}</div></label>`;
+}
+const circleChips = (on = []) => `<div class="chips" data-group="circles">${[1, 2, 3, 4, 5].map(p => `<button type="button" class="chip${on.includes(p) ? ' on' : ''}" data-act="chip" data-v="${p}" style="--c:${COL[p]}">${esc(cname(p))}</button>`).join('')}</div>`;
+const stepChips = on => `<div class="chips" data-group="step">${STEPS.map((s, i) => `<button type="button" class="chip${on === i + 1 ? ' on' : ''}" data-act="chip" data-one data-v="${i + 1}">${s}</button>`).join('')}</div>`;
+const chipVals = (root, g) => $$(`[data-group="${g}"] .chip.on`, root).map(x => +x.dataset.v);
+function currentOptions(sel, exclude = new Set()) {
+  const out = ['<option value="">Not within another current</option>'];
+  const walk = (list, depth) => list.forEach(c => { if (exclude.has(c.id)) return;
+    out.push(`<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.title)}</option>`); walk(kids(c.id), depth + 1); });
+  walk(active().filter(isTop), 0);
+  return out.join('');
+}
+const descendants = id => { const out = new Set([id]); let grew = true; while (grew) { grew = false; S.currents.forEach(c => { if (c.parent_id && out.has(c.parent_id) && !out.has(c.id)) { out.add(c.id); grew = true; } }); } return out; };
+
+/* ---------- views ---------- */
+function render() {
+  const y = window.scrollY, same = render.last === viewKey();
+  if (S.detail && byId(S.detail)) app.innerHTML = currentView(byId(S.detail));
+  else { S.detail = null; app.innerHTML = ({ lake: lakeView, river: riverView, today: todayView, drops: dropsView, ripples: ripplesView })[S.tab](); }
+  render.last = viewKey();
+  if (same) window.scrollTo(0, y); else { window.scrollTo(0, 0); app.firstElementChild && app.firstElementChild.classList.add('view'); }
+  nav.hidden = false;
+  nav.innerHTML = [['lake', 'Lake'], ['river', 'River'], ['today', 'Today'], ['drops', 'Drops'], ['ripples', 'Ripples']]
+    .map(([k, n]) => `<button data-act="tab" data-tab="${k}" class="${!S.detail && S.tab === k ? 'on' : ''}">${ICON[k]}${n}</button>`).join('');
+  fab.hidden = false; onScroll();
+}
+const viewKey = () => S.detail ? 'c:' + S.detail : 't:' + S.tab;
+
+function lakeView() {
+  const sel = S.circle;
+  return `<div><section class="hero" id="hero">${lakeSvg(sel)}
+    <div class="top"><span class="brand">Mystic <b>Method</b></span><button class="me" data-act="me" aria-label="Account"></button></div>
+    <div class="lakecap" id="lakecap">${capHtml()}</div>
+    <div class="rings">${[1, 2, 3, 4, 5].map(p => { const n = active().filter(c => (c.circles || []).includes(p)).length;
+      return `<button class="ring${sel === p ? ' sel' : ''}" data-act="circle" data-pos="${p}" style="--c:${COL[p]}" aria-pressed="${sel === p}"><span class="o">${n}</span><b>${esc(cname(p))}</b></button>`; }).join('')}</div>
+  </section><div id="below">${belowHtml()}</div></div>`;
+}
+function capHtml() {
+  const sel = S.circle;
+  if (!sel) {
+    const b = S.life ? head(S.life, 'b') : '';
+    return `<small>Your lake · where you’re going</small>${b
+      ? `<button class="state" data-act="journey">${esc(b)}${ICON.pen}</button>`
+      : `<button class="invite" data-act="journey"><span class="plus">+</span><b>Where is your life flowing?</b><span>Tap to write the life you’re moving toward.</span></button>`}`;
+  }
+  const c = circle(sel), v = (c && c.vision || '').trim();
+  return `<small>${esc(cname(sel))} · the vision</small>${v
+    ? `<button class="state" data-act="vision">${esc(v)}${ICON.pen}</button>`
+    : `<button class="invite" data-act="vision" style="border-color:${COL[sel]}88"><span class="plus">+</span><b>Write your ${esc(cname(sel))} vision</b><span>How this part of your life looks and feels when it’s true.</span></button>`}`;
+}
+function belowHtml() {
+  const sel = S.circle;
+  if (!sel) {
+    const top = ranked().slice(0, 5), topIds = new Set(top.map(c => c.id));
+    const rest = active().filter(c => !topIds.has(c.id)).sort((a, b) => (a.priority ?? 999) - (b.priority ?? 999));
+    return `<section class="sec"><h2 class="sec-h">In the current</h2><p class="sec-sub">Your top five, from where you are to where you’re going.</p>
+      ${top.length ? `<div class="flow">${top.map(c => `<div class="prio" style="--c:${firstCol(c)}"><span class="rank">${c.priority}</span>
+        <button class="glass pcard" data-act="open" data-id="${c.id}"><h3>${esc(c.title)}</h3>${abBlock(c)}${metaOf(c)}</button></div>`).join('')}</div>`
+        : `<button class="dash" data-act="new-current">+ Start your first current</button>`}
+      ${rest.length ? `<h2 class="h2">Also flowing</h2><div class="list">${rest.map(c => row(c)).join('')}</div>` : ''}
+      <p class="ver">${VERSION}</p></section>`;
+  }
+  const c = circle(sel), feels = (c && c.feelings) || [], mine = active().filter(x => (x.circles || []).includes(sel)).sort((a, b) => (a.priority ?? 999) - (b.priority ?? 999));
+  return `<section class="sec" style="--c:${COL[sel]}"><h2 class="sec-h">${esc(cname(sel))}</h2>
+    <h2 class="h2">What I want to feel<button class="act" data-act="feelings">${feels.length ? 'Change' : ''}</button></h2>
+    <div class="chips feelchips">${feels.map(f => `<button class="chip" data-act="feelings">${esc(f)}</button>`).join('')}<button class="chip add" data-act="feelings">+ ${feels.length ? 'Add' : 'Add a feeling'}</button></div>
+    <h2 class="h2">Flowing in ${esc(cname(sel))}<button class="act" data-act="new-current" data-circle="${sel}">+ Add</button></h2>
+    ${mine.length ? `<div class="list">${mine.map(x => row(x)).join('')}</div>` : `<button class="dash" data-act="new-current" data-circle="${sel}">+ A current in ${esc(cname(sel))}</button>`}
+    <p class="ver">${VERSION}</p></section>`;
+}
+
+function riverView() {
+  const mode = S.riverMode, list = active();
+  let body;
+  if (mode === 'nested') {
+    /* a branch sits as high as the highest priority flowing within it */
+    const best = c => Math.min(c.priority ?? 999, ...kids(c.id).map(best)), byBest = (a, b) => best(a) - best(b);
+    const tops = list.filter(isTop).sort(byBest);
+    const walk = c => `<div>${row(c)}${kids(c.id).length ? `<div class="kids">${kids(c.id).sort(byBest).map(walk).join('')}</div>` : ''}</div>`;
+    body = tops.length ? `<div class="list tree">${tops.map(walk).join('')}</div>` : '';
+  } else {
+    const t = today(), m = ymd(addDays(new Date(), 31)), q = ymd(addDays(new Date(), 92));
+    const groups = [['Past the date', c => c.target_date && c.target_date < t], ['This month', c => c.target_date && c.target_date >= t && c.target_date <= m],
+      ['The next three months', c => c.target_date && c.target_date > m && c.target_date <= q], ['Later', c => c.target_date && c.target_date > q], ['No date yet', c => !c.target_date]];
+    body = groups.map(([n, f]) => { const g = list.filter(f).sort((a, b) => String(a.target_date).localeCompare(String(b.target_date)) || (a.priority ?? 999) - (b.priority ?? 999));
+      return g.length ? `<h2 class="h2">${n}</h2><div class="list">${g.map(c => row(c)).join('')}</div>` : ''; }).join('');
+  }
+  const arrived = S.currents.filter(c => c.status === 'complete');
+  return `<div><header class="phead"><div class="ttl"><h1>The River</h1><p>Everything in flight, and when you want it to arrive.</p></div></header>
+    <section class="sec"><div class="seg"><button class="${mode === 'nested' ? 'on' : ''}" data-act="river-mode" data-mode="nested">Nested</button><button class="${mode === 'when' ? 'on' : ''}" data-act="river-mode" data-mode="when">By when</button></div>
+    ${body || '<p class="empty-note">Nothing in the river yet.</p>'}
+    <button class="dash" style="margin-top:14px" data-act="new-current">+ A new current</button>
+    ${arrived.length ? `<h2 class="h2">Arrived</h2><div class="list">${arrived.map(c => row(c, { sub: false })).join('')}</div>` : ''}</section></div>`;
+}
+
+function todayView() {
+  const t = today(), open = S.drops.filter(isOpen);
+  const now = open.filter(d => occursOn(d, t)), waiting = open.filter(d => !d.repeats && d.scheduled_on && d.scheduled_on < t && !d.done_at);
+  const doneToday = S.drops.filter(d => d.repeats ? doneOn(d, t) : d.done_at && ymd(new Date(d.done_at)) === t);
+  const later = []; for (let i = 1; i <= 6; i++) { const k = ymd(addDays(new Date(), i)); open.forEach(d => { if (!d.repeats && occursOn(d, k)) later.push(d); }); }
+  const dayName = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
+  return `<div><header class="phead" style="background-position:80% 40%"><div class="ttl"><h1>Today</h1><p>${dayName}</p></div></header>
+    <section class="sec">
+    ${now.filter(d => !doneOn(d)).length ? `<div class="list">${now.filter(d => !doneOn(d)).map(d => dropRow(d)).join('')}</div>` : `<p class="empty-note">Nothing placed on today yet.</p>`}
+    <button class="dash" style="margin-top:12px" data-act="place-today">+ Bring a drop into today</button>
+    ${waiting.length ? `<h2 class="h2">Still waiting<span class="stepbadge">${waiting.length}</span></h2><p class="sec-sub" style="margin-top:-6px">From earlier days. Tap one to bring it into today, or set it down.</p><div class="list">${waiting.map(d => dropRow(d)).join('')}</div>` : ''}
+    ${doneToday.length ? `<h2 class="h2">Done today</h2><div class="list">${doneToday.map(d => dropRow(d)).join('')}</div>` : ''}
+    ${later.length ? `<h2 class="h2">This week</h2><div class="list">${later.map(d => dropRow(d)).join('')}</div>` : ''}
+    </section></div>`;
+}
+
+function dropsView() {
+  const open = S.drops.filter(d => isOpen(d) && !(d.repeats && doneOn(d)));
+  const lane = (n, list) => list.length ? `<h2 class="h2">${n}<span class="stepbadge">${list.length}</span></h2><div class="list">${list.map(d => dropRow(d)).join('')}</div>` : '';
+  const body = STEPS.map((s, i) => lane(s, open.filter(d => d.step === i + 1))).join('') + lane('Not placed yet', open.filter(d => !d.step));
+  return `<div><header class="phead" style="background-position:20% 60%"><div class="ttl"><h1>Drops</h1><p>Every action, by where it is in the flow.</p></div></header>
+    <section class="sec">${body || '<p class="empty-note">No drops yet.</p>'}<button class="dash" style="margin-top:14px" data-act="new-drop">+ A new drop</button></section></div>`;
+}
+
+function ripplesView() {
+  const list = S.ripples.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  return `<div><header class="phead" style="background-position:50% 30%"><div class="ttl"><h1>Ripples</h1><p>Ideas, growing at their own pace.</p></div></header>
+    <section class="sec"><div class="glass catch" id="catch">${field({ name: 'idea', ph: 'Catch an idea…' })}<div class="btns" style="margin-top:10px"><button class="btn primary" data-act="add-ripple">Let it ripple</button></div></div>
+    ${list.length ? `<div class="list" style="margin-top:16px">${list.map(r => { const cur = byId(r.current_id);
+      return `<button class="rip" data-act="ripple" data-id="${r.id}"><span class="gico">${GICON[r.growth] || GICON.seed}</span><span class="t">${esc(r.text)}<small>${GROWTH[r.growth] || 'Seed'}${cur ? ' · ' + esc(cur.title) : ''}</small></span></button>`; }).join('')}</div>`
+      : '<p class="empty-note" style="margin-top:14px">Your ideas will gather here, from seed to tree.</p>'}</section></div>`;
+}
+
+function crumbsOf(c) {
+  const up = id => S.currents.find(x => x.id === id);
+  const path = []; let p = c.parent_id && up(c.parent_id), guard = 0;
+  while (p && guard++ < 20) { path.unshift(p); p = p.parent_id && up(p.parent_id); }
+  const circ = (c.circles || []).length ? cname(c.circles[0]) : '';
+  const bits = [circ ? `<button data-act="go-circle" data-pos="${c.circles[0]}">${esc(circ)}</button>` : '', ...path.map(x => `<button data-act="open" data-id="${x.id}">${esc(x.title)}</button>`)].filter(Boolean);
+  return bits.length ? `<div class="crumbs">${bits.join(' › ')}</div>` : '';
+}
+function currentView(c) {
+  const b = head(c, 'b'), a = head(c, 'a'), drops = dropsOf(c.id), loose = drops.filter(d => !d.step);
+  const res = S.resources.filter(r => r.current_id === c.id).sort((x, y) => (x.position || 0) - (y.position || 0));
+  const ch = kids(c.id), rel = related(c.id), rips = S.ripples.filter(r => r.current_id === c.id);
+  const facts = [...(c.circles || []).map(p => `<span class="fact"><span class="dot" style="--c:${COL[p]}"></span>${esc(cname(p))}</span>`),
+    c.priority ? `<span class="fact">#${c.priority} in the current</span>` : '', c.target_date ? `<span class="fact when">By ${fmtDate(c.target_date)}</span>` : '',
+    c.status === 'complete' ? '<span class="fact">Arrived</span>' : ''].filter(Boolean).join('');
+  const lane = (label, list, step) => `<div class="step${list.length ? ' has' : ''}"><b>${label}</b>${list.map(d => `<button class="drop${doneOn(d) ? ' done' : ''}" data-act="drop" data-id="${d.id}">${esc(d.title)}</button>`).join('')}<button class="plus" data-act="new-drop" data-current="${c.id}" data-step="${step}">+ Add</button></div>`;
+  return `<div><header class="phead tall"><div class="bar"><button class="pill back" data-act="back">‹ Back</button><button class="pill" data-act="edit" data-id="${c.id}">Edit</button></div>
+    <div class="ttl">${crumbsOf(c)}<h1 class="cur-h1">${esc(c.title)}</h1></div></header>
+    <section class="sec"><div class="glass abig">
+      <button class="pt b" data-act="ab" data-id="${c.id}"><i>B</i><div><small>Where I’m going</small><p class="${b ? '' : 'empty'}">${b ? esc(b) : 'Tap to write where you’re going'}</p></div></button>
+      <div class="mid"><span></span><em>the current between</em></div>
+      <button class="pt a" data-act="ab" data-id="${c.id}"><i>A</i><div><small>Where I am</small><p class="${a ? '' : 'empty'}">${a ? esc(a) : 'Tap to write where you are'}</p></div></button>
+    </div>${facts ? `<div class="facts">${facts}</div>` : ''}
+    <h2 class="h2">Related links<button class="act" data-act="new-link" data-id="${c.id}">+ Add</button></h2>
+    ${res.map(r => { const [kind, ic, web] = linkIcon(r.url);
+      return `<div class="link"><a href="${esc(r.url)}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-decoration:none"><span class="ic${web ? ' web' : ''}">${ic}</span><span class="t"><b>${esc(r.title || kind)}</b><span>${esc(kind)} ↗</span></span></a><button class="more" data-act="link-more" data-id="${r.id}" aria-label="Link options">⋯</button></div>`; }).join('')}
+    ${res.length ? '' : `<button class="dash" data-act="new-link" data-id="${c.id}">+ Add a link or document</button>`}
+    <h2 class="h2">In motion<button class="act" data-act="new-drop" data-current="${c.id}">+ Drop</button></h2>
+    <div class="steps">${loose.length ? lane('Not placed', loose, '') : ''}${STEPS.map((s, i) => lane(s, drops.filter(d => d.step === i + 1), i + 1)).join('')}</div>
+    <h2 class="h2">Within this current<button class="act" data-act="new-current" data-parent="${c.id}">+ Add</button></h2>
+    ${ch.length ? `<div class="list">${ch.map(x => row(x)).join('')}</div>` : `<button class="dash" data-act="new-current" data-parent="${c.id}">+ A current within this one</button>`}
+    <h2 class="h2">Related currents<button class="act" data-act="relate" data-id="${c.id}">+ Link</button></h2>
+    ${rel.length ? `<div class="list">${rel.map(x => row(x, { sub: false })).join('')}</div>` : '<p class="empty-note">None linked yet.</p>'}
+    ${rips.length ? `<h2 class="h2">Ripples</h2><div class="list">${rips.map(r => `<button class="rip" data-act="ripple" data-id="${r.id}"><span class="gico">${GICON[r.growth] || GICON.seed}</span><span class="t">${esc(r.text)}<small>${GROWTH[r.growth] || 'Seed'}</small></span></button>`).join('')}</div>` : ''}
+    </section></div>`;
+}
+
+/* ---------- circle selection: one smooth change, nothing re-rendered above ---------- */
+let capTimer = 0;
+function selectCircle(pos) {
+  S.circle = S.circle === pos ? null : pos;
+  $$('#hero .ring-hl').forEach(g => g.classList.toggle('on', +g.dataset.ring === S.circle));
+  $$('#hero .ring').forEach(r => { const on = +r.dataset.pos === S.circle; r.classList.toggle('sel', on); r.setAttribute('aria-pressed', on); });
+  const cap = $('#lakecap'), below = $('#below');
+  cap.style.transition = 'opacity .22s'; cap.style.opacity = 0; below.style.transition = 'opacity .22s'; below.style.opacity = 0;
+  clearTimeout(capTimer);
+  capTimer = setTimeout(() => { cap.innerHTML = capHtml(); below.innerHTML = belowHtml(); cap.style.opacity = 1; below.style.opacity = 1; }, 220);
+}
+function refreshLake() { if (S.tab === 'lake' && !S.detail && $('#lakecap')) { $('#lakecap').innerHTML = capHtml(); $('#below').innerHTML = belowHtml(); } else render(); }
+
+/* ---------- navigation ---------- */
+function openCurrent(id, push = true) {
+  S.detail = id; if (push) history.pushState({ detail: id, tab: S.tab }, ''); render();
+}
+window.addEventListener('popstate', e => { const st = e.state || {}; S.detail = st.detail || null; if (st.tab) S.tab = st.tab; closeSheet(true); render(); });
+
+/* ---------- the modal ---------- */
+let sheetSave = null;
+const vv = window.visualViewport;
+let kbGuess = +(localStorage.getItem('mm-kb') || 0);
+function fitOv() {
+  if (ov.hidden) return;
+  const h = vv ? vv.height : innerHeight, top = vv ? vv.offsetTop : 0, kb = innerHeight - h;
+  if (kb > 120) { kbGuess = kb; try { localStorage.setItem('mm-kb', String(kb | 0)); } catch (e) {} }
+  const cur = parseFloat(ov.style.height) || innerHeight;
+  if (Math.abs(cur - h) > 14 || kb < 60) ov.style.height = h + 'px';
+  ov.style.top = top + 'px';
+  keepVisible();
+}
+function keepVisible() {
+  const el = document.activeElement; if (!el || !card.contains(el) || !el.matches('textarea,input,select')) return;
+  setTimeout(() => { const r = el.getBoundingClientRect(), cr = card.getBoundingClientRect();
+    if (r.bottom > cr.bottom - 16) card.scrollTo({ top: card.scrollTop + r.bottom - cr.bottom + 28, behavior: 'smooth' });
+    else if (r.top < cr.top + 16) card.scrollTo({ top: card.scrollTop - (cr.top - r.top) - 28, behavior: 'smooth' }); }, 60);
+}
+function fitTour() {
+  if (tour.hidden || !vv) return;
+  const h = vv.height, kb = innerHeight - h;
+  if (kb > 120) { kbGuess = kb; try { localStorage.setItem('mm-kb', String(kb | 0)); } catch (e) {} }
+  const cur = parseFloat(tour.style.height) || innerHeight;
+  if (Math.abs(cur - h) > 14 || kb < 60) tour.style.height = h + 'px';
+  tour.style.top = vv.offsetTop + 'px';
+}
+if (vv) { vv.addEventListener('resize', () => { fitOv(); fitTour(); }); vv.addEventListener('scroll', () => { fitOv(); fitTour(); }); }
+card.addEventListener('focusin', e => {
+  if (!e.target.matches('textarea,input')) return;
+  if (kbGuess && vv && innerHeight - vv.height < 60) ov.style.height = (innerHeight - kbGuess) + 'px';
+  keepVisible();
+});
+/* buttons in the modal don’t take focus out of a field, so the keyboard stays up */
+card.addEventListener('mousedown', e => { if (e.target.closest('button') && document.activeElement && document.activeElement.matches('textarea,input')) e.preventDefault(); });
+card.addEventListener('input', e => { if (e.target.matches('textarea')) grow(e.target); const n = e.target.closest('.field') && e.target.closest('.field').nextElementSibling; if (n && n.classList.contains('err')) n.remove(); });
+const grow = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+
+function openSheet(html, save) {
+  stopMic();
+  card.innerHTML = `<button class="x" data-act="close" aria-label="Close">×</button>${html}`;
+  sheetSave = save || null;
+  ov.hidden = false; ov.style.height = (vv ? vv.height : innerHeight) + 'px'; ov.style.top = (vv ? vv.offsetTop : 0) + 'px';
+  document.documentElement.classList.add('locked');
+  card.scrollTop = 0;
+  $$('textarea', card).forEach(grow);
+  requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('in')));
+}
+function closeSheet(now) {
+  if (ov.hidden) return;
+  stopMic();
+  const el = document.activeElement; if (el && card.contains(el)) el.blur();
+  ov.classList.remove('in'); sheetSave = null;
+  document.documentElement.classList.remove('locked');
+  if (now) { ov.hidden = true; return; }
+  setTimeout(() => { if (!ov.classList.contains('in')) ov.hidden = true; }, 320);
+}
+function need(name, msg) {
+  const el = $(`[name="${name}"]`, card), box = el.closest('.fbox');
+  box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); box.style.borderColor = 'var(--pink)';
+  const f = el.closest('.field'); if (!(f.nextElementSibling && f.nextElementSibling.classList.contains('err')))
+    f.insertAdjacentHTML('afterend', `<p class="micnote err" style="color:#ffb3d6">${msg}</p>`);
+  return false;
+}
+const val = n => { const el = $(`[name="${n}"]`, card); return el ? el.value : ''; };
+const btns = (label = 'Save') => `<div class="btns"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="save">${label}</button></div>`;
+
+/* ---------- speaking into a field: a new listener per tap, started inside the tap ---------- */
+let mic = null, micSession = 0;
+function stopMic(abort = true) { if (!mic) return; const m = mic; mic = null; micSession++; m.btn.classList.remove('on'); try { abort ? m.rec.abort() : m.rec.stop(); } catch (e) {} m.ta.value = smart(m.ta.value); }
+function micTap(btn) {
+  const ta = btn.closest('.fbox').querySelector('textarea,input');
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return micNote(btn, 'Speaking isn’t available in this browser. Your phone’s keyboard mic works too.');
+  if (mic && mic.ta === ta) { const m = mic; mic = null; m.btn.classList.remove('on'); try { m.rec.stop(); } catch (e) {} setTimeout(() => (ta.value = smart(ta.value)), 300); return; }
+  stopMic();
+  ta.focus({ preventScroll: true });
+  const rec = new SR(), s = ++micSession, base = ta.value.replace(/\s+$/, '');
+  rec.lang = navigator.language || 'en-US'; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = e => { if (s !== micSession) return; let t = ''; for (const r of e.results) t += r[0].transcript;
+    ta.value = (base ? base + ' ' : '') + t.trim(); if (ta.tagName === 'TEXTAREA') grow(ta); };
+  rec.onerror = e => { if (s !== micSession) return; if (e.error === 'not-allowed' || e.error === 'service-not-allowed') micNote(btn, 'The mic is blocked. You can allow it in your browser’s settings.'); };
+  rec.onend = () => { if (s !== micSession) return; if (mic && mic.rec === rec) { mic = null; btn.classList.remove('on'); } ta.value = smart(ta.value); };
+  mic = { rec, ta, btn }; btn.classList.add('on');
+  try { rec.start(); } catch (e) { mic = null; btn.classList.remove('on'); }
+}
+function micNote(btn, msg) { const f = btn.closest('.field'); if (!f.querySelector('.micnote')) f.insertAdjacentHTML('beforeend', `<p class="micnote">${msg}</p>`); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopMic(); });
+
+/* ---------- sheets ---------- */
+function visionSheet(pos) {
+  const c = circle(pos), name = cname(pos);
+  openSheet(`<p class="eyebrow">${esc(name)} · the vision</p><h2>How does ${esc(name)} look and feel when it’s true?</h2>
+    <p class="lede">Your vision is the lake this part of your life flows toward. Write it in the present, as if it’s already here.</p>
+    <div class="vis">${lakeSvg(pos, { view: RING_VIEW })}</div>
+    ${field({ name: 'vision', value: c.vision || '', ph: 'Tap to write, or tap the mic and speak…', tone: 'b' })}${btns()}`,
+  async () => { await patch('circles', c, { vision: one(val('vision')), updated_at: nowIso() }); });
+}
+function journeySheet() {
+  const l = S.life;
+  openSheet(`<p class="eyebrow">Your lake</p><h2>Where is your whole life flowing?</h2>
+    <p class="lede">One line for the life you’re moving toward, across all five circles. Write it as if it’s already true.</p>
+    <div class="vis">${lakeSvg(null, { view: RING_VIEW, all: true })}</div>
+    ${field({ name: 'b', value: l ? head(l, 'b') : '', ph: 'Tap to write, or tap the mic and speak…', tone: 'b' })}${btns()}`,
+  async () => { let life = S.life;
+    if (!life) life = await insert('currents', { title: 'My journey', kind: 'life', shifts: [], a_text: '', b_text: '', a_history: [], b_history: [] });
+    await setHead(life, 'b', val('b')); });
+}
+function feelingsSheet(pos) {
+  const c = circle(pos), on = new Set(c.feelings || []), all = [...new Set([...FEELS, ...on])];
+  openSheet(`<p class="eyebrow">${esc(cname(pos))}</p><h2>How do you want to feel here?</h2>
+    <p class="lede">Choose what calls to you, or add your own.</p>
+    <div class="chips" data-group="feel" style="--c:${COL[pos]}">${all.map(f => `<button type="button" class="chip${on.has(f) ? ' on' : ''}" data-act="chip" data-v="${esc(f)}">${esc(f)}</button>`).join('')}</div>
+    ${field({ name: 'own', ph: 'Another feeling…', input: true })}${btns()}`,
+  async () => { const list = $$('[data-group="feel"] .chip.on', card).map(x => x.dataset.v); const own = one(val('own'));
+    if (own) own.split(/,\s*/).forEach(x => { const t = x.charAt(0).toUpperCase() + x.slice(1); if (t && !list.includes(t)) list.push(t); });
+    await patch('circles', c, { feelings: list, updated_at: nowIso() }); });
+}
+function abSheet(c) {
+  openSheet(`<p class="eyebrow">${esc(c.title)}</p><h2>From A to B</h2>
+    <p class="lede">Accept where you are. That’s what gives you the power to move.</p>
+    <div class="vis river"></div>
+    ${field({ name: 'b', label: 'B · Where I’m going', value: head(c, 'b'), ph: 'As if it’s already true…', tone: 'b' })}
+    ${field({ name: 'a', label: 'A · Where I am', value: head(c, 'a'), ph: 'What’s true right now…', tone: 'a' })}${btns()}`,
+  async () => { await setHead(c, 'b', val('b')); await setHead(c, 'a', val('a')); });
+}
+function currentSheet(c, preset = {}) {
+  const isNew = !c, cur = c || { title: '', circles: preset.circles || [], parent_id: preset.parent || null, priority: null, target_date: null };
+  const n = ranked().filter(x => x.id !== cur.id).length + 1;
+  const rankOpts = ['<option value="">Not in the top list</option>', ...Array.from({ length: n }, (_, i) => `<option value="${i + 1}" ${cur.priority === i + 1 ? 'selected' : ''}>#${i + 1}${i < 5 ? ' · in the current' : ''}</option>`)].join('');
+  openSheet(`<p class="eyebrow">${isNew ? 'A new current' : 'Edit'}</p><h2>${isNew ? 'What’s flowing?' : esc(cur.title)}</h2>
+    ${isNew ? '<p class="lede">Name it as if it’s already true.</p>' : ''}
+    ${field({ name: 'title', label: 'Name', value: cur.title, ph: 'It’s already true…' })}
+    ${isNew ? field({ name: 'b', label: 'B · Where I’m going', ph: 'Optional, you can add it later', tone: 'b' }) + field({ name: 'a', label: 'A · Where I am', ph: 'Optional', tone: 'a' }) : ''}
+    <div class="field"><span>Circles</span>${circleChips(cur.circles || [])}</div>
+    <label class="field"><span>Within</span><div class="fbox"><select name="parent">${currentOptions(cur.parent_id, isNew ? new Set() : descendants(cur.id))}</select></div></label>
+    <label class="field"><span>Place</span><div class="fbox"><select name="rank">${rankOpts}</select></div></label>
+    <label class="field"><span>When do you want it to arrive?</span><div class="fbox"><input name="date" type="date" value="${cur.target_date || ''}" style="padding-right:15px"></div></label>
+    ${btns(isNew ? 'Start this current' : 'Save')}
+    ${isNew ? '' : `<div class="btns" style="margin-top:10px"><button class="btn" data-act="complete" data-id="${cur.id}">${cur.status === 'complete' ? 'Back into the river' : 'It’s arrived'}</button></div>`}`,
+  async () => {
+    const title = one(val('title')); if (!title) return need('title', 'Give it a name first.');
+    const changes = { title, circles: chipVals(card, 'circles'), parent_id: val('parent') || (S.life && cur.parent_id === S.life.id ? S.life.id : null), target_date: val('date') || null };
+    const r = val('rank') ? +val('rank') : null;
+    if (isNew) {
+      const made = await insert('currents', { ...changes, status: 'active', shifts: [], a_text: '', b_text: '', a_history: [], b_history: [] });
+      if (one(val('b'))) await setHead(made, 'b', val('b')); if (one(val('a'))) await setHead(made, 'a', val('a'));
+      if (r) await setRank(made, r);
+      return { open: made.id };
+    }
+    await patch('currents', c, changes); if (r !== c.priority) await setRank(c, r);
+  });
+}
+function dropSheet(d, preset = {}) {
+  const isNew = !d, cur = d || { title: '', current_id: preset.current || null, step: preset.step || null, scheduled_on: preset.day || null };
+  openSheet(`<p class="eyebrow">${isNew ? 'A new drop' : 'Drop'}</p><h2>${isNew ? 'What’s the action?' : esc(cur.title)}</h2>
+    ${field({ name: 'title', label: 'Action', value: cur.title, ph: 'Tap to write, or speak it…' })}
+    <label class="field"><span>Current</span><div class="fbox"><select name="cur"><option value="">Choose a current</option>${currentOptions(cur.current_id).replace('<option value="">Not within another current</option>', '')}</select></div></label>
+    <div class="field"><span>Where is it in the flow?</span>${stepChips(cur.step)}</div>
+    <label class="field"><span>Day</span><div class="fbox"><input name="day" type="date" value="${cur.scheduled_on || ''}" style="padding-right:15px"></div></label>
+    ${btns(isNew ? 'Add the drop' : 'Save')}
+    ${isNew ? '' : `<div class="btns" style="margin-top:10px"><button class="btn" data-act="tick" data-id="${d.id}" data-close>${doneOn(d) ? 'Not done yet' : 'Done'}</button><button class="btn" data-act="set-down" data-id="${d.id}">Set it down</button></div>`}`,
+  async () => {
+    const title = one(val('title')); if (!title) return need('title', 'Write the action first.');
+    const current_id = val('cur') || null; if (!current_id) { toast('Choose the current it moves.'); return false; }
+    const changes = { title, current_id, step: chipVals(card, 'step')[0] || null, scheduled_on: val('day') || null };
+    if (isNew) await insert('drops', { ...changes, position: dropsOf(current_id).length, notes: '' }); else await patch('drops', d, changes);
+  });
+}
+function linkSheet(c) {
+  openSheet(`<p class="eyebrow">${esc(c.title)}</p><h2>Add a link</h2><p class="lede">A doc, a folder, a page: anything that belongs with this current. Tapping it later opens it straight away.</p>
+    ${field({ name: 'url', label: 'Link', ph: 'Paste the link', input: true, type: 'url', mic: false, mode: 'url' })}
+    ${field({ name: 'title', label: 'Name', ph: 'What is it?', input: true })}${btns('Add the link')}`,
+  async () => { let url = val('url').trim(); if (!url) return need('url', 'Paste a link first.'); if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    try { new URL(url); } catch (e) { return need('url', 'That doesn’t look like a link.'); }
+    await insert('resources', { current_id: c.id, url, title: one(val('title')) || linkIcon(url)[0], position: S.resources.filter(r => r.current_id === c.id).length }); });
+}
+function linkMore(r) {
+  openSheet(`<p class="eyebrow">Link</p><h2>${esc(r.title)}</h2>${field({ name: 'title', label: 'Name', value: r.title, input: true })}
+    <div class="choices" style="margin-top:6px"><a class="choice" href="${esc(r.url)}" target="_blank" rel="noopener"><span class="ci">${linkIcon(r.url)[1]}</span><span><b>Open</b><small>${esc(linkIcon(r.url)[0])}</small></span></a>
+    <button class="choice" data-act="link-remove" data-id="${r.id}"><span class="ci danger">×</span><span><b class="danger">Remove from this current</b><small>The document itself stays where it is.</small></span></button></div>${btns()}`,
+  async () => { const t = one(val('title')); if (t && t !== r.title) await patch('resources', r, { title: t }); });
+}
+function relateSheet(c) {
+  const have = new Set(related(c.id).map(x => x.id)); have.add(c.id);
+  const opts = active().filter(x => !have.has(x.id));
+  openSheet(`<p class="eyebrow">${esc(c.title)}</p><h2>Link a related current</h2>
+    ${opts.length ? `<div class="list pick">${opts.map(x => `<button class="row" data-act="relate-pick" data-from="${c.id}" data-id="${x.id}" style="--c:${firstCol(x)}"><span class="dot"></span><span class="t">${esc(x.title)}</span></button>`).join('')}</div>` : '<p class="lede">Every current is already linked.</p>'}`);
+}
+function rippleSheet(r) {
+  openSheet(`<p class="eyebrow">Ripple</p><h2>How is this idea growing?</h2>
+    ${field({ name: 'text', value: r.text })}
+    <div class="growths">${Object.keys(GROWTH).map(g => `<button type="button" class="gopt${r.growth === g ? ' on' : ''}" data-act="growth" data-g="${g}">${GICON[g]}${GROWTH[g]}</button>`).join('')}</div>
+    <label class="field"><span>Belongs with</span><div class="fbox"><select name="cur"><option value="">No current yet</option>${currentOptions(r.current_id).replace('<option value="">Not within another current</option>', '')}</select></div></label>
+    ${btns()}
+    <div class="btns" style="margin-top:10px"><button class="btn" data-act="ripple-current" data-id="${r.id}">Make it a current</button><button class="btn" data-act="ripple-remove" data-id="${r.id}"><span class="danger">Let it go</span></button></div>`,
+  async () => { const text = one(val('text')); if (!text) return need('text', 'Write the idea first.');
+    await patch('ripples', r, { text, growth: ($('.gopt.on', card) || {}).dataset?.g || r.growth, current_id: val('cur') || null }); });
+}
+function addSheet() {
+  const c = S.detail && byId(S.detail);
+  openSheet(`<p class="eyebrow">Add</p><h2>What’s arriving?</h2><div class="choices">
+    <button class="choice" data-act="new-current" ${c ? `data-parent="${c.id}"` : S.circle && S.tab === 'lake' ? `data-circle="${S.circle}"` : ''}><span class="ci">${ICON.river}</span><span><b>A current</b><small>${c ? 'Within ' + esc(c.title) : 'Something you’re moving toward'}</small></span></button>
+    <button class="choice" data-act="new-drop" ${c ? `data-current="${c.id}"` : ''} ${S.tab === 'today' && !c ? `data-day="${today()}"` : ''}><span class="ci">${ICON.drops}</span><span><b>A drop</b><small>An action that moves a current</small></span></button>
+    <button class="choice" data-act="new-ripple"><span class="ci">${ICON.ripples}</span><span><b>A ripple</b><small>An idea, to grow at its own pace</small></span></button></div>`);
+}
+function placeTodaySheet() {
+  const t = today(), open = S.drops.filter(d => isOpen(d) && !d.repeats && d.scheduled_on !== t);
+  openSheet(`<p class="eyebrow">Today</p><h2>Bring a drop into today</h2>
+    ${open.length ? `<div class="list pick">${open.map(d => { const cur = byId(d.current_id); return `<button class="row" data-act="place" data-id="${d.id}" style="--c:${cur ? firstCol(cur) : 'var(--b)'}"><span class="dot"></span><span class="t">${esc(d.title)}${cur ? `<small>${esc(cur.title)}</small>` : ''}</span></button>`; }).join('')}</div>` : '<p class="lede">Every drop is already placed.</p>'}
+    <div class="btns"><button class="btn primary" data-act="new-drop" data-day="${t}">+ A new drop for today</button></div>`);
+}
+function meSheet() {
+  openSheet(`<p class="eyebrow">Mystic Method ${VERSION}</p><h2>${S.user ? esc(S.user.email || 'Signed in') : 'Demo'}</h2>
+    <div class="choices"><button class="choice" data-act="replay-tour"><span class="ci">${ICON.lake}</span><span><b>See the welcome again</b><small>The short tour new people see</small></span></button>
+    <a class="choice" href="../"><span class="ci">${ICON.river}</span><span><b>The current app</b><small>Everything you had before, as it was</small></span></a>
+    ${S.user ? `<button class="choice" data-act="sign-out"><span class="ci">↩</span><span><b>Sign out</b></span></button>` : ''}</div>`);
+}
+
+/* ---------- taps ---------- */
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, id = el.dataset.id;
+  switch (a) {
+    case 'close': return closeSheet();
+    case 'save': {
+      if (!sheetSave || el.disabled) return;
+      stopMic(false); el.disabled = true;
+      let res; try { res = await sheetSave(); } catch (err) { el.disabled = false; return; }
+      el.disabled = false; if (res === false) return;
+      closeSheet(); if (res && res.open) openCurrent(res.open); else refreshLake();
+      return;
+    }
+    case 'mic': return micTap(el);
+    case 'chip': {
+      const g = el.parentElement; if (el.hasAttribute('data-one')) $$('.chip', g).forEach(x => x !== el && x.classList.remove('on'));
+      el.classList.toggle('on'); return;
+    }
+    case 'growth': $$('.gopt', card).forEach(x => x.classList.toggle('on', x === el)); return;
+    case 'tab': S.tab = el.dataset.tab; S.detail = null; history.replaceState({ tab: S.tab }, ''); return render();
+    case 'circle': return selectCircle(+el.dataset.pos);
+    case 'go-circle': S.tab = 'lake'; S.circle = +el.dataset.pos; S.detail = null; history.pushState({ tab: 'lake' }, ''); return render();
+    case 'open': closeSheet(true); return openCurrent(id);
+    case 'back': if (history.state && history.state.detail) return history.back(); S.detail = null; return render();
+    case 'vision': return visionSheet(S.circle);
+    case 'journey': return journeySheet();
+    case 'feelings': return feelingsSheet(S.circle);
+    case 'ab': return abSheet(byId(id));
+    case 'edit': return currentSheet(byId(id));
+    case 'new-current': return currentSheet(null, { circles: el.dataset.circle ? [+el.dataset.circle] : el.dataset.parent ? (byId(el.dataset.parent) || {}).circles : [], parent: el.dataset.parent || null });
+    case 'new-drop': return dropSheet(null, { current: el.dataset.current || null, step: el.dataset.step ? +el.dataset.step : null, day: el.dataset.day || null });
+    case 'new-ripple': closeSheet(true); S.tab = 'ripples'; S.detail = null; render(); return;
+    case 'drop': return dropSheet(S.drops.find(d => d.id === id));
+    case 'new-link': return linkSheet(byId(id));
+    case 'link-more': return linkMore(S.resources.find(r => r.id === id));
+    case 'link-remove': { const r = S.resources.find(x => x.id === id); await removeRow('resources', r); closeSheet(); return render(); }
+    case 'relate': return relateSheet(byId(id));
+    case 'relate-pick': await insert('links', { from_id: el.dataset.from, to_id: id, kind: 'related' }); closeSheet(); return render();
+    case 'river-mode': S.riverMode = el.dataset.mode; return render();
+    case 'tick': {
+      const d = S.drops.find(x => x.id === id); if (!d) return;
+      if (d.repeats) { const k = today(), list = d.done_dates || []; await patch('drops', d, { done_dates: list.includes(k) ? list.filter(x => x !== k) : [...list, k] }); }
+      else await patch('drops', d, { done_at: d.done_at ? null : nowIso() });
+      if (el.hasAttribute('data-close')) closeSheet();
+      if (!ov.hidden && !el.hasAttribute('data-close')) return;
+      await wait(doneOn(d) ? 260 : 0); return render();
+    }
+    case 'set-down': { const d = S.drops.find(x => x.id === id); await patch('drops', d, { set_down_at: nowIso() }); closeSheet(); return render(); }
+    case 'place': { const d = S.drops.find(x => x.id === id); await patch('drops', d, { scheduled_on: today() }); closeSheet(); return render(); }
+    case 'place-today': return placeTodaySheet();
+    case 'complete': { const c = byId(id), done = c.status !== 'complete'; if (done) await setRank(c, null); await patch('currents', c, { status: done ? 'complete' : 'active' }); closeSheet(); toast(done ? 'It’s arrived.' : 'Back in the river.'); return render(); }
+    case 'add-ripple': {
+      const ta = $('#catch textarea'), text = one(ta.value); if (!text) { const b = ta.closest('.fbox'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
+      stopMic(); await insert('ripples', { text, growth: 'seed', current_id: null }); ta.value = ''; ta.blur(); return render();
+    }
+    case 'ripple': return rippleSheet(S.ripples.find(r => r.id === id));
+    case 'ripple-current': {
+      const r = S.ripples.find(x => x.id === id);
+      const made = await insert('currents', { title: r.text, circles: r.current_id ? (byId(r.current_id) || {}).circles || [] : [], parent_id: r.current_id || null, status: 'active', shifts: [], a_text: '', b_text: '', a_history: [], b_history: [] });
+      await patch('ripples', r, { growth: 'tree', current_id: made.id }); closeSheet(true); return openCurrent(made.id);
+    }
+    case 'ripple-remove': { const r = S.ripples.find(x => x.id === id); await removeRow('ripples', r); closeSheet(); return render(); }
+    case 'me': return meSheet();
+    case 'sign-out': await client.auth.signOut(); closeSheet(true); location.reload(); return;
+    case 'replay-tour': closeSheet(true); return openTour(true);
+  }
+});
+fab.addEventListener('click', addSheet);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+/* the + steps aside while the lake’s rings are on screen */
+function onScroll() {
+  const hero = $('#hero'); document.documentElement.classList.toggle('on-lake-top', !!hero && !S.detail && window.scrollY < hero.offsetHeight - 260);
+}
+window.addEventListener('scroll', onScroll, { passive: true });
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2800); }
+
+/* ---------- welcome tour (new people) ---------- */
+const SLIDES = [
+  () => `<div class="bg">${lakeSvg(null, { all: true, view: TOUR_VIEW })}</div><small>Welcome</small><h1>This isn’t another <em>productivity</em> app.</h1>
+    <p>It’s a place to see your whole life clearly, feel where you’re going, and let the way there unfold with ease.</p>`,
+  () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>The Lake</small><h1>Five circles. <em>One life.</em></h1>
+    <p>Self, Ohana, Collective, After Glow and Kumara. For each one, you hold a vision of how it looks and feels when it’s true.</p>`,
+  () => `<div class="bg"><div class="river-bg"></div></div><small>The River</small><h1>From <em>A</em> to <em>B</em>.</h1>
+    <p>Everything you’re moving toward is a current, flowing from where you are to where you’re going. Accept A, and you gain the power to move to B.</p>
+    <div class="mini-ab"><div class="abrow b"><i>B</i><span>My book is out in the world, and readers love it.</span></div><div class="abgap"></div><div class="abrow a"><i>A</i><span>Three chapters written, and a lot of doubt.</span></div></div>`,
+  () => `<div class="bg">${lakeSvg(null, { view: '0 720 1152 1344', all: true })}</div><small>Drops and ripples</small><h1>Small actions. <em>Living ideas.</em></h1>
+    <p>Drops are the actions that move a current: clarify, visualize, feel, follow, enjoy. Ripples are ideas, growing from seed to tree at their own pace.</p>
+    <div class="growrow">${Object.keys(GROWTH).map(g => `<span>${GICON[g]}${GROWTH[g]}</span>`).join('')}</div>`,
+  signed => signed ? `<div class="bg">${lakeSvg(3, { view: TOUR_VIEW })}</div><small>Begin</small><h1>Step into the <em>current</em>.</h1><p>That’s the welcome new people see.</p>
+    <div class="btns"><button class="btn primary" data-tour="done">Back to my lake</button></div>`
+  : `<div class="bg">${lakeSvg(3, { view: TOUR_VIEW })}</div><small>Begin</small><h1>Step into the <em>current</em>.</h1>
+    <p>Enter your email and we’ll send you a link to come in. No password needed.</p>
+    <form id="tourForm" novalidate><div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" style="padding-right:15px"></div>
+    <p class="micnote" id="tourNote" style="min-height:24px"></p><div class="btns" style="margin-top:12px"><button class="btn primary" type="submit">Send my link</button></div></form>`,
+];
+let tourAt = 0, tourSigned = false, tourCycle = 0;
+function openTour(signed) {
+  tourSigned = !!signed; tourAt = 0;
+  tour.innerHTML = `<span class="brand">Mystic <b>Method</b></span><button class="skip" data-tour="skip">Skip</button>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}${i < SLIDES.length - 1 ? `<div class="dots">${SLIDES.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div><div class="btns" style="margin-top:0"><button class="btn primary" data-tour="next">${i ? 'Continue' : 'Begin'}</button></div>` : ''}</section>`).join('')}`;
+  tour.hidden = false; nav.hidden = true; fab.hidden = true; document.documentElement.classList.add('locked');
+  tourGo(0);
+}
+function tourGo(i) {
+  tourAt = Math.max(0, Math.min(SLIDES.length - 1, i));
+  $$('.slide', tour).forEach(s => s.classList.toggle('on', +s.dataset.i === tourAt));
+  $('.skip', tour).hidden = tourAt === SLIDES.length - 1;
+  clearInterval(tourCycle);
+  if (tourAt === 1) { let p = 1; tourCycle = setInterval(() => { p = p % 5 + 1; $$('#tourLake .ring-hl').forEach(g => g.classList.toggle('on', +g.dataset.ring === p)); }, 1300); }
+}
+function closeTour() { clearInterval(tourCycle); tour.hidden = true; document.documentElement.classList.remove('locked'); if (store) render(); }
+tour.addEventListener('focusin', e => { if (e.target.matches('input') && kbGuess && vv && innerHeight - vv.height < 60) tour.style.height = (innerHeight - kbGuess) + 'px'; });
+tour.addEventListener('mousedown', e => { if (e.target.closest('button') && document.activeElement && document.activeElement.matches('input')) e.preventDefault(); });
+tour.addEventListener('click', e => { const b = e.target.closest('[data-tour]'); if (!b) return;
+  const t = b.dataset.tour; if (t === 'next') tourGo(tourAt + 1); else if (t === 'skip') tourGo(SLIDES.length - 1); else if (t === 'done') closeTour(); });
+tour.addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, email = f.email.value.trim(), note = $('#tourNote');
+  if (!/^\S+@\S+\.\S+$/.test(email)) { const b = f.querySelector('.fbox'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); b.style.borderColor = 'var(--pink)'; note.textContent = 'That email doesn’t look quite right.'; return; }
+  const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Sending…';
+  const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+  btn.disabled = false;
+  if (error) { btn.textContent = 'Send my link'; note.textContent = 'Couldn’t send it. ' + error.message; return; }
+  f.outerHTML = `<p style="color:var(--b)">Your link is on its way to ${esc(email)}. Open it on this phone and you’ll arrive right here.</p>`;
+});
+(() => { let x0 = null;
+  tour.addEventListener('touchstart', e => { x0 = e.target.closest('input,button') ? null : e.touches[0].clientX; }, { passive: true });
+  tour.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) tourGo(tourAt + (dx < 0 ? 1 : -1)); }, { passive: true });
+})();
+
+/* ---------- start ---------- */
+const qs = new URLSearchParams(location.search);
+async function start() {
+  app.innerHTML = '<p class="loading">Gathering your lake…</p>';
+  if (qs.has('demo')) { store = demoStore(); await reload(); render(); if (qs.has('tour')) openTour(true); return; }
+  client = supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } });
+  let started = false;
+  const onSession = async session => {
+    if (!session) { app.innerHTML = ''; store = null; openTour(false); return; }
+    if (started && S.user && S.user.id === session.user.id) return;
+    started = true; S.user = session.user; store = supaStore(client);
+    if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname + location.search);
+    try { await reload(); } catch (e) { console.error(e); app.innerHTML = '<p class="loading">Couldn’t load your lake. Pull down to try again.</p>'; return; }
+    if (!tour.hidden && !tourSigned) closeTour();
+    render(); if (qs.has('tour')) openTour(true);
+  };
+  client.auth.onAuthStateChange((_e, s) => setTimeout(() => onSession(s), 0));
+}
+start();
+})();
