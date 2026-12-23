@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.188';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.189';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -269,7 +269,10 @@ function home() {
       <div class="duo">
         <button class="fpk" data-act="about" data-k="kumara" style="--pc:var(--leaf)"><img src="img/kumara-path.webp" alt=""><span><b>Kumara ${BETA}</b><small>For going within</small></span></button>
         <button class="fpk" data-act="about" data-k="mm" style="--pc:#FF8A3D"><img src="img/mm-path-wide.webp" alt=""><span><b>Mystic Method</b><small>For creating</small></span></button>
-      </div><button class="fby" data-act="about" data-k="me">from <span>The Midlife Mystic</span></button></div>
+      </div>
+      <a class="start-card app-card" href="../"><img src="img/mm-app-lake.webp" alt="">
+        <span class="sc-tx"><small>New</small><b>Try the Mystic Method app</b><span>Your circles, your currents, from A to B.</span></span><i class="arr">→</i></a>
+      <button class="fby" data-act="about" data-k="me">from <span>The Midlife Mystic</span></button></div>
   </div>`;
 }
 

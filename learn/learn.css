@@ -1394,3 +1394,7 @@ dialog.av-dlg{margin:auto;inset:0;max-width:min(400px,calc(100vw - 24px));transf
 .av-shuf svg.roll{animation:avRoll .5s cubic-bezier(.2,.9,.25,1.2)}
 @keyframes avRoll{0%{transform:rotate(0) scale(1)}50%{transform:rotate(200deg) scale(.85)}100%{transform:rotate(360deg) scale(1)}}
 @media (prefers-reduced-motion:reduce){.av-shuf svg.roll{animation:none}}
+
+/* the Mystic Method app, under the two paths: the lake’s colours, not pink */
+.start-card.app-card{margin-top:14px;text-decoration:none;background:linear-gradient(160deg,#24365c,#16284a 55%,#0f3a45);box-shadow:0 18px 40px -20px rgba(80,170,200,.6),inset 0 0 0 1px rgba(127,224,200,.28)}
+.app-card .sc-tx small{color:#9ff0dc}

@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v2.1';
+const VERSION = 'v2.2';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -635,8 +635,8 @@ function placeTodaySheet() {
 function meSheet() {
   openSheet(`<p class="eyebrow">Mystic Method ${VERSION}</p><h2>${S.user ? esc(S.user.email || 'Signed in') : 'Demo'}</h2>
     <div class="choices"><button class="choice" data-act="replay-tour"><span class="ci">${ICON.lake}</span><span><b>See the welcome again</b><small>The short tour new people see</small></span></button>
-    <a class="choice" href="../learn/"><span class="ci">${GICON.sapling}</span><span><b>The Meadow</b><small>Your courses, with the same account</small></span></a>
-    <a class="choice" href="../"><span class="ci">${ICON.river}</span><span><b>The current app</b><small>Everything you had before, as it was</small></span></a>
+    <a class="choice" href="learn/"><span class="ci">${GICON.sapling}</span><span><b>The Meadow</b><small>Your courses, with the same account</small></span></a>
+    <a class="choice" href="classic/"><span class="ci">${ICON.river}</span><span><b>The classic app</b><small>The first version, as it was</small></span></a>
     ${S.user ? `<button class="choice" data-act="sign-out"><span class="ci">↩</span><span><b>Sign out</b></span></button>` : ''}</div>`);
 }
 

@@ -1363,7 +1363,7 @@ const SCREENS = {
     <h1 class="fbig rv">We’ll find the <em>easy path</em> there.</h1>
     <p class="fsub rv">No hustle. No burnout.</p>
     <div class="fact rv"><button class="fbtn" data-flow="next">Let’s go <span aria-hidden="true">→</span></button>
-      <button class="maker" data-flow="maker"><img src="img/mystic.jpg" alt="" width="40" height="40">Who made this?</button></div>`,
+      <button class="maker" data-flow="maker"><img src="../img/mystic.jpg" alt="" width="40" height="40">Who made this?</button></div>`,
   account: () => F.data.sent ? `
     <div class="fart mail"><span class="env">✉︎</span></div>
     <h1 class="fbig rv">Check your <em>email.</em></h1>
@@ -1392,7 +1392,7 @@ function reflectScreen(k) {
 function makerPanel() {
   return `<div class="maker-panel" role="dialog" aria-label="Who made this">
     <button class="fclose" data-flow="maker-close" aria-label="Close">×</button>
-    <div class="maker-photo"><img src="img/mystic.jpg" alt="Mystic, smiling, in a black cap" width="443" height="614"></div>
+    <div class="maker-photo"><img src="../img/mystic.jpg" alt="Mystic, smiling, in a black cap" width="443" height="614"></div>
     <p class="feyebrow">Who made this</p>
     <h2>Hi, I’m <em>Mystic.</em></h2>
     <p>For 25 years I designed products and marketing for everyone from local shops to some of the biggest companies in the world. I helped grow an early-stage startup into a $1 billion acquisition.</p>
