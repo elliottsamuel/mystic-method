@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v2.4';
+const VERSION = 'v2.7';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -251,15 +251,23 @@ function currentOptions(sel, exclude = new Set()) {
 const descendants = id => { const out = new Set([id]); let grew = true; while (grew) { grew = false; S.currents.forEach(c => { if (c.parent_id && out.has(c.parent_id) && !out.has(c.id)) { out.add(c.id); grew = true; } }); } return out; };
 
 /* ---------- views ---------- */
+let navDir = '';
 function render() {
   const y = window.scrollY, same = render.last === viewKey();
+  if (!same && render.last && document.startViewTransition && !render.inVT && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.dataset.dir = navDir; navDir = '';
+    render.inVT = true;
+    const vt = document.startViewTransition(() => { render(); });
+    vt.finished.finally(() => { render.inVT = false; });
+    return;
+  }
   if (S.detail && byId(S.detail)) app.innerHTML = currentView(byId(S.detail));
   else { S.detail = null; app.innerHTML = ({ lake: lakeView, river: riverView, today: todayView, drops: dropsView, ripples: ripplesView })[S.tab](); }
   render.last = viewKey();
-  if (same) window.scrollTo(0, y); else { window.scrollTo(0, 0); app.firstElementChild && app.firstElementChild.classList.add('view'); }
+  if (same) window.scrollTo(0, y); else { window.scrollTo(0, 0); if (!render.inVT && app.firstElementChild) app.firstElementChild.classList.add('view'); }
   nav.hidden = false;
   nav.innerHTML = [['lake', 'Lake'], ['river', 'River'], ['today', 'Today'], ['drops', 'Drops'], ['ripples', 'Ripples']]
-    .map(([k, n]) => `<button data-act="tab" data-tab="${k}" class="${!S.detail && S.tab === k ? 'on' : ''}">${ICON[k]}${n}</button>`).join('');
+    .map(([k, n]) => `<button data-act="tab" data-tab="${k}" class="${!S.detail && S.tab === k ? 'on' : ''}"><img src="img/nav-${k}.png" alt="" width="26" height="26">${n}</button>`).join('');
   fab.hidden = false; onScroll();
 }
 const viewKey = () => S.detail ? 'c:' + S.detail : 't:' + S.tab;
@@ -267,8 +275,8 @@ const viewKey = () => S.detail ? 'c:' + S.detail : 't:' + S.tab;
 function lakeView() {
   const sel = S.circle;
   return `<div><section class="hero" id="hero">${lakeSvg(sel)}
-    <div class="top"><span class="brand">Mystic <b>Method</b></span><button class="me" data-act="me" aria-label="Account"></button></div>
-    <div class="lakecap" id="lakecap">${capHtml()}</div>
+    <div class="top"><span class="brand">Mystic <b>Method</b><i class="beta">Beta</i></span><button class="me" data-act="me" aria-label="Account"></button></div>
+    <div class="lakecap" id="lakecap"><div class="cap-l">${capHtml()}</div></div>
     <div class="rings">${[1, 2, 3, 4, 5].map(p => { const n = active().filter(c => (c.circles || []).includes(p)).length;
       return `<button class="ring${sel === p ? ' sel' : ''}" data-act="circle" data-pos="${p}" style="--c:${COL[p]}" aria-pressed="${sel === p}" aria-label="Circle ${p}, ${esc(cname(p))}: ${n} current${n === 1 ? '' : 's'}"><span class="o">${p}</span><b>${esc(cname(p))}</b></button>`; }).join('')}</div>
   </section><div id="below">${belowHtml()}</div></div>`;
@@ -281,9 +289,9 @@ function capHtml() {
       ? `<button class="state" data-act="journey">${esc(b)}${ICON.pen}</button>`
       : `<button class="invite" data-act="journey"><span class="plus">+</span><b>Where is your life flowing?</b><span>Tap to write the life you’re moving toward.</span></button>`}`;
   }
-  const c = circle(sel), v = (c && c.vision || '').trim();
-  return `<small>${esc(cname(sel))} · the vision</small>${v
-    ? `<button class="state" data-act="vision">${esc(v)}${ICON.pen}</button>`
+  const c = circle(sel) || {}, v = (c.vision_river || c.vision || '').trim(), f = (c.vision_lake || '').trim();
+  return `<small>${esc(cname(sel))} · the vision</small>${v || f
+    ? `<button class="state" data-act="vision">${esc(v || f)}${v && f ? `<span class="feel">${esc(f)}</span>` : ''}${ICON.pen}</button>`
     : `<button class="invite" data-act="vision" style="border-color:${COL[sel]}88"><span class="plus">+</span><b>Write your ${esc(cname(sel))} vision</b><span>How this part of your life looks and feels when it’s true.</span></button>`}`;
 }
 function belowHtml() {
@@ -407,18 +415,25 @@ function selectCircle(pos) {
   S.circle = S.circle === pos ? null : pos;
   $$('#hero .ring-hl').forEach(g => g.classList.toggle('on', +g.dataset.ring === S.circle));
   $$('#hero .ring').forEach(r => { const on = +r.dataset.pos === S.circle; r.classList.toggle('sel', on); r.setAttribute('aria-pressed', on); });
-  const cap = $('#lakecap'), below = $('#below');
-  cap.style.transition = 'opacity .22s'; cap.style.opacity = 0; below.style.transition = 'opacity .22s'; below.style.opacity = 0;
-  clearTimeout(capTimer);
-  capTimer = setTimeout(() => { cap.innerHTML = capHtml(); below.innerHTML = belowHtml(); cap.style.opacity = 1; below.style.opacity = 1; }, 220);
+  crossfade($('#lakecap'), `<div class="cap-l">${capHtml()}</div>`); crossfade($('#below'), belowHtml());
 }
-function refreshLake() { if (S.tab === 'lake' && !S.detail && $('#lakecap')) { $('#lakecap').innerHTML = capHtml(); $('#below').innerHTML = belowHtml(); } else render(); }
+function refreshLake() { if (S.tab === 'lake' && !S.detail && $('#lakecap')) { $('#lakecap').innerHTML = `<div class="cap-l">${capHtml()}</div>`; $('#below').innerHTML = belowHtml(); } else render(); }
+/* old and new layers overlap and cross over in one motion: nothing pops in afterwards */
+function crossfade(box, html) {
+  $$('.xf-old', box).forEach(n => n.parentNode.removeChild(n));
+  const old = document.createElement('div'); old.className = 'xf-old';
+  old.append(...box.childNodes); box.innerHTML = html;
+  const fresh = [...box.children]; box.prepend(old);
+  fresh.forEach(n => n.classList.add('xf-in'));
+  requestAnimationFrame(() => requestAnimationFrame(() => { old.classList.add('out'); fresh.forEach(n => n.classList.remove('xf-in')); }));
+  clearTimeout(box._xf); box._xf = setTimeout(() => old.parentNode && old.parentNode.removeChild(old), 520);
+}
 
 /* ---------- navigation ---------- */
 function openCurrent(id, push = true) {
-  S.detail = id; if (push) history.pushState({ detail: id, tab: S.tab }, ''); render();
+  navDir = 'fwd'; S.detail = id; if (push) history.pushState({ detail: id, tab: S.tab }, ''); render();
 }
-window.addEventListener('popstate', e => { const st = e.state || {}; S.detail = st.detail || null; if (st.tab) S.tab = st.tab; closeSheet(true); render(); });
+window.addEventListener('popstate', e => { const st = e.state || {}; navDir = 'back'; S.detail = st.detail || null; if (st.tab) S.tab = st.tab; closeSheet(true); render(); });
 
 /* ---------- the modal ---------- */
 let sheetSave = null;
@@ -458,9 +473,18 @@ card.addEventListener('mousedown', e => { if (e.target.closest('button') && docu
 card.addEventListener('input', e => { if (e.target.matches('textarea')) grow(e.target); const n = e.target.closest('.field') && e.target.closest('.field').nextElementSibling; if (n && n.classList.contains('err')) n.remove(); });
 const grow = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
 
-function openSheet(html, save) {
+let lastTap = null;
+document.addEventListener('pointerdown', e => { lastTap = e.target.closest('button,a') || null; }, true);
+function openSheet(html, save, opts = {}) {
   stopMic();
   card.innerHTML = `<button class="x" data-act="close" aria-label="Close">×</button>${html}`;
+  card.classList.toggle('roomy', !!opts.roomy);
+  [...card.children].forEach((n, i) => n.style.setProperty('--d', Math.min(i, 8) * 45 + 'ms'));
+  const from = lastTap && document.contains(lastTap) && !card.contains(lastTap) ? lastTap.getBoundingClientRect() : null;
+  if (from) {
+    const cx = from.left + from.width / 2, cy = from.top + from.height / 2;
+    card.style.setProperty('--fx', (cx - innerWidth / 2) * 0.35 + 'px'); card.style.setProperty('--fy', (cy - innerHeight / 2) * 0.35 + 'px');
+  } else { card.style.setProperty('--fx', '0px'); card.style.setProperty('--fy', '14px'); }
   sheetSave = save || null;
   ov.hidden = false; ov.style.height = (vv ? vv.height : innerHeight) + 'px'; ov.style.top = (vv ? vv.offsetTop : 0) + 'px';
   document.documentElement.classList.add('locked');
@@ -513,10 +537,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
 function visionSheet(pos) {
   const c = circle(pos), name = cname(pos);
   openSheet(`<p class="eyebrow">${esc(name)} · the vision</p><h2>How does ${esc(name)} look and feel when it’s true?</h2>
-    <p class="lede">Your vision is the lake this part of your life flows toward. Write it in the present, as if it’s already here.</p>
+    <p class="lede">Write it in the present, as if it’s already here.</p>
     <div class="vis">${lakeSvg(pos, { view: RING_VIEW })}</div>
-    ${field({ name: 'vision', value: c.vision || '', ph: 'Tap to write, or tap the mic and speak…', tone: 'b' })}${btns()}`,
-  async () => { await patch('circles', c, { vision: one(val('vision')), updated_at: nowIso() }); });
+    ${field({ name: 'river', label: 'River · How it looks', value: c.vision_river || c.vision || '', ph: 'What’s happening, what you see…', tone: 'b' })}
+    ${field({ name: 'lake', label: 'Lake · How it feels', value: c.vision_lake || '', ph: 'What you feel underneath…', tone: 'lk' })}${btns()}`,
+  async () => { const r = one(val('river')), l = one(val('lake'));
+    await patch('circles', c, { vision_river: r, vision_lake: l, vision: r, updated_at: nowIso() }); }, { roomy: true });
 }
 function journeySheet() {
   const l = S.life;
@@ -526,7 +552,7 @@ function journeySheet() {
     ${field({ name: 'b', value: l ? head(l, 'b') : '', ph: 'Tap to write, or tap the mic and speak…', tone: 'b' })}${btns()}`,
   async () => { let life = S.life;
     if (!life) life = await insert('currents', { title: 'My journey', kind: 'life', shifts: [], a_text: '', b_text: '', a_history: [], b_history: [] });
-    await setHead(life, 'b', val('b')); });
+    await setHead(life, 'b', val('b')); }, { roomy: true });
 }
 function feelingsSheet(pos) {
   const c = circle(pos), on = new Set(c.feelings || []), all = [...new Set([...FEELS, ...on])];
@@ -544,7 +570,7 @@ function abSheet(c) {
     <div class="vis river"></div>
     ${field({ name: 'b', label: 'B · Where I’m going', value: head(c, 'b'), ph: 'As if it’s already true…', tone: 'b' })}
     ${field({ name: 'a', label: 'A · Where I am', value: head(c, 'a'), ph: 'What’s true right now…', tone: 'a' })}${btns()}`,
-  async () => { await setHead(c, 'b', val('b')); await setHead(c, 'a', val('a')); });
+  async () => { await setHead(c, 'b', val('b')); await setHead(c, 'a', val('a')); }, { roomy: true });
 }
 function currentSheet(c, preset = {}) {
   const isNew = !c, cur = c || { title: '', circles: preset.circles || [], parent_id: preset.parent || null, priority: null, target_date: null };

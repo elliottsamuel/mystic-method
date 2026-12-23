@@ -36,7 +36,7 @@ h1,h2,h3{font-weight:400;font-family:var(--serif)}
 .state{display:block;margin:0 auto;max-width:330px;font:400 27px/1.2 var(--serif);text-shadow:0 2px 18px rgba(0,0,0,.45);text-align:center;transition:opacity .28s var(--ease),transform .28s var(--ease)}
 .state.out{opacity:0;transform:translateY(6px)}
 .state .pen{display:inline-block;width:.62em;height:.62em;margin-left:.25em;opacity:.55;vertical-align:.05em}
-.invite{display:inline-flex;flex-direction:column;align-items:center;gap:10px;padding:18px 22px;border-radius:24px;background:rgba(12,20,36,.42);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px dashed rgba(255,255,255,.35);max-width:320px}
+.invite{display:inline-flex;flex-direction:column;align-items:center;gap:10px;padding:18px 22px;border-radius:24px;background:radial-gradient(ellipse at 50% 40%,rgba(12,20,36,.66),rgba(12,20,36,.46));box-shadow:0 0 40px 10px rgba(12,20,36,.3);border:1px dashed rgba(255,255,255,.35);max-width:320px}
 .invite .plus{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--pink);font-size:24px;line-height:1;box-shadow:0 6px 22px -6px var(--pink);animation:nudge 3.2s ease-in-out infinite}
 @keyframes nudge{50%{transform:scale(1.07)}}
 .invite b{font:400 21px/1.2 var(--serif)}
@@ -60,7 +60,7 @@ h1,h2,h3{font-weight:400;font-family:var(--serif)}
 .flow::before{content:"";position:absolute;left:22px;top:24px;bottom:24px;width:2px;background:linear-gradient(var(--b),rgba(127,224,200,.1));opacity:.45;border-radius:2px}
 .prio{display:grid;grid-template-columns:46px 1fr;gap:10px;margin-bottom:14px;position:relative}
 .rank{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:400 19px var(--serif);background:var(--bg);border:1.5px solid var(--c,var(--b));box-shadow:0 0 14px -3px var(--c,var(--b));position:relative;z-index:1}
-.glass{border-radius:24px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.glass{border-radius:24px;background:var(--glass);border:1px solid var(--line)}
 .pcard{padding:16px 16px 14px;display:block;width:100%;transition:transform .2s var(--ease)}
 .pcard:active{transform:scale(.985)}
 .pcard h3{font:400 20px/1.22 var(--serif);margin-bottom:12px}
@@ -181,10 +181,14 @@ html.on-lake-top .fab{opacity:0;pointer-events:none;transform:scale(.8)}
 /* ---------- modal ---------- */
 .ov{position:fixed;z-index:50;left:0;right:0;top:0;height:100%;display:flex;align-items:center;justify-content:center;padding:16px;transition:height .3s var(--ease)}
 .ov[hidden]{display:none}
-.ov-bg{position:absolute;inset:-200px 0;background:rgba(6,10,20,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .3s}
-.ov.in .ov-bg{opacity:1}
-.card{position:relative;width:100%;max-width:440px;max-height:100%;overflow:auto;overscroll-behavior:contain;border-radius:28px;background:linear-gradient(170deg,#1a2540,#111a2e);border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 60px -20px rgba(0,0,0,.7);padding:22px 20px 20px;opacity:0;transform:translateY(14px) scale(.98);transition:opacity .3s var(--ease),transform .35s var(--ease)}
+.ov-bg{position:absolute;inset:-200px 0;background:rgba(6,10,20,0);backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0);transition:background .5s var(--ease),backdrop-filter .5s var(--ease),-webkit-backdrop-filter .5s var(--ease)}
+.ov.in .ov-bg{background:rgba(6,10,20,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.card{position:relative;width:100%;max-width:460px;max-height:100%;overflow:auto;overscroll-behavior:contain;border-radius:30px;background:linear-gradient(170deg,#1b2744,#101a2e);border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 70px -20px rgba(0,0,0,.75),0 0 0 1px rgba(127,224,200,.04);padding:24px 20px 20px;opacity:0;transform:translate(var(--fx,0),var(--fy,14px)) scale(.86);transition:opacity .38s var(--ease),transform .6s cubic-bezier(.16,1,.3,1)}
 .ov.in .card{opacity:1;transform:none}
+.card>*{transition:opacity .5s var(--ease) var(--d,0ms),transform .6s cubic-bezier(.16,1,.3,1) var(--d,0ms)}
+.ov:not(.in) .card>*{opacity:0;transform:translateY(10px)}
+.card.roomy .fbox textarea{min-height:132px}
+.card.roomy .vis{height:120px}
 .card .x{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--soft);font-size:20px}
 .eyebrow{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
 .card h2{font:400 25px/1.2 var(--serif);margin-bottom:8px;padding-right:30px}
@@ -247,3 +251,33 @@ html.on-lake-top .fab{opacity:0;pointer-events:none;transform:scale(.8)}
 .growrow svg{width:28px;height:28px}
 @media (min-width:700px){.hero{height:860px}#app{max-width:560px;margin:0 auto}#nav{max-width:520px;margin:0 auto}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* crossfade between Circles */
+#lakecap>.cap-l,#below>*{transition:opacity .45s var(--ease),transform .45s var(--ease)}
+#below{position:relative}
+.xf-in{opacity:0;transform:translateY(8px)}
+.xf-old{position:absolute;left:0;right:0;top:0;pointer-events:none;transition:opacity .3s var(--ease)}
+.xf-old.out{opacity:0}
+
+/* screen changes */
+#nav{view-transition-name:nav}.fab{view-transition-name:fab}
+::view-transition-old(root){animation:vtOut .26s cubic-bezier(.4,0,1,1) both}
+::view-transition-new(root){animation:vtIn .5s cubic-bezier(.16,1,.3,1) both}
+html[data-dir=fwd]::view-transition-new(root){animation-name:vtInFwd}
+html[data-dir=fwd]::view-transition-old(root){animation-name:vtOutFwd}
+html[data-dir=back]::view-transition-new(root){animation-name:vtInBack}
+@keyframes vtOut{to{opacity:0}}
+@keyframes vtIn{from{opacity:0;transform:scale(.985)}}
+@keyframes vtOutFwd{to{opacity:0;transform:translateX(-18px)}}
+@keyframes vtInFwd{from{opacity:0;transform:translateX(28px)}}
+@keyframes vtInBack{from{opacity:0;transform:translateX(-28px)}}
+::view-transition-group(nav),::view-transition-group(fab){animation:none}
+
+/* the vision’s feeling line, under how it looks */
+.state .feel{display:block;margin-top:10px;font:italic 400 17px/1.35 var(--serif);color:rgba(238,241,247,.82)}
+.fbox.lk{border-color:rgba(183,155,255,.32)}
+.card.roomy .fbox textarea{min-height:96px}
+/* rendered tab icons */
+#nav button img{width:26px;height:26px;opacity:.5;filter:saturate(.6);transition:opacity .3s,filter .3s,transform .3s var(--ease)}
+#nav button.on img{opacity:1;filter:drop-shadow(0 0 6px rgba(255,226,170,.55));transform:scale(1.06)}
+.beta{display:inline-block;margin-left:8px;padding:2px 7px 1px;border-radius:999px;font:500 9.5px/1.4 var(--sans);font-style:normal;letter-spacing:.14em;text-transform:uppercase;vertical-align:middle;color:#0c1424;background:linear-gradient(135deg,#9ff0dc,#7fe0c8)}
