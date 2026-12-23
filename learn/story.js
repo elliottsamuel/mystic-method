@@ -78,17 +78,19 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
   const $ = s => el.querySelector(s), words = $('.st-words'), segs = [...el.querySelectorAll('.st-seg')], pics = Object.fromEntries([...el.querySelectorAll('.st-stage img')].map(i => [i.dataset.k, i]));
   const music = given || new Audio(MUSIC); music.preload = 'auto'; music.volume = gain ? 1 : 0;
   const voice = givenVoice || new Audio(VOICE); voice.preload = 'auto';
+  /* ?audiodebug on the page shows what the audio is doing, for checking on a phone */
+  const VER = 'a2', DBG = /[?&]audiodebug\b/.test(location.search) ? document.body.appendChild(Object.assign(document.createElement('div'), { style: 'position:fixed;z-index:9999;left:6px;right:6px;top:60px;font:11px/1.3 monospace;color:#0f0;background:rgba(0,0,0,.75);padding:6px;border-radius:6px;pointer-events:none' })) : null;
   /* the voice is heard only while the story plays (it may already be running silently from the tap) */
   const vOn = on => { if (!vgain) return; const n = vgain.context.currentTime; vgain.gain.cancelScheduledValues(n); vgain.gain.setValueAtTime(vgain.gain.value, n); vgain.gain.setTargetAtTime(on ? 1 : 0, n, on ? .05 : .08); };
   /* how loud the music sits: fuller in the pauses, softer under the voice, gentle over the end frame */
   const lvl = () => linger ? .6 : !playing ? 0 : talking(t) ? .42 : .75; let lvlNow = -1;
-  const keepUp = () => { if (Math.abs(voice.currentTime - t) > .3 && t < voice.duration) voice.currentTime = t; if (Math.abs(music.currentTime - t) > .5) music.currentTime = t; };
+  const keepUp = () => { if (Math.abs(voice.currentTime - t) > .3 && (t < voice.duration || !voice.duration)) voice.currentTime = t; if (Math.abs(music.currentTime - t) > .5) music.currentTime = t; };
   /* fades: through a Web Audio gain when we have one (iPhones ignore an audio element’s volume), else the element’s volume */
   let pauseT = 0;
   const fade = on => { if (!gain) return; const c = gain.context, now = c.currentTime; if (on && c.state === 'suspended') c.resume().catch(() => {});
     gain.gain.cancelScheduledValues(now); gain.gain.setValueAtTime(gain.gain.value, now); gain.gain.setTargetAtTime(on ? (lvlNow = lvl()) : (lvlNow = 0), now, on ? .4 : .22);
     clearTimeout(pauseT); if (!on) pauseT = setTimeout(() => { if (!playing && !linger) music.pause(); }, 1000); };
-  let t = 0, playing = false, last = 0, raf = 0, shown = null, done = false, linger = false;   // linger: the music plays on over the end frame
+  let vFix = 0, t = 0, playing = false, last = 0, raf = 0, shown = null, done = false, linger = false;   // linger: the music plays on over the end frame
 
   function draw() {
     const i = Math.max(0, beats.findIndex(b => t < b.t1)), b = beats[i === -1 ? beats.length - 1 : i], prev = beats[i - 1];
@@ -113,12 +115,14 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
   }
   function tick(now) {
     const dt = Math.min(.1, (now - last) / 1000); last = now;
-    if (playing) { t += dt; if (t >= TOTAL) { t = TOTAL - .001; finish(); } }
-    if (playing) { keepUp(); if (voice.paused && t < voice.duration - .2) voice.play().catch(() => {}); }
+    /* the music is the clock: the pictures follow it, so nothing ever has to jump to catch up. The voice is nudged only if it drifts noticeably */
+    if (playing) { if (!music.paused && music.readyState > 2) t = Math.max(t, Math.min(music.currentTime, t + .25)); else t += dt; if (t >= TOTAL) { t = TOTAL - .001; finish(); } }
+    if (playing && !voice.paused && !voice.seeking && voice.readyState > 2 && t < voice.duration && Math.abs(voice.currentTime - t) > .4 && now - vFix > 3000) { vFix = now; voice.currentTime = t; }
     if (gain && (playing || linger)) { const v = lvl(); if (v !== lvlNow) { lvlNow = v; const n = gain.context.currentTime; gain.gain.cancelScheduledValues(n); gain.gain.setValueAtTime(gain.gain.value, n); gain.gain.setTargetAtTime(v, n, .45); } }
     /* the music follows play and pause, softly */
     if (!gain) { const want = lvl(); music.volume = Math.max(0, Math.min(1, music.volume + (want - music.volume) * Math.min(1, dt * 2.5)));
       if (!playing && !linger && music.volume < .01 && !music.paused) music.pause(); }
+    if (DBG) DBG.textContent = `v${VER} · t ${t.toFixed(1)} · music ${music.paused ? 'paused' : 'on'} ${music.currentTime.toFixed(1)} ${gain ? gain.gain.value.toFixed(2) : music.volume.toFixed(2)} · voice ${voice.paused ? 'paused' : 'on'} ${voice.currentTime.toFixed(1)}/${(voice.duration || 0).toFixed(0)} ready ${voice.readyState} ${vgain ? 'gain ' + vgain.gain.value.toFixed(2) : 'no gain'}${voice.error ? ' ERR ' + voice.error.code : ''} · ctx ${gain ? gain.context.state : '-'}`;
     draw(); raf = requestAnimationFrame(tick);
   }
   function setPlaying(on) {
@@ -140,7 +144,7 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
   bar.addEventListener('pointermove', e => { if (dragging) seek(e.clientX); });
   const up = () => { if (!dragging) return; dragging = false; setPlaying(true); };
   bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
-  bar.addEventListener('keydown', e => { if (e.key === 'ArrowRight') t = Math.min(TOTAL - .01, t + 5); if (e.key === 'ArrowLeft') t = Math.max(0, t - 5); });
+  bar.addEventListener('keydown', e => { if (e.key === 'ArrowRight') t = Math.min(TOTAL - .01, t + 5); if (e.key === 'ArrowLeft') t = Math.max(0, t - 5); keepUp(); });
 
   $('.st-big').onclick = () => setPlaying(true);
   if (autoplay) setPlaying(true);   // opened with a tap: it starts at once

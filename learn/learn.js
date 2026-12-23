@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.158';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.159';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -591,7 +591,7 @@ function intro() {
   const voice = new Audio(STORY_VOICE); voice.preload = 'auto'; let vgain = null;
   if (gain) { try { const c = gain.context; vgain = c.createGain(); vgain.gain.value = 0; c.createMediaElementSource(voice).connect(vgain); vgain.connect(c.destination); } catch (e) { vgain = null; } }
   voice.play().catch(() => {});
-  import('./story.js?v=41').then(m => window.__story = m.openStory({ autoplay: true, music, gain, voice, vgain, onFeedback: () => feedback(), onBegin: beginStep1, onDone: () => { const first = !S.km.intro; watched();
+  import('./story.js?v=42').then(m => window.__story = m.openStory({ autoplay: true, music, gain, voice, vgain, onFeedback: () => feedback(), onBegin: beginStep1, onDone: () => { const first = !S.km.intro; watched();
       return first ? '<b>Day 1 is unlocked.</b>' : ''; } }))
     .catch(e => { console.error(e); introVideo(); });
 }
