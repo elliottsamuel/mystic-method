@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.21';
+const VERSION = 'v0.26';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -179,11 +179,23 @@ const LV = { cx: 586, r: [[113, 22.5, 1024], [199, 41, 1024], [308, 64, 1031], [
 let svgN = 0;
 /* an ellipse as a path, so a circle’s band (between its ring and the one inside) can be filled */
 const ellD = (cx, cy, rx, ry) => `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0z`;
+const badgeAt = pos => { const r = LV.r[(pos || 1) - 1]; return [LV.cx - r[0], r[2]]; };
+function ringBadge(sel) { const [x, y] = badgeAt(sel);
+  return `<g class="ring-n${sel ? ' on' : ''}" style="transform:translate(${x}px,${y}px)"><circle r="26" fill="${COL[sel || 1]}"/><text y="1" text-anchor="middle" dominant-baseline="central">${sel || 1}</text></g>`; }
+/* move the lake’s number to the chosen ring: it glides there, takes the new colour, and the digit changes as it travels */
+function moveBadge(pos) { const g = $('#hero .ring-n'); if (!g) return;
+  if (!pos) return g.classList.remove('on');
+  const [x, y] = badgeAt(pos), wasOn = g.classList.contains('on');
+  if (!wasOn) { g.style.transition = 'none'; g.style.transform = `translate(${x}px,${y}px)`; g.getBoundingClientRect(); g.style.transition = ''; }
+  else g.style.transform = `translate(${x}px,${y}px)`;
+  g.querySelector('circle').setAttribute('fill', COL[pos]);
+  const t = g.querySelector('text'); clearTimeout(moveBadge.t); moveBadge.t = setTimeout(() => (t.textContent = pos), wasOn ? 260 : 0);
+  g.classList.add('on'); }
 function lakeSvg(sel, { view = '0 0 1152 2064', all = false } = {}) {
   const f = 'gl' + (++svgN);
   return `<svg class="scene" viewBox="${view}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="${f}" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="9"/></filter></defs>
     <image href="img/lake.webp" width="1152" height="2064"/>
-    ${LV.r.map(([rx, ry, cy], i) => `<g class="ring-hl${sel === i + 1 || all ? ' on' : ''}" data-ring="${i + 1}">${all ? '' : `<path class="ring-fill" fill-rule="evenodd" fill="${COL[i + 1]}" d="${ellD(LV.cx, cy, rx, ry)}${i ? ellD(LV.cx, LV.r[i - 1][2], LV.r[i - 1][0], LV.r[i - 1][1]) : ''}"/>`}<ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" stroke="${COL[i + 1]}" stroke-width="18" filter="url(#${f})"/><ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" stroke="#fff6e4" stroke-width="3.6"/>${all ? '' : `<g class="ring-n" transform="translate(${LV.cx - rx} ${cy})"><circle r="26" fill="${COL[i + 1]}"/><text y="1" text-anchor="middle" dominant-baseline="central">${i + 1}</text></g>`}</g>`).join('')}</svg>`;
+    ${LV.r.map(([rx, ry, cy], i) => `<g class="ring-hl${sel === i + 1 || all ? ' on' : ''}" data-ring="${i + 1}">${all ? '' : `<path class="ring-fill" fill-rule="evenodd" fill="${COL[i + 1]}" d="${ellD(LV.cx, cy, rx, ry)}${i ? ellD(LV.cx, LV.r[i - 1][2], LV.r[i - 1][0], LV.r[i - 1][1]) : ''}"/>`}<ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" stroke="${COL[i + 1]}" stroke-width="18" filter="url(#${f})"/><ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" stroke="#fff6e4" stroke-width="3.6"/></g>`).join('')}${all ? '' : ringBadge(sel)}</svg>`;
 }
 const RING_VIEW = '30 800 1092 460', TOUR_VIEW = '0 560 1152 1504';
 const ICON = {
@@ -257,19 +269,32 @@ let navDir = '';
 const hdr = document.getElementById('hdr');
 const HDR = () => `<div class="top"><span class="brand">Mystic <b>Method</b></span><span class="you"><button class="beta" data-act="feedback" aria-label="Beta: send feedback">Beta</button><button class="me" data-act="me" aria-label="Menu" aria-expanded="false">${meFace()}</button></span></div>`;
 /* a real magnifying glass: brass rim, a walnut handle, and glass that catches the light */
-const MAG = `<svg viewBox="0 0 96 80" width="86.4" height="72"><defs>
-  <linearGradient id="mgRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1c4"/><stop offset=".35" stop-color="#d9a441"/><stop offset=".6" stop-color="#8a5a12"/><stop offset=".8" stop-color="#e8bf62"/><stop offset="1" stop-color="#7a4d0c"/></linearGradient>
-  <linearGradient id="mgWood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a1f10"/><stop offset=".45" stop-color="#7a4422"/><stop offset=".6" stop-color="#9a5c30"/><stop offset="1" stop-color="#2c160a"/></linearGradient>
-  <radialGradient id="mgGlass" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".7" stop-color="#cfe9ff" stop-opacity=".07"/><stop offset="1" stop-color="#7aa4c8" stop-opacity=".22"/></radialGradient></defs>
-  <g transform="translate(34 34) rotate(24)"><rect x="24" y="-4.5" width="8" height="9" rx="2" fill="url(#mgRim)"/><rect x="31" y="-4" width="26" height="8" rx="4" fill="url(#mgWood)"/></g>
-  <circle cx="34" cy="34" r="22" fill="url(#mgGlass)"/>
-  <path d="M19 27a17 17 0 0 1 14-11" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M46 46a17 17 0 0 1-6 3" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.6" stroke-linecap="round"/>
-  <circle cx="34" cy="34" r="23.5" fill="none" stroke="url(#mgRim)" stroke-width="5"/>
-  <circle cx="34" cy="34" r="21" fill="none" stroke="#5a3a08" stroke-opacity=".35" stroke-width="1"/></svg>`;
+const MAG = `<svg viewBox="0 0 96 96" width="84" height="84" overflow="visible"><defs>
+  <linearGradient id="mgRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b5a44"/><stop offset=".5" stop-color="#2a221a"/><stop offset="1" stop-color="#4a3c2c"/></linearGradient>
+  <linearGradient id="mgCollar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6cf98"/><stop offset=".5" stop-color="#a7833f"/><stop offset="1" stop-color="#6e5320"/></linearGradient>
+  <linearGradient id="mgEbony" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3f36"/><stop offset=".35" stop-color="#211b16"/><stop offset="1" stop-color="#0e0b09"/></linearGradient>
+  <radialGradient id="mgGlass" cx=".5" cy=".5" r=".5"><stop offset=".75" stop-color="#fffaf0" stop-opacity=".05"/><stop offset="1" stop-color="#8a7a60" stop-opacity=".16"/></radialGradient></defs>
+  <g class="mg-handle"><rect x="70" y="30.6" width="7" height="6.8" rx="1.2" fill="url(#mgCollar)"/><rect x="76" y="31" width="25" height="6" rx="3" fill="url(#mgEbony)"/><rect x="77" y="31.6" width="22" height="1.2" rx=".6" fill="#fff" opacity=".12"/></g>
+  <circle cx="48" cy="34" r="21" fill="url(#mgGlass)"/>
+  <path d="M35.5 25.5a15.5 15.5 0 0 1 9-6" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1.4" stroke-linecap="round"/>
+  <circle cx="48" cy="34" r="22.4" fill="none" stroke="url(#mgRim)" stroke-width="3.2"/>
+  <circle cx="48" cy="34" r="20.6" fill="none" stroke="#c9a85e" stroke-opacity=".55" stroke-width=".7"/></svg>`;
+/* where the handle points for each tab: straight down on Today, leaning out toward the ends */
+const MAG_ROT = [30, 60, 90, 120, 150];
 const TABS = [['lake', 'Lake'], ['river', 'River'], ['today', 'Today'], ['drops', 'Drops'], ['ripples', 'Trees']];
 function render() {
   const y = window.scrollY, same = render.last === viewKey();
+  if (!same && render.last && (navDir === 'left' || navDir === 'right') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const dir = navDir; navDir = '';
+    $$('.page-old').forEach(n => n.parentNode.removeChild(n));
+    const old = document.createElement('div'); old.className = 'page-old ' + dir; old.style.top = (-window.scrollY) + 'px';
+    old.append(...app.childNodes); document.body.appendChild(old);
+    render.last = null; render();
+    const nw = app.firstElementChild; if (nw) { nw.classList.remove('view'); nw.classList.add('page-in', dir); }
+    requestAnimationFrame(() => requestAnimationFrame(() => { old.classList.add('go'); if (nw) nw.classList.add('go'); }));
+    setTimeout(() => { if (old.parentNode) old.parentNode.removeChild(old); if (nw) nw.classList.remove('page-in', 'go', 'left', 'right'); }, 720);
+    return;
+  }
   if (!same && render.last && document.startViewTransition && !render.inVT && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     document.documentElement.dataset.dir = navDir; navDir = '';
     render.inVT = true;
@@ -283,10 +308,15 @@ function render() {
   if (same) window.scrollTo(0, y); else { window.scrollTo(0, 0); if (!render.inVT && app.firstElementChild) app.firstElementChild.classList.add('view'); }
   nav.hidden = false;
   /* one highlight that slides to the tab you tap (it has its own view-transition name, so it glides between the two pages) */
-  nav.innerHTML = TABS.map(([k, n]) => `<button data-act="tab" data-tab="${k}" class="${!S.detail && S.tab === k ? 'on' : ''}"><img src="img/nav-${k === 'ripples' ? 'trees' : k}.png" alt="" width="26" height="26">${n}</button>`).join('')
-    + `<i class="nav-pill${S.detail ? ' off' : ''}" style="--i:${TABS.findIndex(t => t[0] === S.tab)}" aria-hidden="true">${MAG}</i>`;
+  paintNav();
   fab.hidden = false; onScroll();
   if (!hdr.firstChild) hdr.innerHTML = HDR(); hdr.hidden = false;
+}
+function paintNav() {
+  if (nav.children.length !== TABS.length + 1) nav.innerHTML = TABS.map(([k, n]) => `<button data-act="tab" data-tab="${k}"><img src="img/nav-${k === 'ripples' ? 'trees' : k}.png" alt="" width="26" height="26">${n}</button>`).join('') + `<i class="nav-pill" aria-hidden="true">${MAG}</i>`;
+  const i = Math.max(0, TABS.findIndex(t => t[0] === S.tab));
+  $$('button', nav).forEach(b => b.classList.toggle('on', !S.detail && b.dataset.tab === S.tab));
+  const pill = $('.nav-pill', nav); pill.classList.toggle('off', !!S.detail); pill.style.setProperty('--i', i); pill.style.setProperty('--rot', MAG_ROT[i] + 'deg');
 }
 const viewKey = () => S.detail ? 'c:' + S.detail : 't:' + S.tab;
 
@@ -431,7 +461,7 @@ function currentView(c) {
 let capTimer = 0;
 function selectCircle(pos) {
   S.circle = S.circle === pos ? null : pos;
-  $$('#hero .ring-hl').forEach(g => g.classList.toggle('on', +g.dataset.ring === S.circle));
+  $$('#hero .ring-hl').forEach(g => g.classList.toggle('on', +g.dataset.ring === S.circle)); moveBadge(S.circle);
   $$('#hero .ring').forEach(r => { const on = +r.dataset.pos === S.circle; r.classList.toggle('sel', on); r.setAttribute('aria-pressed', on); });
   crossfade($('#lakecap'), `<div class="cap-l">${capHtml()}</div>`); crossfade($('#below'), belowHtml());
 }
@@ -512,9 +542,15 @@ function openSheet(html, save, opts = {}) {
   document.documentElement.classList.add('locked');
   card.scrollTop = 0;
   $$('textarea', card).forEach(grow);
+  if (!ov.dataset.dim) { ov.dataset.dim = '1'; dimBars(true); }
   requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('in')));
 }
+/* the phone’s own bars (behind the notch, and Safari’s bar) take the page’s tint: dim it with the overlay, then bring it back */
+const TINT = { base: '#f1e9d8', dim: '#4d4a47' };
+let tintN = 0;
+function dimBars(on) { tintN = Math.max(0, tintN + (on ? 1 : -1)); const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', tintN ? TINT.dim : TINT.base); }
 function closeSheet(now) {
+  if (ov.dataset.dim) { delete ov.dataset.dim; dimBars(false); }
   if (ov.hidden) return;
   stopMic();
   const el = document.activeElement; if (el && card.contains(el)) el.blur();
@@ -708,10 +744,10 @@ function openMeadow(kind) {
   fr = document.createElement('iframe'); fr.id = 'meadowFrame'; fr.className = 'mf'; fr.title = kind === 'avatar' ? 'Your avatar' : 'Feedback';
   fr.src = `learn/?embed=${kind}`; document.body.appendChild(fr);
   document.documentElement.classList.add('locked');
-  requestAnimationFrame(() => shade.classList.add('in'));
+  dimBars(true); requestAnimationFrame(() => shade.classList.add('in'));
 }
 function closeMeadow() {
-  const fr = $('#meadowFrame'), sh = $('.mf-shade'); if (!fr) return;
+  const fr = $('#meadowFrame'), sh = $('.mf-shade'); if (!fr) return; dimBars(false);
   fr.classList.remove('in'); if (sh) sh.classList.remove('in');
   document.documentElement.classList.remove('locked');
   setTimeout(() => { fr.parentNode && fr.parentNode.removeChild(fr); sh && sh.parentNode && sh.parentNode.removeChild(sh); }, 320);
@@ -731,11 +767,12 @@ function openMenu() {
   const m = document.createElement('div'); m.id = 'menu';
   const email = S.user ? S.user.email || '' : 'Demo';
   m.innerHTML = `<div class="menu-bg" data-act="menu-close"></div>
+    <i class="menu-tab" aria-hidden="true" style="top:${r.top - 7}px;right:${Math.max(10, innerWidth - r.right - 7)}px;width:${r.width + 14}px;height:${r.bottom + 12 - (r.top - 7) + 2}px"></i>
     <button class="menu-x" data-act="menu-close" aria-label="Close menu" style="top:${r.top}px;left:${r.left}px;width:${r.width}px;height:${r.height}px"><span></span></button>
     <div class="menu-card" role="menu" style="top:${r.bottom + 12}px">
       <div class="menu-me"><button class="face-wrap" data-act="edit-avatar" aria-label="Edit your avatar"><span class="face">${meFace()}</span><i class="face-ed" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></i></button><span><b>Your account</b><small>${esc(email)}</small></span></div>
       <button class="mi" data-act="feedback" role="menuitem"><img src="img/menu-feedback.png" alt=""><span><b>Feedback</b><small>What’s working, what isn’t, what you’d love</small></span></button>
-      <a class="mi" href="learn/" role="menuitem"><img src="img/menu-meadow.png" alt=""><span><b>The Meadow</b><small>Your courses and meditations</small></span></a>
+      <a class="mi" href="learn/" target="_blank" rel="noopener" role="menuitem"><img src="img/menu-meadow.png" alt=""><span><b>The Meadow</b><small>Your courses and meditations</small></span></a>
       <button class="mi" data-act="replay-tour" role="menuitem"><img src="img/menu-tour.png" alt=""><span><b>The welcome</b><small>See it again</small></span></button>
       ${S.user ? `<button class="mi" data-act="sign-out" role="menuitem"><img src="img/menu-signout.png" alt=""><span><b>Sign out</b></span></button>` : ''}
       <p class="menu-ver">Mystic Method ${VERSION}</p>
@@ -743,12 +780,12 @@ function openMenu() {
   document.body.appendChild(m);
   [...m.querySelectorAll('.menu-card > *')].forEach((n, i) => n.style.setProperty('--d', 40 + i * 35 + 'ms'));
   me.classList.add('hide'); me.setAttribute('aria-expanded', 'true');
-  requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('in')));
+  dimBars(true); requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('in')));
 }
 function closeMenu(now) {
   const m = $('#menu'); if (!m) return;
   const me = $('.me'); if (me) { me.classList.remove('hide'); me.setAttribute('aria-expanded', 'false'); }
-  m.classList.remove('in');
+  m.classList.remove('in'); dimBars(false);
   if (now) { m.parentNode.removeChild(m); return; }
   setTimeout(() => m.parentNode && m.parentNode.removeChild(m), 340);
 }
@@ -833,13 +870,25 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet
 let lastY = 0;
 function onScroll() {
   const y = Math.max(0, window.scrollY), d = y - lastY;
-  if (Math.abs(d) > 6) { hdr.classList.toggle('away', d > 0 && y > 80 && !$('#menu')); lastY = y; }
+  if (Math.abs(d) > 6) {
+    const down = d > 0 && y > 80 && !$('#menu');
+    hdr.classList.toggle('away', down);
+    /* the tab bar slips away while you read down the page, and returns the moment you scroll back up, or after a short pause */
+    document.documentElement.classList.toggle('bars-away', down);
+    lastY = y;
+  }
+  clearTimeout(onScroll.rest); onScroll.rest = setTimeout(() => document.documentElement.classList.remove('bars-away'), 1500);
   hdr.classList.toggle('solid', y > 12);
   const hero = $('#hero'); document.documentElement.classList.toggle('on-lake-top', !!hero && !S.detail && window.scrollY < hero.offsetHeight - 260);
 }
 window.addEventListener('scroll', onScroll, { passive: true });
 
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2800); }
+/* change a line of text without a jump: it fades out, changes, and fades back */
+function softText(el, t) { if (!el || el.textContent === t) return; if (!el.textContent) { el.textContent = t; el.classList.remove('soft-in'); el.offsetWidth; el.classList.add('soft-in'); return; }
+  el.classList.add('soft-out'); clearTimeout(el._st); el._st = setTimeout(() => { el.textContent = t; el.classList.remove('soft-out'); el.classList.remove('soft-in'); el.offsetWidth; el.classList.add('soft-in'); }, 160); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); clearTimeout(toast.h);
+  requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('in')));
+  toast.t = setTimeout(() => { t.classList.remove('in'); toast.h = setTimeout(() => (t.hidden = true), 420); }, 2800); }
 
 /* ---------- welcome tour (new people) ---------- */
 const SLIDES = [
@@ -916,7 +965,9 @@ function tourGo(i) {
   clearInterval(tourCycle);
   if (tourAt === 1) { let p = 1; tourCycle = setInterval(() => { p = p % 5 + 1; $$('#tourLake .ring-hl').forEach(g => g.classList.toggle('on', +g.dataset.ring === p)); }, 1300); }
 }
-function closeTour() { clearInterval(tourCycle); tour.hidden = true; document.documentElement.classList.remove('locked'); if (store) render(); }
+function closeTour() { clearInterval(tourCycle); document.documentElement.classList.remove('locked'); if (store) render();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { tour.hidden = true; return; }
+  tour.classList.add('leaving'); setTimeout(() => { tour.hidden = true; tour.classList.remove('leaving'); }, 560); }
 tour.addEventListener('focusin', e => { if (e.target.matches('input') && kbGuess && vv && innerHeight - vv.height < 60) tour.style.height = (innerHeight - kbGuess) + 'px'; });
 tour.addEventListener('mousedown', e => { if (e.target.closest('button') && document.activeElement && document.activeElement.matches('input')) e.preventDefault(); });
 const tourAnswers = () => ({ want: ($('[name="want"]', tour) || {}).value || '', b: ($('[name="b"]', tour) || {}).value || '', a: ($('[name="a"]', tour) || {}).value || '' });
@@ -936,7 +987,8 @@ tour.addEventListener('click', async e => {
   if (t === 'f-save') { b.disabled = true; const c = await plantFirst(tourAnswers()).catch(() => null); closeTour(); if (c) openCurrent(c.id); }
 });
 tour.addEventListener('submit', async e => {
-  e.preventDefault(); const f = e.target, email = f.email.value.trim(), note = f.querySelector('.micnote'), back = f.classList.contains('signForm');
+  e.preventDefault(); const f = e.target, email = f.email.value.trim(), back = f.classList.contains('signForm'), noteEl = f.querySelector('.micnote');
+  const note = { set textContent(t) { softText(noteEl, t); } };
   if (!/^\S+@\S+\.\S+$/.test(email)) { const b = f.querySelector('.fbox'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); b.style.borderColor = 'var(--pink)'; note.textContent = 'That email doesn’t look quite right.'; return; }
   const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Sending…';
   const first = back ? { want: '', b: '', a: '' } : tourAnswers(); if (!back) firstSet({ ...first, at: Date.now() });
