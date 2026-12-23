@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.163';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.164';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -16,7 +16,7 @@ const MLAM_BUY = 'https://marketlikeamystic.com/enroll/';
 const CC_BUY = 'https://buy.stripe.com/cNieVd3yNg6c6tRcf77ok09';   // Cosmic Creativity, $25,000 (Stripe plink_1UpUYVEXm8HEVWG3IaYFsac6)
 const KUM = 'https://midlife-mystic.com/?from=meadow';   // from=meadow: at the end, Kūm offers the way back here
 const KUM_INTRO = '';
-const STORY_MIX = 'audio/kumara-story-mix.mp3';   // the story’s sound: Mystic’s voice over the music, mixed into one track (plays smoothly on iPhones). After the voice ends it’s music only
+const STORY_MIX = 'audio/kumara-story-mix.mp3?v=2';   // the story’s sound: Mystic’s voice over the music, mixed into one track (plays smoothly on iPhones). After the voice ends it’s music only
 const STORY_MUSIC = 'audio/evena-sorel.mp3';   // the story’s music: “Evena” by Sorel. Keep in step with MUSIC in story.js
 
 const PRODUCTS = {
@@ -586,7 +586,7 @@ function intro() {
   try { const AC = window.AudioContext || window.webkitAudioContext, c = new AC(); gain = c.createGain(); gain.gain.value = 0;
     c.createMediaElementSource(music).connect(gain); gain.connect(c.destination); c.resume().catch(() => {}); } catch (e) { gain = null; music.volume = 0; }
   music.play().catch(() => {});
-  import('./story.js?v=43').then(m => window.__story = m.openStory({ autoplay: true, music, gain, mixed: true, onFeedback: () => feedback(), onBegin: beginStep1, onDone: () => { const first = !S.km.intro; watched();
+  import('./story.js?v=44').then(m => window.__story = m.openStory({ autoplay: true, music, gain, mixed: true, onFeedback: () => feedback(), onBegin: beginStep1, onDone: () => { const first = !S.km.intro; watched();
       return first ? '<b>Day 1 is unlocked.</b>' : ''; } }))
     .catch(e => { console.error(e); introVideo(); });
 }
