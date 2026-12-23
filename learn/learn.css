@@ -1315,3 +1315,17 @@ html.vt-still::view-transition-group(root){animation-duration:.24s}
 /* while the mini player shows, the page makes room for it under the top bar */
 #app>.bar{transition:margin-bottom .5s cubic-bezier(.2,.8,.2,1)}
 body:has(.mini.on) #app>.bar{margin-bottom:74px}
+/* Start with these: the two cards share one height, text centred */
+.hpair{display:grid;grid-auto-rows:1fr;gap:10px}
+.hpair>.start-card,.hpair>.kum{margin:0!important;height:100%}
+@media (min-width:900px){.hpair{gap:12px}}
+/* windows open a touch slower, and the dark behind them fades in more gently */
+dialog[open]{animation:dlgIn .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes dlgIn{from{opacity:0;translate:0 12px;scale:.985}}
+dialog[open]::backdrop{animation:bdIn .6s ease}
+dialog.sheet[open]{animation:sheetUp .5s cubic-bezier(.2,.8,.2,1)}
+dialog.acct-dlg[open]{animation:acctIn .52s cubic-bezier(.2,.9,.25,1)}
+dialog.acct-dlg[open]::backdrop,dialog.sheet[open]::backdrop{animation:bdIn .6s ease}
+dialog.closing[open],dialog.sheet.closing[open],dialog.acct-dlg.closing[open]{animation:dlgOut .28s cubic-bezier(.4,0,1,1) forwards;pointer-events:none}
+dialog.closing[open]::backdrop,dialog.sheet.closing[open]::backdrop,dialog.acct-dlg.closing[open]::backdrop{animation:bdOut .28s ease forwards}
+@media (prefers-reduced-motion:reduce){dialog[open],dialog[open]::backdrop{animation:none}}
