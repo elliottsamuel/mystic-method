@@ -654,3 +654,17 @@ html.bars-away .fab{transition:transform .32s cubic-bezier(.4,0,.6,1),opacity .2
   100%{transform:rotate(0)}}
 #menu.out .menu-sw{animation:menuAway2 .32s cubic-bezier(.5,0,.9,.5) both}
 @keyframes menuAway2{0%{transform:rotate(0)}100%{transform:rotate(115deg)}}
+/* looser: it falls in, swings well past, and rocks gently to rest; leaving, it swings back up the way it came and fades only at the very end */
+#menu.in .menu-sw{animation:menuHinge3 1.35s linear both}
+@keyframes menuHinge3{
+  0%{transform:rotate(-100deg);opacity:0;animation-timing-function:cubic-bezier(.5,0,.9,.65)}
+  4%{opacity:1}
+  22%{transform:rotate(0);animation-timing-function:cubic-bezier(.25,.55,.45,1)}
+  34%{transform:rotate(13deg);animation-timing-function:cubic-bezier(.55,0,.45,1)}
+  50%{transform:rotate(-6.5deg);animation-timing-function:cubic-bezier(.55,0,.45,1)}
+  65%{transform:rotate(3.2deg);animation-timing-function:cubic-bezier(.55,0,.45,1)}
+  79%{transform:rotate(-1.4deg);animation-timing-function:cubic-bezier(.55,0,.45,1)}
+  91%{transform:rotate(.5deg);animation-timing-function:cubic-bezier(.55,0,.45,1)}
+  100%{transform:rotate(0);opacity:1}}
+#menu.out .menu-sw{animation:menuAway3 .42s cubic-bezier(.5,0,.85,.5) both}
+@keyframes menuAway3{0%{transform:rotate(0);opacity:1}88%{opacity:1}100%{transform:rotate(-100deg);opacity:0}}

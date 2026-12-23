@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.40';
+const VERSION = 'v0.41';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -812,7 +812,7 @@ function closeMenu(now) {
   const me = $('.me'); if (me) { me.classList.remove('hide'); me.setAttribute('aria-expanded', 'false'); }
   m.classList.remove('in'); m.classList.add('out'); dimBars(false);
   if (now) { m.parentNode.removeChild(m); return; }
-  setTimeout(() => m.parentNode && m.parentNode.removeChild(m), 340);
+  setTimeout(() => m.parentNode && m.parentNode.removeChild(m), 440);
 }
 
 /* ---------- taps ---------- */
