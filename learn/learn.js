@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.192';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.193';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
 const EMBED = (location.search.match(/[?&]embed=(feedback|avatar)\b/) || [])[1] || null;
@@ -689,9 +689,9 @@ function betaNote(then) {
 }
 const FB_KINDS = [['insight', 'Insight', 'Something you realized, noticed or woke up to'], ['question', 'Question', 'Anything you’d like to know'],
   ['issue', 'Issue', 'Something isn’t working the way you expected'], ['idea', 'General', 'Anything else on your mind']];
-/* what the feedback is about: five answers, and “A program” opens a second, smaller choice */
-const FB_ABOUT = [['meadow', 'Mystic Meadow'], ['app', 'The Mystic Method app'], ['program', 'A program'], ['kum', 'Kūm, the meditation'], ['story', 'The Kumara story'], ['other', 'Something else']];
-const FB_PROGRAMS = [['kumara', 'Align with your desire'], ['mystic-method', 'The Mystic Method'], ['mlam', 'Market Like a Mystic']];
+/* what the feedback is about: four answers, and “Programs and experiences” opens a second, smaller choice */
+const FB_ABOUT = [['meadow', 'Mystic Meadow'], ['app', 'The Mystic Method app'], ['program', 'Programs and experiences'], ['other', 'Something else']];
+const FB_PROGRAMS = [['kumara', 'Align with your desire'], ['mystic-method', 'The Mystic Method'], ['mlam', 'Market Like a Mystic'], ['kum', 'Kūm, the meditation'], ['story', 'The Kumara story']];
 /* change what’s inside the open sheet without a jump: fade out, swap, glide to the new height, fade in */
 function swapSheet(html, after) {
   const box = dlg.querySelector('.sh-in'); if (!box) return;
@@ -703,8 +703,8 @@ function swapSheet(html, after) {
 function feedback(kind = 'insight', inbox = isAdmin() && !S.as, startAbout = null) {
   if (inbox) return feedbackInbox();
   const inStory = document.documentElement.classList.contains('kstory-open');
-  let prevAbout = 'meadow', about = startAbout || (inStory ? 'story' : PRODUCTS[S.product] ? 'program' : 'meadow'), prog = PRODUCTS[S.product] ? S.product : null, av = S.avatar;
-  const label = () => about === 'program' ? (prog ? FB_PROGRAMS.find(x => x[0] === prog)[1] : 'A program') : FB_ABOUT.find(x => x[0] === about)[1];
+  let prevAbout = 'meadow', about = startAbout || (inStory || PRODUCTS[S.product] ? 'program' : 'meadow'), prog = inStory ? 'story' : PRODUCTS[S.product] ? S.product : null, av = S.avatar;
+  const label = () => about === 'program' ? (prog ? FB_PROGRAMS.find(x => x[0] === prog)[1] : 'Programs and experiences') : FB_ABOUT.find(x => x[0] === about)[1];
   sheet(`<small class="sh-k" style="--pc:#FFB36B">Feedback</small><h2>What’s on your <em>mind?</em></h2>
     <div class="fb-kinds" role="radiogroup" aria-label="Kind">${FB_KINDS.map(([k, n]) => `<button role="radio" data-k="${k}" aria-checked="${k === kind}"><span>${n}</span></button>`).join('')}</div>
     <div class="fb-about"><button class="fb-dd" aria-expanded="false"><small>About</small><b></b><i class="chev" aria-hidden="true"></i></button>
@@ -737,7 +737,8 @@ function feedback(kind = 'insight', inbox = isAdmin() && !S.as, startAbout = nul
   q('.fb-kinds').onclick = e => { const b = e.target.closest('button'); if (b) pick(b.dataset.k); };
   q('.fb-dd').onclick = () => { const on = !q('.fb-about > .fb-fold').classList.contains('open'); fold(q('.fb-about > .fb-fold'), on); q('.fb-dd').setAttribute('aria-expanded', on); };
   q('.fb-opts').onclick = e => { const a = e.target.closest('[data-a]'), pp = e.target.closest('[data-p]');
-    if (a) { if (a.dataset.a === 'program' && about !== 'program') prevAbout = about; about = a.dataset.a; if (about !== 'program') { prog = null; fold(q('.fb-sub'), false); setTimeout(() => { fold(q('.fb-about > .fb-fold'), false); q('.fb-dd').setAttribute('aria-expanded', false); }, 160); } else { const sub = q('.fb-sub'), open = sub.classList.contains('open'); fold(sub, !open); if (open && !prog) about = prevAbout; } }   // tap again to fold the programs away
+    if (a) { if (a.dataset.a === 'program') { const sub = q('.fb-sub'); fold(sub, !sub.classList.contains('open')); }   // only opens or folds the list: the choice stays what it was until one is picked
+      else { about = a.dataset.a; prog = null; fold(q('.fb-sub'), false); setTimeout(() => { fold(q('.fb-about > .fb-fold'), false); q('.fb-dd').setAttribute('aria-expanded', false); }, 160); } }
     if (pp) { about = 'program'; prog = pp.dataset.p; setTimeout(() => { fold(q('.fb-about > .fb-fold'), false); q('.fb-dd').setAttribute('aria-expanded', false); }, 160); }
     paintAbout(); };
   q('.fb-share input').onchange = e => { fold(q('.fb-who'), e.target.checked); if (e.target.checked) setTimeout(() => q('.fb-name input').focus({ preventScroll: true }), 300); };
@@ -747,7 +748,7 @@ function feedback(kind = 'insight', inbox = isAdmin() && !S.as, startAbout = nul
   q('.fb-send').onclick = async e => { const body = tx.value.trim(), btn = e.currentTarget; if (!body) { tx.classList.remove('nudge'); tx.offsetWidth; tx.classList.add('nudge'); return tx.focus(); }
     const share = kind === 'insight' && q('.fb-share input').checked;
     btn.disabled = true; btn.classList.add('busy'); btn.querySelector('span').textContent = 'Sending';
-    try { await store.feedback({ kind, body: smart(body), place: inStory && about === 'story' ? 'Kumara story' : label(), share,
+    try { await store.feedback({ kind, body: smart(body), place: prog === 'story' ? 'Kumara story' : label(), share,
         ...(share ? { name: q('.fb-name input').value.trim().slice(0, 60) || null, avatar: av || null } : {}) });
       swapSheet(`<small class="sh-k" style="--pc:#FFB36B">Feedback</small><h2>Thank <em>you.</em></h2><p>I read every one.</p><button class="watch" data-act="close-dlg"><span>Close</span></button>`); }
     catch (x) { console.error(x); btn.disabled = false; btn.classList.remove('busy'); btn.querySelector('span').textContent = 'Try again'; } };

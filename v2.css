@@ -442,3 +442,27 @@ html[data-dir=left]::view-transition-new(root){animation:vtInL .55s cubic-bezier
 #nav button.on img{transform:scale(1.22) translateY(-1px);filter:drop-shadow(0 0 8px rgba(255,226,170,.6))}
 #nav button{padding-top:9px}
 ::view-transition-group(navpill){animation-duration:.6s;animation-timing-function:cubic-bezier(.34,1.3,.5,1)}
+/* ---------- Trees ---------- */
+.trees-head{background-image:url(img/trees.webp);background-position:50% 45%}
+.grow-intro{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:18px;padding:14px 16px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.grow-intro span{display:grid;justify-items:center;gap:4px;font-size:12px;color:var(--faint)}
+.grow-intro span svg{width:24px;height:24px;color:var(--gold)}
+.grow-intro i{font-style:normal;color:var(--faint);opacity:.5}
+.you .beta{background:linear-gradient(135deg,#ff7cb8,#ff4fa0);color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.25),0 6px 16px -6px rgba(255,79,160,.7)}
+/* ---------- light paper: real cotton art paper, warm and pale, with a torn edge ---------- */
+#hdr::before,#hdr.solid::before,#nav::before{background:url(img/grain-paper.svg),linear-gradient(180deg,#f7f1e4,#ede3cf);-webkit-backdrop-filter:none;backdrop-filter:none}
+#hdr,#hdr.solid{filter:drop-shadow(0 5px 7px rgba(0,0,0,.32))}
+#nav{filter:drop-shadow(0 -5px 8px rgba(0,0,0,.32))}
+.brand{color:#a7741a;text-shadow:none}.brand b{color:#e0458f}
+#nav button{color:#7a6a52}
+#nav button.on{color:#2b2116;font-weight:500}
+#nav button img{opacity:.85;filter:brightness(.2) sepia(.7) saturate(1.4)}
+#nav button.on img{opacity:1;filter:brightness(.12) sepia(.6) saturate(1.6);transform:scale(1.3) translateY(-1px)}
+/* the magnifying glass glides between tabs, over the icon it chooses */
+.nav-pill{width:72px;height:72px;top:9px;bottom:auto;border-radius:0;background:none;box-shadow:none;z-index:2;
+  left:calc(10px + (var(--i,0) + .5) * (100% - 20px) / 5 - 30.6px);filter:drop-shadow(1px 3px 3px rgba(60,35,5,.35));
+  transition:left .65s cubic-bezier(.34,1.25,.5,1),opacity .3s}
+.nav-pill svg{display:block}
+.trees-head{background-position:72% 40%}
+.nav-pill{top:4px}
+.nav-pill{width:86.4px}

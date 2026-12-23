@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v2.14';
+const VERSION = 'v2.17';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -256,7 +256,18 @@ const descendants = id => { const out = new Set([id]); let grew = true; while (g
 let navDir = '';
 const hdr = document.getElementById('hdr');
 const HDR = () => `<div class="top"><span class="brand">Mystic <b>Method</b></span><span class="you"><button class="beta" data-act="feedback" aria-label="Beta: send feedback">Beta</button><button class="me" data-act="me" aria-label="Menu" aria-expanded="false">${meFace()}</button></span></div>`;
-const TABS = [['lake', 'Lake'], ['river', 'River'], ['today', 'Today'], ['drops', 'Drops'], ['ripples', 'Ripples']];
+/* a real magnifying glass: brass rim, a walnut handle, and glass that catches the light */
+const MAG = `<svg viewBox="0 0 96 80" width="86.4" height="72"><defs>
+  <linearGradient id="mgRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1c4"/><stop offset=".35" stop-color="#d9a441"/><stop offset=".6" stop-color="#8a5a12"/><stop offset=".8" stop-color="#e8bf62"/><stop offset="1" stop-color="#7a4d0c"/></linearGradient>
+  <linearGradient id="mgWood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a1f10"/><stop offset=".45" stop-color="#7a4422"/><stop offset=".6" stop-color="#9a5c30"/><stop offset="1" stop-color="#2c160a"/></linearGradient>
+  <radialGradient id="mgGlass" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".7" stop-color="#cfe9ff" stop-opacity=".07"/><stop offset="1" stop-color="#7aa4c8" stop-opacity=".22"/></radialGradient></defs>
+  <g transform="translate(34 34) rotate(24)"><rect x="24" y="-4.5" width="8" height="9" rx="2" fill="url(#mgRim)"/><rect x="31" y="-4" width="26" height="8" rx="4" fill="url(#mgWood)"/></g>
+  <circle cx="34" cy="34" r="22" fill="url(#mgGlass)"/>
+  <path d="M19 27a17 17 0 0 1 14-11" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M46 46a17 17 0 0 1-6 3" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="34" cy="34" r="23.5" fill="none" stroke="url(#mgRim)" stroke-width="5"/>
+  <circle cx="34" cy="34" r="21" fill="none" stroke="#5a3a08" stroke-opacity=".35" stroke-width="1"/></svg>`;
+const TABS = [['lake', 'Lake'], ['river', 'River'], ['today', 'Today'], ['drops', 'Drops'], ['ripples', 'Trees']];
 function render() {
   const y = window.scrollY, same = render.last === viewKey();
   if (!same && render.last && document.startViewTransition && !render.inVT && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -272,8 +283,8 @@ function render() {
   if (same) window.scrollTo(0, y); else { window.scrollTo(0, 0); if (!render.inVT && app.firstElementChild) app.firstElementChild.classList.add('view'); }
   nav.hidden = false;
   /* one highlight that slides to the tab you tap (it has its own view-transition name, so it glides between the two pages) */
-  nav.innerHTML = TABS.map(([k, n]) => `<button data-act="tab" data-tab="${k}" class="${!S.detail && S.tab === k ? 'on' : ''}"><img src="img/nav-${k}.png" alt="" width="26" height="26">${n}</button>`).join('')
-    + `<i class="nav-pill${S.detail ? ' off' : ''}" style="--i:${TABS.findIndex(t => t[0] === S.tab)}" aria-hidden="true"></i>`;
+  nav.innerHTML = TABS.map(([k, n]) => `<button data-act="tab" data-tab="${k}" class="${!S.detail && S.tab === k ? 'on' : ''}"><img src="img/nav-${k === 'ripples' ? 'trees' : k}.png" alt="" width="26" height="26">${n}</button>`).join('')
+    + `<i class="nav-pill${S.detail ? ' off' : ''}" style="--i:${TABS.findIndex(t => t[0] === S.tab)}" aria-hidden="true">${MAG}</i>`;
   fab.hidden = false; onScroll();
   if (!hdr.firstChild) hdr.innerHTML = HDR(); hdr.hidden = false;
 }
@@ -372,11 +383,11 @@ function dropsView() {
 
 function ripplesView() {
   const list = S.ripples.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-  return `<div><header class="phead" style="background-position:50% 30%"><div class="ttl"><h1>Ripples</h1><p>Ideas, growing at their own pace.</p></div></header>
-    <section class="sec"><div class="glass catch" id="catch">${field({ name: 'idea', ph: 'Catch an idea…' })}<div class="btns" style="margin-top:10px"><button class="btn primary" data-act="add-ripple">Let it ripple</button></div></div>
+  return `<div><header class="phead trees-head"><div class="ttl"><h1>Trees</h1><p>Every idea starts as a seed. Plant it here, tend it, and watch the ones that matter grow into trees.</p></div></header>
+    <section class="sec"><div class="glass catch" id="catch">${field({ name: 'idea', ph: 'Plant an idea…' })}<div class="btns" style="margin-top:10px"><button class="btn primary" data-act="add-ripple">Plant it</button></div></div>
     ${list.length ? `<div class="list" style="margin-top:16px">${list.map(r => { const cur = byId(r.current_id);
       return `<button class="rip" data-act="ripple" data-id="${r.id}"><span class="gico">${GICON[r.growth] || GICON.seed}</span><span class="t">${esc(r.text)}<small>${GROWTH[r.growth] || 'Seed'}${cur ? ' · ' + esc(cur.title) : ''}</small></span></button>`; }).join('')}</div>`
-      : '<p class="empty-note" style="margin-top:14px">Your ideas will gather here, from seed to tree.</p>'}</section></div>`;
+      : `<div class="grow-intro">${Object.keys(GROWTH).filter(g => g !== 'stump').map(g => `<span>${GICON[g]}${GROWTH[g]}</span>`).join('<i>›</i>')}</div><p class="empty-note" style="margin-top:10px">Seed, sapling, branch, tree. Each idea grows at its own pace, and a stump is simply one you’ve let rest.</p>`}</section></div>`;
 }
 
 function crumbsOf(c) {
@@ -412,7 +423,7 @@ function currentView(c) {
     ${ch.length ? `<div class="list">${ch.map(x => row(x)).join('')}</div>` : `<button class="dash" data-act="new-current" data-parent="${c.id}">+ A current within this one</button>`}
     <h2 class="h2">Related currents<button class="act" data-act="relate" data-id="${c.id}">+ Link</button></h2>
     ${rel.length ? `<div class="list">${rel.map(x => row(x, { sub: false })).join('')}</div>` : '<p class="empty-note">None linked yet.</p>'}
-    ${rips.length ? `<h2 class="h2">Ripples</h2><div class="list">${rips.map(r => `<button class="rip" data-act="ripple" data-id="${r.id}"><span class="gico">${GICON[r.growth] || GICON.seed}</span><span class="t">${esc(r.text)}<small>${GROWTH[r.growth] || 'Seed'}</small></span></button>`).join('')}</div>` : ''}
+    ${rips.length ? `<h2 class="h2">Trees</h2><div class="list">${rips.map(r => `<button class="rip" data-act="ripple" data-id="${r.id}"><span class="gico">${GICON[r.growth] || GICON.seed}</span><span class="t">${esc(r.text)}<small>${GROWTH[r.growth] || 'Seed'}</small></span></button>`).join('')}</div>` : ''}
     </section></div>`;
 }
 
@@ -647,7 +658,7 @@ function relateSheet(c) {
     ${opts.length ? `<div class="list pick">${opts.map(x => `<button class="row" data-act="relate-pick" data-from="${c.id}" data-id="${x.id}" style="--c:${firstCol(x)}"><span class="dot"></span><span class="t">${esc(x.title)}</span></button>`).join('')}</div>` : '<p class="lede">Every current is already linked.</p>'}`);
 }
 function rippleSheet(r) {
-  openSheet(`<p class="eyebrow">Ripple</p><h2>How is this idea growing?</h2>
+  openSheet(`<p class="eyebrow">Trees</p><h2>How is this idea growing?</h2>
     ${field({ name: 'text', value: r.text })}
     <div class="growths">${Object.keys(GROWTH).map(g => `<button type="button" class="gopt${r.growth === g ? ' on' : ''}" data-act="growth" data-g="${g}">${GICON[g]}${GROWTH[g]}</button>`).join('')}</div>
     <label class="field"><span>Belongs with</span><div class="fbox"><select name="cur"><option value="">No current yet</option>${currentOptions(r.current_id).replace('<option value="">Not within another current</option>', '')}</select></div></label>
@@ -661,7 +672,7 @@ function addSheet() {
   openSheet(`<p class="eyebrow">Add</p><h2>What’s arriving?</h2><div class="choices">
     <button class="choice" data-act="new-current" ${c ? `data-parent="${c.id}"` : S.circle && S.tab === 'lake' ? `data-circle="${S.circle}"` : ''}><span class="ci">${ICON.river}</span><span><b>A current</b><small>${c ? 'Within ' + esc(c.title) : 'Something you’re moving toward'}</small></span></button>
     <button class="choice" data-act="new-drop" ${c ? `data-current="${c.id}"` : ''} ${S.tab === 'today' && !c ? `data-day="${today()}"` : ''}><span class="ci">${ICON.drops}</span><span><b>A drop</b><small>An action that moves a current</small></span></button>
-    <button class="choice" data-act="new-ripple"><span class="ci">${ICON.ripples}</span><span><b>A ripple</b><small>An idea, to grow at its own pace</small></span></button></div>`);
+    <button class="choice" data-act="new-ripple"><span class="ci"><img src="img/nav-trees.png" alt="" width="24" height="24"></span><span><b>An idea</b><small>A seed, to grow into a tree at its own pace</small></span></button></div>`);
 }
 function placeTodaySheet() {
   const t = today(), open = S.drops.filter(d => isOpen(d) && !d.repeats && d.scheduled_on !== t);
@@ -712,6 +723,14 @@ window.addEventListener('message', e => {
   if (e.data.close) closeMeadow();
 });
 
+/* the first tap on Beta: a short note, then the feedback sheet whenever they’re ready */
+function betaNote() {
+  let seen = false; try { seen = !!localStorage.getItem('mm-beta-seen'); localStorage.setItem('mm-beta-seen', '1'); } catch (e) {}
+  if (seen) return openMeadow('feedback');
+  openSheet(`<p class="eyebrow">Beta</p><h2>Still in <em>progress.</em></h2>
+    <p class="lede">I’m still working on this app, and it’s growing every week. If anything feels unclear, broken, or wonderful, I’d love to hear it.</p>
+    <div class="btns"><button class="btn" data-act="close">Not now</button><button class="btn primary" data-act="beta-go">Share feedback</button></div>`);
+}
 /* the menu drops from your avatar, nearly the width of the screen; the avatar turns into a close */
 function openMenu() {
   const me = $('.me'); if (!me) return;
@@ -807,7 +826,8 @@ document.addEventListener('click', async e => {
     case 'ripple-remove': { const r = S.ripples.find(x => x.id === id); await removeRow('ripples', r); closeSheet(); return render(); }
     case 'me': return openMenu();
     case 'menu-close': return closeMenu();
-    case 'feedback': return openMeadow('feedback');
+    case 'feedback': return el.classList.contains('beta') ? betaNote() : openMeadow('feedback');
+    case 'beta-go': closeSheet(true); return openMeadow('feedback');
     case 'edit-avatar': return openMeadow('avatar');
     case 'sign-out': await client.auth.signOut(); closeSheet(true); location.reload(); return;
     case 'replay-tour': closeSheet(true); closeMenu(true); return openTour(true);
@@ -839,7 +859,7 @@ const SLIDES = [
     <div class="mini-ab"><div class="abrow b"><i>B</i><span>My book is out in the world, and readers love it.</span></div><div class="abgap"></div><div class="abrow a"><i>A</i><span>Three chapters written, and a lot of doubt.</span></div></div>`,
   () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Today</small><h1>Do less. <em>Arrive sooner.</em></h1>
     <p>A few small drops, placed on the right day, carry you further than a hundred to-do lists. Clarify, visualize, feel, follow, enjoy.</p>`,
-  () => `<div class="bg">${lakeSvg(2, { view: TOUR_VIEW })}</div><small>Ripples</small><h1>Never lose a <em>brilliant idea</em> again.</h1>
+  () => `<div class="bg">${lakeSvg(2, { view: TOUR_VIEW })}</div><small>Trees</small><h1>Never lose a <em>brilliant idea</em> again.</h1>
     <p>Speak it the moment it arrives. Watch it grow from seed to tree, and turn the best ones into something real with a single tap.</p>
     <div class="growrow">${Object.keys(GROWTH).map(g => `<span>${GICON[g]}${GROWTH[g]}</span>`).join('')}</div>`,
 ];
