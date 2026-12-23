@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.179';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.181';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -1134,7 +1134,8 @@ app.addEventListener('click', e => { const b = e.target.closest('.kf-mic'); if (
   const ta = b.parentNode.querySelector('textarea'); if (micOn?.btn === b) return micStop(); micStop();
   const rec = new SR(), base = ta.value.replace(/\s+$/, ''); rec.lang = navigator.language || 'en-US'; rec.interimResults = true; rec.continuous = true;
   let said = '';
-  rec.onresult = ev => { let fin = '', mid = ''; for (const r of ev.results) (r.isFinal ? (fin += r[0].transcript) : (mid += r[0].transcript));
+  rec.onresult = ev => { if (micOn?.rec !== rec) return;   /* a late result from a listen that’s already stopped never touches the field */
+    let fin = '', mid = ''; for (const r of ev.results) (r.isFinal ? (fin += r[0].transcript) : (mid += r[0].transcript));
     said = (fin + mid).trim(); if (!said) return; b.parentNode.classList.add('heard');   /* the hint steps back once their words arrive */
     const cap = !base || /[.!?]$/.test(base), t = cap ? said.charAt(0).toUpperCase() + said.slice(1) : said;   /* a capital only to start a sentence */
     ta.value = (base ? base + ' ' : '') + t; ta.dispatchEvent(new Event('input', { bubbles: true })); };
