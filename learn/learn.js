@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.170';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.171';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -86,6 +86,8 @@ const fit = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 
   let w = ''; try { w = decodeURIComponent(m[1].replace(/\+/g, ' ')).trim().slice(0, 240); } catch (e) {}
   try { if (w) localStorage.setItem('mm-want-pending', w); } catch (e) {}
   history.replaceState(null, '', location.pathname + location.search.replace(/([?&])want=[^&]*&?/, '$1').replace(/[?&]$/, '') + location.hash); })();   /* out of the address bar straight away */
+/* sent with the sign-up, so it reaches their new account even when the sign-in email opens in another browser (kept on the account as want_2027) */
+const pendingWant = () => { try { const w = localStorage.getItem('mm-want-pending'); return w ? { want_2027: w } : {}; } catch (e) { return {}; } };
 const S = { user: null, avatar: null, role: 'member', owns: new Set(), product: null, mm: {}, km: {}, view: { day: null }, preview: false, people: null };
 let client = null;
 
@@ -1029,7 +1031,7 @@ document.addEventListener('click', async e => {
   if (act === 'pw-in' || act === 'pw-up') {
     const f = $('#magic'), email = f.email.value.trim(), password = f.password.value;
     if (!email || password.length < 8) return render2('Enter your email and a password of at least 8 characters.');
-    const { error } = act === 'pw-in' ? await client.auth.signInWithPassword({ email, password }) : await client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+    const { error } = act === 'pw-in' ? await client.auth.signInWithPassword({ email, password }) : await client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname, data: pendingWant() } });
     if (error) return render2(esc(error.message));
     if (act === 'pw-up') render2('We sent a link to ' + esc(email) + '. Tap it to confirm your account.', true);
     return; }
@@ -1093,7 +1095,7 @@ app.addEventListener('submit', async e => {
   if (e.target.id === 'magic') {
     const email = e.target.email.value.trim(), btn = e.target.querySelector('.go'); if (!email) return;
     btn.disabled = true; btn.classList.add('busy');
-    const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+    const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, data: pendingWant() } });
     return error ? render2(esc(error.message)) : render2('We sent a link to ' + esc(email) + '. Tap it to come in. You can close this tab.', true); }
   if (e.target.id === 'story') {
     const f = e.target, err = $('#storyErr'), btn = f.querySelector('button[type=submit]');
@@ -1138,7 +1140,7 @@ async function enter(user) {
   try { await store.claim?.().catch(e => console.error(e));
     [S.role, S.owns, S.mm, S.km, S.avatar] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara'), store.avatar().catch(() => null)]); }
   catch (e) { console.error(e); app.innerHTML = '<p class="loading">Couldn’t open your library. Please refresh.</p>'; return; }
-  try { const w = localStorage.getItem('mm-want-pending'); if (w) { if (!S.km.want) { S.km.want = w;
+  try { let w = null; try { w = localStorage.getItem('mm-want-pending'); } catch (e) {} w = w || S.user?.user_metadata?.want_2027 || null; if (w) { if (!S.km.want) { S.km.want = w;
       await store.saveProgress('kumara', S.km); } localStorage.removeItem('mm-want-pending'); } } catch (e) { console.error(e); }   /* never over an answer already in their account */
   let p = location.hash.slice(1);
   try { const f = (location.search.match(/[?&]for=([^&]+)/) || [])[1] || localStorage.getItem('mm-gate-for'); if (!PRODUCTS[p] && PRODUCTS[f] && f !== 'kumara') p = f; localStorage.removeItem('mm-gate-for'); } catch (e) {}   // they came for something: open it
