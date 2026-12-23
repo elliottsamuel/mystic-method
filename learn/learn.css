@@ -1332,3 +1332,7 @@ dialog.closing[open]::backdrop,dialog.sheet.closing[open]::backdrop,dialog.acct-
 /* the welcome sits evenly between the top bar and “Start with these” */
 .home .hero{padding:31px 0 1px}
 @media (min-width:900px){.home .hero{padding:40px 0 0;margin-bottom:0}}
+/* the pink card keeps its own height: even padding all round its picture */
+.hpair{grid-auto-rows:auto}
+.hpair>.start-card{height:auto}
+@media (min-width:900px){.start-card{padding:12px 52px 12px 12px}.start-card img{width:88px;height:88px}}
