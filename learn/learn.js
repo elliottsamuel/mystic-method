@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.171';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.172';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -84,10 +84,16 @@ const fit = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 
    this device until they’re signed in, then saved into their Align with your desire progress and waits in Day 1’s headline field. */
 (() => { const m = location.search.match(/[?&]want=([^&]*)/); if (!m) return;
   let w = ''; try { w = decodeURIComponent(m[1].replace(/\+/g, ' ')).trim().slice(0, 240); } catch (e) {}
-  try { if (w) localStorage.setItem('mm-want-pending', w); } catch (e) {}
+  try { if (w) { localStorage.setItem('mm-want-pending', w); localStorage.setItem('mm-want-seen', new Date().toLocaleTimeString()); } } catch (e) {}
   history.replaceState(null, '', location.pathname + location.search.replace(/([?&])want=[^&]*&?/, '$1').replace(/[?&]$/, '') + location.hash); })();   /* out of the address bar straight away */
 /* sent with the sign-up, so it reaches their new account even when the sign-in email opens in another browser (kept on the account as want_2027) */
 const pendingWant = () => { try { const w = localStorage.getItem('mm-want-pending'); return w ? { want_2027: w } : {}; } catch (e) { return {}; } };
+/* ?check: a small panel that shows where their Kūm answer is at each step (stays on in this browser until ?check=off) */
+const wantCheck = (() => { try { const q = location.search.match(/[?&]check(=off)?\b/); if (q) q[1] ? localStorage.removeItem('mm-check') : localStorage.setItem('mm-check', '1'); return localStorage.getItem('mm-check') === '1'; } catch (e) { return false; } })();
+function showCheck(step) { if (!wantCheck) return; let b = document.getElementById('mmcheck'); if (!b) { b = document.createElement('div'); b.id = 'mmcheck';
+    b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:rgba(0,0,0,.85);color:#fff;font:12px/1.45 ui-monospace,monospace;padding:10px 12px;border-radius:10px;border:1px solid #FF4F9A;pointer-events:none;white-space:pre-wrap'; document.body.appendChild(b); }
+  let lp = '', ls = ''; try { lp = localStorage.getItem('mm-want-pending') || ''; ls = localStorage.getItem('mm-want-seen') || ''; } catch (e) {}
+  b.textContent = `Check · ${VERSION} · ${step}\nSigned in: ${S.user?.email || 'no'}\nWaiting in this browser: ${lp ? '“' + lp + '”' : 'nothing'}${ls ? ' (link opened ' + ls + ')' : ''}\nFrom sign-up: ${S.user?.user_metadata?.want_2027 ? '“' + S.user.user_metadata.want_2027 + '”' : 'nothing'}\nSaved on account: ${S.km?.want ? '“' + S.km.want + '”' : 'nothing'}\nDay 1 entries: ${Array.isArray(S.km?.d1) ? S.km.d1.length : 'none yet'}`; }
 const S = { user: null, avatar: null, role: 'member', owns: new Set(), product: null, mm: {}, km: {}, view: { day: null }, preview: false, people: null };
 let client = null;
 
@@ -1141,7 +1147,8 @@ async function enter(user) {
     [S.role, S.owns, S.mm, S.km, S.avatar] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara'), store.avatar().catch(() => null)]); }
   catch (e) { console.error(e); app.innerHTML = '<p class="loading">Couldn’t open your library. Please refresh.</p>'; return; }
   try { let w = null; try { w = localStorage.getItem('mm-want-pending'); } catch (e) {} w = w || S.user?.user_metadata?.want_2027 || null; if (w) { if (!S.km.want) { S.km.want = w;
-      await store.saveProgress('kumara', S.km); } localStorage.removeItem('mm-want-pending'); } } catch (e) { console.error(e); }   /* never over an answer already in their account */
+      await store.saveProgress('kumara', S.km); } localStorage.removeItem('mm-want-pending'); } } catch (e) { console.error(e); showCheck('save failed: ' + (e.message || e)); }   /* never over an answer already in their account */
+  showCheck('signed in');
   let p = location.hash.slice(1);
   try { const f = (location.search.match(/[?&]for=([^&]+)/) || [])[1] || localStorage.getItem('mm-gate-for'); if (!PRODUCTS[p] && PRODUCTS[f] && f !== 'kumara') p = f; localStorage.removeItem('mm-gate-for'); } catch (e) {}   // they came for something: open it
   if (location.search) history.replaceState(null, '', location.pathname + (PRODUCTS[p] ? '#' + p : ''));
@@ -1159,7 +1166,7 @@ if (DEMO) store.me().then(enter);
 else {
   client = supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } });
   client.auth.onAuthStateChange((_e, session) => setTimeout(() => {
-    if (!session) { S.user = null; render(); return; }
+    if (!session) { S.user = null; render(); showCheck('signed out'); return; }
     if (S.user?.id !== session.user.id) enter(session.user);
   }, 0));
 }
