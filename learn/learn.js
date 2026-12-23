@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.183';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.184';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -1120,33 +1120,29 @@ let kmT = 0;
    doesn’t take the keyboard away from a field they’re typing in. */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const MIC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
-/* An iPhone runs one listener at a time, and a new one started before the last has fully closed (or after leaving the browser
-   and coming back) is silently ignored. So a new listen waits for the last one to close (or closes it) before it starts. */
-let session = null, pending = null, live = null;   // live: the listener still open, until its onend
+/* One listener for the page. An iPhone only starts listening straight from a tap, and runs one listener at a time, so:
+   stopping a field just stops sending words to it, and the listener keeps running for a few seconds; tapping another field’s mic
+   in that time points the words there instead of starting again. Each field only gets what was said after its mic was tapped. */
+let REC = null, running = false, stopT = null, session = null, heard = '';   // heard: everything the listener has caught this run
 const STOP = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>';
-/* a short note in the field where “Start talking…” shows, so a mic that can’t listen says why instead of doing nothing */
 const micSay = (s, msg) => { const w = s.btn.parentNode, h = w.querySelector('.kf-mhint'); h.textContent = msg; w.classList.add('note'); clearTimeout(s.noteT);
   s.noteT = setTimeout(() => { w.classList.remove('note'); setTimeout(() => { h.textContent = 'Start talking…'; }, 300); }, 4000); };
-const MIC_ERR = { 'not-allowed': 'Microphone is off for this site', 'service-not-allowed': 'Speech is off in this browser', 'audio-capture': 'No microphone found', network: 'Needs a connection', 'no-speech': 'Didn’t hear anything' };
+const MIC_ERR = { 'not-allowed': 'Microphone is off for this site', 'service-not-allowed': 'Speech is off in this browser', 'audio-capture': 'No microphone found', network: 'Needs a connection' };
 const micUi = (s, on) => { if (!s) return; const w = s.btn.parentNode; w.classList.toggle('on', on); if (!on) w.classList.remove('heard');
   s.btn.innerHTML = on ? STOP : MIC; s.btn.setAttribute('aria-pressed', on); s.btn.setAttribute('aria-label', on ? 'Stop' : 'Speak your answer'); };
-function begin(s) {
-  const rec = new SR(); rec.lang = navigator.language || 'en-US'; rec.interimResults = true; rec.continuous = true;
-  s.rec = rec; s.base = s.ta.value.replace(/\s+$/, '');   /* what’s in the field right now is kept; new words go after it */
-  rec.onresult = ev => { if (session !== s) return;   /* a late result from a stopped listen never touches a field */
-    let fin = '', mid = ''; for (let i = 0; i < ev.results.length; i++) { const r = ev.results[i]; r.isFinal ? (fin += r[0].transcript) : (mid += r[0].transcript); }
-    const said = (fin + mid).trim(); if (!said) return; s.btn.parentNode.classList.add('heard');   /* the hint steps back once their words arrive */
+function getRec() { if (REC) return REC; REC = new SR(); REC.lang = navigator.language || 'en-US'; REC.interimResults = true; REC.continuous = true;
+  REC.onresult = ev => { let all = ''; for (let i = 0; i < ev.results.length; i++) all += ev.results[i][0].transcript; heard = all;
+    const s = session; if (!s) return;   /* not pointed at a field: nothing is written */
+    const said = (all.startsWith(s.from) ? all.slice(s.from.length) : all.length > s.from.length ? all.slice(s.from.length) : '').trim(); if (!said) return;
+    s.btn.parentNode.classList.add('heard');   /* the hint steps back once their words arrive */
     const cap = !s.base || /[.!?]$/.test(s.base), t = cap ? said.charAt(0).toUpperCase() + said.slice(1) : said;   /* a capital only to start a sentence */
     s.ta.value = (s.base ? s.base + ' ' : '') + t; s.ta.dispatchEvent(new Event('input', { bubbles: true })); };
-  rec.onerror = ev => { if (ev.error === 'aborted') return; if (session === s) micStop(); micSay(s, MIC_ERR[ev.error] || 'The mic didn’t start. Tap it again.');
+  REC.onerror = ev => { if (ev.error === 'aborted' || ev.error === 'no-speech') return; const s = session; if (s) { session = null; micUi(s, false); micSay(s, MIC_ERR[ev.error] || 'The mic stopped. Tap it again.'); }
     if (window.mmTrack) window.mmTrack('day1_mic_error', { error: ev.error }); };
-  rec.onend = () => { if (live === rec) live = null;
-    if (session === s) { session = null; micUi(s, false); }   /* it stopped on its own (a long pause) */
-    if (pending && !live) { const p = pending; pending = null; begin(p); } };
-  try { rec.start(); live = rec; session = s; }
-  catch (x) { micUi(s, false); micSay(s, 'The mic didn’t start. Tap it again.'); if (window.mmTrack) window.mmTrack('day1_mic_error', { error: 'start: ' + (x.name || x.message) }); } }
-function micStop() { if (pending) { micUi(pending, false); pending = null; }
-  if (!session) return; const s = session; session = null; micUi(s, false); try { s.rec.stop(); } catch (e) {} }
+  REC.onend = () => { running = false; heard = ''; clearTimeout(stopT); const s = session; if (s) { session = null; micUi(s, false); } };   /* it stopped on its own (a long pause) */
+  return REC; }
+const idleStop = () => { clearTimeout(stopT); stopT = setTimeout(() => { if (!session && running) try { REC.stop(); } catch (e) {} }, 6000); };
+function micStop() { const s = session; if (!s) return; session = null; micUi(s, false); idleStop(); }
 function addMics() { if (!SR) return;
   app.querySelectorAll('.kform textarea:not([data-mic])').forEach(ta => { ta.dataset.mic = '1';
     const w = document.createElement('span'); w.className = 'kf-mwrap'; ta.before(w); w.append(ta);
@@ -1154,13 +1150,14 @@ function addMics() { if (!SR) return;
     const h = document.createElement('span'); h.className = 'kf-mhint'; h.setAttribute('aria-live', 'polite'); h.textContent = 'Start talking…'; w.append(h, b); }); }
 app.addEventListener('mousedown', e => { if (e.target.closest('.kf-mic')) e.preventDefault(); });   // keep the keyboard where it is
 app.addEventListener('click', e => { const b = e.target.closest('.kf-mic'); if (!b) return; e.preventDefault(); e.stopPropagation();
-  if (session?.btn === b || pending?.btn === b) return micStop();
-  micStop(); const s = { btn: b, ta: b.parentNode.querySelector('textarea') }; micUi(s, true);
-  if (live) { pending = s; const old = live;   /* the last one is still closing: start as soon as it has, or close it ourselves */
-    setTimeout(() => { if (pending !== s || live !== old) return; try { old.abort(); } catch (x) {} live = null; pending = null; begin(s); }, 700); }
-  else begin(s);
-  if (window.mmTrack) window.mmTrack('day1_mic', { field: s.ta.dataset.f || s.ta.dataset.g || 'goal' }); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { micStop(); try { live?.abort(); } catch (e) {} live = null; } });   /* leaving the browser ends the listen cleanly */
+  if (session?.btn === b) return micStop();
+  if (session) { micUi(session, false); session = null; }
+  const ta = b.parentNode.querySelector('textarea'), s = { btn: b, ta, base: ta.value.replace(/\s+$/, ''), from: heard };   /* what’s in the field now is kept; new words go after it */
+  if (running) { clearTimeout(stopT); session = s; micUi(s, true); }   /* still listening: just point the words here */
+  else { const r = getRec(); try { r.start(); running = true; heard = ''; s.from = ''; session = s; micUi(s, true); }
+    catch (x) { micSay(s, 'One moment, then tap again'); if (window.mmTrack) window.mmTrack('day1_mic_error', { error: 'start: ' + (x.name || x.message) }); return; } }
+  if (window.mmTrack) window.mmTrack('day1_mic', { field: ta.dataset.f || ta.dataset.g || 'goal' }); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { micStop(); clearTimeout(stopT); try { REC?.abort(); } catch (e) {} } });   /* leaving the browser ends the listen cleanly */   /* leaving the browser ends the listen cleanly */
 new MutationObserver(() => { addMics(); if (session && !session.ta.isConnected) micStop(); }).observe(app, { childList: true, subtree: true });
 app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.kf-tap')) { e.preventDefault(); e.target.click(); } });
 /* when a field in the form is tapped, it settles near the top of the screen with its label, clear of the keyboard */
