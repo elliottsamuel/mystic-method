@@ -107,12 +107,14 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
       else if (prev && key === prev.img && into < 1) { im.style.opacity = 1; im.style.transform = cam(prev, 1 + (t - prev.t1) / prev.secs); im.style.zIndex = 1; }
       else im.style.opacity = 0; });
     /* the words: rise in a moment after the beat starts, leave just before it ends */
-    const txt = b.text || '';
+    /* a line stays until the next line starts being spoken, even over the next picture, so there is always time to read it */
+    const first = x => x.wt?.[0] ?? .6, tb = prev && t < b.t0 + first(b) - .35 ? prev : b, nb = beats[beats.indexOf(tb) + 1];
+    const txt = tb.text || '';
     if (shown !== txt) { words.innerHTML = inkWords(txt); shown = txt; ink = [...words.querySelectorAll('.w')]; }
     /* each word is written on, left to right, as it is spoken; the line fades away just before the next picture */
-    const tout = Math.min(1, Math.max(0, (b.t1 - t - .3) / .9)), wt = b.wt || [];
+    const end = nb ? nb.t0 + first(nb) - .35 : tb.t1, tout = Math.min(1, Math.max(0, (end - t) / .45)), wt = tb.wt || [];
     words.style.opacity = txt ? tout : 0; words.style.transform = ''; words.style.filter = tout < 1 ? `blur(${(1 - tout) * 4}px)` : '';
-    ink.forEach((w, i) => { const s = wt[i] ?? (.6 + i * .35); w.style.setProperty('--p', Math.max(0, Math.min(1, (t - b.t0 - s + .08) / +w.dataset.d)).toFixed(3)); });
+    ink.forEach((w, i) => { const s = wt[i] ?? (.6 + i * .35); w.style.setProperty('--p', Math.max(0, Math.min(1, (t - tb.t0 - s + .08) / +w.dataset.d)).toFixed(3)); });
     /* the bar: each chapter fills as it plays */
     chap.forEach((c, ci) => { const f = c.ready ? Math.max(0, Math.min(1, (t - c.t0) / (c.t1 - c.t0))) : 0; segs[ci].firstChild.style.transform = `scaleX(${f})`; segs[ci].classList.toggle('on', c.ready && t >= c.t0 && t < c.t1 + .01); });
     const cc = chap.find(c => c.ready && t < c.t1) || chap.filter(c => c.ready).pop();
