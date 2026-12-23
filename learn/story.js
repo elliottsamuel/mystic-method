@@ -49,7 +49,10 @@ const FADE = 1.6;   // seconds of crossfade between pictures
 const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 const lerp = (a, b, k) => a + (b - a) * k;
 
-export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, music: given, gain } = {}) {
+/* Mystic’s voice: its own track, kept in step with the story’s clock. The music dips while he speaks (these are the stretches he’s speaking, in seconds) */
+const VOICE = 'audio/kumara-voice.mp3', SPEECH = [[2.38,51.16],[51.95,56.92],[57.93,113.01],[116.62,120.47],[122.15,122.44],[124.58,130.95],[133.33,137.91],[139.0,156.03],[157.11,166.24],[167.12,173.22],[174.01,177.11],[178.86,188.57],[189.92,196.83],[198.9,203.61],[206.72,212.29],[213.03,219.17],[220.18,226.57],[227.35,241.84],[242.91,260.39]];
+const talking = t => SPEECH.some(([a, b]) => t >= a - .3 && t <= b + .4);
+export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, music: given, gain, voice: givenVoice } = {}) {
   /* lay the beats out on one timeline */
   let at = 0; const beats = [], chap = [];
   CHAPTERS.forEach((c, ci) => { const start = at; c.beats.forEach(b => { beats.push({ ...b, ci, t0: at, t1: at + b.secs }); at += b.secs; }); chap.push({ ...c, t0: start, t1: at, ready: c.beats.length > 0 }); });
@@ -74,10 +77,14 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
 
   const $ = s => el.querySelector(s), words = $('.st-words'), segs = [...el.querySelectorAll('.st-seg')], pics = Object.fromEntries([...el.querySelectorAll('.st-stage img')].map(i => [i.dataset.k, i]));
   const music = given || new Audio(MUSIC); music.preload = 'auto'; music.volume = gain ? 1 : 0;
+  const voice = givenVoice || new Audio(VOICE); voice.preload = 'auto';
+  /* how loud the music sits: fuller in the pauses, softer under the voice, gentle over the end frame */
+  const lvl = () => linger ? .6 : !playing ? 0 : talking(t) ? .42 : .75; let lvlNow = -1;
+  const keepUp = () => { if (Math.abs(voice.currentTime - t) > .3 && t < voice.duration) voice.currentTime = t; if (Math.abs(music.currentTime - t) > .5) music.currentTime = t; };
   /* fades: through a Web Audio gain when we have one (iPhones ignore an audio element’s volume), else the element’s volume */
   let pauseT = 0;
   const fade = on => { if (!gain) return; const c = gain.context, now = c.currentTime; if (on && c.state === 'suspended') c.resume().catch(() => {});
-    gain.gain.cancelScheduledValues(now); gain.gain.setValueAtTime(gain.gain.value, now); gain.gain.setTargetAtTime(on ? .55 : 0, now, on ? .4 : .22);
+    gain.gain.cancelScheduledValues(now); gain.gain.setValueAtTime(gain.gain.value, now); gain.gain.setTargetAtTime(on ? (lvlNow = lvl()) : (lvlNow = 0), now, on ? .4 : .22);
     clearTimeout(pauseT); if (!on) pauseT = setTimeout(() => { if (!playing && !linger) music.pause(); }, 1000); };
   let t = 0, playing = false, last = 0, raf = 0, shown = null, done = false, linger = false;   // linger: the music plays on over the end frame
 
@@ -105,18 +112,21 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
   function tick(now) {
     const dt = Math.min(.1, (now - last) / 1000); last = now;
     if (playing) { t += dt; if (t >= TOTAL) { t = TOTAL - .001; finish(); } }
+    if (playing) { keepUp(); if (voice.paused && t < voice.duration - .2) voice.play().catch(() => {}); }
+    if (gain && (playing || linger)) { const v = lvl(); if (v !== lvlNow) { lvlNow = v; const n = gain.context.currentTime; gain.gain.cancelScheduledValues(n); gain.gain.setValueAtTime(gain.gain.value, n); gain.gain.setTargetAtTime(v, n, .45); } }
     /* the music follows play and pause, softly */
-    if (!gain) { const want = playing || linger ? .55 : 0; music.volume = Math.max(0, Math.min(1, music.volume + (want - music.volume) * Math.min(1, dt * 2.5)));
+    if (!gain) { const want = lvl(); music.volume = Math.max(0, Math.min(1, music.volume + (want - music.volume) * Math.min(1, dt * 2.5)));
       if (!playing && !linger && music.volume < .01 && !music.paused) music.pause(); }
     draw(); raf = requestAnimationFrame(tick);
   }
   function setPlaying(on) {
     playing = on; linger = false; el.classList.toggle('playing', on); $('.st-pp').setAttribute('aria-label', on ? 'Pause' : 'Play');
-    if (on) { $('.st-start').hidden = true; $('.st-end').hidden = true; done = false; music.play().catch(() => {}); }
+    if (on) { $('.st-start').hidden = true; $('.st-end').hidden = true; done = false; keepUp(); music.play().catch(() => {}); if (t < voice.duration - .2 || !voice.duration) voice.play().catch(() => {}); }
+    else voice.pause();
     fade(on);
   }
   function finish() { setPlaying(false); linger = true; fade(true); if (!done) { done = true; const msg = onDone?.(); if (msg) $('.st-end p').innerHTML = msg; $('.st-end').hidden = false; } }
-  function close(keep) { cancelAnimationFrame(raf); playing = false; linger = false; clearTimeout(pauseT); if (!keep) fade(false); if (!gain && !keep) music.pause(); el.classList.remove('st-in'); document.documentElement.classList.remove('kstory-open'); setTimeout(() => el.remove(), 450); onClose?.(); }
+  function close(keep) { cancelAnimationFrame(raf); playing = false; linger = false; voice.pause(); clearTimeout(pauseT); if (!keep) fade(false); if (!gain && !keep) music.pause(); el.classList.remove('st-in'); document.documentElement.classList.remove('kstory-open'); setTimeout(() => el.remove(), 450); onClose?.(); }
 
   /* the bar: tap a chapter to jump to it, or drag along it to scrub (only through chapters that are ready) */
   const bar = $('.st-bar');
@@ -124,7 +134,7 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
     if (!c.ready) { const lastReady = chap.filter(cc => cc.ready).pop(); t = lastReady.t1 - .001; return; }
     t = c.t0 + (f * n - ci) * (c.t1 - c.t0); done = false; linger = false; $('.st-end').hidden = true; $('.st-start').hidden = true; };
   let dragging = false, wasPlaying = false;
-  bar.addEventListener('pointerdown', e => { dragging = true; wasPlaying = playing; playing = false; bar.setPointerCapture(e.pointerId); seek(e.clientX); });
+  bar.addEventListener('pointerdown', e => { dragging = true; wasPlaying = playing; playing = false; voice.pause(); bar.setPointerCapture(e.pointerId); seek(e.clientX); });
   bar.addEventListener('pointermove', e => { if (dragging) seek(e.clientX); });
   const up = () => { if (!dragging) return; dragging = false; setPlaying(true); };
   bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
@@ -135,7 +145,7 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
   $('.st-pp').onclick = () => setPlaying(!playing);
   /* Begin Step 1 from the end frame: the music keeps playing, and learn.js carries it on in a mini player */
   $('.st-begin').onclick = () => { const keep = linger && !music.paused; close(keep); onBegin?.(keep ? { music, gain } : null); };
-  $('.st-again').onclick = () => { t = 0; music.currentTime = 0; setPlaying(true); };
+  $('.st-again').onclick = () => { t = 0; music.currentTime = 0; voice.currentTime = 0; setPlaying(true); };
   $('.st-x').onclick = () => close();
   if (onFeedback) $('.st-fb').onclick = () => { setPlaying(false); onFeedback(); };
   /* a tap on the picture pauses or plays */
