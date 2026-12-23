@@ -1329,3 +1329,6 @@ dialog.acct-dlg[open]::backdrop,dialog.sheet[open]::backdrop{animation:bdIn .6s 
 dialog.closing[open],dialog.sheet.closing[open],dialog.acct-dlg.closing[open]{animation:dlgOut .28s cubic-bezier(.4,0,1,1) forwards;pointer-events:none}
 dialog.closing[open]::backdrop,dialog.sheet.closing[open]::backdrop,dialog.acct-dlg.closing[open]::backdrop{animation:bdOut .28s ease forwards}
 @media (prefers-reduced-motion:reduce){dialog[open],dialog[open]::backdrop{animation:none}}
+/* the welcome sits evenly between the top bar and “Start with these” */
+.home .hero{padding:31px 0 1px}
+@media (min-width:900px){.home .hero{padding:40px 0 0;margin-bottom:0}}
