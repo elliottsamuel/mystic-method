@@ -1386,3 +1386,11 @@ dialog.av-dlg{margin:auto;inset:0;max-width:min(400px,calc(100vw - 24px));transf
 .av-foot{padding:10px 18px calc(12px + env(safe-area-inset-bottom))}
 .av-foot .ghost,.av-foot .solid{min-height:0;height:38px;padding:0 18px;font-size:.88rem}
 @media (prefers-reduced-motion:reduce){.av-face,.av-pic,.av-rows,.av-acts>*{transition:opacity .2s}.av-big.pop .av-face{animation:none}}
+
+/* Shuffle stands out: a die on a warm pill, and the die rolls when tapped */
+.av-dice.av-shuf{display:inline-flex;align-items:center;gap:8px;padding:9px 18px 9px 14px;border:0;background:rgba(255,179,107,.18);color:#FFD2A6;font-size:.86rem;font-weight:500}
+.av-dice.av-shuf::before{content:none}
+.av-dice.av-shuf:active{background:rgba(255,179,107,.28)}
+.av-shuf svg.roll{animation:avRoll .5s cubic-bezier(.2,.9,.25,1.2)}
+@keyframes avRoll{0%{transform:rotate(0) scale(1)}50%{transform:rotate(200deg) scale(.85)}100%{transform:rotate(360deg) scale(1)}}
+@media (prefers-reduced-motion:reduce){.av-shuf svg.roll{animation:none}}

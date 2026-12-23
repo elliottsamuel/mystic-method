@@ -35,15 +35,38 @@ const near = (list, hex) => { if (!hex) return list[0]; const v = h => [0, 2, 4]
 export const fit5 = x => { const o = { ...x, head: x.head || 'variant01' };
   AV_PARTS.forEach(([k, , list]) => { if (!list.includes(o[k])) o[k] = list[0]; });
   Object.entries(AV_COLORS).forEach(([k, [, list]]) => { if (!list.includes(o[k])) o[k] = near(list, o[k]); }); delete o.glassesV; delete o.earringsV; delete o.beardV; return o; };
+/* a feature’s choice on its own, not a whole face: draw the face with this choice and with others, keep only the shapes that
+   belong to this choice, and frame them. Eyes and brows show one side only. Plain colours, so the choice reads by its shape. */
+const BASE = { hair: 'variant04', eyes: 'variant01', eyebrows: 'variant01', mouth: 'happy01', extra: 'none', head: 'variant01', skin: 'f1d9c6', hairC: '5b4a63', bg: 'ffffff' };
+const paths = svg => (svg.match(/<path [^>]*\/>/g) || []);
+const partCache = {};
+let ruler = null;
+function partSvg(draw, k, v) {
+  const key = k + v; if (partCache[key]) return partCache[key];
+  if (k === 'extra' && v === 'none')
+    return (partCache[key] = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="#8a7f90" stroke-width="1.6"/><path d="M7.4 16.6 16.6 7.4" stroke="#8a7f90" stroke-width="1.6" stroke-linecap="round"/></svg>');
+  const list = AV_PARTS.find(x => x[0] === k)[2], mine = paths(draw(face({ ...BASE, [k]: v })));
+  const others = new Set((k === 'extra' ? ['none'] : list.filter(x => x !== v).slice(0, 2)).flatMap(o => paths(draw(face({ ...BASE, [k]: o })))));
+  let keep = mine.filter(x => !others.has(x)).join('');
+  if (!ruler) { ruler = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ruler.setAttribute('style', 'position:absolute;left:-9999px;top:0;width:980px;height:980px;visibility:hidden'); document.body.append(ruler); }
+  ruler.innerHTML = `<g>${keep}</g>`; let b = ruler.firstChild.getBBox();
+  const x = b.x, y = b.y, h = b.height, w = k === 'eyes' || k === 'eyebrows' ? b.width * .46 : b.width;   /* one eye, one brow: the frame holds the left one */
+  const side = Math.max(w, h) * (k === 'hair' ? 1.08 : 1.35) || 980, cx = x + w / 2, cy = y + h / 2;
+  return (partCache[key] = `<svg viewBox="${cx - side / 2} ${cy - side / 2} ${side} ${side}" aria-hidden="true"><g>${keep}</g></svg>`); }
 const CSS = `
-.avk{display:grid;gap:2px}
-.avk-row{display:grid;grid-template-columns:74px 1fr;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(244,237,227,.06)}
+.avk{display:grid;gap:12px}
+.avk-g{padding:4px 12px;border-radius:18px;background:rgba(255,255,255,.035)}
+.avk-row{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(244,237,227,.06)}
 .avk-row:first-child{border-top:0}
 .avk-row>span{font-size:.86rem;color:#BCB1C0}
 .avk-row>div{display:grid;grid-template-columns:repeat(5,1fr);justify-items:center;gap:6px}
-.avk-o{position:relative;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:#241d2c;cursor:pointer;overflow:visible;-webkit-tap-highlight-color:transparent}
+.avk-o{position:relative;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:#241d2c;cursor:pointer;overflow:visible;-webkit-tap-highlight-color:transparent}
 .avk-o svg{width:100%;height:100%;display:block;border-radius:50%}
-.avk-o.sw{width:34px;height:34px;background:var(--sw)}
+.avk-o.pt{background:#a89bb3;transition:background .3s}
+.avk-o.pt.on{background:#f4ede3}
+.avk-o.pt svg{opacity:.8;transition:opacity .3s}.avk-o.pt.on svg{opacity:1}
+.avk-o.pt svg{width:74%;height:74%;margin:13%;border-radius:0;overflow:hidden}
+.avk-o.sw{width:32px;height:32px;background:var(--sw)}
 .avk-o::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid #FF4F9A;opacity:0;transform:scale(.8);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.25,1.3)}
 .avk-o.on::after{opacity:1;transform:none}
 .avk-o.pop{animation:avkPop .38s cubic-bezier(.2,.9,.25,1.3)}
@@ -53,15 +76,13 @@ const CSS = `
 export function mountChoices(root, { draw, start, onChange = () => {} }) {
   if (!document.getElementById('avk-css')) { const st = document.createElement('style'); st.id = 'avk-css'; st.textContent = CSS; document.head.append(st); }
   let a = fit5(start);
-  const thumb = (k, v) => draw(face({ ...a, [k]: v, bg: k === 'bg' ? v : a.bg }));
   const paint = () => {
-    root.innerHTML = `<div class="avk">${AV_PARTS.map(([k, n, list]) => `<div class="avk-row" data-k="${k}"><span>${n}</span><div role="radiogroup" aria-label="${n}">${list.map((v, i) =>
-        `<button type="button" class="avk-o${a[k] === v ? ' on' : ''}" data-k="${k}" data-v="${v}" role="radio" aria-checked="${a[k] === v}" aria-label="${n} ${k === 'extra' ? AV_EXTRA[v] : i + 1}">${thumb(k, v)}</button>`).join('')}</div></div>`).join('')}
+    root.innerHTML = `<div class="avk"><div class="avk-g">${AV_PARTS.map(([k, n, list]) => `<div class="avk-row" data-k="${k}"><span>${n}</span><div role="radiogroup" aria-label="${n}">${list.map((v, i) =>
+        `<button type="button" class="avk-o pt${a[k] === v ? ' on' : ''}" data-k="${k}" data-v="${v}" role="radio" aria-checked="${a[k] === v}" aria-label="${n} ${k === 'extra' ? AV_EXTRA[v] : i + 1}">${partSvg(draw, k, v)}</button>`).join('')}</div></div>`).join('')}</div><div class="avk-g">
       ${Object.entries(AV_COLORS).map(([k, [n, list]]) => `<div class="avk-row" data-k="${k}"><span>${n}</span><div role="radiogroup" aria-label="${n}">${list.map((c, i) =>
-        `<button type="button" class="avk-o sw${a[k] === c ? ' on' : ''}" data-k="${k}" data-v="${c}" style="--sw:#${c}" role="radio" aria-checked="${a[k] === c}" aria-label="${n} ${i + 1}"></button>`).join('')}</div></div>`).join('')}</div>`; };
+        `<button type="button" class="avk-o sw${a[k] === c ? ' on' : ''}" data-k="${k}" data-v="${c}" style="--sw:#${c}" role="radio" aria-checked="${a[k] === c}" aria-label="${n} ${i + 1}"></button>`).join('')}</div></div>`).join('')}</div></div>`; };
   /* a change redraws the little faces (they show the rest of the face as it is now) and the chosen one pops */
-  const refresh = (k, v) => { AV_PARTS.forEach(([pk]) => root.querySelectorAll(`.avk-o[data-k="${pk}"]`).forEach(b => { b.innerHTML = thumb(pk, b.dataset.v); }));
-    root.querySelectorAll('.avk-o').forEach(b => { const on = a[b.dataset.k] === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  const refresh = (k, v) => { root.querySelectorAll('.avk-o').forEach(b => { const on = a[b.dataset.k] === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
     const b = root.querySelector(`.avk-o[data-k="${k}"][data-v="${v}"]`); if (b) { b.classList.remove('pop'); b.offsetWidth; b.classList.add('pop'); } };
   root.addEventListener('click', e => { const b = e.target.closest('.avk-o'); if (!b || !root.contains(b)) return; e.preventDefault();
     const { k, v } = b.dataset; if (a[k] === v) return; a = { ...a, [k]: v }; refresh(k, v); onChange(a); });

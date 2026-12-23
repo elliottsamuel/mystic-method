@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.186';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.187';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -310,7 +310,7 @@ const squarePhoto = file => new Promise((res, rej) => { const img = new Image(),
 function paintAvatars() { if (!S.avatar) return; (S.avatar.photo ? Promise.resolve(null) : loadAv()).then(m => { const svg = avHtml(m, S.avatar); document.querySelectorAll('[data-av]').forEach(el => { el.innerHTML = svg; el.classList.add('has-av'); }); }).catch(e => console.error(e)); }
 /* the avatar maker’s choices live in avatar-kit.js, shared with Kūm: change them there */
 let avKit = null;
-const loadKit = () => avKit || (avKit = import('./avatar-kit.js?v=2'));
+const loadKit = () => avKit || (avKit = import('./avatar-kit.js?v=3'));
 /* the avatar maker, one piece used everywhere: the account window, the feedback sheet, and later the Mystic Method.
    mountAvatar(root, { onDone }) draws it inside root; onDone(saved) runs after Save or Cancel. */
 async function mountAvatar(root, { onDone = () => {}, closeBtn = false } = {}) {
@@ -319,7 +319,7 @@ async function mountAvatar(root, { onDone = () => {}, closeBtn = false } = {}) {
   root.innerHTML = `<div class="av-ed" data-mode="${mode}">${closeBtn ? '<button class="x" aria-label="Close"></button>' : ''}
     <div class="av-top"><div class="av-tabs" role="group" aria-label="Avatar or photo"><button data-av-act="mode" data-mode="draw">Draw</button><button data-av-act="mode" data-mode="photo">Photo</button></div>
       <span class="av-big"><span class="av-face"></span><span class="av-pic"></span></span>
-      <div class="av-acts"><button class="av-dice" data-av-act="shuffle">Shuffle</button><label class="av-dice av-up">Choose a photo<input type="file" accept="image/*" hidden></label></div></div>
+      <div class="av-acts"><button class="av-dice av-shuf" data-av-act="shuffle"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.5" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.5" fill="currentColor"/></svg>Shuffle</button><label class="av-dice av-up">Choose a photo<input type="file" accept="image/*" hidden></label></div></div>
     <div class="av-rows"><div class="av-pane"></div></div>
     <div class="av-foot"><button class="ghost" data-av-act="cancel">Cancel</button><button class="solid" data-av-act="save">Save</button></div></div>`;
   const ed = root.querySelector('.av-ed'), big = root.querySelector('.av-big');
@@ -331,7 +331,7 @@ async function mountAvatar(root, { onDone = () => {}, closeBtn = false } = {}) {
   const setMode = md => { mode = md; ed.dataset.mode = md; root.querySelectorAll('.av-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === md)); };
   root.querySelector('.av-ed').addEventListener('click', async e => {
     const b = e.target.closest('[data-av-act]'); if (!b) return; const act = b.dataset.avAct;
-    if (act === 'shuffle') { a = K.fit5(K.shuffle()); ch.set(a); paintFace(true); }
+    if (act === 'shuffle') { a = K.fit5(K.shuffle()); ch.set(a); paintFace(true); const d = b.querySelector('svg'); d.classList.remove('roll'); d.getBoundingClientRect(); d.classList.add('roll'); }
     if (act === 'mode') setMode(b.dataset.mode);
     if (act === 'cancel') return onDone(false);
     if (act === 'save') { b.disabled = true; b.textContent = 'Saving…';
