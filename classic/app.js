@@ -110,7 +110,7 @@ function demoStore(KEY = 'mm-demo-v1', seed = demoSeed, kind = 'demo') {
 
 /* A brand-new account: just the five Circles, no visions, nothing else. */
 function freshSeed() {
-  return { circles: ['Self', 'Ohana', 'Collective', 'After Glow', 'Kumara'].map((name, i) => ({ id: uid(), position: i + 1, name, vision: '' })),
+  return { circles: ['Self', 'Ohana', 'Collective', 'Afterglow', 'Kumara'].map((name, i) => ({ id: uid(), position: i + 1, name, vision: '' })),
     currents: [], drops: [], links: [], feelings: [] };
 }
 
@@ -129,7 +129,7 @@ function demoSeed() {
       [1, 'Self', 'I feel at home in my body, my mind and my spirit.'],
       [2, 'Ohana', 'The people closest to me feel seen and loved.'],
       [3, 'Collective', 'My work lifts the people it touches.'],
-      [4, 'After Glow', 'What I leave behind keeps giving.'],
+      [4, 'Afterglow', 'What I leave behind keeps giving.'],
       [5, 'Kumara', ''],
     ].map(([position, name, vision]) => ({ id: uid(), position, name, vision })),
     currents: [health, home, work, launch, book],

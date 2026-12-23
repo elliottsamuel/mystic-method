@@ -3,11 +3,11 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v2.3';
+const VERSION = 'v2.4';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
-const NAMES = ['Self', 'Ohana', 'Collective', 'After Glow', 'Kumara'];
+const NAMES = ['Self', 'Ohana', 'Collective', 'Afterglow', 'Kumara'];
 const COL = { 1: '#ff8fc4', 2: '#ffd27a', 3: '#7fe0c8', 4: '#b79bff', 5: '#8fc8ff' };
 const STEPS = ['Clarify', 'Visualize', 'Feel', 'Follow', 'Enjoy'];
 const GROWTH = { seed: 'Seed', sapling: 'Sapling', branch: 'Branch', tree: 'Tree', stump: 'Stump' };
@@ -270,7 +270,7 @@ function lakeView() {
     <div class="top"><span class="brand">Mystic <b>Method</b></span><button class="me" data-act="me" aria-label="Account"></button></div>
     <div class="lakecap" id="lakecap">${capHtml()}</div>
     <div class="rings">${[1, 2, 3, 4, 5].map(p => { const n = active().filter(c => (c.circles || []).includes(p)).length;
-      return `<button class="ring${sel === p ? ' sel' : ''}" data-act="circle" data-pos="${p}" style="--c:${COL[p]}" aria-pressed="${sel === p}"><span class="o">${n}</span><b>${esc(cname(p))}</b></button>`; }).join('')}</div>
+      return `<button class="ring${sel === p ? ' sel' : ''}" data-act="circle" data-pos="${p}" style="--c:${COL[p]}" aria-pressed="${sel === p}" aria-label="Circle ${p}, ${esc(cname(p))}: ${n} current${n === 1 ? '' : 's'}"><span class="o">${p}</span><b>${esc(cname(p))}</b></button>`; }).join('')}</div>
   </section><div id="below">${belowHtml()}</div></div>`;
 }
 function capHtml() {
@@ -723,7 +723,7 @@ const SLIDES = [
   () => `<div class="bg">${lakeSvg(null, { all: true, view: TOUR_VIEW })}</div><small>Welcome</small><h1>This isn’t another <em>productivity</em> app.</h1>
     <p>It’s a place to see your whole life clearly, feel where you’re going, and let the way there unfold with ease.</p>`,
   () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>The Lake</small><h1>Five circles. <em>One life.</em></h1>
-    <p>Self, Ohana, Collective, After Glow and Kumara. For each one, you hold a vision of how it looks and feels when it’s true.</p>`,
+    <p>Self, Ohana, Collective, Afterglow and Kumara. For each one, you hold a vision of how it looks and feels when it’s true.</p>`,
   () => `<div class="bg"><div class="river-bg"></div></div><small>The River</small><h1>From <em>A</em> to <em>B</em>.</h1>
     <p>Everything you’re moving toward is a current, flowing from where you are to where you’re going. Accept A, and you gain the power to move to B.</p>
     <div class="mini-ab"><div class="abrow b"><i>B</i><span>My book is out in the world, and readers love it.</span></div><div class="abgap"></div><div class="abrow a"><i>A</i><span>Three chapters written, and a lot of doubt.</span></div></div>`,
