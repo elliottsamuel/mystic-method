@@ -45,7 +45,7 @@ em{font-style:italic}
 .soft{color:var(--soft)}
 .small{font-size:.85rem}
 .center{text-align:center}
-.loading{text-align:center;color:var(--mist);padding:30vh 0}
+.loading{min-height:100svh;display:grid;place-items:center;text-align:center;color:var(--mist)}
 
 /* raised things */
 .tile{background:var(--paper);border:var(--b);border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px;margin:0 0 16px}

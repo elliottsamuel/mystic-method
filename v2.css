@@ -2,6 +2,7 @@
 :root{--bg:#0c1424;--bg2:#111b2f;--ink:#eef1f7;--soft:rgba(238,241,247,.62);--faint:rgba(238,241,247,.42);--line:rgba(255,255,255,.09);
   --glass:linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.03));--b:#7fe0c8;--a:#ff9f8a;--pink:#ff4fa0;--gold:#ffd27a;
   --serif:Fraunces,Georgia,serif;--sans:Jost,system-ui,sans-serif;--ease:cubic-bezier(.2,.7,.2,1);--safe-b:env(safe-area-inset-bottom,0px)}
+[hidden]{display:none!important}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--sans);-webkit-text-size-adjust:100%}
 html.locked,html.locked body{overflow:hidden}
@@ -13,7 +14,12 @@ h1,h2,h3{font-weight:400;font-family:var(--serif)}
 #app{padding-bottom:calc(110px + var(--safe-b))}
 .view{animation:viewIn .45s var(--ease)}
 @keyframes viewIn{from{opacity:0;transform:translateY(8px)}}
-.loading{min-height:100svh;display:grid;place-items:center;color:var(--faint);font-family:var(--serif);font-style:italic}
+.loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;color:var(--soft);font:italic 400 18px var(--serif);background:radial-gradient(ellipse at 50% 46%,#1c2a4a,var(--bg) 70%);animation:viewIn .6s var(--ease)}
+.lring{position:relative;width:220px;height:60px}
+.lring i{position:absolute;left:50%;top:50%;width:220px;height:60px;margin:-30px 0 0 -110px;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 12px -2px var(--c);opacity:0;transform:scale(.15);animation:ripple 3.6s cubic-bezier(.2,.6,.3,1) infinite}
+.lring i:nth-child(1){--c:#ff8fc4}.lring i:nth-child(2){--c:#ffd27a;animation-delay:.72s}.lring i:nth-child(3){--c:#7fe0c8;animation-delay:1.44s}.lring i:nth-child(4){--c:#b79bff;animation-delay:2.16s}.lring i:nth-child(5){--c:#8fc8ff;animation-delay:2.88s}
+@keyframes ripple{15%{opacity:.9}100%{opacity:0;transform:scale(1)}}
+.loading p{animation:breathe 3.6s ease-in-out infinite}
 
 /* ---------- the lake ---------- */
 .hero{position:relative;height:min(100svh,900px);min-height:620px;overflow:hidden}

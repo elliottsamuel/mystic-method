@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v2.2';
+const VERSION = 'v2.3';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -773,7 +773,7 @@ tour.addEventListener('submit', async e => {
 /* ---------- start ---------- */
 const qs = new URLSearchParams(location.search);
 async function start() {
-  app.innerHTML = '<p class="loading">Gathering your lake…</p>';
+  if (!app.querySelector('.loading')) app.innerHTML = '<div class="loading"><div class="lring"><i></i><i></i><i></i><i></i><i></i></div><p>Gathering your lake…</p></div>';
   if (qs.has('demo')) { store = demoStore(); await reload(); render(); if (qs.has('tour')) openTour(true); return; }
   client = supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } });
   let started = false;
@@ -782,7 +782,7 @@ async function start() {
     if (started && S.user && S.user.id === session.user.id) return;
     started = true; S.user = session.user; store = supaStore(client);
     if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname + location.search);
-    try { await reload(); } catch (e) { console.error(e); app.innerHTML = '<p class="loading">Couldn’t load your lake. Pull down to try again.</p>'; return; }
+    try { await reload(); } catch (e) { console.error(e); app.innerHTML = '<div class="loading"><p>Couldn’t load your lake. Pull down to try again.</p></div>'; return; }
     if (!tour.hidden && !tourSigned) closeTour();
     render(); if (qs.has('tour')) openTour(true);
   };
