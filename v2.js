@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.41';
+const VERSION = 'v0.43';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -812,7 +812,7 @@ function closeMenu(now) {
   const me = $('.me'); if (me) { me.classList.remove('hide'); me.setAttribute('aria-expanded', 'false'); }
   m.classList.remove('in'); m.classList.add('out'); dimBars(false);
   if (now) { m.parentNode.removeChild(m); return; }
-  setTimeout(() => m.parentNode && m.parentNode.removeChild(m), 440);
+  setTimeout(() => m.parentNode && m.parentNode.removeChild(m), 480);
 }
 
 /* ---------- taps ---------- */
@@ -1039,19 +1039,37 @@ tour.addEventListener('submit', async e => {
 
 /* ---------- start ---------- */
 const qs = new URLSearchParams(location.search);
+/* the first arrival: hold the wordmark until fonts and pictures are in, then lift it away and let the lake rise in, in order */
+const BOOT_IMGS = ['img/lake.webp', 'img/grain-paper.svg', 'img/torn-b.svg', 'img/torn-t.svg', 'img/lens.png', ...['lake', 'river', 'today', 'drops', 'trees'].map(n => `img/nav-${n}.png`)];
+const pics = () => Promise.all(BOOT_IMGS.map(src => new Promise(ok => { const i = new Image(); i.onload = i.onerror = () => (i.decode ? i.decode().catch(() => {}).then(ok) : ok()); i.src = src; })));
+const settle = (p, ms) => Promise.race([p, new Promise(ok => setTimeout(ok, ms))]);
+const assets = settle(Promise.all([document.fonts ? document.fonts.ready : null, pics()]), 3500);
+let booted = false;
+async function reveal(work) {
+  if (booted) return work && work();
+  booted = true;
+  const html = document.documentElement, boot = document.createElement('div');
+  boot.id = 'boot'; const ld = app.querySelector('.loading'); if (ld) boot.appendChild(ld); document.body.appendChild(boot);
+  html.classList.add('booting', 'boot-in');
+  await assets;
+  if (work) await work();
+  await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
+  html.classList.remove('booting'); boot.classList.add('gone');
+  setTimeout(() => { boot.remove(); html.classList.remove('boot-in'); }, 1900);
+}
 async function start() {
   if (!app.querySelector('.loading')) app.innerHTML = '<div class="loading"><div class="lring"><i></i><i></i><i></i><i></i><i></i></div><p>Mystic <b>Method</b></p></div>';
-  if (qs.has('demo')) { store = demoStore(); await reload(); render(); if (qs.has('tour')) openTour(true); return; }
+  if (qs.has('demo')) { store = demoStore(); await reload(); await reveal(() => render()); if (qs.has('tour')) openTour(true); return; }
   client = supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } });
   let started = false;
   const onSession = async session => {
-    if (!session) { app.innerHTML = ''; store = null; openTour(false); return; }
+    if (!session) { store = null; await reveal(() => { app.innerHTML = ''; openTour(false); }); return; }
     if (started && S.user && S.user.id === session.user.id) return;
     started = true; S.user = session.user; store = supaStore(client);
     if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname + location.search);
-    try { await reload(); } catch (e) { console.error(e); app.innerHTML = '<div class="loading"><p>Couldn’t load your lake. Pull down to try again.</p></div>'; return; }
+    try { await reload(); } catch (e) { console.error(e); await reveal(() => { app.innerHTML = '<div class="loading"><p>Couldn’t load your lake. Pull down to try again.</p></div>'; }); return; }
     if (!tour.hidden && !tourSigned) closeTour();
-    render(); loadAvatar(); if (qs.has('tour')) openTour(true);
+    await reveal(async () => { render(); await settle(loadAvatar(), 1500); }); if (qs.has('tour')) openTour(true);
     const f = firstGet() || (session.user.user_metadata || {}).mm_first;
     if (f && f.want && !S.currents.length) { try { const c = await plantFirst(f); if (c) { openCurrent(c.id); toast('Your first current is flowing.'); } } catch (e) { console.error(e); } }
     else if (f) firstSet(null);
