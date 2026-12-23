@@ -1359,6 +1359,7 @@ dialog.closing[open]::backdrop,dialog.sheet.closing[open]::backdrop,dialog.acct-
 .q .kf-mhint,.kf-mhint{position:absolute;right:calc(var(--mi) + 40px);bottom:calc(var(--mi) + 6px);display:block;margin:0;font:400 .8rem/20px var(--body);color:rgba(255,127,182,.85);opacity:0;pointer-events:none;transition:opacity .3s}
 .kf-mwrap.on .kf-mhint{opacity:1}
 .kf-mwrap.on.heard .kf-mhint{opacity:0}
+.kf-mwrap.note .kf-mhint{opacity:1;color:#e4dbff}
 @media (prefers-reduced-motion:reduce){.kf-mwrap.on .kf-mic{animation:none}}
 /* the open menu covers the form’s Save bar too */
 html.menu-open .kform-row{visibility:hidden}

@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.182';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.183';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -1124,6 +1124,10 @@ const MIC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
    and coming back) is silently ignored. So a new listen waits for the last one to close (or closes it) before it starts. */
 let session = null, pending = null, live = null;   // live: the listener still open, until its onend
 const STOP = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>';
+/* a short note in the field where “Start talking…” shows, so a mic that can’t listen says why instead of doing nothing */
+const micSay = (s, msg) => { const w = s.btn.parentNode, h = w.querySelector('.kf-mhint'); h.textContent = msg; w.classList.add('note'); clearTimeout(s.noteT);
+  s.noteT = setTimeout(() => { w.classList.remove('note'); setTimeout(() => { h.textContent = 'Start talking…'; }, 300); }, 4000); };
+const MIC_ERR = { 'not-allowed': 'Microphone is off for this site', 'service-not-allowed': 'Speech is off in this browser', 'audio-capture': 'No microphone found', network: 'Needs a connection', 'no-speech': 'Didn’t hear anything' };
 const micUi = (s, on) => { if (!s) return; const w = s.btn.parentNode; w.classList.toggle('on', on); if (!on) w.classList.remove('heard');
   s.btn.innerHTML = on ? STOP : MIC; s.btn.setAttribute('aria-pressed', on); s.btn.setAttribute('aria-label', on ? 'Stop' : 'Speak your answer'); };
 function begin(s) {
@@ -1134,12 +1138,13 @@ function begin(s) {
     const said = (fin + mid).trim(); if (!said) return; s.btn.parentNode.classList.add('heard');   /* the hint steps back once their words arrive */
     const cap = !s.base || /[.!?]$/.test(s.base), t = cap ? said.charAt(0).toUpperCase() + said.slice(1) : said;   /* a capital only to start a sentence */
     s.ta.value = (s.base ? s.base + ' ' : '') + t; s.ta.dispatchEvent(new Event('input', { bubbles: true })); };
-  rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { flash('To speak your answer, allow the microphone for this site.'); if (session === s) micStop(); } };
+  rec.onerror = ev => { if (ev.error === 'aborted') return; if (session === s) micStop(); micSay(s, MIC_ERR[ev.error] || 'The mic didn’t start. Tap it again.');
+    if (window.mmTrack) window.mmTrack('day1_mic_error', { error: ev.error }); };
   rec.onend = () => { if (live === rec) live = null;
     if (session === s) { session = null; micUi(s, false); }   /* it stopped on its own (a long pause) */
     if (pending && !live) { const p = pending; pending = null; begin(p); } };
   try { rec.start(); live = rec; session = s; }
-  catch (x) { micUi(s, false); flash('The mic didn’t start. Tap it again.'); } }
+  catch (x) { micUi(s, false); micSay(s, 'The mic didn’t start. Tap it again.'); if (window.mmTrack) window.mmTrack('day1_mic_error', { error: 'start: ' + (x.name || x.message) }); } }
 function micStop() { if (pending) { micUi(pending, false); pending = null; }
   if (!session) return; const s = session; session = null; micUi(s, false); try { s.rec.stop(); } catch (e) {} }
 function addMics() { if (!SR) return;
