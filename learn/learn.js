@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.157';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.158';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -586,10 +586,12 @@ function intro() {
   try { const AC = window.AudioContext || window.webkitAudioContext, c = new AC(); gain = c.createGain(); gain.gain.value = 0;
     c.createMediaElementSource(music).connect(gain); gain.connect(c.destination); c.resume().catch(() => {}); } catch (e) { gain = null; music.volume = 0; }
   music.play().catch(() => {});
-  /* the voice is unlocked in the same tap (played silent for a moment), so the story can start it on cue */
-  const voice = new Audio(STORY_VOICE); voice.preload = 'auto'; voice.muted = true;
-  voice.play().then(() => { voice.pause(); voice.currentTime = 0; voice.muted = false; }).catch(() => { voice.muted = false; });
-  import('./story.js?v=40').then(m => window.__story = m.openStory({ autoplay: true, music, gain, voice, onFeedback: () => feedback(), onBegin: beginStep1, onDone: () => { const first = !S.km.intro; watched();
+  /* the voice starts in the same tap, just like the music (iPhones only let sound start from a tap), through its own gain
+     at zero until the story opens and brings it up in step */
+  const voice = new Audio(STORY_VOICE); voice.preload = 'auto'; let vgain = null;
+  if (gain) { try { const c = gain.context; vgain = c.createGain(); vgain.gain.value = 0; c.createMediaElementSource(voice).connect(vgain); vgain.connect(c.destination); } catch (e) { vgain = null; } }
+  voice.play().catch(() => {});
+  import('./story.js?v=41').then(m => window.__story = m.openStory({ autoplay: true, music, gain, voice, vgain, onFeedback: () => feedback(), onBegin: beginStep1, onDone: () => { const first = !S.km.intro; watched();
       return first ? '<b>Day 1 is unlocked.</b>' : ''; } }))
     .catch(e => { console.error(e); introVideo(); });
 }
