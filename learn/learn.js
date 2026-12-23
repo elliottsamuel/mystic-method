@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.169';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.170';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -81,7 +81,7 @@ const fit = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 
 
 /* ---------- state ---------- */
 /* What they named in Kūm’s opening frame (“What do you want?”). Kit adds it to the Day 1 link as ?want=…; it is held on
-   this device until they’re signed in, then saved into their Align with your desire progress and shown as its headline. */
+   this device until they’re signed in, then saved into their Align with your desire progress and waits in Day 1’s headline field. */
 (() => { const m = location.search.match(/[?&]want=([^&]*)/); if (!m) return;
   let w = ''; try { w = decodeURIComponent(m[1].replace(/\+/g, ' ')).trim().slice(0, 240); } catch (e) {}
   try { if (w) localStorage.setItem('mm-want-pending', w); } catch (e) {}
@@ -417,7 +417,7 @@ function kumara() {
     : `<li><button class="kday shut" data-act="kday" data-n="${n}"><i>${n}</i><span><small>Day ${n}</small><b>${KDAYS[n - 1]}</b><span>${KGET[n - 1]}</span></span>${KLOCK}</button></li>`;
   return `<div class="cover fade k-cover" data-act="intro"><img src="img/kumara-path-tall.webp" alt=""><div class="in">
       <span class="tag">Kumara · Step 1 ${BETA}</span>
-      ${S.km.want ? `<p class="k-wantk">What you want in 2027</p><h1 class="k-want${S.km.want.length > 60 ? ' long' : ''}">“${esc(S.km.want)}”</h1>` : '<h1>What do you<br><em>want in 2027?</em></h1>'}
+      <h1>What do you<br><em>want in 2027?</em></h1>
       <p>A 5-day mini course. One small step a day to get clear on what you want most next year, and start creating it.</p>
       <button class="watch" data-act="intro"><span class="tri" aria-hidden="true"></span>Watch the intro</button></div></div>
     <ol class="days">${[1, 2, 3, 4, 5].map(day).join('')}</ol>
@@ -501,7 +501,7 @@ function kGoalsBlock(d) {
   return `<div class="block kform kf-goalsblock"><div class="bh"><b>Personal goals</b><span>Up to 5</span></div>${G.length ? `<ol class="kg-list">${done}</ol>` : ''}${editor}</div>`;
 }
 function kForm() {
-  const E = kEntries(), last = E[E.length - 1], ed = S.view.kform === 'edit' && last, d = S.km.d1draft || (ed ? last : {});
+  const E = kEntries(), last = E[E.length - 1], ed = S.view.kform === 'edit' && last, d = S.km.d1draft || (ed ? last : !E.length && S.km.want ? { head: S.km.want } : {});   /* first time: what they named in Kūm waits in the headline */
   const ta = (f, ph, rows = 2) => `<textarea rows="${rows}" data-f="${f}" placeholder="${ph}">${esc(d[f] || '')}</textarea>`;
   return `<button class="kday-hero kform-hero" data-n="1" data-act="kcancel" aria-label="Back to Day 1"><span class="kh-back">‹ Day 1</span><i>1</i><div><small>Day 1 · Self</small><h1>What I want</h1><p>Forget about everyone else for a minute.</p></div></button>
     <p class="kf-tense">Write each one in the present tense, as if it’s already true.</p>
@@ -1138,7 +1138,8 @@ async function enter(user) {
   try { await store.claim?.().catch(e => console.error(e));
     [S.role, S.owns, S.mm, S.km, S.avatar] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara'), store.avatar().catch(() => null)]); }
   catch (e) { console.error(e); app.innerHTML = '<p class="loading">Couldn’t open your library. Please refresh.</p>'; return; }
-  try { const w = localStorage.getItem('mm-want-pending'); if (w) { if (!S.km.want) { S.km.want = w; await store.saveProgress('kumara', S.km); } localStorage.removeItem('mm-want-pending'); } } catch (e) { console.error(e); }   /* never over an answer already in their account */
+  try { const w = localStorage.getItem('mm-want-pending'); if (w) { if (!S.km.want) { S.km.want = w;
+      await store.saveProgress('kumara', S.km); } localStorage.removeItem('mm-want-pending'); } } catch (e) { console.error(e); }   /* never over an answer already in their account */
   let p = location.hash.slice(1);
   try { const f = (location.search.match(/[?&]for=([^&]+)/) || [])[1] || localStorage.getItem('mm-gate-for'); if (!PRODUCTS[p] && PRODUCTS[f] && f !== 'kumara') p = f; localStorage.removeItem('mm-gate-for'); } catch (e) {}   // they came for something: open it
   if (location.search) history.replaceState(null, '', location.pathname + (PRODUCTS[p] ? '#' + p : ''));
