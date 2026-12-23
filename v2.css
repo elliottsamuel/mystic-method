@@ -615,3 +615,31 @@ html,body{overflow-x:clip;max-width:100%}
 @keyframes menuFly{0%{opacity:1;transform:rotate(0)}100%{opacity:0;transform:rotate(-80deg)}}
 #menu.out .menu-x span{transition-duration:.3s}
 @media (prefers-reduced-motion:reduce){#menu.in .menu-card,#menu.in .menu-tab{animation:none;opacity:1;transform:none}#menu.out .menu-card,#menu.out .menu-tab{animation:none;opacity:0}}
+
+/* ---------- River switch: one highlight that slides, and the list eases in from that side ---------- */
+.seg.seg-sl{position:relative}
+.seg.seg-sl button{position:relative;z-index:1;background:none!important;transition:color .45s}
+.seg-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 6px);border-radius:999px;background:rgba(255,255,255,.12);box-shadow:0 1px 0 rgba(255,255,255,.08) inset;
+  transition:transform .55s cubic-bezier(.3,1.25,.45,1)}
+.seg.seg-sl[data-i="1"] .seg-thumb{transform:translateX(calc(100% + 4px))}
+.rv-body.swap{animation:rvIn .55s cubic-bezier(.2,.8,.2,1) both}
+.rv-body.from-r{--x:18px}.rv-body.from-l{--x:-18px}
+@keyframes rvIn{from{opacity:0;transform:translateX(var(--x))}to{opacity:1;transform:none}}
+
+/* bars: quicker on the way out, and back a little sooner */
+#hdr.away{transition:transform .3s cubic-bezier(.4,0,.6,1)}
+html.bars-away #nav{transition:transform .32s cubic-bezier(.4,0,.6,1)}
+html.bars-away .fab{transition:transform .32s cubic-bezier(.4,0,.6,1),opacity .2s}
+#hdr{transition:transform .7s cubic-bezier(.16,1,.3,1),background .35s,box-shadow .35s}
+
+/* ---------- the menu as one piece, pinned at the avatar: it hinges down into place and swings away the other way ---------- */
+.menu-sw{position:fixed;inset:0;z-index:1;pointer-events:none;transform:rotate(-100deg)}
+.menu-sw>*{pointer-events:auto}
+#menu .menu-card,#menu .menu-tab,#menu.in .menu-card,#menu.in .menu-tab,#menu.out .menu-card,#menu.out .menu-tab{animation:none;opacity:1;transform:none;transition:none}
+#menu .menu-card>*,#menu.in .menu-card>*{opacity:1;transform:none;transition:none}
+#menu.in .menu-sw{animation:menuHinge .95s cubic-bezier(.3,.6,.35,1) both}
+#menu.out .menu-sw{animation:menuAway .45s cubic-bezier(.55,0,.8,.45) both}
+@keyframes menuHinge{0%{transform:rotate(-100deg)}52%{transform:rotate(7deg)}74%{transform:rotate(-2.5deg)}90%{transform:rotate(.8deg)}100%{transform:rotate(0)}}
+@keyframes menuAway{0%{transform:rotate(0)}100%{transform:rotate(-100deg)}}
+@media (prefers-reduced-motion:reduce){#menu.in .menu-sw{animation:none;transform:none}}
+@keyframes menuAway{0%{transform:rotate(0);opacity:1}70%{opacity:1}100%{transform:rotate(85deg);opacity:0}}

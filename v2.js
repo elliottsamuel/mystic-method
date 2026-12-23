@@ -3,14 +3,14 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.36';
+const VERSION = 'v0.39';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
 const NAMES = ['Self', 'Ohana', 'Collective', 'Afterglow', 'Kumara'];
 const COL = { 1: '#ff8fc4', 2: '#ffd27a', 3: '#7fe0c8', 4: '#b79bff', 5: '#8fc8ff' };
 const STEPS = ['Clarify', 'Visualize', 'Feel', 'Follow', 'Enjoy'];
-const GROWTH = { seed: 'Seed', sapling: 'Sapling', branch: 'Branch', tree: 'Tree', stump: 'Stump' };
+const GROWTH = { seed: 'Seed', sapling: 'Sapling', branch: 'Branch', tree: 'Tree', stump: 'Timber' };
 const FEELS = ['Peaceful', 'Connected', 'Joyful', 'Loved', 'Free', 'Trusting', 'Alive', 'Abundant', 'Grateful', 'Proud', 'Playful', 'Safe'];
 
 /* ---------- helpers ---------- */
@@ -214,7 +214,7 @@ const GICON = {
   sapling: '<svg viewBox="0 0 24 24" fill="none" stroke="#9fe6a0" stroke-width="1.6"><path d="M12 21v-9"/><path d="M12 13c-4 0-6-2-6-5 3 0 6 1.5 6 5zM12 11c0-3.5 2.5-5.5 6-5.5 0 3.5-2.5 5.5-6 5.5z"/><path d="M8 21h8"/></svg>',
   branch: '<svg viewBox="0 0 24 24" fill="none" stroke="#7fe0c8" stroke-width="1.6"><path d="M4 20L18 6M10 14l-3-6M14 10l5 1"/><circle cx="7" cy="7" r="1.6"/><circle cx="19.5" cy="11" r="1.6"/><circle cx="18.5" cy="5.5" r="1.6"/></svg>',
   tree: '<svg viewBox="0 0 24 24" fill="none" stroke="#7fe0c8" stroke-width="1.6"><path d="M12 21v-6"/><path d="M12 15c-4.5 0-7-2.3-7-5.5S8 3 12 3s7 3.3 7 6.5-2.5 5.5-7 5.5z"/><path d="M8 21h8"/></svg>',
-  stump: '<svg viewBox="0 0 24 24" fill="none" stroke="#c9a27a" stroke-width="1.6"><ellipse cx="12" cy="10" rx="6" ry="2.5"/><path d="M6 10v7c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-7"/><ellipse cx="12" cy="10" rx="2.5" ry="1"/></svg>',
+  stump: '<svg viewBox="0 0 24 24" fill="none" stroke="#c9a27a" stroke-width="1.6" stroke-linecap="round"><path d="M6.5 8.5h10.5M6.5 17.5h10.5"/><path d="M6.5 8.5c-1.4 0-2.5 2-2.5 4.5s1.1 4.5 2.5 4.5"/><ellipse cx="17" cy="13" rx="2.6" ry="4.5"/><ellipse cx="17" cy="13" rx="1.1" ry="2"/><path d="M9 11.5h4M10.5 14.5h3.5" stroke-width="1.2" opacity=".7"/></svg>',
 };
 function linkIcon(url) {
   if (/docs\.google\.com\/document/.test(url)) return ['Google Docs', ICON.doc('#4285f4')];
@@ -404,8 +404,8 @@ function riverView() {
   }
   const arrived = S.currents.filter(c => c.status === 'complete');
   return `<div><header class="phead"><div class="ttl"><h1>The River</h1><p>${mode === 'circles' ? 'Everything in flight, circle by circle.' : 'Everything in flight, by what matters most.'}</p></div></header>
-    <section class="sec"><div class="seg"><button class="${mode === 'circles' ? 'on' : ''}" data-act="river-mode" data-mode="circles">Circles</button><button class="${mode !== 'circles' ? 'on' : ''}" data-act="river-mode" data-mode="nested">Priorities</button></div>
-    ${body || '<p class="empty-note">Nothing in the river yet.</p>'}
+    <section class="sec"><div class="seg seg-sl" data-i="${S.segFrom ?? (mode === 'circles' ? 0 : 1)}"><i class="seg-thumb" aria-hidden="true"></i><button class="${mode === 'circles' ? 'on' : ''}" data-act="river-mode" data-mode="circles">Circles</button><button class="${mode !== 'circles' ? 'on' : ''}" data-act="river-mode" data-mode="nested">Priorities</button></div>
+    <div class="rv-body${S.segFrom != null ? ' swap ' + (mode === 'circles' ? 'from-r' : 'from-l') : ''}">${body || '<p class="empty-note">Nothing in the river yet.</p>'}</div>
     <button class="dash" style="margin-top:14px" data-act="new-current">+ A new current</button>
     ${arrived.length ? `<h2 class="h2">Arrived</h2><div class="list">${arrived.map(c => row(c, { sub: false })).join('')}</div>` : ''}</section></div>`;
 }
@@ -440,7 +440,7 @@ function ripplesView() {
     <section class="sec"><div class="glass catch" id="catch">${field({ name: 'idea', ph: 'Plant an idea…' })}<div class="btns" style="margin-top:10px"><button class="btn primary" data-act="add-ripple">Plant it</button></div></div>
     ${list.length ? `<div class="list" style="margin-top:16px">${list.map(r => { const cur = byId(r.current_id);
       return `<button class="rip" data-act="ripple" data-id="${r.id}"><span class="gico">${GICON[r.growth] || GICON.seed}</span><span class="t">${esc(r.text)}<small>${GROWTH[r.growth] || 'Seed'}${cur ? ' · ' + esc(cur.title) : ''}</small></span></button>`; }).join('')}</div>`
-      : `<div class="grow-intro">${Object.keys(GROWTH).filter(g => g !== 'stump').map(g => `<span>${GICON[g]}${GROWTH[g]}</span>`).join('<i>›</i>')}</div><p class="empty-note" style="margin-top:10px">Seed, sapling, branch, tree. Each idea grows at its own pace, and a stump is simply one you’ve let rest.</p>`}</section></div>`;
+      : `<div class="grow-intro">${Object.keys(GROWTH).filter(g => g !== 'stump').map(g => `<span>${GICON[g]}${GROWTH[g]}</span>`).join('<i>›</i>')}</div><p class="empty-note" style="margin-top:10px">Seed, sapling, branch, tree. Each idea grows at its own pace, and timber is one you’ve cut down to build with later.</p>`}</section></div>`;
 }
 
 function crumbsOf(c) {
@@ -790,7 +790,7 @@ function openMenu() {
   const m = document.createElement('div'); m.id = 'menu';
   const email = S.user ? S.user.email || '' : 'Demo';
   m.innerHTML = `<div class="menu-bg" data-act="menu-close"></div>
-    <i class="menu-tab" aria-hidden="true" style="top:${r.top - 7}px;right:${Math.max(10, innerWidth - r.right - 7)}px;width:${r.width + 14}px;height:${r.bottom + 12 - (r.top - 7) + 2}px"></i>
+    <div class="menu-sw"><i class="menu-tab" aria-hidden="true" style="top:${r.top - 7}px;right:${Math.max(10, innerWidth - r.right - 7)}px;width:${r.width + 14}px;height:${r.bottom + 12 - (r.top - 7) + 2}px"></i>
     <button class="menu-x" data-act="menu-close" aria-label="Close menu" style="top:${r.top}px;left:${r.left}px;width:${r.width}px;height:${r.height}px"><span></span></button>
     <div class="menu-card" role="menu" style="top:${r.bottom + 12}px">
       <div class="menu-me"><button class="face-wrap" data-act="edit-avatar" aria-label="Edit your avatar"><span class="face">${meFace()}</span><i class="face-ed" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></i></button><span><b>Your account</b><small>${esc(email)}</small></span></div>
@@ -799,12 +799,11 @@ function openMenu() {
       <button class="mi" data-act="replay-tour" role="menuitem"><img src="img/menu-tour.png" alt=""><span><b>The welcome</b><small>See it again</small></span></button>
       ${S.user ? `<button class="mi" data-act="sign-out" role="menuitem"><img src="img/menu-signout.png" alt=""><span><b>Sign out</b></span></button>` : ''}
       <p class="menu-ver">Mystic Method ${VERSION}</p>
-    </div>`;
+    </div></div>`;
   document.body.appendChild(m);
   /* the card hangs from a nail at the avatar: both pieces pivot around its centre */
   const nx = r.left + r.width / 2, ny = r.top + r.height / 2;
-  m.querySelectorAll('.menu-card,.menu-tab').forEach(el => { const b = el.getBoundingClientRect(); el.style.transformOrigin = `${nx - b.left}px ${ny - b.top}px`; });
-  [...m.querySelectorAll('.menu-card > *')].forEach((n, i) => n.style.setProperty('--d', 40 + i * 35 + 'ms'));
+  m.querySelector('.menu-sw').style.transformOrigin = `${nx}px ${ny}px`;
   me.classList.add('hide'); me.setAttribute('aria-expanded', 'true');
   dimBars(true); requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('in')));
 }
@@ -836,7 +835,7 @@ document.addEventListener('click', async e => {
       el.classList.toggle('on'); return;
     }
     case 'growth': $$('.gopt', card).forEach(x => x.classList.toggle('on', x === el)); return;
-    case 'tab': { const ti = k => TABS.findIndex(t => t[0] === k), from = ti(S.tab), to = ti(el.dataset.tab); if (!S.detail && to !== from) navDir = to > from ? 'right' : 'left'; } S.tab = el.dataset.tab; S.detail = null; history.replaceState({ tab: S.tab }, ''); return render();
+    case 'tab': { const ti = k => TABS.findIndex(t => t[0] === k), from = ti(S.tab), to = ti(el.dataset.tab); if (!S.detail && to !== from) navDir = to > from ? 'right' : 'left'; } S.tab = el.dataset.tab; S.detail = null; if (S.tab === 'lake') S.circle = null; history.replaceState({ tab: S.tab }, ''); return render();
     case 'circle': return selectCircle(+el.dataset.pos);
     case 'go-circle': S.tab = 'lake'; S.circle = +el.dataset.pos; S.detail = null; history.pushState({ tab: 'lake' }, ''); return render();
     case 'open': closeSheet(true); return openCurrent(id);
@@ -855,7 +854,11 @@ document.addEventListener('click', async e => {
     case 'link-remove': { const r = S.resources.find(x => x.id === id); await removeRow('resources', r); closeSheet(); return render(); }
     case 'relate': return relateSheet(byId(id));
     case 'relate-pick': await insert('links', { from_id: el.dataset.from, to_id: id, kind: 'related' }); closeSheet(); return render();
-    case 'river-mode': S.riverMode = el.dataset.mode; return render();
+    case 'river-mode': { if (S.riverMode === el.dataset.mode) return;
+      /* the highlight slides across, and the list eases in from that side */
+      S.segFrom = S.riverMode === 'circles' ? 0 : 1; S.riverMode = el.dataset.mode; render(); S.segFrom = null;
+      const sg = $('.seg.seg-sl'); if (sg) requestAnimationFrame(() => requestAnimationFrame(() => (sg.dataset.i = S.riverMode === 'circles' ? 0 : 1)));
+      return; }
     case 'tick': {
       const d = S.drops.find(x => x.id === id); if (!d) return;
       if (d.repeats) { const k = today(), list = d.done_dates || []; await patch('drops', d, { done_dates: list.includes(k) ? list.filter(x => x !== k) : [...list, k] }); }
@@ -903,7 +906,7 @@ function onScroll() {
     document.documentElement.classList.toggle('bars-away', down);
     lastY = y;
   }
-  clearTimeout(onScroll.rest); onScroll.rest = setTimeout(() => document.documentElement.classList.remove('bars-away'), 1500);
+  clearTimeout(onScroll.rest); onScroll.rest = setTimeout(() => document.documentElement.classList.remove('bars-away'), 1300);
   hdr.classList.toggle('solid', y > 12);
   const hero = $('#hero'); document.documentElement.classList.toggle('on-lake-top', !!hero && !S.detail && window.scrollY < hero.offsetHeight - 260);
 }
