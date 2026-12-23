@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.187';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.188';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -300,7 +300,7 @@ document.addEventListener('pointerdown', e => { const b = e.target.closest('.kp-
 
 /* ---------- avatars: each person draws their own (Lorelei by Lisa Wischofsky, public domain, via DiceBear), saved as choices ---------- */
 let avMod = null;
-const loadAv = () => avMod || (avMod = import('./avatar.js?v=1'));
+const loadAv = () => avMod || (avMod = import('./avatar.js?v=2'));
 const avHtml = (m, a) => a.photo ? `<img src="${esc(a.photo)}" alt="">` : m.avatarSvg(a);
 /* a photo, made small and square in the browser before it’s sent */
 const squarePhoto = file => new Promise((res, rej) => { const img = new Image(), u = URL.createObjectURL(file);
@@ -310,7 +310,7 @@ const squarePhoto = file => new Promise((res, rej) => { const img = new Image(),
 function paintAvatars() { if (!S.avatar) return; (S.avatar.photo ? Promise.resolve(null) : loadAv()).then(m => { const svg = avHtml(m, S.avatar); document.querySelectorAll('[data-av]').forEach(el => { el.innerHTML = svg; el.classList.add('has-av'); }); }).catch(e => console.error(e)); }
 /* the avatar maker’s choices live in avatar-kit.js, shared with Kūm: change them there */
 let avKit = null;
-const loadKit = () => avKit || (avKit = import('./avatar-kit.js?v=3'));
+const loadKit = () => avKit || (avKit = import('./avatar-kit.js?v=5'));
 /* the avatar maker, one piece used everywhere: the account window, the feedback sheet, and later the Mystic Method.
    mountAvatar(root, { onDone }) draws it inside root; onDone(saved) runs after Save or Cancel. */
 async function mountAvatar(root, { onDone = () => {}, closeBtn = false } = {}) {

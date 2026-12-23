@@ -6,23 +6,26 @@ export const AV_PARTS = [
   ['eyes', 'Eyes', ['variant01', 'variant04', 'variant10', 'variant15', 'variant21']],
   ['eyebrows', 'Brows', ['variant01', 'variant03', 'variant05', 'variant08', 'variant12']],
   ['mouth', 'Mouth', ['happy01', 'happy05', 'happy09', 'happy13', 'happy16']],
-  ['extra', 'Extras', ['none', 'glasses', 'earrings', 'freckles', 'beard']]];
-export const AV_EXTRA = { none: 'None', glasses: 'Glasses', earrings: 'Earrings', freckles: 'Freckles', beard: 'Beard' };
+  ['extra', 'Extras', ['glasses', 'earrings', 'freckles', 'beard', 'flowers']]];
+export const AV_EXTRA = { glasses: 'Glasses', earrings: 'Earrings', freckles: 'Freckles', beard: 'Beard', flowers: 'Flowers' };
 export const AV_COLORS = {
   skin: ['Skin', ['f5d6c0', 'e0ac83', 'b97a4f', '8d5524', '5a3420']],
   hairC: ['Hair color', ['1f1512', '4a2c1c', '8a5a32', 'd8b26e', '9e9e9e']],
   bg: ['Background', ['ffb36b', 'ff7fb6', 'a795ff', '7fe0b4', '5cc8d8']] };
 const rnd = a => a[Math.floor(Math.random() * a.length)];
 /* the choices (one value per feature, plus colours) → the face avatar.js draws */
+/* extras can be several at once: kept as one word joined by “+” (e.g. “glasses+beard”), or “none” */
+export const extras = x => (x.extra || 'none').split('+').filter(e => e && e !== 'none');
+const has = (x, e) => extras(x).includes(e);
 export const face = x => ({ hair: x.hair, eyes: x.eyes, eyebrows: x.eyebrows, mouth: x.mouth, nose: x.nose || 'variant01', head: x.head || 'variant01',
-  glasses: x.extra === 'glasses' ? (x.glassesV || 'variant02') : null, earrings: x.extra === 'earrings' ? (x.earringsV || 'variant01') : null,
-  freckles: x.extra === 'freckles', beard: x.extra === 'beard' ? (x.beardV || 'variant01') : null, skin: x.skin, hairC: x.hairC, bg: x.bg });
+  glasses: has(x, 'glasses') ? (x.glassesV || 'variant02') : null, earrings: has(x, 'earrings') ? (x.earringsV || 'variant01') : null,
+  freckles: has(x, 'freckles'), hairAccessories: has(x, 'flowers') ? 'flowers' : null, beard: has(x, 'beard') ? (x.beardV || 'variant01') : null, skin: x.skin, hairC: x.hairC, bg: x.bg });
 /* a random start */
 export const shuffle = () => { const o = { head: rnd(['variant01', 'variant02', 'variant03', 'variant04']) };
-  AV_PARTS.forEach(([k, , list]) => { o[k] = k === 'extra' ? (Math.random() < .6 ? 'none' : rnd(list.slice(1))) : rnd(list); });
+  AV_PARTS.forEach(([k, , list]) => { o[k] = k === 'extra' ? (list.filter(() => Math.random() < .18).join('+') || 'none') : rnd(list); });
   Object.entries(AV_COLORS).forEach(([k, [, c]]) => { o[k] = rnd(c); }); return o; };
 /* a saved face → choices again, keeping its own pieces so reopening the maker never changes it */
-export const fromSaved = v => ({ ...v, extra: v.glasses ? 'glasses' : v.earrings ? 'earrings' : v.freckles ? 'freckles' : v.beard ? 'beard' : 'none',
+export const fromSaved = v => ({ ...v, extra: ['glasses', 'earrings', 'freckles', 'beard'].filter(e => v[e]).concat(v.hairAccessories ? ['flowers'] : []).join('+') || 'none',
   glassesV: v.glasses, earringsV: v.earrings, beardV: v.beard });
 
 /* ---------- the choices, drawn: one row per feature, its label on the left and five round choices on the right ----------
@@ -33,7 +36,7 @@ const near = (list, hex) => { if (!hex) return list[0]; const v = h => [0, 2, 4]
   return list.reduce((best, c) => { const d = v(c).reduce((s, x, i) => s + (x - a[i]) ** 2, 0); return d < best[1] ? [c, d] : best; }, [list[0], Infinity])[0]; };
 /* any choices → exactly the five on offer for each (a face made before keeps its colours as near as they can be) */
 export const fit5 = x => { const o = { ...x, head: x.head || 'variant01' };
-  AV_PARTS.forEach(([k, , list]) => { if (!list.includes(o[k])) o[k] = list[0]; });
+  AV_PARTS.forEach(([k, , list]) => { if (k === 'extra') { o.extra = extras(o).filter(e => list.includes(e)).join('+') || 'none'; return; } if (!list.includes(o[k])) o[k] = list[0]; });
   Object.entries(AV_COLORS).forEach(([k, [, list]]) => { if (!list.includes(o[k])) o[k] = near(list, o[k]); }); delete o.glassesV; delete o.earringsV; delete o.beardV; return o; };
 /* a feature’s choice on its own, not a whole face: draw the face with this choice and with others, keep only the shapes that
    belong to this choice, and frame them. Eyes and brows show one side only. Plain colours, so the choice reads by its shape. */
@@ -43,8 +46,6 @@ const partCache = {};
 let ruler = null;
 function partSvg(draw, k, v) {
   const key = k + v; if (partCache[key]) return partCache[key];
-  if (k === 'extra' && v === 'none')
-    return (partCache[key] = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="#8a7f90" stroke-width="1.6"/><path d="M7.4 16.6 16.6 7.4" stroke="#8a7f90" stroke-width="1.6" stroke-linecap="round"/></svg>');
   const list = AV_PARTS.find(x => x[0] === k)[2], mine = paths(draw(face({ ...BASE, [k]: v })));
   const others = new Set((k === 'extra' ? ['none'] : list.filter(x => x !== v).slice(0, 2)).flatMap(o => paths(draw(face({ ...BASE, [k]: o })))));
   let keep = mine.filter(x => !others.has(x)).join('');
@@ -76,16 +77,21 @@ const CSS = `
 export function mountChoices(root, { draw, start, onChange = () => {} }) {
   if (!document.getElementById('avk-css')) { const st = document.createElement('style'); st.id = 'avk-css'; st.textContent = CSS; document.head.append(st); }
   let a = fit5(start);
+  const isOn = (k, v) => k === 'extra' ? extras(a).includes(v) : a[k] === v;
   const paint = () => {
-    root.innerHTML = `<div class="avk"><div class="avk-g">${AV_PARTS.map(([k, n, list]) => `<div class="avk-row" data-k="${k}"><span>${n}</span><div role="radiogroup" aria-label="${n}">${list.map((v, i) =>
-        `<button type="button" class="avk-o pt${a[k] === v ? ' on' : ''}" data-k="${k}" data-v="${v}" role="radio" aria-checked="${a[k] === v}" aria-label="${n} ${k === 'extra' ? AV_EXTRA[v] : i + 1}">${partSvg(draw, k, v)}</button>`).join('')}</div></div>`).join('')}</div><div class="avk-g">
+    root.innerHTML = `<div class="avk"><div class="avk-g">${AV_PARTS.map(([k, n, list]) => `<div class="avk-row" data-k="${k}"><span>${n}</span><div role="${k === 'extra' ? 'group' : 'radiogroup'}" aria-label="${n}">${list.map((v, i) =>
+        `<button type="button" class="avk-o pt${isOn(k, v) ? ' on' : ''}" data-k="${k}" data-v="${v}" role="${k === 'extra' ? 'checkbox' : 'radio'}" aria-checked="${isOn(k, v)}" aria-label="${n} ${k === 'extra' ? AV_EXTRA[v] : i + 1}">${partSvg(draw, k, v)}</button>`).join('')}</div></div>`).join('')}</div><div class="avk-g">
       ${Object.entries(AV_COLORS).map(([k, [n, list]]) => `<div class="avk-row" data-k="${k}"><span>${n}</span><div role="radiogroup" aria-label="${n}">${list.map((c, i) =>
         `<button type="button" class="avk-o sw${a[k] === c ? ' on' : ''}" data-k="${k}" data-v="${c}" style="--sw:#${c}" role="radio" aria-checked="${a[k] === c}" aria-label="${n} ${i + 1}"></button>`).join('')}</div></div>`).join('')}</div></div>`; };
   /* a change redraws the little faces (they show the rest of the face as it is now) and the chosen one pops */
-  const refresh = (k, v) => { root.querySelectorAll('.avk-o').forEach(b => { const on = a[b.dataset.k] === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  const refresh = (k, v) => { root.querySelectorAll('.avk-o').forEach(b => { const on = isOn(b.dataset.k, b.dataset.v); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
     const b = root.querySelector(`.avk-o[data-k="${k}"][data-v="${v}"]`); if (b) { b.classList.remove('pop'); b.offsetWidth; b.classList.add('pop'); } };
   root.addEventListener('click', e => { const b = e.target.closest('.avk-o'); if (!b || !root.contains(b)) return; e.preventDefault();
-    const { k, v } = b.dataset; if (a[k] === v) return; a = { ...a, [k]: v }; refresh(k, v); onChange(a); });
+    const { k, v } = b.dataset;
+    if (k === 'extra') {   /* any mix of extras: a tap turns one on, another tap turns it off */
+      const cur = extras(a), next = cur.includes(v) ? cur.filter(e => e !== v) : [...cur, v];
+      a = { ...a, extra: next.join('+') || 'none' }; refresh(k, next.includes(v) ? v : null); onChange(a); return; }
+    if (a[k] === v) return; a = { ...a, [k]: v }; refresh(k, v); onChange(a); });
   paint();
   return { get: () => a, set: x => { a = fit5(x); paint(); } };
 }
