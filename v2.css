@@ -402,3 +402,43 @@ html[data-dir=left]::view-transition-new(root){animation:vtInL .55s cubic-bezier
 .face-wrap:active .face-ed{transform:scale(.88)}
 .ring-n text{font-size:29px}
 .ring-n text{fill:#0c1424;font-weight:700}
+/* ---------- moving between circles: one calm motion ---------- */
+.xf-box{transition:height .55s cubic-bezier(.16,1,.3,1);overflow:hidden}
+.xf-old{transition:opacity .32s cubic-bezier(.4,0,.6,1),transform .45s cubic-bezier(.4,0,.6,1)}
+.xf-old.out{opacity:0;transform:translateY(-6px)}
+.xf-in{opacity:0;transform:translateY(10px)}
+#lakecap>*:not(.xf-old),#below>*:not(.xf-old){transition:opacity .5s cubic-bezier(.16,1,.3,1) .12s,transform .7s cubic-bezier(.16,1,.3,1) .12s}
+/* the ring fades in and out on its own; only its lines breathe, so tapping never skips the fade */
+.ring-hl{transition:opacity .7s cubic-bezier(.16,1,.3,1)}
+.ring-hl.on{animation:none}
+.ring-hl.on>ellipse{animation:breathe 4.5s ease-in-out 1s infinite}
+.ring-hl .ring-fill{transition:opacity .8s}
+#lakecap{position:relative}
+/* the wordmark sits free; the whole top bar carries the background */
+.brand{padding:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;font-size:19px;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+#hdr::before,#hdr.solid::before{background:linear-gradient(180deg,rgba(12,19,36,.9),rgba(12,19,36,.76));-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3)}
+#hdr{box-shadow:0 1px 0 rgba(255,255,255,.07),0 10px 24px -16px rgba(0,0,0,.7)}
+/* ---------- premium art paper: a deep ink-dyed sheet with a soft grain and a torn edge ---------- */
+#hdr::before,#hdr.solid::before{background:url(img/grain.svg),linear-gradient(180deg,rgba(18,26,46,.94),rgba(14,21,39,.9));
+  -webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 14px) no-repeat,url(img/torn-b.svg) bottom/480px 16px repeat-x;
+  mask:linear-gradient(#000,#000) top/100% calc(100% - 14px) no-repeat,url(img/torn-b.svg) bottom/480px 16px repeat-x}
+#hdr,#hdr.solid{box-shadow:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+#hdr .top{padding-bottom:20px}
+#nav{left:0;right:0;bottom:0;border:0;border-radius:0;padding:20px 10px calc(8px + var(--safe-b));box-shadow:none;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;filter:drop-shadow(0 -6px 12px rgba(0,0,0,.35))}
+#nav::before{content:"";position:absolute;inset:0;z-index:-1;background:url(img/grain.svg),linear-gradient(180deg,rgba(18,26,46,.92),rgba(12,18,34,.97));-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);
+  -webkit-mask:url(img/torn-t.svg) top/480px 16px repeat-x,linear-gradient(#000,#000) bottom/100% calc(100% - 14px) no-repeat;
+  mask:url(img/torn-t.svg) top/480px 16px repeat-x,linear-gradient(#000,#000) bottom/100% calc(100% - 14px) no-repeat}
+#nav{isolation:isolate}
+.nav-pill{top:20px;bottom:calc(8px + var(--safe-b));left:calc(10px + var(--i,0) * (100% - 20px) / 5);width:calc((100% - 20px) / 5)}
+.fab{bottom:calc(98px + var(--safe-b))}
+@media (min-width:700px){#nav{max-width:none}}
+/* ---------- the looking glass: a lens that glides to the tab you choose and brings its icon close ---------- */
+.nav-pill{top:17px;bottom:auto;width:50px;height:50px;border-radius:50%;
+  left:calc(10px + (var(--i,0) + .5) * (100% - 20px) / 5 - 25px);
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.34),rgba(255,255,255,0) 34%),radial-gradient(circle at 70% 78%,rgba(127,224,200,.16),rgba(127,224,200,0) 55%),radial-gradient(circle,rgba(255,240,214,.06) 55%,rgba(255,240,214,.16) 72%,rgba(255,240,214,0) 74%);
+  box-shadow:inset 0 0 0 1.5px rgba(255,236,200,.55),inset 0 -6px 12px -6px rgba(255,214,150,.35),inset 0 6px 10px -6px rgba(255,255,255,.5),0 8px 18px -6px rgba(0,0,0,.6),0 0 22px -4px rgba(255,214,150,.35);
+  transition:left .6s cubic-bezier(.34,1.3,.5,1),opacity .3s}
+#nav button img{transition:opacity .35s,filter .35s,transform .6s cubic-bezier(.34,1.4,.5,1)}
+#nav button.on img{transform:scale(1.22) translateY(-1px);filter:drop-shadow(0 0 8px rgba(255,226,170,.6))}
+#nav button{padding-top:9px}
+::view-transition-group(navpill){animation-duration:.6s;animation-timing-function:cubic-bezier(.34,1.3,.5,1)}

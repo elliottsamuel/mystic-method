@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v2.12';
+const VERSION = 'v2.14';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -428,12 +428,16 @@ function refreshLake() { if (S.tab === 'lake' && !S.detail && $('#lakecap')) { $
 /* old and new layers overlap and cross over in one motion: nothing pops in afterwards */
 function crossfade(box, html) {
   $$('.xf-old', box).forEach(n => n.parentNode.removeChild(n));
+  const h0 = box.offsetHeight;
   const old = document.createElement('div'); old.className = 'xf-old';
   old.append(...box.childNodes); box.innerHTML = html;
+  box.style.height = ''; const h1 = box.offsetHeight;   // the new content’s own height, before the old layer joins it
   const fresh = [...box.children]; box.prepend(old);
   fresh.forEach(n => n.classList.add('xf-in'));
+  /* the box glides from the old height to the new one, so nothing below it jumps */
+  box.classList.add('xf-box'); box.style.height = h0 + 'px'; box.offsetHeight; box.style.height = h1 + 'px';
   requestAnimationFrame(() => requestAnimationFrame(() => { old.classList.add('out'); fresh.forEach(n => n.classList.remove('xf-in')); }));
-  clearTimeout(box._xf); box._xf = setTimeout(() => old.parentNode && old.parentNode.removeChild(old), 520);
+  clearTimeout(box._xf); box._xf = setTimeout(() => { old.parentNode && old.parentNode.removeChild(old); box.style.height = ''; box.classList.remove('xf-box'); }, 620);
 }
 
 /* ---------- navigation ---------- */
