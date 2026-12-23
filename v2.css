@@ -579,3 +579,8 @@ html.bars-away .fab{transform:translateY(84px);transition:transform .5s cubic-be
 /* overlays reach past every edge, under the notch and the browser bar */
 .mf-shade,.menu-bg{inset:-200px 0}
 html{background:#0c1424}
+
+/* ---------- an antique brass lens: knurled rim, clear glass, no handle ---------- */
+.nav-pill{width:52px;height:52px;top:16px;left:calc(10px + (var(--i,0) + .5) * (100% - 20px) / 5 - 26px);filter:drop-shadow(0 2px 2px rgba(50,32,8,.35)) drop-shadow(0 5px 8px rgba(50,32,8,.18));
+  transition:left .7s cubic-bezier(.3,1.15,.45,1),opacity .35s,transform .7s cubic-bezier(.3,1.15,.45,1)}
+.nav-pill img{display:block;width:52px;height:52px;transform:rotate(calc(var(--i,0) * 72deg));transition:transform .9s cubic-bezier(.3,1.1,.45,1)}
