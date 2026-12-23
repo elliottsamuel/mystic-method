@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.27';
+const VERSION = 'v0.31';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -189,7 +189,7 @@ function moveBadge(pos) { const g = $('#hero .ring-n'); if (!g) return;
   if (!wasOn) { g.style.transition = 'none'; g.style.transform = `translate(${x}px,${y}px)`; g.getBoundingClientRect(); g.style.transition = ''; }
   else g.style.transform = `translate(${x}px,${y}px)`;
   g.querySelector('circle').setAttribute('fill', COL[pos]);
-  const t = g.querySelector('text'); clearTimeout(moveBadge.t); moveBadge.t = setTimeout(() => (t.textContent = pos), wasOn ? 260 : 0);
+  const t = g.querySelector('text'); clearTimeout(moveBadge.t); moveBadge.t = setTimeout(() => (t.textContent = pos), wasOn ? 170 : 0);
   g.classList.add('on'); }
 function lakeSvg(sel, { view = '0 0 1152 2064', all = false } = {}) {
   const f = 'gl' + (++svgN);

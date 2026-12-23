@@ -584,3 +584,12 @@ html{background:#0c1424}
 .nav-pill{width:52px;height:52px;top:16px;left:calc(10px + (var(--i,0) + .5) * (100% - 20px) / 5 - 26px);filter:drop-shadow(0 2px 2px rgba(50,32,8,.35)) drop-shadow(0 5px 8px rgba(50,32,8,.18));
   transition:left .7s cubic-bezier(.3,1.15,.45,1),opacity .35s,transform .7s cubic-bezier(.3,1.15,.45,1)}
 .nav-pill img{display:block;width:52px;height:52px;transform:rotate(calc(var(--i,0) * 72deg));transition:transform .9s cubic-bezier(.3,1.1,.45,1)}
+/* centred on the icon as it sits enlarged (it lifts 1px when chosen) */
+.nav-pill{top:14.5px}
+.brand{color:#2f2c2a}.brand b{color:#e0458f}
+/* nothing may poke out sideways: on iPhone, any overflow makes Safari zoom the whole page out and back */
+html,body{overflow-x:clip;max-width:100%}
+#app{overflow-x:clip;overflow-y:visible}
+.page-old{overflow-x:clip}
+.ring-n{transition:transform .55s cubic-bezier(.45,0,.2,1),opacity .45s}
+.ring-n circle{transition:fill .55s}
