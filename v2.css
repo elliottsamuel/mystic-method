@@ -698,3 +698,8 @@ html.boot-in .fab:not([hidden]){animation-delay:.8s}
 #nav button.on{text-shadow:0 0 .6px currentColor,0 0 .6px currentColor}
 #nav button img{transition:opacity .6s ease,filter .6s ease,transform .7s cubic-bezier(.3,1.3,.45,1)}
 #nav button.on img{transition-delay:.08s}
+
+/* the circles build on each other: every circle inside the chosen one stays filled, only the chosen one glows */
+.ring-hl>ellipse{transition:opacity 1.1s cubic-bezier(.33,0,.2,1)}
+.ring-hl.under{opacity:1}
+.ring-hl.under:not(.on)>ellipse{opacity:0}
