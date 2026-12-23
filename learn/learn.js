@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.159';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.160';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
@@ -16,7 +16,7 @@ const MLAM_BUY = 'https://marketlikeamystic.com/enroll/';
 const CC_BUY = 'https://buy.stripe.com/cNieVd3yNg6c6tRcf77ok09';   // Cosmic Creativity, $25,000 (Stripe plink_1UpUYVEXm8HEVWG3IaYFsac6)
 const KUM = 'https://midlife-mystic.com/?from=meadow';   // from=meadow: at the end, Kūm offers the way back here
 const KUM_INTRO = '';
-const STORY_VOICE = 'audio/kumara-voice.mp3';   // Mystic’s voiceover, its own track (the music stays music only)
+const STORY_MIX = 'audio/kumara-story-mix.mp3';   // the story’s sound: Mystic’s voice over the music, mixed into one track (plays smoothly on iPhones). After the voice ends it’s music only
 const STORY_MUSIC = 'audio/evena-sorel.mp3';   // the story’s music: “Evena” by Sorel. Keep in step with MUSIC in story.js
 
 const PRODUCTS = {
@@ -582,16 +582,11 @@ function intro() {
   if (KP.on) kpPlay(false);   // the story has its own music
   miniStop();
   /* made in the tap itself, so it may play once the story opens; its loudness goes through a Web Audio gain so pause can fade on iPhone too */
-  const music = new Audio(STORY_MUSIC); let gain = null;
+  const music = new Audio(STORY_MIX); let gain = null;
   try { const AC = window.AudioContext || window.webkitAudioContext, c = new AC(); gain = c.createGain(); gain.gain.value = 0;
     c.createMediaElementSource(music).connect(gain); gain.connect(c.destination); c.resume().catch(() => {}); } catch (e) { gain = null; music.volume = 0; }
   music.play().catch(() => {});
-  /* the voice starts in the same tap, just like the music (iPhones only let sound start from a tap), through its own gain
-     at zero until the story opens and brings it up in step */
-  const voice = new Audio(STORY_VOICE); voice.preload = 'auto'; let vgain = null;
-  if (gain) { try { const c = gain.context; vgain = c.createGain(); vgain.gain.value = 0; c.createMediaElementSource(voice).connect(vgain); vgain.connect(c.destination); } catch (e) { vgain = null; } }
-  voice.play().catch(() => {});
-  import('./story.js?v=42').then(m => window.__story = m.openStory({ autoplay: true, music, gain, voice, vgain, onFeedback: () => feedback(), onBegin: beginStep1, onDone: () => { const first = !S.km.intro; watched();
+  import('./story.js?v=43').then(m => window.__story = m.openStory({ autoplay: true, music, gain, mixed: true, onFeedback: () => feedback(), onBegin: beginStep1, onDone: () => { const first = !S.km.intro; watched();
       return first ? '<b>Day 1 is unlocked.</b>' : ''; } }))
     .catch(e => { console.error(e); introVideo(); });
 }
@@ -623,7 +618,9 @@ function miniOpen(music, gain) {
   let on = true;
   pp.onclick = () => { on = !on; paint(on); if (on) miniFade(true); else { const m = MINI.music; if (gain) { const c = gain.context, now = c.currentTime; gain.gain.cancelScheduledValues(now); gain.gain.setValueAtTime(gain.gain.value, now); gain.gain.setTargetAtTime(0, now, .2); setTimeout(() => { if (!on && MINI.music === m) m.pause(); }, 700); } else { m.pause(); } } };
   el.querySelector('.mini-x').onclick = miniStop;
-  music.loop = true;   // the soundtrack plays on in the background until it’s stopped (music only: the voiceover, when it comes, stays with the story)
+  /* the soundtrack plays on until it’s stopped. The story’s track has the voice only at the start, so when it ends the music alone takes over, on repeat */
+  if (music.src.includes(STORY_MIX)) music.addEventListener('ended', () => { if (MINI.music !== music) return; music.src = STORY_MUSIC; music.loop = true; music.play().catch(() => {}); }, { once: true });
+  else music.loop = true;
 }
 function beginStep1(keep) {
   if (keep?.music) miniOpen(keep.music, keep.gain);

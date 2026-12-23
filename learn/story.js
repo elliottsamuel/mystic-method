@@ -52,7 +52,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 /* Mystic’s voice: its own track, kept in step with the story’s clock. The music dips while he speaks (these are the stretches he’s speaking, in seconds) */
 const VOICE = 'audio/kumara-voice.mp3', SPEECH = [[2.38,51.16],[51.95,56.92],[57.93,113.01],[116.62,120.47],[122.15,122.44],[124.58,130.95],[133.33,137.91],[139.0,156.03],[157.11,166.24],[167.12,173.22],[174.01,177.11],[178.86,188.57],[189.92,196.83],[198.9,203.61],[206.72,212.29],[213.03,219.17],[220.18,226.57],[227.35,241.84],[242.91,260.39]];
 const talking = t => SPEECH.some(([a, b]) => t >= a - .3 && t <= b + .4);
-export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, music: given, gain, voice: givenVoice, vgain } = {}) {
+export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, music: given, gain, voice: givenVoice, vgain, mixed } = {}) {
   /* lay the beats out on one timeline */
   let at = 0; const beats = [], chap = [];
   CHAPTERS.forEach((c, ci) => { const start = at; c.beats.forEach(b => { beats.push({ ...b, ci, t0: at, t1: at + b.secs }); at += b.secs; }); chap.push({ ...c, t0: start, t1: at, ready: c.beats.length > 0 }); });
@@ -77,13 +77,14 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
 
   const $ = s => el.querySelector(s), words = $('.st-words'), segs = [...el.querySelectorAll('.st-seg')], pics = Object.fromEntries([...el.querySelectorAll('.st-stage img')].map(i => [i.dataset.k, i]));
   const music = given || new Audio(MUSIC); music.preload = 'auto'; music.volume = gain ? 1 : 0;
-  const voice = givenVoice || new Audio(VOICE); voice.preload = 'auto';
+  /* mixed: the music track already carries the voice (one track plays far more smoothly on iPhones), so there’s no separate voice */
+  const voice = mixed ? { paused: true, seeking: false, currentTime: 0, duration: 0, readyState: 0, error: null, play: () => Promise.resolve(), pause() {} } : givenVoice || new Audio(VOICE); if (!mixed) voice.preload = 'auto';
   /* ?audiodebug on the page shows what the audio is doing, for checking on a phone */
   const VER = 'a2', DBG = /[?&]audiodebug\b/.test(location.search) ? document.body.appendChild(Object.assign(document.createElement('div'), { style: 'position:fixed;z-index:9999;left:6px;right:6px;top:60px;font:11px/1.3 monospace;color:#0f0;background:rgba(0,0,0,.75);padding:6px;border-radius:6px;pointer-events:none' })) : null;
   /* the voice is heard only while the story plays (it may already be running silently from the tap) */
   const vOn = on => { if (!vgain) return; const n = vgain.context.currentTime; vgain.gain.cancelScheduledValues(n); vgain.gain.setValueAtTime(vgain.gain.value, n); vgain.gain.setTargetAtTime(on ? 1 : 0, n, on ? .05 : .08); };
   /* how loud the music sits: fuller in the pauses, softer under the voice, gentle over the end frame */
-  const lvl = () => linger ? .6 : !playing ? 0 : talking(t) ? .42 : .75; let lvlNow = -1;
+  const lvl = () => linger ? (mixed ? .8 : .6) : !playing ? 0 : mixed ? 1 : talking(t) ? .42 : .75; let lvlNow = -1;
   const keepUp = () => { if (Math.abs(voice.currentTime - t) > .3 && (t < voice.duration || !voice.duration)) voice.currentTime = t; if (Math.abs(music.currentTime - t) > .5) music.currentTime = t; };
   /* fades: through a Web Audio gain when we have one (iPhones ignore an audio element’s volume), else the element’s volume */
   let pauseT = 0;
