@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.44';
+const VERSION = 'v0.45';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -571,7 +571,17 @@ function openSheet(html, save, opts = {}) {
 /* the phone’s own bars (behind the notch, and Safari’s bar) take the page’s tint: dim it with the overlay, then bring it back */
 const TINT = { base: '#f1e9d8', dim: '#4d4a47' };
 let tintN = 0;
-function dimBars(on) { tintN = Math.max(0, tintN + (on ? 1 : -1)); const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', tintN ? TINT.dim : TINT.base); }
+/* the phone’s bars ease to the new tint over the same time as the shade, instead of snapping */
+const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+let tintNow = hx(TINT.base), tintRaf = 0;
+function dimBars(on) { tintN = Math.max(0, tintN + (on ? 1 : -1)); const m = document.querySelector('meta[name="theme-color"]'); if (!m) return;
+  const from = tintNow.slice(), to = hx(tintN ? TINT.dim : TINT.base), t0 = performance.now(), dur = tintN ? 700 : 500;
+  cancelAnimationFrame(tintRaf);
+  const step = now => { const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    tintNow = from.map((v, i) => Math.round(v + (to[i] - v) * e));
+    m.setAttribute('content', '#' + tintNow.map(v => v.toString(16).padStart(2, '0')).join(''));
+    if (k < 1) tintRaf = requestAnimationFrame(step); };
+  tintRaf = requestAnimationFrame(step); }
 function closeSheet(now) {
   if (ov.dataset.dim) { delete ov.dataset.dim; dimBars(false); }
   if (ov.hidden) return;
