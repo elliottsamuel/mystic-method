@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.31';
+const VERSION = 'v0.32';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -476,7 +476,7 @@ function crossfade(box, html) {
   const fresh = [...box.children]; box.prepend(old);
   fresh.forEach(n => n.classList.add('xf-in'));
   /* the box glides from the old height to the new one, so nothing below it jumps */
-  box.classList.add('xf-box'); box.style.height = h0 + 'px'; box.offsetHeight; box.style.height = h1 + 'px';
+  if (box.id !== 'lakecap') { box.classList.add('xf-box'); box.style.height = h0 + 'px'; box.offsetHeight; box.style.height = h1 + 'px'; } else box.style.height = '';   // the caption floats: a clip there would cut its glow into a box
   requestAnimationFrame(() => requestAnimationFrame(() => { old.classList.add('out'); fresh.forEach(n => n.classList.remove('xf-in')); }));
   clearTimeout(box._xf); box._xf = setTimeout(() => { old.parentNode && old.parentNode.removeChild(old); box.style.height = ''; box.classList.remove('xf-box'); }, 620);
 }
