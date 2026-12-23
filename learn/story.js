@@ -8,42 +8,42 @@ const MUSIC = 'audio/evena-sorel.mp3';   // learn.js passes its own copy (STORY_
 /* a beat: one picture for a while, maybe with words. from/to: the slow camera move, as [scale, x%, y%] */
 const CHAPTERS = [
   { name: 'Lake', beats: [
-    { img: 'lake', secs: 8.3, text: 'In the beginning, there was <em>Lake.</em>', from: [1.18, 0, -4], to: [1.06, 0, -1] },
-    { img: 'lake', secs: 7.6, text: 'Lake was calm, and placid, and peaceful.', from: [1.06, 0, -1], to: [1.28, 0, 12] },
-    { img: 'cosmos', secs: 8.4, text: 'Lake was connected to <em>everything.</em>', from: [2.1, 0, 30], to: [1.04, 0, 0] },
-    { img: 'hungry', secs: 9.9, text: 'But in an eternity of stillness, Lake became hungry for <em>something more.</em>', from: [1.04, 0, 0], to: [1.22, 0, 10] },
-    { img: 'flowing', secs: 9.4, text: 'Lake traveled throughout the land,', from: [1.25, 0, -12], to: [1.08, 0, 6] },
-    { img: 'river', secs: 8.3, text: 'and became <em>River.</em>', from: [1.08, 0, -8], to: [1.2, 0, 8] },
-    { img: 'gorge', secs: 7.4, text: 'River rushed and roared,', from: [1.3, -4, 10], to: [1.08, 3, -4] },
-    { img: 'falls', secs: 6, text: 'and rained,', from: [1.06, 0, -2], to: [1.22, 0, 6] },
-    { img: 'canyon', secs: 7.8, text: 'and <em>forged.</em>', from: [1.3, 0, 10], to: [1.05, 0, -2] },
-    { img: 'village', secs: 9.9, text: 'With its power, River swept away an entire village,', from: [1.06, 0, -6], to: [1.32, 0, 12] },
-    { img: 'waste', secs: 9.9, text: 'and left its people with <em>nothing.</em>', from: [1.45, 0, 10], to: [1.04, 0, -2] } ] },
+    { img: 'lake', secs: 8.3, wt: [2.29,2.83,2.95,4.03,4.59,5.07], text: 'In the beginning, there was <em>Lake.</em>', from: [1.18, 0, -4], to: [1.06, 0, -1] },
+    { img: 'lake', secs: 7.6, wt: [1.02,1.34,1.62,2.28,3.32,4.2,5.12], text: 'Lake was calm, and placid, and peaceful.', from: [1.06, 0, -1], to: [1.28, 0, 12] },
+    { img: 'cosmos', secs: 8.4, wt: [1.08,1.3,1.68,2.22,3.16], text: 'Lake was connected to <em>everything.</em>', from: [2.1, 0, 30], to: [1.04, 0, 0] },
+    { img: 'hungry', secs: 9.9, wt: [1.38,2.25,2.45,2.59,3.33,3.59,4.61,4.79,5.31,6.01,6.41,7.01], text: 'But in an eternity of stillness, Lake became hungry for <em>something more.</em>', from: [1.04, 0, 0], to: [1.22, 0, 10] },
+    { img: 'flowing', secs: 9.4, wt: [1.72,1.88,2.44,3.1,3.58], text: 'Lake traveled throughout the land,', from: [1.25, 0, -12], to: [1.08, 0, 6] },
+    { img: 'river', secs: 8.3, wt: [0.77,1.04,1.62], text: 'and became <em>River.</em>', from: [1.08, 0, -8], to: [1.2, 0, 8] },
+    { img: 'gorge', secs: 7.4, wt: [1.53,1.95,2.57,3.49], text: 'River rushed and roared,', from: [1.3, -4, 10], to: [1.08, 3, -4] },
+    { img: 'falls', secs: 6, wt: [0.76,1.02], text: 'and rained,', from: [1.06, 0, -2], to: [1.22, 0, 6] },
+    { img: 'canyon', secs: 7.8, wt: [0.8,1.1], text: 'and <em>forged.</em>', from: [1.3, 0, 10], to: [1.05, 0, -2] },
+    { img: 'village', secs: 9.9, wt: [1.17,1.84,2.02,3.96,4.08,4.46,4.92,5.14,5.76], text: 'With its power, River swept away an entire village,', from: [1.06, 0, -6], to: [1.32, 0, 12] },
+    { img: 'waste', secs: 9.9, wt: [0.65,0.8,1.06,1.32,1.9,3.1], text: 'and left its people with <em>nothing.</em>', from: [1.45, 0, 10], to: [1.04, 0, -2] } ] },
   /* Acts II and III: pictures in place; Mystic speaks the words, and they go in as he gives them */
   { name: 'The Dam', beats: [
-    { img: 'rebuild', secs: 7.7, text: 'So the people decided to tame River,', from: [1.06, 0, 6], to: [1.24, 0, -6] },
-    { img: 'city', secs: 8.4, text: 'to bend River to their <em>will,</em>', from: [1.3, 0, -10], to: [1.06, 0, 4] },
-    { img: 'dam', secs: 7.5, text: 'and build a wall for holding River <em>still.</em>', from: [1.06, 0, 10], to: [1.26, 0, -8] },
-    { img: 'festival', secs: 8.5, text: 'They celebrated their <em>ingenuity.</em>', from: [1.3, 0, 8], to: [1.08, 0, -2] },
-    { img: 'heron', secs: 8.3, text: 'Only the heron saw the <em>crack.</em>', from: [1.08, 0, -12], to: [1.28, 0, 6] },
-    { img: 'burst', secs: 9.1, text: 'River was too powerful to be <em>contained.</em>', from: [1.04, 0, 0], to: [1.3, 0, 6] } ] },
+    { img: 'rebuild', secs: 7.7, wt: [1.02,1.54,1.66,2.04,2.62,3,3.64], text: 'So the people decided to tame River,', from: [1.06, 0, 6], to: [1.24, 0, -6] },
+    { img: 'city', secs: 8.4, wt: [0.77,0.97,1.33,1.87,2.19,2.51], text: 'to bend River to their <em>will,</em>', from: [1.3, 0, -10], to: [1.06, 0, 4] },
+    { img: 'dam', secs: 7.5, wt: [0.71,0.92,1.14,1.32,1.74,2.14,2.62,3.06], text: 'and build a wall for holding River <em>still.</em>', from: [1.06, 0, 10], to: [1.26, 0, -8] },
+    { img: 'festival', secs: 8.5, wt: [0.93,1.29,2.17,2.63], text: 'They celebrated their <em>ingenuity.</em>', from: [1.3, 0, 8], to: [1.08, 0, -2] },
+    { img: 'heron', secs: 8.3, wt: [0.93,1.36,1.48,2.08,3.1,3.3], text: 'Only the heron saw the <em>crack.</em>', from: [1.08, 0, -12], to: [1.28, 0, 6] },
+    { img: 'burst', secs: 9.1, wt: [0.21,1.11,1.47,1.79,2.39,2.79,3.23], text: 'River was too powerful to be <em>contained.</em>', from: [1.04, 0, 0], to: [1.3, 0, 6] } ] },
   { name: 'Kumara', beats: [
-    { img: 'palace', secs: 6.6, text: 'In the palace lived a child named <em>Kumara.</em>', from: [1.04, 0, 0], to: [1.14, 0, -3] },
-    { img: 'family', secs: 7.9, text: 'Kumara lived in a world that demanded much, and saw <em>little.</em>', from: [1.04, 0, 2], to: [1.16, 0, -4] },
-    { img: 'stars', secs: 9.3, text: 'But every night, Kumara looked up at the stars, and dreamed of <em>something more.</em>', from: [1.3, 0, 12], to: [1.05, 0, -10] },
-    { img: 'blame', secs: 7.2, text: 'When the wall broke, the great city descended into <em>conflict.</em>', from: [1.02, 0, 0], to: [1.14, 4, -4] },
-    { img: 'blame', secs: 4.6, text: 'Some blamed the hard-working <em>builders.</em>', from: [1.14, 4, -4], to: [1.2, 6, -6] },
-    { img: 'blame', secs: 4.7, text: 'Others blamed <em>River.</em>', from: [1.2, 6, -6], to: [1.26, 8, -8] },
-    { img: 'blame', secs: 7.4, text: 'Kumara listened to everyone, and agreed with <em>no one.</em>', from: [1.26, 8, -8], to: [1.9, -45, 45] },
-    { img: 'blame', secs: 8.9, text: 'Above all the shouting, Kumara heard River <em>calling.</em>', from: [1.9, -45, 45], to: [2.05, -48, 48] },
-    { img: 'lotus', secs: 6.7, text: 'Kumara let River <em>carry them away.</em>', from: [1.28, 6, 10], to: [1.06, 0, 0] },
-    { img: 'pool', secs: 9.1, text: 'At last, Kumara was <em>free.</em>', from: [1.05, 0, -2], to: [1.14, 2, 3] },
-    { img: 'pool', secs: 6.6, text: 'River had led Kumara to <em>Lake.</em>', from: [1.14, 2, 3], to: [1.24, 4, 6] },
-    { img: 'reunion', secs: 8, text: 'Kumara smiled, and Lake smiled <em>back.</em>', from: [1.24, 0, -14], to: [1.1, 0, -4] },
-    { img: 'reunion', secs: 7.9, text: 'Only then did Lake know what it had been <em>searching for.</em>', from: [1.1, 0, -4], to: [1.04, 0, 2] },
-    { img: 'sky', secs: 5.4, text: 'River is a wonder, never meant to be <em>held.</em>', from: [1.5, 0, 22], to: [1.38, 0, 16] },
-    { img: 'sky', secs: 6.6, text: 'And Lake is our eternal <em>home.</em>', from: [1.38, 0, 16], to: [1.3, 0, 12] },
-    { img: 'onward', secs: 13.7, text: 'The seed of Kumara<br><em>lives inside of you.</em>', from: [1.02, 0, 0], to: [1.22, 0, -8] } ] } ];
+    { img: 'palace', secs: 6.6, wt: [0.97,1.09,1.21,1.59,1.93,2.13,2.67,3.23], text: 'In the palace lived a child named <em>Kumara.</em>', from: [1.04, 0, 0], to: [1.14, 0, -3] },
+    { img: 'family', secs: 7.9, wt: [1.09,1.59,1.99,2.25,2.39,2.77,3.27,4.23,4.87,5.89,6.37], text: 'Kumara lived in a world that demanded much, and saw <em>little.</em>', from: [1.04, 0, 2], to: [1.16, 0, -4] },
+    { img: 'stars', secs: 9.3, wt: [1.46,1.62,1.88,2.82,3.32,3.66,3.96,4.16,4.32,4.86,5.61,6.36,6.94,7.4], text: 'But every night, Kumara looked up at the stars, and dreamed of <em>something more.</em>', from: [1.3, 0, 12], to: [1.05, 0, -10] },
+    { img: 'blame', secs: 7.2, wt: [0.89,1.11,1.23,1.43,2.51,2.63,2.75,3.13,3.81,4.59], text: 'When the wall broke, the great city descended into <em>conflict.</em>', from: [1.02, 0, 0], to: [1.14, 4, -4] },
+    { img: 'blame', secs: 4.6, wt: [0.81,1.12,1.68,2.16,2.64], text: 'Some blamed the hard-working <em>builders.</em>', from: [1.14, 4, -4], to: [1.2, 6, -6] },
+    { img: 'blame', secs: 4.7, wt: [1.01,1.33,2.89], text: 'Others blamed <em>River.</em>', from: [1.2, 6, -6], to: [1.26, 8, -8] },
+    { img: 'blame', secs: 7.4, wt: [1.5,1.74,2.1,2.64,3.22,3.5,4.08,4.46,5.04], text: 'Kumara listened to everyone, and agreed with <em>no one.</em>', from: [1.26, 8, -8], to: [1.9, -45, 45] },
+    { img: 'blame', secs: 8.9, wt: [0.8,1.1,1.6,1.72,2.18,3.08,3.9,4.76], text: 'Above all the shouting, Kumara heard River <em>calling.</em>', from: [1.9, -45, 45], to: [2.05, -48, 48] },
+    { img: 'lotus', secs: 6.7, wt: [0.69,1.21,1.51,2.01,2.51,2.89], text: 'Kumara let River <em>carry them away.</em>', from: [1.28, 6, 10], to: [1.06, 0, 0] },
+    { img: 'pool', secs: 9.1, wt: [2.54,2.66,4.16,4.74,5.1], text: 'At last, Kumara was <em>free.</em>', from: [1.05, 0, -2], to: [1.14, 2, 3] },
+    { img: 'pool', secs: 6.6, wt: [1.33,1.45,1.57,1.77,2.51,3.51], text: 'River had led Kumara to <em>Lake.</em>', from: [1.14, 2, 3], to: [1.24, 4, 6] },
+    { img: 'reunion', secs: 8, wt: [0.88,1.27,1.85,2.41,2.83,3.79], text: 'Kumara smiled, and Lake smiled <em>back.</em>', from: [1.24, 0, -14], to: [1.1, 0, -4] },
+    { img: 'reunion', secs: 7.9, wt: [0.8,1.09,1.39,1.69,1.99,2.28,2.58,2.88,5.05,5.31,5.79], text: 'Only then did Lake know what it had been <em>searching for.</em>', from: [1.1, 0, -4], to: [1.04, 0, 2] },
+    { img: 'sky', secs: 5.4, wt: [0.38,0.5,1.21,1.45,2.77,3.05,3.45,3.95,4.13], text: 'River is a wonder, never meant to be <em>held.</em>', from: [1.5, 0, 22], to: [1.38, 0, 16] },
+    { img: 'sky', secs: 6.6, wt: [0.99,1.23,1.75,2.73,3.33,4.41], text: 'And Lake is our eternal <em>home.</em>', from: [1.38, 0, 16], to: [1.3, 0, 12] },
+    { img: 'onward', secs: 13.7, wt: [1.93,2.05,2.45,2.69,3.35,3.83,4.85,6.37], text: 'The seed of Kumara<br><em>lives inside of you.</em>', from: [1.02, 0, 0], to: [1.22, 0, -8] } ] } ];
 
 const FADE = 1.6;   // seconds of crossfade between pictures
 const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
@@ -52,6 +52,8 @@ const lerp = (a, b, k) => a + (b - a) * k;
 /* Mystic’s voice: its own track, kept in step with the story’s clock. The music dips while he speaks (these are the stretches he’s speaking, in seconds) */
 const VOICE = 'audio/kumara-voice.mp3', SPEECH = [[2.38,51.16],[51.95,56.92],[57.93,113.01],[116.62,120.47],[122.15,122.44],[124.58,130.95],[133.33,137.91],[139.0,156.03],[157.11,166.24],[167.12,173.22],[174.01,177.11],[178.86,188.57],[189.92,196.83],[198.9,203.61],[206.72,212.29],[213.03,219.17],[220.18,226.57],[227.35,241.84],[242.91,260.39]];
 const talking = t => SPEECH.some(([a, b]) => t >= a - .3 && t <= b + .4);
+/* the words in Kumara’s hand: every word its own span, sitting a little differently on the line, as if written by hand */
+const inkWords = h => { let i = 0; return h.split(/(<[^>]+>)/).map(p => p.startsWith('<') ? p : p.split(/(\s+)/).map(x => !x.trim() ? x : (++i, `<span class="w" style="--r:${(Math.sin(i * 3.1) * 1.4).toFixed(2)}deg;--y:${(Math.sin(i * 7.3) * 2).toFixed(1)}px" data-d="${Math.min(1.1, .2 + x.length * .1).toFixed(2)}">${x}</span>`)).join('')).join(''); };
 export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, music: given, gain, voice: givenVoice, vgain, mixed } = {}) {
   /* lay the beats out on one timeline */
   let at = 0; const beats = [], chap = [];
@@ -91,7 +93,7 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
   const fade = on => { if (!gain) return; const c = gain.context, now = c.currentTime; if (on && c.state === 'suspended') c.resume().catch(() => {});
     gain.gain.cancelScheduledValues(now); gain.gain.setValueAtTime(gain.gain.value, now); gain.gain.setTargetAtTime(on ? (lvlNow = lvl()) : (lvlNow = 0), now, on ? .4 : .22);
     clearTimeout(pauseT); if (!on) pauseT = setTimeout(() => { if (!playing && !linger) music.pause(); }, 1000); };
-  let vFix = 0, t = 0, playing = false, last = 0, raf = 0, shown = null, done = false, linger = false;   // linger: the music plays on over the end frame
+  let vFix = 0, t = 0, playing = false, last = 0, raf = 0, shown = null, done = false, linger = false, ink = [];   // linger: the music plays on over the end frame
 
   function draw() {
     const i = Math.max(0, beats.findIndex(b => t < b.t1)), b = beats[i === -1 ? beats.length - 1 : i], prev = beats[i - 1];
@@ -106,9 +108,11 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
       else im.style.opacity = 0; });
     /* the words: rise in a moment after the beat starts, leave just before it ends */
     const txt = b.text || '';
-    if (shown !== txt) { words.innerHTML = txt; shown = txt; }
-    const tin = Math.min(1, Math.max(0, (t - b.t0 - .6) / 1.2)), tout = Math.min(1, Math.max(0, (b.t1 - t - .3) / .9));
-    const wo = txt ? Math.min(tin, tout) : 0; words.style.opacity = wo; words.style.transform = `translateY(${(1 - tin) * 14}px)`; words.style.filter = `blur(${(1 - wo) * 4}px)`;
+    if (shown !== txt) { words.innerHTML = inkWords(txt); shown = txt; ink = [...words.querySelectorAll('.w')]; }
+    /* each word is written on, left to right, as it is spoken; the line fades away just before the next picture */
+    const tout = Math.min(1, Math.max(0, (b.t1 - t - .3) / .9)), wt = b.wt || [];
+    words.style.opacity = txt ? tout : 0; words.style.transform = ''; words.style.filter = tout < 1 ? `blur(${(1 - tout) * 4}px)` : '';
+    ink.forEach((w, i) => { const s = wt[i] ?? (.6 + i * .35); w.style.setProperty('--p', Math.max(0, Math.min(1, (t - b.t0 - s + .08) / +w.dataset.d)).toFixed(3)); });
     /* the bar: each chapter fills as it plays */
     chap.forEach((c, ci) => { const f = c.ready ? Math.max(0, Math.min(1, (t - c.t0) / (c.t1 - c.t0))) : 0; segs[ci].firstChild.style.transform = `scaleX(${f})`; segs[ci].classList.toggle('on', c.ready && t >= c.t0 && t < c.t1 + .01); });
     const cc = chap.find(c => c.ready && t < c.t1) || chap.filter(c => c.ready).pop();

@@ -1336,3 +1336,9 @@ dialog.closing[open]::backdrop,dialog.sheet.closing[open]::backdrop,dialog.acct-
 .hpair{grid-auto-rows:auto}
 .hpair>.start-card{height:auto}
 @media (min-width:900px){.start-card{padding:12px 52px 12px 12px}.start-card img{width:88px;height:88px}}
+/* the story’s words, written by hand (Mrs Saint Delafield, SIL Open Font License) */
+@font-face{font-family:'Mrs Saint Delafield';src:url(fonts/mrs-saint-delafield.woff2) format('woff2');font-display:block}
+.kstory .st-words{font-family:'Mrs Saint Delafield',cursive;font-weight:400;font-size:clamp(2.5rem,12.5vw,4.1rem);line-height:1.08;letter-spacing:0}
+.kstory .st-words em{font-style:normal;color:#f6b8d0}
+.kstory .st-words .w{display:inline-block;padding:.15em .2em .3em;margin:-.15em -.12em -.3em;transform:translateY(var(--y)) rotate(var(--r));--p:0;
+  -webkit-mask-image:linear-gradient(100deg,#000 calc(var(--p)*120% - 20%),transparent calc(var(--p)*120%));mask-image:linear-gradient(100deg,#000 calc(var(--p)*120% - 20%),transparent calc(var(--p)*120%))}
