@@ -709,3 +709,6 @@ html.boot-in .fab:not([hidden]){animation-delay:.8s}
   transition:background .7s cubic-bezier(.45,0,.25,1),backdrop-filter .7s cubic-bezier(.45,0,.25,1),-webkit-backdrop-filter .7s cubic-bezier(.45,0,.25,1)}
 #menu.in .menu-bg{background:rgba(6,10,20,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 #menu.out .menu-bg{transition-duration:.45s}
+
+/* the header is simply there when the wordmark lifts: sliding it in showed dark gaps beside the notch */
+#hdr.calm:not([hidden]){animation:none}

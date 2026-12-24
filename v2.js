@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.45';
+const VERSION = 'v0.47';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1060,12 +1060,13 @@ async function reveal(work) {
   booted = true;
   const html = document.documentElement, boot = document.createElement('div');
   boot.id = 'boot'; const ld = app.querySelector('.loading'); if (ld) boot.appendChild(ld); document.body.appendChild(boot);
-  html.classList.add('booting', 'boot-in');
+  html.classList.add('booting', 'boot-in'); document.getElementById('hdr').classList.add('calm');
   await assets;
   if (work) await work();
   await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
   html.classList.remove('booting'); boot.classList.add('gone');
-  setTimeout(() => { boot.remove(); html.classList.remove('boot-in'); }, 1900);
+  /* hand over without replaying anything: the page’s own entrance already happened under the boot one */
+  setTimeout(() => { boot.remove(); $$('#app > .view').forEach(n => n.classList.remove('view')); html.classList.remove('boot-in'); }, 1900);
 }
 async function start() {
   if (!app.querySelector('.loading')) app.innerHTML = '<div class="loading"><div class="lring"><i></i><i></i><i></i><i></i><i></i></div><p>Mystic <b>Method</b></p></div>';
