@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.19';
+const VERSION = 'v1.20';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -601,7 +601,7 @@ function selectCircle(pos) {
     swiped = true; if (to !== cur) selectCircle(to); }, { passive: true });
   document.addEventListener('click', e => { if (swiped && e.target.closest('#hero')) { e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);   // a swipe that ends on a circle isn’t also a tap
 })();
-function refreshLake() { if (S.tab === 'lake' && !S.detail && $('#lakecap')) { $('#lakecap').innerHTML = `<div class="cap-l">${capHtml()}</div>`; $('#below').innerHTML = belowHtml(); } else render(); }
+function refreshLake() { if (S.tab === 'lake' && !S.detail && $('#lakecap')) { crossfade($('#lakecap'), `<div class="cap-l">${capHtml()}</div>`); crossfade($('#below'), belowHtml()); } else render(); }
 /* old and new layers overlap and cross over in one motion: nothing pops in afterwards */
 function crossfade(box, html) {
   $$('.xf-old', box).forEach(n => n.parentNode.removeChild(n));
@@ -1060,8 +1060,37 @@ function onScroll() {
 window.addEventListener('scroll', onScroll, { passive: true });
 
 /* change a line of text without a jump: it fades out, changes, and fades back */
+/* nothing on screen jumps: when something changes size, everything around it glides to its new place */
+const CALM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function glide(scope, fn) {
+  if (!scope || CALM()) return fn();
+  const kids = [...scope.children].filter(k => k.getClientRects().length), y0 = kids.map(k => k.getBoundingClientRect().top);
+  fn();
+  kids.forEach((k, i) => { if (!k.getClientRects().length) return; const dy = y0[i] - k.getBoundingClientRect().top; if (Math.abs(dy) < 1) return;
+    k.animate([{ translate: `0 ${dy}px` }, { translate: '0 0' }], { duration: 460, easing: 'cubic-bezier(.16,1,.3,1)' }); });
+}
+const glideScope = el => el && (el.closest('.slide, .sheet .card, .vg-body') || el.parentNode);
+/* showing or hiding a part: it fades and settles, and its neighbours make room smoothly */
+function softShow(el, on) {
+  if (!el) return; if (on ? (!el.hidden && !el._hiding) : (el.hidden && !el._hiding)) return;
+  clearTimeout(el._sh); if (el._fade) { el._fade.cancel(); el._fade = null; }
+  if (on) { el._hiding = false; glide(glideScope(el), () => (el.hidden = false));
+    if (!CALM()) el.animate([{ opacity: 0, transform: 'translateY(8px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.16,1,.3,1)' }); return; }
+  el._hiding = true; if (CALM()) { el.hidden = true; el._hiding = false; return; }
+  el._fade = el.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.98)' }], { duration: 200, fill: 'forwards' });
+  el._sh = setTimeout(() => { glide(glideScope(el), () => (el.hidden = true)); if (el._fade) el._fade.cancel(); el._fade = null; el._hiding = false; }, 200);
+}
+/* new content in a list: what was already there stays, what’s new fades in, and the rest glides */
+function setHtml(el, html) {
+  if (!el || el.innerHTML === html) return;
+  const was = new Set([...el.children].map(c => c.textContent)), seen = el.getClientRects().length && was.size;
+  glide(glideScope(el), () => (el.innerHTML = html));
+  if (seen && !CALM()) [...el.children].forEach((c, n) => { if (!was.has(c.textContent)) c.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: Math.min(n, 8) * 25, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }); });
+}
 function softText(el, t) { if (!el || el.textContent === t) return; if (!el.textContent) { el.textContent = t; el.classList.remove('soft-in'); el.offsetWidth; el.classList.add('soft-in'); return; }
-  el.classList.add('soft-out'); clearTimeout(el._st); el._st = setTimeout(() => { el.textContent = t; el.classList.remove('soft-out'); el.classList.remove('soft-in'); el.offsetWidth; el.classList.add('soft-in'); }, 160); }
+  el.classList.add('soft-out'); clearTimeout(el._st); el._st = setTimeout(() => { glide(glideScope(el), () => (el.textContent = t)); el.classList.remove('soft-out'); el.classList.remove('soft-in'); el.offsetWidth; el.classList.add('soft-in'); }, 160); }
+function softHtml(el, h) { if (!el || el.innerHTML === h) return; if (CALM()) { el.innerHTML = h; return; }
+  el.classList.add('soft-out'); clearTimeout(el._st); el._st = setTimeout(() => { glide(glideScope(el), () => (el.innerHTML = h)); el.classList.remove('soft-out', 'soft-in'); el.offsetWidth; el.classList.add('soft-in'); }, 160); }
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); clearTimeout(toast.h);
   requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('in')));
   toast.t = setTimeout(() => { t.classList.remove('in'); toast.h = setTimeout(() => (t.hidden = true), 420); }, 2800); }
@@ -1148,7 +1177,7 @@ const SLIDES = [
   () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW2 })}</div>${circDia()}<small>The 5 circles</small><h1>Stop growing one part of your life <em>at the cost of the rest.</em></h1>
     <p><b class="t-area">Me</b> is one of 5 circles in your life. When you tend one, the others start moving with it.</p>${gBtns('Next')}`,
   () => `<div class="bg"><div class="river-bg"></div></div><small>Who you’re becoming</small><h1>There’s who you’ve been, <em>and who you’re becoming.</em></h1>
-    <p>The hardest part of growth is letting go of who you were. When you can see them as an old version of yourself, you can choose, again and again, who you want to be next.</p>${gBtns('Let’s look')}`,
+    <p>One of the hardest parts of growth can be letting go of who you used to be.</p>${gBtns('I know!')}`,
   pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-today.webp);--y:-70px"></div></div><small><span class="t-area">Me</span> · your old self</small><h1>Who have you <em>been?</em></h1>
     <p>The version of you that helped you get to where you are today. Tap any that ring true, or say it your way.</p>
     <div class="sugs" data-f="old"></div><div class="askbox">${field({ name: 'old', ph: 'I’ve been someone who…', tone: 'a' })}${vgBtn()}</div>${gBtns('Next', 'old')}`,
@@ -1226,12 +1255,12 @@ let dCats = [], dPicks = [], dPh = 0;
 function dreamShow(ph) { dPh = ph; $$('.dph', tour).forEach(d => d.classList.toggle('on', +d.dataset.ph === ph));
   if (ph === 1) { const w = $('.dopts', tour); w.innerHTML = dCats.flatMap(k => INTERESTS[k][2].filter(([t]) => t !== 'Read').map(([t, d]) => [k, t, d])).map(([k, t, d], n) =>
       `<button type="button" class="want clar area dream${dPicks.includes(d) ? ' on' : ''}" data-tour="dopt" data-d="${esc(d)}" style="--c:${COL[n % 5 + 1]}"><i>${svgI(TAG_IC[t] || TAG_IC.Be, 19)}</i><span><b>${esc(d)}</b></span><b class="tick" aria-hidden="true">${svgI('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 15)}</b></button>`).join(''); }
-  if (ph === 2) { const c = $('.dchosen', tour); c.innerHTML = dPicks.map(d => `<span>${esc(d)}</span>`).join(''); }
+  if (ph === 2) { const c = $('.dchosen', tour); setHtml(c, dPicks.map(d => `<span>${esc(d)}</span>`).join('')); }
   dreamNext(); const sl = $('.slide.on', tour); if (sl) sl.scrollTo({ top: 0, behavior: 'smooth' }); }
 function dreamNext() { const nx = $('[data-tour="dnext"]', tour); if (!nx) return;
   nx.disabled = dPh === 0 ? !dCats.length : dPh === 1 ? !dPicks.length : false;
-  nx.textContent = dPh === 2 && !tval('dream') ? 'Skip' : 'Next';
-  const c = $('.dcount', tour); if (c) c.textContent = dPicks.length ? `${dPicks.length} chosen. Choose any others that fit.` : 'Choose any that fit.'; }
+  softText(nx, dPh === 2 && !tval('dream') ? 'Skip' : 'Next');
+  const c = $('.dcount', tour); if (c) softText(c, dPicks.length ? `${dPicks.length} chosen. Choose any others that fit.` : 'Choose any that fit.'); }
 /* what they dream of, in their words if they wrote some, else the first thing they picked */
 const dreamText = () => tval('dream') || dPicks[0] || '';
 const heroBy = k => HEROES.find(h => h[0] === k);
@@ -1252,21 +1281,21 @@ function paintHeroes(spin) { const g = $('.heroes', tour); if (!g) return;
       t.classList.remove('swap'); }, 300 + n * 70); });
     setTimeout(() => g.classList.remove('spinning'), 800 + tiles.length * 70); }); }
 function paintPills() { const w = $('.hpills', tour); if (!w) return;
-  w.innerHTML = heroPick.map(k => `<span class="hpill"><img src="img/heroes/${k}.webp" alt=""><b>${heroShort(k)}</b><button type="button" data-tour="unhero" data-k="${k}" aria-label="Remove ${heroBy(k)[1]}">${svgI('<path d="M7 7l10 10M17 7L7 17"/>', 12)}</button></span>`).join('');
+  setHtml(w, heroPick.map(k => `<span class="hpill"><img src="img/heroes/${k}.webp" alt=""><b>${heroShort(k)}</b><button type="button" data-tour="unhero" data-k="${k}" aria-label="Remove ${heroBy(k)[1]}">${svgI('<path d="M7 7l10 10M17 7L7 17"/>', 12)}</button></span>`).join(''));
   const sl = w.closest('.slide'); if (sl) sl.classList.toggle('picked', heroPick.length > 0);
   heroCount();
   const nx = $('.slide.on [data-tour="f-next"][data-heroes]', tour) || $('[data-heroes]', tour); if (nx) nx.disabled = !heroPick.length; }
 const HERO_COUNT = ['Choose up to 3', 'Choose up to 2 more', 'Choose 1 more', 'Those are your 3. Tap one to change it.'];
 function heroCount(full) { const c = $('.hcount', tour); if (!c) return;
-  c.textContent = full ? 'You can choose 3. Tap one of yours to make room.' : HERO_COUNT[heroPick.length];
+  softText(c, full ? 'You can choose 3. Tap one of yours to make room.' : HERO_COUNT[heroPick.length]);
   c.classList.toggle('warn', !!full); clearTimeout(heroCount.t); if (full) heroCount.t = setTimeout(() => heroCount(), 2600); }
 function paintQuals() { const w = $('.quals', tour); if (!w) return;
   w.innerHTML = heroPick.map(k => { const h = heroBy(k); return `<div class="qrow"><div class="qwho"><img src="img/heroes/${k}.webp" alt=""><b>${h[1]}</b></div><div class="qchips">${h[3].map(q => `<button type="button" class="qchip${qualPick.includes(q) ? ' on' : ''}" data-tour="qual" data-q="${q}">${q}</button>`).join('')}</div></div>`; }).join('');
   paintQualCount(); }
-function paintQualCount() { const c = $('.qcount', tour); if (c) c.textContent = qualPick.length ? `${qualPick.length} of 5 chosen` : 'Choose up to 5';
+function paintQualCount() { const c = $('.qcount', tour); if (c) softText(c, qualPick.length ? `${qualPick.length} of 5 chosen` : 'Choose up to 5');
   $$('.qchip', tour).forEach(b => { b.classList.toggle('on', qualPick.includes(b.dataset.q)); b.classList.toggle('full', qualPick.length >= 5 && !qualPick.includes(b.dataset.q)); });
   const nx = $('[data-quals]', tour); if (nx) nx.disabled = !qualPick.length; }
-function paintMirror() { const w = $('.mirror', tour); if (w) w.innerHTML = qualPick.map((q, n) => `<span style="--n:${n}">${q}</span>`).join(''); }
+function paintMirror() { const w = $('.mirror', tour); if (w) setHtml(w, qualPick.map((q, n) => `<span style="--n:${n}">${q}</span>`).join('')); }
 function interestPool() { const seen = new Set(), out = [];
   heroPick.forEach(k => heroBy(k)[4].forEach(([i, f]) => { if (!seen.has(i) && INTERESTS[i]) { seen.add(i); out.push([i, f]); } }));
   const pick = out.slice(0, 5); for (const i of Object.keys(INT_FILL)) { if (pick.length >= 5) break; if (!seen.has(i)) { seen.add(i); pick.push([i, INT_FILL[i]]); } } return pick; }
@@ -1478,15 +1507,14 @@ tour.addEventListener('click', async e => {
   const t = b.dataset.tour;
   if (t === 'start') { stopMic(); return tourGo(ADS); }
   if (t === 'circ') { const k = +b.dataset.pos, n = $('.cnote', tour);
-    if (k <= 3) { tourCirc = k; n.hidden = true; paintCirc(); $$('.t-area', tour).forEach(x => x.textContent = AREAS[k - 1][0]);
+    if (k <= 3) { tourCirc = k; softShow(n, false); paintCirc(); $$('.t-area', tour).forEach(x => softText(x, AREAS[k - 1][0]));
       $$('[data-tour="area"]', tour).forEach(x => x.classList.toggle('on', +x.dataset.pos === k));
       $$('#tourLake .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === k); g.classList.toggle('under', +g.dataset.ring < k); }); return; }
     /* the two deepest circles grow out of the first three: we start closer to home, and they wait inside */
-    paintCirc(k); n.hidden = false;
-    n.innerHTML = `<b>${esc(AREAS[k - 1][0])}</b> is one of the deepest circles. It grows out of the first three, so we’ll begin closer to home with <b>${esc(AREAS[tourCirc - 1][0])}</b>. It will be waiting for you inside.`;
+    paintCirc(k); toast('You’ll learn more about these later.');
     clearTimeout(paintCirc.t); paintCirc.t = setTimeout(() => paintCirc(), 2600); return; }
   if (t === 'area') { tourCirc = +b.dataset.pos; $$('[data-tour="area"]', tour).forEach(x => x.classList.toggle('on', x === b));
-    $$('.sugs[data-f]', tour).forEach(w => { w.innerHTML = sugChips(w.dataset.f, tourCirc); });
+    $$('.sugs[data-f]', tour).forEach(w => setHtml(w, sugChips(w.dataset.f, tourCirc)));
     ['old', 'new'].forEach(n => { const ta = $(`[name="${n}"]`, tour); if (ta && ta.dataset.area && ta.dataset.area !== String(tourCirc)) { ta.value = ''; grow(ta); } if (ta) ta.dataset.area = tourCirc; });
     return setTimeout(() => tourGo(F_CIRC), 260); }
   if (t === 'g-back') { stopMic(); return tourGo(tourAt - 1); }
@@ -1497,7 +1525,7 @@ tour.addEventListener('click', async e => {
   if (t === 'feel' || t === 'okay') { chipFlip(b, !b.classList.contains('on')); if (t === 'feel') tourFeel = $$('[data-tour="feel"].on', tour).map(x => x.dataset.v);
     if (t === 'okay') { const none = b.dataset.v === 'Nothing right now';   // nothing feels good: check in with care, and offer support
       $$('[data-tour="okay"].on', tour).forEach(x => { if (x !== b && (none || x.dataset.v === 'Nothing right now')) x.classList.toggle('on', false); });
-      $('.ok-care', tour).hidden = !$('[data-tour="okay"][data-v="Nothing right now"].on', tour); }
+      softShow($('.ok-care', tour), !!$('[data-tour="okay"][data-v="Nothing right now"].on', tour)); }
     return; }
   if (t === 'feel-next') { if (!tourFeel.length) { const w = $('.feels', tour); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); return; }
     const up = tourFeel.some(f => FEELS_UP.includes(f)), down = tourFeel.some(f => FEELS_DOWN.includes(f));
@@ -1566,7 +1594,7 @@ tour.addEventListener('submit', async e => {
     if (!/^\S+@\S+\.\S+$/.test(email)) { bx.classList.remove('shake'); void bx.offsetWidth; bx.classList.add('shake'); bx.style.borderColor = 'var(--pink)'; softText(noteEl, 'That email doesn’t look quite right.'); return; }
     const d = new FormData(); d.append('email_address', email); d.append('fields[signup_source]', 'mm_voice_guide_waitlist'); const url = 'https://app.kit.com/forms/10309781/subscriptions';
     fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, body: d }).catch(() => fetch(url, { method: 'POST', mode: 'no-cors', body: d })).catch(() => {});
-    f.innerHTML = `<p class="f-sent">You’re on the list. We’ll email ${esc(email)} when the voice guide opens.</p>`; return; }
+    setHtml(f, `<p class="f-sent">You’re on the list. We’ll email ${esc(email)} when Mystica opens.</p>`); return; }
   const note = { set textContent(t) { softText(noteEl, t); } };
   if (!/^\S+@\S+\.\S+$/.test(email)) { const b = f.querySelector('.fbox'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); b.style.borderColor = 'var(--pink)'; note.textContent = 'That email doesn’t look quite right.'; return; }
   const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Sending…';

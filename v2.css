@@ -1380,3 +1380,6 @@ p,li,.state,.feel{text-wrap:pretty}
 .mys-row p{margin:0!important;font-size:15px;line-height:1.45}
 .mys-row b{color:#ff8fc0}
 .vg-wins li b{color:#fff;font-weight:600}
+/* the toast shows over the welcome too */
+.toast{z-index:120}
+.locked .toast{top:calc(132px + var(--safe-t, env(safe-area-inset-top)));bottom:auto;white-space:nowrap}
