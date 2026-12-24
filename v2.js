@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.86';
+const VERSION = 'v0.87';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -355,19 +355,20 @@ function paintNav() {
     const shift = f < 1 ? (f - 1) * W : f > 3 ? (f - 3) * W : 0;
     river.style.transform = `translate3d(${Math.round(shift)}px,0,0)`;
     river.style.left = (f > 3 ? -2 * FEATHER : 0) + 'px'; river.style.right = (f < 1 ? -2 * FEATHER : 0) + 'px';
-    river.classList.toggle('fr', f < 1); river.classList.toggle('fl', f > 3); strip.classList.toggle('to-lake', f < 1); strip.classList.toggle('to-trees', f > 3); strip.style.setProperty('--mk1', Math.round(220 * Math.min(1, Math.max(0, 1 - f) * 4)) + 'px'); strip.style.setProperty('--mk3', Math.round(220 * Math.min(1, Math.max(0, f - 3) * 4)) + 'px');
+    river.classList.toggle('fr', f < 1); river.classList.toggle('fl', f > 3); strip.classList.toggle('to-lake', f < 1); strip.classList.toggle('to-trees', f > 3); strip.style.setProperty('--mk0', Math.round(220 * Math.min(1, Math.max(0, f) * 4)) + 'px'); strip.style.setProperty('--mk4', Math.round(220 * Math.min(1, Math.max(0, 4 - f) * 4)) + 'px'); strip.style.setProperty('--mk1', Math.round(220 * Math.min(1, Math.max(0, 1 - f) * 4)) + 'px'); strip.style.setProperty('--mk3', Math.round(220 * Math.min(1, Math.max(0, f - 3) * 4)) + 'px');
     strip.style.setProperty('--fl', FEATHER + 'px'); strip.style.setProperty('--ft', FEATHER + 'px');
     /* the river darkens for its text only as its own pages come into view */
     river.style.setProperty('--dark', Math.max(0, Math.min(1, f, 4 - f)).toFixed(3));
     const g = Math.max(1, Math.min(3, f)), P = [15, 50, 85], a = Math.min(1, Math.floor(g - 1)), u = g - 1 - a;
-    river.style.backgroundPositionX = (P[a] + (P[a + 1] - P[a]) * u).toFixed(2) + '%'; };
+    river.style.backgroundPositionX = (P[a] + (P[a + 1] - P[a]) * u).toFixed(2) + '%';
+    const Y = [58, 50, 42]; river.style.setProperty('--bgy', (Y[a] + (Y[a + 1] - Y[a]) * u).toFixed(2) + '%'); };
   const finish = k => { const pl = pill(); pl.classList.remove('drag'); pl.style.setProperty('--i', k); quiet = Date.now();
     if (!strip) return;
     const t = TABS[k][0];
     if (t !== S.tab || S.detail) { S.tab = t; S.detail = null; if (t === 'lake') S.circle = null; navDir = ''; history.replaceState({ tab: t }, '');
       render.inVT = true; try { render(); } finally { render.inVT = false; } }
     clearTimeout(build.t); app.style.visibility = ''; const st = strip; strip = null; panels = [];
-    st.style.transition = 'opacity .18s ease-in'; st.style.opacity = '0'; setTimeout(() => st.remove(), 200); };
+    st.style.transition = 'opacity .32s ease'; st.style.opacity = '0'; setTimeout(() => st.remove(), 340); };
   const glide = (from, to, dur, ease) => { cancelAnimationFrame(lensRide.raf); const t0 = performance.now();
     const tick = now => { const u = Math.min(1, (now - t0) / dur); lead(from + (to - from) * ease(u));
       if (u < 1) lensRide.raf = requestAnimationFrame(tick); else finish(to); };
@@ -400,7 +401,7 @@ function capHtml() {
   const sel = S.circle;
   if (!sel) {
     const b = S.life ? head(S.life, 'b') : '';
-    return `<small>Your lake · where you’re going</small>${b
+    return `<small>The lake · where you’re going</small>${b
       ? `<button class="state" data-act="journey">${esc(b)}${ICON.pen}</button>`
       : `<button class="invite" data-act="journey"><span class="plus">+</span><b>Where is your life flowing?</b><span>Tap to write the life you’re moving toward.</span></button>`}`;
   }
@@ -709,7 +710,7 @@ function visionSheet(pos) {
 }
 function journeySheet() {
   const l = S.life;
-  openSheet(`<p class="eyebrow">Your lake</p><h2>Where is your whole life flowing?</h2>
+  openSheet(`<p class="eyebrow">The lake</p><h2>Where is your whole life flowing?</h2>
     <p class="lede">One line for the life you’re moving toward, across all 5 circles. Write it as if it’s already true.</p>
     <div class="vis">${lakeSvg(null, { view: RING_VIEW, all: true })}</div>
     ${field({ name: 'b', value: l ? head(l, 'b') : '', ph: 'Tap to write, or tap the mic and speak…', tone: 'b' })}${btns()}`,

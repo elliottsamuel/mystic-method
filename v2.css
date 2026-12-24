@@ -1171,3 +1171,7 @@ body{background:var(--bg)}
 /* leaving, the menu stays on its nail: it swings back out the way it came in, one smooth arc on the same hinge, fading only at the very end */
 #menu.out .menu-sw{animation:menuHingeOut .5s cubic-bezier(.45,0,.75,.4) both}
 @keyframes menuHingeOut{0%{transform:rotate(0);opacity:1}82%{opacity:1}100%{transform:rotate(-100deg);opacity:0}}
+/* at rest on the Lake (or Trees) the page is solid: its feathered edge only opens as it slides, so nothing behind ever peeks through */
+.strip-p[data-i="0"]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--mk0,0px));mask-image:linear-gradient(90deg,transparent,#000 var(--mk0,0px))}
+.strip-p[data-i="4"]{-webkit-mask-image:linear-gradient(270deg,transparent,#000 var(--mk4,0px));mask-image:linear-gradient(270deg,transparent,#000 var(--mk4,0px))}
+@keyframes riverFlow2{from{background-position-y:0%,var(--bgy,50%)}to{background-position-y:100%,var(--bgy,50%)}}
