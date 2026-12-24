@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.04';
+const VERSION = 'v1.05';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1098,7 +1098,8 @@ function chipFlip(b, on) {
 }
 const gBtns = (next, need) => `<div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button><button class="btn primary" type="button" data-tour="g-next"${need ? ` data-need="${need}"` : ''}>${next}</button></div>`;
 const FEELS_UP = ['Excited', 'Hopeful', 'Calm', 'Grateful', 'Inspired'], FEELS_DOWN = ['Nervous', 'Tired', 'Stuck', 'Overwhelmed', 'Sad'];
-const OKAY = ['Something I’m creating', 'A new chapter', 'Someone I love', 'My work', 'My health', 'An adventure', 'Growing into who I’m becoming', 'Nothing right now'];
+/* one for each circle, in plain words (the circles aren’t named yet): me, my relationships, my work in the world, what I leave behind, why I’m here */
+const OKAY = ['Growing into who I’m becoming', 'The people I love', 'Something I’m creating', 'Making a difference', 'Living my purpose', 'Nothing right now'];
 let tourFeel = [];
 const F_AREA = 2, F_CIRC = 3, F_REVEAL = 7;   // where the steps sit, now that the welcome opens with how you feel
 const SLIDES = [
