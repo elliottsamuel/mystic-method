@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.13';
+const VERSION = 'v1.14';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1148,7 +1148,7 @@ const SLIDES = [
   () => `<div class="bg"><div class="river-bg"></div></div><small>Who you’re becoming</small><h1>There’s who you’ve been, <em>and who you’re becoming.</em></h1>
     <p>The hardest part of growth is letting go of who you were. When you can see them as an old version of yourself, you can choose, again and again, who you want to be next.</p>${gBtns('Let’s look')}`,
   pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-today.webp);--y:-70px"></div></div><small><span class="t-area">Me</span> · your old self</small><h1>Who have you <em>been?</em></h1>
-    <p>The version of you that’s ready to be left behind. Tap any that ring true, or say it your way.</p>
+    <p>The version of you that helped you get to where you are today. Tap any that ring true, or say it your way.</p>
     <div class="sugs" data-f="old"></div>${field({ name: 'old', ph: 'I’ve been someone who…', tone: 'a' })}${vgBtn()}${gBtns('Next', 'old')}`,
   pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-trees.webp);--y:-150px"></div></div><small><span class="t-area">Me</span> · your new self</small><h1>Who are you <em>becoming?</em></h1>
     <p>Say it as if it’s already true.</p>
