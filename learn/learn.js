@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.197';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.198';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
 const EMBED = (location.search.match(/[?&]embed=(feedback|avatar|story)\b/) || [])[1] || null;
@@ -27,11 +27,11 @@ const PRODUCTS = {
   kumara: { name: 'Align with your desire', sub: '5-day mini course', c: 'var(--leaf)', free: true, beta: true, img: 'kumara-path',
     blurb: 'Five days to get clear on what you want in 2027.' },
   'mystic-method': { name: 'Mystic Method', sub: '5-day mini course', c: 'var(--clay)', img: 'mm-path-wide', price: 'Pre-order $5',
-    blurb: 'A simple process for clearer marketing and better products.' },
+    blurb: 'Five days to a marketing plan you believe in.' },
   mlam: { name: 'Market Like a Mystic', sub: '5-week program', c: 'var(--sun)', img: 'mlam', price: 'Enroll',
-    blurb: 'Five weeks with Mystic. Find a message that magnetizes.' },
-  cosmic: { name: 'Cosmic Creativity', sub: '5-week masterclass', c: '#F2C14E', img: 'cosmic-wide', price: '$25,000',
-    blurb: 'A 5-week masterclass on designing transformative experiences.' } };
+    blurb: 'Your Mystic Message, and five pieces of marketing built on it.' },
+  cosmic: { name: 'Cosmic Creativity', sub: '5-week workshop', c: '#F2C14E', img: 'cosmic-wide', price: '$25,000',
+    blurb: 'Five weeks to design a world-class experience for what you offer.' } };
 const CC_START = 'Monday, March 22, 2027';   // proposed: five weeks after Market Like a Mystic ends
 /* updates: newest first. The latest shows on the home page; the bell in the top bar lights up until it’s been read */
 const UPDATES = [
@@ -392,7 +392,7 @@ function about(k) {
       <ul class="mine">
         <li><a href="${MM_SALES}" target="_blank" rel="noopener" style="--pc:#FF8A3D"><img src="img/mm-path-wide.webp" alt=""><span><b>Mystic Method</b><small>5-day mini course</small></span><i>↗</i></a></li>
         <li><a href="${MLAM_SALES}" target="_blank" rel="noopener" style="--pc:var(--sun)"><img src="img/mlam.webp" alt=""><span><b>Market Like a Mystic</b><small>5-week program</small></span><i>↗</i></a></li>
-        <li><button data-act="product" data-p="cosmic" style="--pc:#F2C14E"><img src="img/cosmic-wide.webp" alt=""><span><b>Cosmic Creativity</b><small>5-week masterclass</small></span><i>→</i></button></li>
+        <li><button data-act="product" data-p="cosmic" style="--pc:#F2C14E"><img src="img/cosmic-wide.webp" alt=""><span><b>Cosmic Creativity</b><small>5-week workshop</small></span><i>→</i></button></li>
       </ul>`}
     </div>`;
   dlg.querySelector('.x').onclick = () => dlg.close();
@@ -793,17 +793,18 @@ function locked(k) {
   if (k === 'mystic-method') { setTheme('var(--clay)');
     return `<div class="cover fade"><img src="img/mm-path-wide.webp" alt=""><div class="in">
         <span class="tag">The Mystic Method · 5-day course</span>
-        <h1>Ready to<br><em>make it real?</em></h1>
-        <p>Working hard to grow, but not sure what will actually move the needle? The Mystic Method gives you a simple process for clearer marketing and better products. One short lesson a day, applied to your own business.</p>
-        <ul class="gets"><li>Marketing that sounds like you and reaches the people it’s for, without feeling salesy</li><li>A product or offer shaped around what your people really need</li><li>A clear picture of where you want your business to go, in your own words</li><li>A way through a hard decision or personal challenge that you trust in your gut</li></ul>
+        <h1>Your marketing plan,<br><em>in five days.</em></h1>
+        <p>One short lesson a day, applied to your own business. By day five, you’ll have a simple plan you believe in.</p>
+        <ul class="gets"><li>Who you serve best, and what they really want</li><li>An offer shaped around it</li><li>A clear plan for reaching them, that sounds like you</li></ul>
         <div class="buy"><a class="solid pinkbtn" href="${MM_BUY}" target="_blank" rel="noopener">Pre-order for $5</a><a class="ghost" href="${MM_SALES}" target="_blank" rel="noopener">See what’s inside</a></div>
         <p class="fine">Founding price. Goes up to $50 at launch.</p></div></div>`; }
   setTheme('var(--sun)');
   return `<div class="cover fade"><img src="img/mlam.webp" alt=""><div class="in">
       <span class="tag">5-week group program · Starts January 11</span>
-      <h1>Find your message.<br><em>Magnetize your most loyal fans.</em></h1>
-      <p>Five weeks with Mystic and a small group, finding the message that makes your work impossible to ignore, and a clear plan to share it on a much bigger scale.</p>
-      <ul class="gets"><li>A message that feels true to you, and lands with the people it’s for</li><li>Marketing you’re proud of, without feeling salesy</li><li>A clear plan to share your work far more widely</li></ul>
+      <h1>Get more back from<br><em>your marketing.</em></h1>
+      <p>The people who get the most attention all have something in common: their story, the value they bring and their personality come through so clearly that the right people can’t look away. Mystic calls it a Mystic Message.</p>
+      <p>Over five weeks, with Mystic and a small group, you’ll find yours, and build five pieces of marketing on it, one each week, with live feedback.</p>
+      <ul class="gets"><li>Your Mystic Message: your story, your value and your personality, clear enough to use everywhere</li><li>Five finished pieces of marketing, ready to put to work</li><li>Words for your website, your ads and every introduction that make the right people lean in</li></ul>
       <div class="buy"><a class="solid pinkbtn" href="${MLAM_BUY}" target="_blank" rel="noopener">Enroll</a><a class="ghost" href="${MLAM_SALES}" target="_blank" rel="noopener">Learn more</a></div>
       <p class="fine">Enrollment is limited.</p></div></div>`;
 }
@@ -945,11 +946,13 @@ function cosmicPage() {
       <h1>Congratulations.</h1>
       <p class="cc-big">You’ve made an incredible investment in your future.</p>
       <p>Cosmic Creativity begins <b>${CC_START}</b>. Everything you need will be waiting for you right here.</p>`
-    : `<span class="tag">Premium · 5-week masterclass</span>
+    : `<span class="tag">Premium · 5-week workshop</span>
       <h1>Cosmic<br><em>Creativity</em></h1>
-      <p class="cc-big">A 5-week masterclass on designing transformative experiences.</p>
-      <p>User experience is one of the most valuable skills there is when it comes to building a valuable company.</p>
-      <p>Taught by Mystic, who designed the user experience at a startup from its early days through its $1 billion acquisition.</p>
+      <p class="cc-big">In five weeks, design a world-class experience for your product or service, with Mystic at your side.</p>
+      <p>Think of something you love so much you can’t help telling people about it. That feeling didn’t happen by accident. Someone designed it.</p>
+      <p>This is a hands-on workshop built around your own work. Week by week, we’ll shape every moment someone has with what you offer, from the first time they hear about you to the day they tell a friend.</p>
+      <p>What would it mean for your business if every customer felt that way?</p>
+      <p class="cc-who">Taught by Mystic, who designed the user experience at a startup from its early days through its $1 billion acquisition.</p>
       <div class="cc-buy"><b>$25,000</b><a class="solid cc-go" href="${CC_BUY}" target="_blank" rel="noopener">Enroll</a></div>`}</div></div>`;
 }
 function render() {

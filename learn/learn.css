@@ -1413,3 +1413,5 @@ html.embed body::before,html.embed #app,html.embed .topbar,html.embed header{dis
 .fb-who .fb-whoin{margin-top:12px}
 
 html.embed-story,html.embed-story body{background:#000!important}
+
+.cc-cover .cc-who{opacity:.75;font-size:.92em}
