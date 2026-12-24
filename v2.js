@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.76';
+const VERSION = 'v0.77';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1358,10 +1358,10 @@ let tourSwiped = false;   /* a swipe that starts on the story card moves the fra
     nb = n; const mv = dx * (edge ? .25 : .85);
     s.classList.add('drag'); s.style.setProperty('--dx', mv + 'px'); s.style.setProperty('--p', edge ? 0 : p);
     placeSheet(sheetX(tourAt) - mv, true);
-    if (n) { n.classList.add('peek'); n.style.setProperty('--p', p); n.style.setProperty('--side', dir); } };
+    if (n) { n.classList.add('peek'); n.style.setProperty('--p', p); n.style.setProperty('--side', dir); n.style.setProperty('--px', ((dir * W() + mv) * 1.15).toFixed(1) + 'px'); } };
   const clear = cancel => { const s = cur(); if (s) { s.classList.remove('drag'); s.style.removeProperty('--dx'); s.style.removeProperty('--p'); }
     placeSheet(sheetX(tourAt));
-    if (nb) { const n = nb; nb = null; n.classList.remove('peek'); if (cancel) { n.classList.add('unpeek'); setTimeout(() => n.classList.remove('unpeek'), 450); } n.style.removeProperty('--p'); n.style.removeProperty('--side'); } };
+    if (nb) { const n = nb; nb = null; n.classList.remove('peek'); if (cancel) { n.classList.add('unpeek'); setTimeout(() => n.classList.remove('unpeek'), 450); } n.style.removeProperty('--p'); n.style.removeProperty('--side'); n.style.removeProperty('--px'); } };
   tour.addEventListener('touchstart', e => { tourSwiped = false; lock = ''; dx = 0;
     x0 = e.target.closest('input,textarea,button:not(.kcard)') || tourAt >= ADS ? null : e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   tour.addEventListener('touchmove', e => { if (x0 == null) return; const t = e.touches[0], ddx = t.clientX - x0, ddy = t.clientY - y0;
