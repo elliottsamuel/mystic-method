@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.64';
+const VERSION = 'v0.65';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -573,9 +573,10 @@ const TINT = { base: '#f1e9d8', dim: '#4d4a47' };
 let tintN = 0;
 /* the phone’s bars ease to the new tint over the same time as the shade, instead of snapping */
 const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-let tintNow = hx(TINT.base), tintRaf = 0;
-function dimBars(on) { tintN = Math.max(0, tintN + (on ? 1 : -1)); const m = document.querySelector('meta[name="theme-color"]'); if (!m) return;
-  const from = tintNow.slice(), to = hx(tintN ? TINT.dim : TINT.base), t0 = performance.now(), dur = tintN ? 700 : 500;
+let tintNow = hx('#0c1424'), tintRaf = 0;   /* the page opens on the dark of the loading screen, then eases to paper */
+function dimBars(on) { tintN = Math.max(0, tintN + (on ? 1 : -1)); tintTo(tintN ? TINT.dim : TINT.base, tintN ? 700 : 500); }
+function tintTo(hex, dur) { const m = document.querySelector('meta[name="theme-color"]'); if (!m) return;
+  const from = tintNow.slice(), to = hx(hex), t0 = performance.now();
   cancelAnimationFrame(tintRaf);
   const step = now => { const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
     tintNow = from.map((v, i) => Math.round(v + (to[i] - v) * e));
@@ -1146,7 +1147,7 @@ async function reveal(work) {
   await assets;
   if (work) await work();
   await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
-  html.classList.remove('booting'); boot.classList.add('gone');
+  html.classList.remove('booting'); boot.classList.add('gone'); tintTo(TINT.base, 900);
   /* hand over without replaying anything: the page’s own entrance already happened under the boot one */
   setTimeout(() => { boot.remove(); $$('#app > .view').forEach(n => n.classList.remove('view')); html.classList.remove('boot-in'); }, 1900);
 }

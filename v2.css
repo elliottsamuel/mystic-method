@@ -877,3 +877,38 @@ html.boot-in .fab:not([hidden]){animation-delay:.8s}
 .slide.peek .bg{transform:none;transition:none}
 .slide.unpeek{transition:opacity .4s cubic-bezier(.4,0,.6,1)!important}
 .slide.on,.slide.peek{will-change:opacity,transform}
+
+/* ---------- the loading screen: the wordmark at the centre, soft smoke rings drifting out from behind it ---------- */
+.loading{gap:0;background:radial-gradient(ellipse at 50% 50%,#18243f,#0c1424 68%)}
+.loading p{position:relative;z-index:1;margin:0;font-size:24px;letter-spacing:.03em;animation:wmIn 1.4s cubic-bezier(.2,.7,.2,1) both}
+.loading p b{color:#e0458f}
+@keyframes wmIn{from{opacity:0;filter:blur(6px);letter-spacing:.12em}to{opacity:1;filter:none;letter-spacing:.03em}}
+.smoke{position:absolute;left:50%;top:50%;width:0;height:0}
+.smoke i{position:absolute;left:-130px;top:-46px;width:260px;height:92px;border-radius:50%;opacity:0;
+  border:7px solid color-mix(in srgb,var(--c) 55%,#fff 0%);filter:blur(4px);box-shadow:0 0 22px 2px color-mix(in srgb,var(--c) 40%,transparent),inset 0 0 18px 1px color-mix(in srgb,var(--c) 35%,transparent);
+  transform:scale(.35);animation:smoke 6s cubic-bezier(.22,.6,.3,1) infinite}
+.smoke i:nth-child(1){--c:#ff8fc4}.smoke i:nth-child(2){--c:#ffd27a;animation-delay:1.2s}.smoke i:nth-child(3){--c:#7fe0c8;animation-delay:2.4s}
+.smoke i:nth-child(4){--c:#b79bff;animation-delay:3.6s}.smoke i:nth-child(5){--c:#8fc8ff;animation-delay:4.8s}
+@keyframes smoke{0%{opacity:0;transform:translateY(0) scale(.35) rotate(0deg);border-width:9px}
+  18%{opacity:.55}
+  60%{opacity:.3;border-width:4px}
+  100%{opacity:0;transform:translateY(-26px) scale(1.7) rotate(4deg);border-width:2px;filter:blur(10px)}}
+.lring{display:none}
+@media (prefers-reduced-motion:reduce){.smoke i{animation:none}}
+/* the loader leaves softly, with no flash of the page behind */
+#boot{transition:opacity 1s cubic-bezier(.4,0,.2,1)}
+#boot.gone .loading{transform:scale(1.04);filter:blur(2px);transition:transform 1s cubic-bezier(.4,0,.2,1),filter 1s}
+
+/* ---------- the welcome: words glide in from the side, like the app’s tabs; the eyebrow settles in with its letters easing together ---------- */
+.slide{transform:translateX(90px)}
+.slide.past{transform:translateX(-90px)}
+.slide .bg{transform:translateX(-90px)}
+.slide.past .bg{transform:translateX(90px)}
+.slide.on .bg{transform:translateX(calc(var(--dx,0px) * -1))}
+.slide{transition:opacity .7s cubic-bezier(.4,0,.6,1) 1.1s,transform 1.2s cubic-bezier(.22,1,.36,1)}
+.slide.on{transition:opacity 1.5s cubic-bezier(.4,0,.2,1),transform 1.2s cubic-bezier(.22,1,.36,1)}
+.slide .bg{transition:transform 1.2s cubic-bezier(.22,1,.36,1)}
+.slide.drag,.slide.drag .bg,.slide.peek,.slide.peek .bg{transition:none}
+.slide>small{display:block;letter-spacing:.3em}
+.slide:not(.on)>small{letter-spacing:.62em;filter:blur(3px)}
+.slide.on>small{letter-spacing:.3em;filter:none;transition:opacity 1.4s cubic-bezier(.33,0,.2,1) .45s,letter-spacing 1.8s cubic-bezier(.22,1,.36,1) .45s,filter 1.4s ease .45s,transform 1.8s cubic-bezier(.22,1,.36,1) .45s!important}
