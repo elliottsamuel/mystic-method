@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.50';
+const VERSION = 'v0.51';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -340,7 +340,7 @@ function capHtml() {
   const c = circle(sel) || {}, v = (c.vision_river || c.vision || '').trim(), f = (c.vision_lake || '').trim();
   return `<small>${esc(cname(sel))} · the vision</small>${v || f
     ? `<button class="state" data-act="vision">${esc(v || f)}${v && f ? `<span class="feel">${esc(f)}</span>` : ''}${ICON.pen}</button>`
-    : `<button class="invite" data-act="vision" style="border-color:${COL[sel]}88"><span class="plus">+</span><b>Write your ${esc(cname(sel))} vision</b><span>How this part of your life looks and feels when it’s true.</span></button>`}`;
+    : `<button class="invite" data-act="vision" style="border-color:${COL[sel]}88"><span class="plus">+</span><b>Write your ${esc(cname(sel))} vision</b><span>Who you’re being, and what’s happening, when it’s true.</span></button>`}`;
 }
 function belowHtml() {
   const sel = S.circle;
@@ -630,8 +630,8 @@ function visionSheet(pos) {
   openSheet(`<p class="eyebrow">${esc(name)} · the vision</p><h2>How does ${esc(name)} look and feel when it’s true?</h2>
     <p class="lede">Write it in the present, as if it’s already here.</p>
     <div class="vis">${lakeSvg(pos, { view: RING_VIEW })}</div>
-    ${field({ name: 'river', label: 'River · How it looks', value: c.vision_river || c.vision || '', ph: 'What’s happening, what you see…', tone: 'b' })}
-    ${field({ name: 'lake', label: 'Lake · How it feels', value: c.vision_lake || '', ph: 'What you feel underneath…', tone: 'lk' })}${btns()}`,
+    ${field({ name: 'river', label: 'River · What’s happening', value: c.vision_river || c.vision || '', ph: 'What’s happening, what you see…', tone: 'b' })}
+    ${field({ name: 'lake', label: 'Lake · Who you’re being', value: c.vision_lake || '', ph: 'Who you are when it’s true, and how it feels…', tone: 'lk' })}${btns()}`,
   async () => { const r = one(val('river')), l = one(val('lake'));
     await patch('circles', c, { vision_river: r, vision_lake: l, vision: r, updated_at: nowIso() }); }, { roomy: true });
 }
@@ -934,10 +934,10 @@ const SLIDES = [
   () => `<div class="bg">${lakeSvg(null, { all: true, view: TOUR_VIEW })}</div><small>Mystic Method</small><h1>What if getting there didn’t take <em>more effort?</em></h1>
     <p>Every system you’ve tried lives in your head: more lists, more tracking, more push. This one starts with what you truly want. Get clear, get aligned, and let the next step find you.</p>`,
   () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>The Lake</small><h1>Stop growing one part of your life <em>at the cost of the rest.</em></h1>
-    <p>Self, Ohana, Collective, Afterglow, Kumara. Hold a vision for each of your 5 circles, how it looks and how it feels when it’s true, and your whole life starts moving together.</p>`,
-  () => `<div class="bg"><div class="river-bg"></div></div><small>The River</small><h1>Goals push.<br><em>A clear vision pulls.</em></h1>
-    <p>Say honestly where you are. Picture where you’re going, already true. The gap stops feeling like pressure and starts feeling like a current carrying you.</p>
-    <div class="mini-ab"><div class="abrow b"><i>B</i><span>My book is out in the world, and readers love it.</span></div><div class="abgap"></div><div class="abrow a"><i>A</i><span>Three chapters written, and a lot of doubt.</span></div></div>`,
+    <p>Self, Ohana, Collective, Afterglow, Kumara. Hold a vision for each of your 5 circles, who you’re being and what’s happening when it’s true, and your whole life starts moving together.</p>`,
+  () => `<div class="bg"><div class="river-bg"></div></div><small>River and Lake</small><h1>Your best moves flow from <em>who you’re being.</em></h1>
+    <p>We obsess over the River: the tactics, the metrics, the doing. But most of it lives in the Lake beneath: who you’re being, what you believe, the energy you bring. Align both, and the right actions come naturally.</p>
+    <div class="mini-rl"><div class="rl r"><small>The River · what you’re doing</small><span>My book is out in the world, and readers love it.</span></div><div class="rl l"><small>The Lake · who you’re being</small><span>I trust my voice, and I write from joy.</span></div></div>`,
   () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Today</small><h1>Put down<br><em>the endless list.</em></h1>
     <p>A few aligned actions, the ones that feel right today, carry you further than a hundred tasks you’re forcing. End each day lighter, not behind.</p>`,
   () => `<div class="bg">${lakeSvg(2, { view: TOUR_VIEW })}</div><small>Trees</small><h1>Your best ideas <em>deserve to grow.</em></h1>
