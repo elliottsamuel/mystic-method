@@ -7,10 +7,10 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.195';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.196';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
-const EMBED = (location.search.match(/[?&]embed=(feedback|avatar)\b/) || [])[1] || null;
+const EMBED = (location.search.match(/[?&]embed=(feedback|avatar|story)\b/) || [])[1] || null;
 if (EMBED) document.documentElement.classList.add('embed');
 const toApp = msg => { try { parent.postMessage({ mm: true, ...msg }, location.origin); } catch (e) {} };
 const MM_SALES = 'https://mysticmethod.com';
@@ -1225,7 +1225,23 @@ function preview() {
   if (dlg.open) return;
   noteSheet('meadow', ['Preview', '#FFB36B'], 'This is a preview.', '<p>Mystic Meadow is still in testing. I’ll let you know when it’s finished.</p>', 'Got it');
 }
-if (DEMO) store.me().then(enter);
+/* the Kumara story by itself (the app shows it in a frame). It ends with a next step that fits where it was opened from:
+   ?end=welcome (the app’s welcome) or ?end=app (inside the app). Anyone can watch it, signed in or not */
+const STORY_ENDS = { welcome: ['Get started', 'Your story starts here.'], app: ['Back to my lake', ''] };
+function storyEmbed() {
+  document.documentElement.classList.add('embed-story');
+  const end = (location.search.match(/[?&]end=([a-z-]+)/) || [])[1] || '', [label, note] = STORY_ENDS[end] || ['Close', ''];
+  const music = new Audio(STORY_MIX); music.volume = 0;
+  const go = autoplay => import('./story.js?v=46').then(m => {
+    window.__story = m.openStory({ autoplay, music, gain: null, mixed: true,
+      onBegin: () => toApp({ story: 'begin' }), onClose: () => toApp({ close: true }), onDone: () => note });
+    const b = document.querySelector('.st-begin'); if (b) b.textContent = label;
+    toApp({ ready: true }); }).catch(e => { console.error(e); toApp({ close: true }); });
+  /* it starts at once if this frame may play sound; otherwise it waits on its own play button */
+  const tryPlay = music.play(); if (tryPlay && tryPlay.then) tryPlay.then(() => go(true), () => go(false)); else go(true);
+}
+if (EMBED === 'story') storyEmbed();
+else if (DEMO) store.me().then(enter);
 else {
   client = supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } });
   client.auth.onAuthStateChange((_e, session) => setTimeout(() => {

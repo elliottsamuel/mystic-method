@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.51';
+const VERSION = 'v0.52';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -782,13 +782,14 @@ function openMeadow(kind) {
 function closeMeadow() {
   const fr = $('#meadowFrame'), sh = $('.mf-shade'); if (!fr) return; dimBars(false);
   fr.classList.remove('in'); if (sh) sh.classList.remove('in');
-  document.documentElement.classList.remove('locked');
+  if (tour.hidden) document.documentElement.classList.remove('locked');
   setTimeout(() => { fr.parentNode && fr.parentNode.removeChild(fr); sh && sh.parentNode && sh.parentNode.removeChild(sh); }, 320);
 }
 window.addEventListener('message', e => {
   if (e.origin !== location.origin || !e.data || !e.data.mm) return;
   if (e.data.ready) { const fr = $('#meadowFrame'); if (fr) fr.classList.add('in'); const sh = $('.mf-shade'); if (sh) sh.classList.add('ready'); }
   if ('avatar' in e.data) { S.avatar = e.data.avatar; paintMe(); }
+  if (e.data.story === 'begin') { closeMeadow(); setTimeout(() => storyBegin(storyCtx), 200); }
   if (e.data.close) closeMeadow();
 });
 
@@ -930,16 +931,32 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = fal
   toast.t = setTimeout(() => { t.classList.remove('in'); toast.h = setTimeout(() => (t.hidden = true), 420); }, 2800); }
 
 /* ---------- welcome tour (new people) ---------- */
+/* ---------- the Kumara story: one card, used anywhere; it opens the story full screen (the Meadow’s own player, so a change there shows everywhere) ---------- */
+const storyCard = (ctx = 'welcome') => `<button type="button" class="kcard" data-story="${ctx}" aria-label="Play the story of Kumara">
+  <span class="kc-pic"><img src="learn/img/story/lake.webp" alt=""><img class="kc-b" src="learn/img/story/onward.webp" alt=""></span>
+  <span class="kc-play" aria-hidden="true"><i></i></span><span class="kc-t"><b>The story of Kumara</b><small>4 min · sound on</small></span></button>`;
+let storyCtx = '';
+function openStoryFull(ctx) {
+  if ($('#meadowFrame')) return;
+  storyCtx = ctx; stopMic && stopMic();
+  const shade = document.createElement('div'); shade.className = 'mf-shade story'; document.body.appendChild(shade);
+  const fr = document.createElement('iframe'); fr.id = 'meadowFrame'; fr.className = 'mf story'; fr.title = 'The story of Kumara'; fr.allow = 'autoplay';
+  fr.src = `learn/?embed=story&end=${encodeURIComponent(ctx)}`; document.body.appendChild(fr);
+  document.documentElement.classList.add('locked'); dimBars(true); requestAnimationFrame(() => shade.classList.add('in'));
+}
+/* where the story’s end button leads, by where it was opened */
+function storyBegin(ctx) { if (ctx === 'welcome' && !tour.hidden) tourGo(ADS); }
+document.addEventListener('click', e => { const k = e.target.closest('.kcard[data-story]'); if (k) { e.stopPropagation(); openStoryFull(k.dataset.story); } }, true);
 const SLIDES = [
   () => `<div class="bg">${lakeSvg(null, { all: true, view: TOUR_VIEW })}</div><small>Mystic Method</small><h1>What if getting there didn’t take <em>more effort?</em></h1>
-    <p>Every system you’ve tried lives in your head: more lists, more tracking, more push. This one starts with what you truly want. Get clear, get aligned, and let the next step find you.</p>`,
+    <p>Every system you’ve tried lives in your head. This one starts with what you truly want, and lets the next step find you.</p>`,
   () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>The Lake</small><h1>Stop growing one part of your life <em>at the cost of the rest.</em></h1>
-    <p>Self, Ohana, Collective, Afterglow, Kumara. Hold a vision for each of your 5 circles, who you’re being and what’s happening when it’s true, and your whole life starts moving together.</p>`,
+    <p>Hold a clear vision for every part of your life, and watch it all start moving together.</p>`,
   () => `<div class="bg"><div class="river-bg"></div></div><small>River and Lake</small><h1>Your best moves flow from <em>who you’re being.</em></h1>
-    <p>We obsess over the River: the tactics, the metrics, the doing. But most of it lives in the Lake beneath: who you’re being, what you believe, the energy you bring. Align both, and the right actions come naturally.</p>
-    <div class="mini-rl"><div class="rl r"><small>The River · what you’re doing</small><span>My book is out in the world, and readers love it.</span></div><div class="rl l"><small>The Lake · who you’re being</small><span>I trust my voice, and I write from joy.</span></div></div>`,
+    <p>We obsess over the doing. But most of it lives beneath: who you’re being, what you believe, the energy you bring.</p>
+    ${storyCard()}`,
   () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Today</small><h1>Put down<br><em>the endless list.</em></h1>
-    <p>A few aligned actions, the ones that feel right today, carry you further than a hundred tasks you’re forcing. End each day lighter, not behind.</p>`,
+    <p>A few aligned actions, the ones that feel right today, carry you further than a hundred tasks you’re forcing.</p>`,
   () => `<div class="bg">${lakeSvg(2, { view: TOUR_VIEW })}</div><small>Trees</small><h1>Your best ideas <em>deserve to grow.</em></h1>
     <p>They arrive in the shower, on a walk, mid-meditation, then vanish into a notes app you never open. Plant them here, tend them, and watch the right ones become real.</p>
     <div class="growrow">${Object.keys(GROWTH).map(g => `<span>${GICON[g]}${GROWTH[g]}</span>`).join('')}</div>`,
