@@ -12,7 +12,9 @@ const DEMO = /[?&]demo\b/.test(location.search);
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
 const EMBED = (location.search.match(/[?&]embed=(feedback|avatar|story)\b/) || [])[1] || null;
 if (EMBED) document.documentElement.classList.add('embed');
-const toApp = msg => { try { parent.postMessage({ mm: true, ...msg }, location.origin); } catch (e) {} };
+const MM_HOSTS = ['https://midlife-mystic.com', 'https://www.midlife-mystic.com'];   // sites that may show the story in a frame
+const toApp = msg => { try { parent.postMessage({ mm: true, ...msg }, location.origin); } catch (e) {}
+  try { const o = document.referrer && new URL(document.referrer).origin; if (o && MM_HOSTS.includes(o)) parent.postMessage({ mm: true, ...msg }, o); } catch (e) {} };
 const MM_SALES = 'https://mysticmethod.com';
 const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08';
 const MLAM_SALES = 'https://marketlikeamystic.com/';
@@ -1244,7 +1246,7 @@ function preview() {
 }
 /* the Kumara story by itself (the app shows it in a frame). It ends with a next step that fits where it was opened from:
    ?end=welcome (the app’s welcome) or ?end=app (inside the app). Anyone can watch it, signed in or not */
-const STORY_ENDS = { welcome: ['Start from being', ''], app: ['Back to my lake', ''] };
+const STORY_ENDS = { welcome: ['Start from being', ''], app: ['Back to my lake', ''], journey: ['Begin the journey', ''] };
 function storyEmbed() {
   document.documentElement.classList.add('embed-story');
   const end = (location.search.match(/[?&]end=([a-z-]+)/) || [])[1] || '', [label, note] = STORY_ENDS[end] || ['Close', ''];
