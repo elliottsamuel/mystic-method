@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.02';
+const VERSION = 'v1.03';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1088,12 +1088,13 @@ function chipFlip(b, on) {
   const w = b.parentNode, kids = [...w.children], r0 = kids.map(k => k.getBoundingClientRect());
   b.classList.toggle('on', on);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !b.animate) return;
-  /* like jelly beans on a shelf: the chosen one plumps a little, the others slide along and settle, with no spring */
-  const r1 = kids.map(k => k.getBoundingClientRect()), ease = 'cubic-bezier(.25,.8,.3,1)';
+  /* like jelly beans on a shelf: neighbours on the same row nudge along; one pushed off the end
+     doesn't fly across the screen, it simply tips onto the start of the next row */
+  const r1 = kids.map(k => k.getBoundingClientRect()), ease = 'cubic-bezier(.2,.7,.3,1)';
   kids.forEach((k, i) => { const dx = r0[i].left - r1[i].left, dy = r0[i].top - r1[i].top;
-    if (k === b) k.animate([{ transform: `translate(${dx}px,${dy}px) scale(1)` }, { transform: 'scale(1.05)', offset: .5 }, { transform: 'none' }], { duration: 380, easing: ease });
-    else if (dy) k.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'translate(0,1.5px)', offset: .8 }, { transform: 'none' }], { duration: 440, easing: ease });   // a small drop onto the next shelf
-    else if (dx) k.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 360, easing: ease }); });
+    if (k === b) k.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'scale(1.04)', offset: .5 }, { transform: 'none' }], { duration: 300, easing: ease });
+    else if (Math.abs(dy) > 4) k.animate([{ transform: `translate(-14px,${dy > 0 ? -6 : 6}px)`, opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 280, easing: ease });
+    else if (dx) k.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 260, easing: ease }); });
 }
 const gBtns = (next, need) => `<div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button><button class="btn primary" type="button" data-tour="g-next"${need ? ` data-need="${need}"` : ''}>${next}</button></div>`;
 const FEELS_UP = ['Excited', 'Hopeful', 'Calm', 'Grateful', 'Inspired'], FEELS_DOWN = ['Nervous', 'Tired', 'Stuck', 'Overwhelmed', 'Sad'];
