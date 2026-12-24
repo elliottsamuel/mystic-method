@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.74';
+const VERSION = 'v0.75';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -328,10 +328,11 @@ function paintNav() {
   nav.addEventListener('touchmove', e => { if (x0 == null) return; const dx = e.touches[0].clientX - x0; if (!moved && Math.abs(dx) < 6) return;
     if (!moved) cancelAnimationFrame(lensRide.raf);
     moved = true; lead(Math.max(-.15, Math.min(4.15, i0 + dx / step()))); }, { passive: true });
-  /* one sheet: all five pages laid side by side on a single strip that slides with the lens, the same way it goes.
-     The River, Today and Drops pages share one flowing river painting that holds still behind them;
-     the lake and the trees dissolve into it across their seams, so the whole bar reads as one drawn sheet */
-  const FEATHER = 140;
+  /* one canvas: all five pages laid side by side on a single strip that slides with the lens, the same way it goes.
+     The River, Today and Drops pages share one flowing river painting that holds still behind them while you move
+     between them. Toward the lake or the trees, the river travels with its page like the rest of the sheet, and the
+     two paintings overlap across a soft seam that moves with them, so there is never a hard edge */
+  const FEATHER = 150;
   let strip = null, panels = [], river = null, startTab = 0;
   const build = () => {
     startTab = Math.max(0, TABS.findIndex(t => t[0] === S.tab));
@@ -346,12 +347,14 @@ function paintNav() {
     const pl = pill(); if (pl) { pl.classList.add('drag'); pl.style.setProperty('--i', f); }
     const W = innerWidth;
     panels.forEach((n, i) => { n.style.transform = `translate3d(${Math.round((f - i) * W)}px,0,0)`; });
-    /* the river shows where its three pages are, reaching a little under the lake and the trees for the dissolve */
-    /* the dissolve only opens once the sheet is moving, so nothing shifts the moment you pick up the lens */
-    const fl = FEATHER * Math.max(0, Math.min(1, f / .3)), ft = FEATHER * Math.max(0, Math.min(1, (4 - f) / .3));
-    strip.style.setProperty('--fl', fl.toFixed(1) + 'px'); strip.style.setProperty('--ft', ft.toFixed(1) + 'px');
-    const L = (f - 3) * W - ft, R = f * W + fl;
-    river.style.clipPath = `inset(0 ${Math.max(0, W - R).toFixed(1)}px 0 ${Math.max(0, L).toFixed(1)}px)`;
+    /* the river rides with page 1 on the way to the lake and with page 3 on the way to the trees; it reaches FEATHER
+       under the neighbouring painting, whose edge fades over it, so the seam is soft and travels with the sheet */
+    const shift = f < 1 ? (f - 1) * W : f > 3 ? (f - 3) * W : 0;
+    river.style.transform = `translate3d(${Math.round(shift)}px,0,0)`;
+    river.style.left = (f > 3 ? -FEATHER : 0) + 'px'; river.style.right = (f < 1 ? -FEATHER : 0) + 'px';
+    strip.style.setProperty('--fl', FEATHER + 'px'); strip.style.setProperty('--ft', FEATHER + 'px');
+    /* the river darkens for its text only as its own pages come into view */
+    river.style.setProperty('--dark', Math.max(0, Math.min(1, f, 4 - f)).toFixed(3));
     const g = Math.max(1, Math.min(3, f)), P = [15, 50, 85], a = Math.min(1, Math.floor(g - 1)), u = g - 1 - a;
     river.style.backgroundPositionX = (P[a] + (P[a + 1] - P[a]) * u).toFixed(2) + '%'; };
   const finish = k => { const pl = pill(); pl.classList.remove('drag'); pl.style.setProperty('--i', k); quiet = Date.now();
@@ -494,15 +497,16 @@ function dropsView() {
 }
 
 /* the five stages, painted: seed, sapling, branch, tree and timber in a row on one hill, each named beneath */
-const GROW_X = { seed: 18, sapling: 35, branch: 49, tree: 63, stump: 88 };
-const growArt = () => `<figure class="grow-art"><img src="img/w-trees.webp" alt="A seed, a sapling, a young branching tree, a full tree and a cut log in a row on a hill">${Object.keys(GROWTH).map(g => `<span style="left:${GROW_X[g]}%">${GROWTH[g]}</span>`).join('')}</figure>`;
+const GROW_X = { seed: 13, sapling: 30, branch: 43, tree: 63, stump: 87 };
+/* the five stages, labelled where they stand in the Trees header painting */
+const growLabels = () => `<div class="grow-lab" aria-hidden="true">${Object.keys(GROWTH).map(g => `<span style="left:${GROW_X[g]}%">${GROWTH[g]}</span>`).join('')}</div>`;
 function ripplesView() {
   const list = S.ripples.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-  return `<div><header class="phead trees-head"><div class="ttl"><h1>Trees</h1><p>Every idea starts as a seed. Plant it here, tend it, and watch the ones that matter grow into trees.</p></div></header>
+  return `<div><header class="phead trees-head" role="img" aria-label="A seed, a sapling, a young branching tree, a full tree and a cut log in a row on a hill">${growLabels()}<div class="ttl"><h1>Trees</h1><p>Every idea starts as a seed. Plant it here, tend it, and watch the ones that matter grow into trees.</p></div></header>
     <section class="sec"><div class="glass catch" id="catch">${field({ name: 'idea', ph: 'Plant an idea…' })}<div class="btns" style="margin-top:10px"><button class="btn primary" data-act="add-ripple">Plant it</button></div></div>
-    ${list.length ? `${growArt()}<div class="list" style="margin-top:16px">${list.map(r => { const cur = byId(r.current_id);
+    ${list.length ? `<div class="list" style="margin-top:16px">${list.map(r => { const cur = byId(r.current_id);
       return `<button class="rip" data-act="ripple" data-id="${r.id}"><span class="gico">${GICON[r.growth] || GICON.seed}</span><span class="t">${esc(r.text)}<small>${GROWTH[r.growth] || 'Seed'}${cur ? ' · ' + esc(cur.title) : ''}</small></span></button>`; }).join('')}</div>`
-      : `${growArt()}<p class="empty-note" style="margin-top:10px">Seed, sapling, branch, tree, timber. Each idea grows at its own pace, and timber is one you’ve cut down to build with later.</p>`}</section></div>`;
+      : `<p class="empty-note" style="margin-top:10px">Seed, sapling, branch, tree, timber. Each idea grows at its own pace, and timber is one you’ve cut down to build with later.</p>`}</section></div>`;
 }
 
 function crumbsOf(c) {
@@ -1011,8 +1015,8 @@ function openStoryFull(ctx) {
 function storyBegin(ctx) { /* back to the frame they were on: the story closes, nothing else moves */ }
 document.addEventListener('click', e => { const k = e.target.closest('.kcard[data-story]'); if (k && tourSwiped) { e.stopPropagation(); e.preventDefault(); tourSwiped = false; return; } if (k) { e.stopPropagation(); openStoryFull(k.dataset.story); } }, true);
 const SLIDES = [
-  () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>The Mystic Method</small><h1>What if getting there didn’t take <em>more effort?</em></h1>
-    <p>Every system you’ve tried asks you to push harder. This one starts with how it would feel to have what you truly want.</p>`,
+  () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>The Mystic Method</small><h1>What if getting there didn’t require <em>working harder?</em></h1>
+    <p>Conventional wisdom says if you’re not where you want to be, work harder. The Mystic Method starts with how it would feel to have what you truly want, because that’s available to you right now.</p>`,
   () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>The 5 Circles</small><h1>Stop growing one part of your life <em>at the cost of the rest.</em></h1>
     <p>Hold a clear vision for every part of your life, and watch it all start moving together.</p>`,
   () => `<div class="bg"><div class="river-bg"></div></div><small>The Lake</small><h1>Your best moves flow from <em>who you’re being.</em></h1>
@@ -1056,6 +1060,11 @@ const HEROES = [
 const HERO_CRED = {"mandela": "South Africa The Good News, CC BY 2.0", "gandhi": "Elliott & Fry, Public domain", "mlk": "Dick DeMarsico, Public domain", "tubman": "Horatio Seymour Squyer, Public domain", "kahlo": "Guillermo Kahlo, Public domain", "picasso": "Unknown, Public domain", "vangogh": "Vincent van Gogh, Public domain", "curie": "Henri Manuel, Public domain", "einstein": "Orren Jack Turner, Princeton, N.J, Public domain", "tesla": "Napoleon Sarony, Public domain", "earhart": "Underwood & Underwood, Public domain", "keller": "Unknown, Public domain", "angelou": "Clinton Library, Public domain", "oprah": "aphrodite-in-nyc (Flickr), CC BY 2.0", "jobs": "Matthew Yohe, CC BY-SA 3.0", "ali": "Ira Rosenberg, Public domain", "serena": "Edwin Martinez, CC BY 2.0", "goodall": "U.S. Department of State from United States, Public domain", "dalai": "Luca Galuzzi (Lucag), CC BY-SA 2.5", "marley": "Eddie Mallin, CC BY 2.0", "davinci": "Leonardo da Vinci, Public domain", "hepburn": "Paramount-photo by Bud Fraker, Public domain", "armstrong": "Unknown, Public domain", "malala": "Russell Watkins/Department for International Development, CC BY 2.0", "thoreau": "Benjamin D. Maxham, Public domain"};
 /* what each interest can become: something to go and see, to learn, to make, to read. The circle it lives in comes along. */
 const INTERESTS = {
+  art: ['Art', 1, [['Make', 'Paint or draw something you’re proud to hang'], ['Be', 'Show your work in a gallery'], ['Learn', 'Take a class in the medium you love'], ['Make', 'Fill a sketchbook from cover to cover'], ['Go', 'See the Louvre and the Musée d’Orsay in Paris']]],
+  love: ['Love', 2, [['Be', 'Share my life with someone who truly sees me'], ['Be', 'Fall in love again with the person I’m with'], ['Make', 'Build a marriage that feels like home'], ['Be', 'Love without holding back'], ['Read', 'Read All About Love by bell hooks']]],
+  family: ['Family', 2, [['Make', 'Raise a family full of laughter'], ['Be', 'Be the parent I always wanted'], ['Make', 'Bring the family together every year'], ['Be', 'Heal things with someone I love'], ['Go', 'Take the whole family somewhere unforgettable']]],
+  home: ['Home', 1, [['Make', 'Live in a home that feels like me'], ['Go', 'Live by the ocean'], ['Make', 'Build a house with my own hands'], ['Be', 'Put down roots in a place I love'], ['Make', 'Turn my home into a place people gather']]],
+  health: ['Health', 1, [['Be', 'Feel strong and alive in my body'], ['Be', 'Wake up rested and full of energy'], ['Be', 'Move every day in a way I enjoy'], ['Make', 'Cook food that makes me feel good'], ['Be', 'Feel at peace in my own skin']]],
   art: ['Art', 1, [['Go', 'Spend a week painting in Provence, where Van Gogh painted'], ['Learn', 'Take a painting class and finish your first canvas'], ['Go', 'Wander the Louvre and the Musée d’Orsay in Paris'], ['Make', 'Create a piece of art that hangs in your home'], ['Read', 'Read Big Magic by Elizabeth Gilbert']]],
   music: ['Music', 1, [['Learn', 'Learn to play the instrument you’ve always loved'], ['Go', 'Go to Vienna, the city of Mozart and Beethoven'], ['Make', 'Write and record a song of your own'], ['Be', 'Sing or play in front of people'], ['Read', 'Read This Is Your Brain on Music by Daniel Levitin']]],
   science: ['Science', 1, [['Go', 'Visit CERN in Geneva, where scientists study the tiniest things in the universe'], ['Learn', 'Take a course in the science that fascinates you'], ['Go', 'Travel to see a total solar eclipse'], ['Make', 'Build or invent something that solves a real problem'], ['Read', 'Read A Short History of Nearly Everything by Bill Bryson']]],
@@ -1079,6 +1088,20 @@ const TAG_IC = { Go: '<path d="M12 21s-6-5.3-6-11a6 6 0 0 1 12 0c0 5.7-6 11-6 11
   Make: '<path d="M14.5 4.5l5 5L9 20H4v-5z"/><path d="M12 7l5 5"/>', Read: '<path d="M4 5c3-1 5-1 8 1 3-2 5-2 8-1v14c-3-1-5-1-8 1-3-2-5-2-8-1z"/><path d="M12 6v14"/>', Be: '<path d="M12 3l2.4 5.6 6 .5-4.6 4 1.4 5.9L12 16l-5.2 3 1.4-5.9-4.6-4 6-.5z"/>' };
 const svgI = (d, w = 20) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 let heroShown = [], heroPick = [], qualPick = [], tourInt = '', tourDream = '';
+/* the dream step: the kinds of dream to tap, what they picked, and which of its three parts is showing */
+const DREAM_KINDS = ['music', 'art', 'writing', 'business', 'love', 'family', 'home', 'health', 'travel', 'adventure', 'nature', 'spirit', 'helping', 'learning', 'design', 'film', 'sport', 'science', 'space', 'justice'];
+let dCats = [], dPicks = [], dPh = 0;
+function dreamShow(ph) { dPh = ph; $$('.dph', tour).forEach(d => d.classList.toggle('on', +d.dataset.ph === ph));
+  if (ph === 1) { const w = $('.dopts', tour); w.innerHTML = dCats.flatMap(k => INTERESTS[k][2].filter(([t]) => t !== 'Read').map(([t, d]) => [k, t, d])).map(([k, t, d], n) =>
+      `<button type="button" class="want clar area dream${dPicks.includes(d) ? ' on' : ''}" data-tour="dopt" data-d="${esc(d)}" style="--c:${COL[n % 5 + 1]}"><i>${svgI(TAG_IC[t] || TAG_IC.Be, 19)}</i><span><b>${esc(d)}</b></span><b class="tick" aria-hidden="true">${svgI('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 15)}</b></button>`).join(''); }
+  if (ph === 2) { const c = $('.dchosen', tour); c.innerHTML = dPicks.map(d => `<span>${esc(d)}</span>`).join(''); }
+  dreamNext(); const sl = $('.slide.on', tour); if (sl) sl.scrollTo({ top: 0, behavior: 'smooth' }); }
+function dreamNext() { const nx = $('[data-tour="dnext"]', tour); if (!nx) return;
+  nx.disabled = dPh === 0 ? !dCats.length : dPh === 1 ? !dPicks.length : false;
+  nx.textContent = dPh === 2 && !tval('dream') ? 'Skip' : 'Next';
+  const c = $('.dcount', tour); if (c) c.textContent = dPicks.length ? `${dPicks.length} chosen. Choose any others that fit.` : 'Choose any that fit.'; }
+/* what they dream of, in their words if they wrote some, else the first thing they picked */
+const dreamText = () => tval('dream') || dPicks[0] || '';
 const heroBy = k => HEROES.find(h => h[0] === k);
 const HERO_SHORT = { davinci: 'Leonardo', mlk: 'Dr. King', dalai: 'Dalai Lama', vangogh: 'Van Gogh', oprah: 'Oprah', serena: 'Serena', malala: 'Malala', gandhi: 'Gandhi' };
 const heroShort = k => HERO_SHORT[k] || heroBy(k)[1].split(' ').slice(-1)[0];
@@ -1087,16 +1110,24 @@ function heroDeal() { const out = HEROES.filter(h => !heroShown.includes(h[0]) &
 const heroTile = (k, n) => { const h = heroBy(k); return `<button type="button" class="hface${heroPick.includes(k) ? ' on' : ''}" data-tour="hero" data-k="${k}" style="--n:${n}"><span class="hp"><img src="img/heroes/${k}.webp" alt="" loading="eager"><b class="tick">${svgI('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 16)}</b></span><b class="hn">${h[1]}</b><small class="hc">${h[2]}</small></button>`; };
 function paintHeroes(spin) { const g = $('.heroes', tour); if (!g) return;
   const tiles = $$('.hface:not(.roll)', g);
-  if (!spin || tiles.length !== 5) { g.innerHTML = heroShown.map(heroTile).join('') + `<button type="button" class="hface roll" data-tour="roll" aria-label="Show me other people"><span class="hp"><i class="dice">${svgI('<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>', 30)}</i></span><b class="hn">Show me others</b><small class="hc">Roll for new faces</small></button>`; return paintPills(); }
+  if (!spin || tiles.length !== 5) { g.innerHTML = heroShown.map(heroTile).join('') + `<button type="button" class="hface roll" data-tour="roll" aria-label="Show me other people"><span class="hp"><i class="dice">${svgI('<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/>', 28)}</i></span><b class="hn">Show me others</b><small class="hc">New faces</small></button>`; return paintPills(); }
+  if (g.classList.contains('spinning')) return;
   g.classList.add('spinning'); const roll = $('.roll', g); roll.classList.remove('rolling'); void roll.offsetWidth; roll.classList.add('rolling');
-  tiles.forEach((t, n) => { t.classList.remove('reel'); void t.offsetWidth; t.classList.add('reel');
-    setTimeout(() => { const k = heroShown[n], h = heroBy(k); t.dataset.k = k; t.classList.toggle('on', heroPick.includes(k)); $('img', t).src = `img/heroes/${k}.webp`; $('.hn', t).textContent = h[1]; $('.hc', t).textContent = h[2]; }, 260 + n * 90);
-    setTimeout(() => t.classList.remove('reel'), 900 + n * 90); });
-  setTimeout(() => g.classList.remove('spinning'), 1400); }
+  const ready = Promise.race([Promise.all(heroShown.map(k => new Promise(ok => { const i = new Image(); i.onload = i.onerror = () => (i.decode ? i.decode().catch(() => {}).then(ok) : ok()); i.src = `img/heroes/${k}.webp`; }))), new Promise(ok => setTimeout(ok, 700))]);
+  ready.then(() => { tiles.forEach((t, n) => {
+    setTimeout(() => t.classList.add('swap'), n * 70);
+    setTimeout(() => { const k = heroShown[n], h = heroBy(k); t.dataset.k = k; t.classList.toggle('on', heroPick.includes(k)); $('img', t).src = `img/heroes/${k}.webp`; $('.hn', t).textContent = h[1]; $('.hc', t).textContent = h[2];
+      t.classList.remove('swap'); }, 300 + n * 70); });
+    setTimeout(() => g.classList.remove('spinning'), 800 + tiles.length * 70); }); }
 function paintPills() { const w = $('.hpills', tour); if (!w) return;
-  w.innerHTML = heroPick.map(k => `<span class="hpill"><img src="img/heroes/${k}.webp" alt=""><b>${heroShort(k)}</b><button type="button" data-tour="unhero" data-k="${k}" aria-label="Remove ${heroBy(k)[1]}">×</button></span>`).join('')
-    || `<span class="hpill-hint">Choose up to 3</span>`;
+  w.innerHTML = heroPick.map(k => `<span class="hpill"><img src="img/heroes/${k}.webp" alt=""><b>${heroShort(k)}</b><button type="button" data-tour="unhero" data-k="${k}" aria-label="Remove ${heroBy(k)[1]}">×</button></span>`).join('');
+  const sl = w.closest('.slide'); if (sl) sl.classList.toggle('picked', heroPick.length > 0);
+  heroCount();
   const nx = $('.slide.on [data-tour="f-next"][data-heroes]', tour) || $('[data-heroes]', tour); if (nx) nx.disabled = !heroPick.length; }
+const HERO_COUNT = ['Choose up to 3', 'Choose up to 2 more', 'Choose 1 more', 'Those are your 3. Tap one to change it.'];
+function heroCount(full) { const c = $('.hcount', tour); if (!c) return;
+  c.textContent = full ? 'You can choose 3. Tap one of yours to make room.' : HERO_COUNT[heroPick.length];
+  c.classList.toggle('warn', !!full); clearTimeout(heroCount.t); if (full) heroCount.t = setTimeout(() => heroCount(), 2600); }
 function paintQuals() { const w = $('.quals', tour); if (!w) return;
   w.innerHTML = heroPick.map(k => { const h = heroBy(k); return `<div class="qrow"><div class="qwho"><img src="img/heroes/${k}.webp" alt=""><b>${h[1]}</b></div><div class="qchips">${h[3].map(q => `<button type="button" class="qchip${qualPick.includes(q) ? ' on' : ''}" data-tour="qual" data-q="${q}">${q}</button>`).join('')}</div></div>`; }).join('');
   paintQualCount(); }
@@ -1137,13 +1168,18 @@ const FLOW = [
     <p>Wherever you are is the perfect place to begin.</p>
     <div class="wants">${CLARITY.map(([k, n, c, ic]) => `<button type="button" class="want clar" data-tour="clar" data-v="${k}" style="--c:${c}"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><span>${n}</span><b class="go" aria-hidden="true">›</b></button>`).join('')}</div>
     <div class="btns"><button class="btn" data-tour="f-back">Back</button></div>`,
-  () => `<div class="bg"><div class="river-bg"></div></div><small>Your dream</small><h1>Tell me <em>about it.</em></h1>
-    <p>The big one. Maybe you’ve carried it since you were a kid. Say it the way you would if you knew it was going to happen.</p>
-    ${field({ name: 'dream', ph: 'My dream is…', tone: 'b', tall: true })}
-    <div class="btns"><button class="btn" data-tour="f-back">Back</button><button class="btn primary" data-tour="f-next" data-need="dream">Next</button></div>`,
-  () => `<div class="bg">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>Let’s find it together</small><h1>Who do you <em>look up to?</em></h1>
-    <p>Choose up to 3 people who inspire you.</p>
-    <div class="heroes"></div><div class="hpills"></div>
+  () => `<div class="bg"><div class="river-bg"></div></div><small>Your dream</small>
+    <div class="dsteps">
+      <div class="dph on" data-ph="0"><h1>What does it <em>involve?</em></h1><p>The big one, maybe the one you’ve carried since you were a kid. Tap everything it touches.</p>
+        <div class="dcats">${DREAM_KINDS.map(k => `<button type="button" class="qchip" data-tour="dcat" data-k="${k}">${INTERESTS[k][0]}</button>`).join('')}</div></div>
+      <div class="dph" data-ph="1"><h1>Which of these <em>feel like it?</em></h1><p class="dcount">Choose any that fit.</p><div class="wants dopts"></div></div>
+      <div class="dph" data-ph="2"><h1>Anything <em>to add?</em></h1><p>Say it the way you would if you knew it was going to happen. Or skip this, and keep going.</p>
+        <div class="dchosen"></div>${field({ name: 'dream', ph: 'My dream is…', tone: 'b', tall: true })}</div>
+    </div>
+    <div class="btns"><button class="btn" data-tour="dback">Back</button><button class="btn primary" data-tour="dnext" disabled>Next</button></div>`,
+  () => `<div class="bg">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>Let’s find it together</small><div class="hpills"></div>
+    <div class="hhead"><h1>Who do you <em>look up to?</em></h1><p>Choose up to 3 people who inspire you.</p></div>
+    <div class="heroes"></div><p class="hcount">Choose up to 3</p>
     <div class="btns"><button class="btn" data-tour="f-back">Back</button><button class="btn primary" data-tour="f-next" data-heroes>Next</button></div>
     <details class="credits"><summary>Photo credits</summary><p>${HEROES.map(h => `${h[1]}: ${esc(HERO_CRED[h[0]] || '')}`).join(' · ')}. All via Wikimedia Commons.</p></details>`,
   () => `<div class="bg">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>Your people</small><h1>What do you <em>admire about them?</em></h1>
@@ -1203,16 +1239,33 @@ async function plantFirst(f) {
 }
 let tourAt = 0, tourSigned = false, tourCycle = 0;
 function openTour(signed) {
-  tourSigned = !!signed; tourAt = 0; tourClar = ''; tourCirc = 0; heroShown = []; heroPick = []; qualPick = []; tourInt = ''; tourDream = '';
-  tour.innerHTML = `<div class="tour-hdr"><div class="top"><span class="brand">Mystic <b>Method</b></span>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}</section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}<div class="tour-foot"><div class="dots">${SLIDES.map((_, j) => `<button data-tour="go" data-i="${j}" aria-label="Frame ${j + 1}"></button>`).join('')}<span class="swipe">Swipe to see more</span></div><button class="btn primary" data-tour="start">Get started</button><p class="tour-ver">Mystic Method ${VERSION}</p></div>${tourSigned ? '' : `<section class="slide fl" data-i="${ADS + FLOW.length}"><div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Sign in</small><h1>Step <em>in.</em></h1>
+  tourSigned = !!signed; tourAt = 0; tourClar = ''; tourCirc = 0; heroShown = []; heroPick = []; qualPick = []; tourInt = ''; tourDream = ''; dCats = []; dPicks = []; dPh = 0;
+  tour.innerHTML = `<div class="tour-hdr"><div class="top"><span class="brand">Mystic <b>Method</b></span>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}</section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}<div class="tour-foot"><div class="foot-row"><div class="dots">${SLIDES.map((_, j) => `<button data-tour="go" data-i="${j}" aria-label="Frame ${j + 1}"></button>`).join('')}</div><button class="btn primary tnext" data-tour="wnext"><span class="l-next">Next</span><span class="l-start">Get started</span></button></div><p class="tour-ver">Mystic Method ${VERSION}</p></div>${tourSigned ? '' : `<section class="slide fl" data-i="${ADS + FLOW.length}"><div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Sign in</small><h1>Step <em>in.</em></h1>
     <form class="signForm" novalidate><p class="f-lede">Enter your email and I’ll send you a link. No password needed.</p>
     <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
     <p class="micnote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn" type="button" data-tour="go" data-i="0">Back</button><button class="btn primary" type="submit">Send my link</button></div></form></section>`}`;
   $$('textarea', tour).forEach(grow);
+  buildSheet();
   tour.hidden = false; nav.hidden = true; fab.hidden = true; hdr.hidden = true; document.documentElement.classList.add('locked');
   tourGo(0);
 }
 const tourLast = () => ADS + FLOW.length - 1;
+/* one canvas: every welcome frame’s painting laid side by side on a single sheet, and after them one long river
+   painting for the steps that follow. The sheet slides as you go, the paintings overlap across soft seams, and the
+   words move over it, so the whole welcome reads as one picture you travel across */
+const SHEET_F = 90, tourW = () => tour.clientWidth || innerWidth, sheetFW = () => tourW() * 2.6;
+function buildSheet() {
+  const old = $('.wsheet', tour); if (old) old.outerHTML = '';
+  const W = tourW(), sh = document.createElement('div'); sh.className = 'wsheet'; sh.setAttribute('aria-hidden', 'true');
+  sh.innerHTML = $$('.slide:not(.fl):not(.ws)', tour).map((sl, i) => `<div class="slide ws" style="left:${i * W - SHEET_F}px;width:${W + 2 * SHEET_F}px">${(sl.querySelector('.bg') || {}).outerHTML || ''}</div>`).join('')
+    + `<div class="ws wsf" style="left:${ADS * W - SHEET_F}px;width:${sheetFW() + 2 * SHEET_F}px"></div>`;
+  tour.prepend(sh); tour.classList.add('sheeted'); }
+function sheetX(at) {
+  const W = tourW(); if (at < ADS) return at * W;
+  const path = flowPath(), k = path.indexOf(at), n = Math.max(2, path.length), u = at > tourLast() ? 1 : k < 0 ? 0 : k / (n - 1);
+  return ADS * W + (sheetFW() - W) * u; }
+function placeSheet(x, now) { const sh = $('.wsheet', tour); if (!sh) return; sh.classList.toggle('drag', !!now); sh.style.transform = `translate3d(${-Math.round(x)}px,0,0)`; }
+addEventListener('resize', () => { if (!tour.hidden && $('.wsheet', tour)) { buildSheet(); placeSheet(sheetX(tourAt), true); } });
 function tourGo(i) {
   tourAt = Math.max(0, Math.min(tourLast() + (tourSigned ? 0 : 1), i));
   const tin = $('.tour-in', tour); if (tin) tin.classList.toggle('gone', tourAt === tourLast() + 1);
@@ -1224,12 +1277,13 @@ function tourGo(i) {
   if (tourAt === ADS + 6) paintInterests();
   if (tourAt === ADS + 7) paintDreams();
   if (tourAt === ADS + 8) { const h = $('.pick-h', tour); if (h && PICK_H[tourClar]) h.innerHTML = PICK_H[tourClar]; }
-  if (tourAt === ADS + 9) { const k = $('.b-k', tour), e = $('.slide.fl .echo', tour), d = tourClar === 'clear' ? tval('dream') : tourClar === 'none' ? tourDream : '';
+  if (tourAt === ADS + 9) { const k = $('.b-k', tour), e = $('.slide.fl .echo', tour), d = tourClar === 'clear' ? dreamText() : tourClar === 'none' ? tourDream : '';
     if (k) k.textContent = 'Where you’re going';
     if (e) e.textContent = d ? '“' + one(d) + '”' : 'No limits, and no how. Just what it’s like when it’s here.'; }
-  $$('.slide', tour).forEach(s => { const k = +s.dataset.i; s.classList.toggle('on', k === tourAt); s.classList.toggle('past', k < tourAt); });
+  $$('.slide:not(.ws)', tour).forEach(s => { const k = +s.dataset.i; s.classList.toggle('on', k === tourAt); s.classList.toggle('past', k < tourAt); });
+  placeSheet(sheetX(tourAt));
   const ft = $('.tour-foot', tour); if (ft) { ft.classList.toggle('gone', tourAt >= ADS); $$('.dots button', ft).forEach((b, k) => b.classList.toggle('on', k === tourAt));
-    const sw = $('.swipe', ft); if (sw) sw.classList.toggle('hide', tourAt >= ADS - 1); }
+    ft.classList.toggle('last', tourAt === ADS - 1); }
   clearInterval(tourCycle);
   if (tourAt === 1) { let p = 1; tourCycle = setInterval(() => { p = p % 5 + 1; $$('#tourLake .ring-hl').forEach(g => g.classList.toggle('on', +g.dataset.ring === p)); }, 1300); }
 }
@@ -1239,13 +1293,15 @@ function closeTour() { clearInterval(tourCycle); document.documentElement.classL
 tour.addEventListener('focusin', e => { if (e.target.matches('input') && kbGuess && vv && innerHeight - vv.height < 60) tour.style.height = (innerHeight - kbGuess) + 'px'; });
 tour.addEventListener('mousedown', e => { if (e.target.closest('button') && document.activeElement && document.activeElement.matches('input')) e.preventDefault(); });
 const tval = n => (($(`[name="${n}"]`, tour) || {}).value || '').trim();
-const tourAnswers = () => { const dream = tourClar === 'clear' ? tval('dream') : tourClar === 'none' ? tourDream : '', b = tval('b');
+const tourAnswers = () => { const dream = tourClar === 'clear' ? dreamText() : tourClar === 'none' ? tourDream : '', b = tval('b');
   return { want: dream || one(b), b, a: tval('a'), lake: tval('lake'), circle: tourCirc || 1 }; };
-tour.addEventListener('input', e => { if (e.target.matches('textarea')) grow(e.target); });
+tour.addEventListener('input', e => { if (e.target.matches('textarea')) grow(e.target); if (e.target.name === 'dream') dreamNext(); });
 tour.addEventListener('click', async e => {
   const b = e.target.closest('[data-tour]'); if (!b) return;
   const t = b.dataset.tour;
   if (t === 'start') { stopMic(); return tourGo(ADS); }
+  /* the welcome frames are walked one by one: Next, and on the last frame it turns into Get started */
+  if (t === 'wnext') { if (tourAt < ADS - 1) return tourGo(tourAt + 1); stopMic(); return tourGo(ADS); }
   if (t === 'signin') { stopMic(); return tourGo(tourLast() + 1); }
   if (t === 'go') return tourGo(+b.dataset.i);
   if (t === 'done') return closeTour();
@@ -1253,9 +1309,15 @@ tour.addEventListener('click', async e => {
   if (t === 'clar') { tourClar = b.dataset.v; $$('[data-tour="clar"]', tour).forEach(x => x.classList.toggle('on', x === b)); stopMic(); return setTimeout(() => tourGo(flowPath()[2]), 260); }
   if (t === 'circ') { tourCirc = +b.dataset.pos; $$('[data-tour="circ"]', tour).forEach(x => x.classList.toggle('on', x === b)); return setTimeout(() => tourGo(ADS + 9), 260); }
   if (t === 'hero') { const k = b.dataset.k, at = heroPick.indexOf(k);
-    if (at >= 0) heroPick.splice(at, 1); else if (heroPick.length < 3) heroPick.push(k); else { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; }
+    if (at >= 0) heroPick.splice(at, 1); else if (heroPick.length < 3) heroPick.push(k); else { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope');
+      $$('.hpill', tour).forEach(x => { x.classList.remove('nudge'); void x.offsetWidth; x.classList.add('nudge'); }); return heroCount(true); }
     b.classList.toggle('on', heroPick.includes(k)); qualPick = qualPick.filter(q => heroPick.some(h => heroBy(h)[3].includes(q))); return paintPills(); }
   if (t === 'unhero') { heroPick = heroPick.filter(k => k !== b.dataset.k); $$('.hface', tour).forEach(x => x.classList.toggle('on', heroPick.includes(x.dataset.k))); qualPick = qualPick.filter(q => heroPick.some(h => heroBy(h)[3].includes(q))); return paintPills(); }
+  if (t === 'dcat') { const k = b.dataset.k, at = dCats.indexOf(k); if (at >= 0) dCats.splice(at, 1); else dCats.push(k);
+    b.classList.toggle('on', at < 0); dPicks = dPicks.filter(d => dCats.some(c => INTERESTS[c][2].some(x => x[1] === d))); return dreamNext(); }
+  if (t === 'dopt') { const d = b.dataset.d, at = dPicks.indexOf(d); if (at >= 0) dPicks.splice(at, 1); else dPicks.push(d); b.classList.toggle('on', at < 0); return dreamNext(); }
+  if (t === 'dnext') { if (b.disabled) return; if (dPh < 2) return dreamShow(dPh + 1); stopMic(); return tourGo(flowPath()[3]); }
+  if (t === 'dback') { if (dPh > 0) return dreamShow(dPh - 1); return tourGo(flowPath()[1]); }
   if (t === 'roll') { heroDeal(); return paintHeroes(true); }
   if (t === 'qual') { const q = b.dataset.q, at = qualPick.indexOf(q); if (at >= 0) qualPick.splice(at, 1); else if (qualPick.length < 5) qualPick.push(q); return paintQualCount(); }
   if (t === 'int') { tourInt = b.dataset.i; tourCirc = INTERESTS[tourInt][1]; $$('[data-tour="int"]', tour).forEach(x => x.classList.toggle('on', x === b)); return setTimeout(() => tourGo(ADS + 7), 260); }
@@ -1295,8 +1357,10 @@ let tourSwiped = false;   /* a swipe that starts on the story card moves the fra
     if (nb && nb !== n) { nb.classList.remove('peek'); nb.style.removeProperty('--p'); nb.style.removeProperty('--side'); }
     nb = n; const mv = dx * (edge ? .25 : .85);
     s.classList.add('drag'); s.style.setProperty('--dx', mv + 'px'); s.style.setProperty('--p', edge ? 0 : p);
+    placeSheet(sheetX(tourAt) - mv, true);
     if (n) { n.classList.add('peek'); n.style.setProperty('--p', p); n.style.setProperty('--side', dir); } };
   const clear = cancel => { const s = cur(); if (s) { s.classList.remove('drag'); s.style.removeProperty('--dx'); s.style.removeProperty('--p'); }
+    placeSheet(sheetX(tourAt));
     if (nb) { const n = nb; nb = null; n.classList.remove('peek'); if (cancel) { n.classList.add('unpeek'); setTimeout(() => n.classList.remove('unpeek'), 450); } n.style.removeProperty('--p'); n.style.removeProperty('--side'); } };
   tour.addEventListener('touchstart', e => { tourSwiped = false; lock = ''; dx = 0;
     x0 = e.target.closest('input,textarea,button:not(.kcard)') || tourAt >= ADS ? null : e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });

@@ -1031,3 +1031,75 @@ body{background:var(--bg)}
 .strip *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .strip .lakecap .state{background:none!important;border-color:transparent!important;box-shadow:none!important}
 .strip-river::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,20,36,.55),rgba(12,20,36,.05) 35%,rgba(12,20,36,.6) 75%,var(--bg))}
+
+/* v0.75 · the bar stays above the sliding sheet */
+.strip{z-index:15}
+.strip-river{transition:none}
+.strip-river::after{opacity:calc(.35 + .65 * var(--dark,1))}
+/* the Trees header is the five-stage painting, each stage named where it stands */
+.trees-head{height:380px;background:url(img/w-trees.webp) 50% 30%/cover}
+.trees-head::after{background:linear-gradient(180deg,rgba(12,20,36,.45),rgba(12,20,36,0) 30%,rgba(12,20,36,0) 62%,rgba(12,20,36,.75) 82%,var(--bg))}
+.grow-lab{position:absolute;z-index:2;left:0;right:0;top:252px}
+.grow-lab span{position:absolute;transform:translateX(-50%);font-size:11.5px;letter-spacing:.02em;color:#f3e9d2;text-shadow:0 1px 6px rgba(0,0,0,.9);white-space:nowrap}
+/* welcome foot: the dots and a short Next button share one row; on the last frame Next fades into Get started */
+.tour-foot .foot-row{display:flex;align-items:center;gap:16px}
+.tour-foot .foot-row .dots{margin:0;flex:1}
+.tour-foot .btn.tnext{width:auto;min-width:148px;position:relative;display:grid;place-items:center;padding:0 22px;transition:min-width .5s cubic-bezier(.16,1,.3,1)}
+.tnext>span{grid-area:1/1;transition:opacity .4s,transform .5s cubic-bezier(.16,1,.3,1)}
+.tnext .l-start{opacity:0;transform:translateY(6px)}
+.tour-foot.last .tnext{min-width:170px}
+.tour-foot.last .tnext .l-next{opacity:0;transform:translateY(-6px)}
+.tour-foot.last .tnext .l-start{opacity:1;transform:none}
+.slide:not(.fl){padding-bottom:calc(118px + var(--safe-b))}
+
+/* the welcome as one canvas (see buildSheet): the frames’ own paintings are hidden, the sheet carries them */
+.wsheet{position:absolute;top:0;bottom:0;left:0;width:0;z-index:0;will-change:transform;transition:transform 1.05s cubic-bezier(.16,1,.3,1);pointer-events:none}
+.wsheet.drag{transition:none}
+.wsheet .ws{position:absolute;top:0;bottom:0;padding:0;opacity:1!important;transform:none!important;transition:none!important;pointer-events:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 90px,#000 calc(100% - 90px),transparent);mask-image:linear-gradient(90deg,transparent,#000 90px,#000 calc(100% - 90px),transparent)}
+.wsheet .ws .bg{transform:none!important;transition:none!important}
+.sheeted .slide:not(.ws)>.bg{display:none}
+.wsheet .wsf{background:url(img/river.webp) 50% 50%/auto 112%}
+.wsheet .wsf::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,20,36,.55),rgba(12,20,36,.35) 25%,rgba(12,20,36,.85) 50%,rgba(12,20,36,.97) 68%)}
+
+/* the dream step: three parts that take turns in one frame, each easing in over the last */
+.slide>.dsteps{display:grid;opacity:0;transform:translateY(16px);transition:opacity .7s var(--ease),transform .9s cubic-bezier(.16,1,.3,1)}
+.slide.on>.dsteps{opacity:1;transform:none;transition-delay:.2s}
+.dph{grid-area:1/1;opacity:0;transform:translateX(30px);pointer-events:none;visibility:hidden;transition:opacity .5s cubic-bezier(.16,1,.3,1),transform .7s cubic-bezier(.16,1,.3,1),visibility 0s .5s}
+.dph.on{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:opacity .6s cubic-bezier(.16,1,.3,1) .15s,transform .8s cubic-bezier(.16,1,.3,1) .1s,visibility 0s}
+.dph h1{font:400 34px/1.12 var(--serif);margin-bottom:12px}.dph h1 em{color:var(--gold)}
+.dph p{color:rgba(238,241,247,.8);font-size:16px;line-height:1.5;margin-bottom:18px}
+.dcats{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:8px}
+.dcats .qchip{padding:10px 15px;font-size:15px}
+.dopts .want.dream .tick{margin-left:auto;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:1.5px solid rgba(255,255,255,.3);color:transparent;transition:all .3s}
+.dopts .want.dream.on .tick{background:#e0458f;border-color:#e0458f;color:#fff}
+.dopts .want.dream.on{border-color:#e0458f;box-shadow:0 0 0 1px #e0458f inset}
+.dchosen{display:flex;flex-wrap:wrap;gap:7px;margin:-4px 0 14px}
+.dchosen span{padding:6px 11px;border-radius:99px;background:rgba(224,69,143,.2);border:1px solid rgba(224,69,143,.6);font-size:13px;color:#fff}
+.btns [data-tour="dnext"]:disabled{opacity:.45}
+.dsteps{position:relative}.dph:not(.on){position:absolute;left:0;right:0;top:0}
+
+/* who do you look up to: equal squares, picks up top in place of the headline, a counting line under the faces */
+.heroes{grid-template-columns:repeat(3,minmax(0,1fr))}
+.slide:has(>.heroes){overflow-x:clip;overflow-y:auto}
+.slide>.hhead{opacity:0;transform:translateY(16px);transition:opacity .7s var(--ease),transform .9s cubic-bezier(.16,1,.3,1)}
+.slide.on>.hhead{opacity:1;transform:none;transition-delay:.2s}
+.hhead{max-height:170px;overflow:hidden}
+.slide.on.picked>.hhead{max-height:0;opacity:0;transform:translateY(-8px);transition:max-height .55s cubic-bezier(.16,1,.3,1),opacity .3s,transform .4s}
+.slide.on:not(.picked)>.hhead{transition:max-height .55s cubic-bezier(.16,1,.3,1),opacity .5s .15s,transform .6s}
+.hhead h1{font-size:29px;margin-bottom:8px}.hhead p{margin-bottom:12px;font-size:15px}
+.slide>.hpills{min-height:0;max-height:0;margin:0;overflow:hidden;justify-content:flex-start;transition:max-height .55s cubic-bezier(.16,1,.3,1),margin .55s cubic-bezier(.16,1,.3,1)}
+.slide.picked>.hpills{max-height:96px;margin:2px 0 14px}
+.hpill.nudge{animation:nope .4s}
+.hcount{margin:6px 0 12px!important;text-align:center;max-width:none!important;font-size:14px!important;color:rgba(238,241,247,.7)!important;transition:color .3s}
+.hcount.warn{color:#ff8fc0!important}
+.slide>.hcount{opacity:0}.slide.on>.hcount{opacity:1;transition:opacity .8s 1s}
+.hface .hp{transition:transform .3s,opacity .3s cubic-bezier(.4,0,.2,1),filter .3s}
+.hface.swap .hp{opacity:0;transform:scale(.92);filter:blur(2px)}
+.hface.swap .hn,.hface.swap .hc{opacity:0}
+.hface .hn,.hface .hc{transition:opacity .3s}
+.hface.reel .hp img,.hface.reel .hn,.hface.reel .hc{animation:none}
+.hface.roll.rolling .dice{animation:spinOnce .8s cubic-bezier(.3,1.2,.5,1)}
+@keyframes spinOnce{to{transform:rotate(360deg)}}
+#tour{overflow:clip}
+.slide>.hpills{justify-content:center}
