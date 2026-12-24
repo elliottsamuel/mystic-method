@@ -657,6 +657,10 @@ dialog.swiped.closing[open]{animation:none!important;opacity:0}
 .fb-none{color:var(--muted);text-align:center}
 .upd small{font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
 .upd+.upd{margin-top:20px;padding-top:20px;border-top:1px solid rgba(244,237,227,.08)}
+.upd-box{margin:14px 0;padding:14px 16px;border-radius:16px;border:1px solid rgba(255,79,154,.45);background:rgba(255,79,154,.08)}
+.upd-box ul{margin:8px 0 0;padding-left:1.1em}.upd-box li{margin:4px 0}
+.upd-box .upd-cosmic{margin:10px 0 0;padding-top:10px;border-top:1px solid rgba(244,237,227,.1);color:var(--muted)}
+.upd-go{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;margin:4px 0 8px;border-radius:999px;background:var(--pink);color:#fff;font-weight:600;text-decoration:none}
 .st-fb{position:absolute;z-index:6;top:calc(env(safe-area-inset-top) + 18px);left:14px;height:32px;padding:0 14px;border-radius:999px;border:0;color:#fff;font:500 .78rem/1 var(--body);background:rgba(10,8,18,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer}
 .sh-bare .x{right:14px;top:14px;z-index:1}
 .fb-ic{display:inline-grid;place-items:center;width:22px;height:22px;margin:0 2px;border-radius:50%;vertical-align:-5px;background:linear-gradient(135deg,#FFE36B,#FFB36B)}

@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.204';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.205';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
 const EMBED = (location.search.match(/[?&]embed=(feedback|avatar|story)\b/) || [])[1] || null;
@@ -35,6 +35,10 @@ const PRODUCTS = {
 const CC_START = 'Monday, March 22, 2027';   // proposed: five weeks after Market Like a Mystic ends
 /* updates: newest first. The latest shows on the home page; the bell in the top bar lights up until it’s been read */
 const UPDATES = [
+  { d: '2026-12-24', t: 'Market like a Mystic starts January 11.', b: `<p>Over 5 weeks, I’ll walk you through finding your own unique approach: your Mystic Message. Who you are at a deeper level, how you show up, and how you’re seen.</p>
+    <p><b>It isn’t about working harder.</b> When your message is clear, the right people find you. You’ll create real marketing during the program, for social media, your website, email and in-person conversations, and leave knowing how to keep making more.</p>
+    <div class="upd-box"><b>Because it’s Christmas, through December 28:</b><ul><li><b>50% off:</b> $2,500 instead of $5,000.</li><li><b>A bonus ticket</b> to give a friend who’s also building something meaningful.</li><li><b>The Mystic Method,</b> a tool I’m building for evolving your marketing anytime, even after the program.</li></ul><p class="upd-cosmic">And the next 5 people to enroll get a seat in <b>Cosmic Creativity</b>, my 5-week experience design workshop starting March 22, 2027.</p></div>
+    <a class="upd-go" href="https://marketlikeamystic.com/enroll/" target="_blank" rel="noopener">See the program</a><p>Mystic</p>` },
   { d: '2026-12-22', t: 'Welcome to Mystic Meadow.', b: `<p>This is my home for what I teach: courses, meditations and stories to help you get clear on what you want, and start creating it.</p>
     <p>I’m still building it, so please share any feedback.</p>
     <p><b>Align with your desire</b>, my 5-day mini course, is still in beta, but I’ve decided to open it up for an early peek.</p>
