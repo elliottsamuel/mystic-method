@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.95';
+const VERSION = 'v0.96';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1070,7 +1070,7 @@ const SELF_SUG = {
        new: ['Honest and close', 'Valued for who I am', 'Saying what I mean', 'Respected and trusted', 'Surrounded by the right people', 'Giving from fullness'] },
   3: { old: ['Believing my impact is small', 'Playing small', 'Waiting for permission', 'Busy but not fulfilled', 'Hiding my real gifts', 'Doing what’s expected'],
        new: ['Making a bigger impact than I imagined', 'Trusting that my work matters', 'Sharing my gifts boldly', 'Leading from who I am', 'Paid well for my gifts', 'Reaching the people I’m here for'] } };
-const sugChips = (k, pos) => (SELF_SUG[pos] || SELF_SUG[1])[k].map(t => `<button type="button" class="qchip sug" data-tour="sug" data-f="${k}" data-s="${esc(t)}">${esc(t)}</button>`).join('');
+const sugChips = (k, pos) => (SELF_SUG[pos] || SELF_SUG[1])[k].map(t => `<button type="button" class="qchip sug" data-tour="sug" data-f="${k}" data-s="${esc(t)}"><i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>${esc(t)}</button>`).join('');
 /* the voice guide, coming January 2027: a button beside the words, and a page that tells them about it */
 const VG_BUY = 'https://buy.stripe.com/9B67sL5GVaLSaK7djb7ok0c';
 const vgBtn = () => `<button type="button" class="vg-btn" data-tour="vguide"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Talk it through with a guide</button>`;
@@ -1083,6 +1083,16 @@ function vgHtml() { return `<div class="qposter vgp" aria-hidden="true"><div cla
   <a class="btn primary" href="${VG_BUY}" target="_blank" rel="noopener" data-tour="vg-buy">Pre-order for $50</a></div>
   <form class="vg-form" novalidate><p>Or we’ll let you know when it opens.</p><div class="vg-row"><div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email"></div><button class="btn" type="submit">Notify me</button></div><p class="micnote"></p></form>
 </div></div></div>`; }
+/* tapping a chip: a check slips in, the chip swells and settles, and its neighbours spring over to make room */
+function chipFlip(b, on) {
+  const w = b.parentNode, kids = [...w.children], r0 = kids.map(k => k.getBoundingClientRect());
+  b.classList.toggle('on', on);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !b.animate) return;
+  const r1 = kids.map(k => k.getBoundingClientRect()), ease = 'cubic-bezier(.34,1.56,.64,1)';
+  kids.forEach((k, i) => { const dx = r0[i].left - r1[i].left, dy = r0[i].top - r1[i].top;
+    if (k === b) k.animate([{ transform: `translate(${dx}px,${dy}px) scale(1)` }, { transform: 'scale(1.14)', offset: .45 }, { transform: 'none' }], { duration: 520, easing: ease });
+    else if (dx || dy) k.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 560, easing: ease }); });
+}
 const gBtns = (next, need) => `<div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button><button class="btn primary" type="button" data-tour="g-next"${need ? ` data-need="${need}"` : ''}>${next}</button></div>`;
 const FEELS_UP = ['Excited', 'Hopeful', 'Calm', 'Grateful', 'Inspired', 'Curious'], FEELS_DOWN = ['Nervous', 'Tired', 'Stuck', 'Overwhelmed', 'Frustrated', 'Sad'];
 const OKAY = ['Someone I love', 'My health', 'My work', 'A quiet moment', 'Being outside', 'Just being here'];
@@ -1091,11 +1101,11 @@ const F_AREA = 2, F_CIRC = 3, F_REVEAL = 7;   // where the steps sit, now that t
 const SLIDES = [
   () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>Welcome</small><h1>How do you feel<br><em>right now?</em></h1>
     <p>Tap any that fit. There’s no wrong answer.</p>
-    <div class="sugs feels">${[...FEELS_UP, ...FEELS_DOWN].map(f => `<button type="button" class="qchip" data-tour="feel" data-v="${f}">${f}</button>`).join('')}</div>
+    <div class="sugs feels">${[...FEELS_UP, ...FEELS_DOWN].map(f => `<button type="button" class="qchip" data-tour="feel" data-v="${f}"><i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>${f}</button>`).join('')}</div>
 `,
   () => `<div class="bg"><div class="river-bg"></div></div><small class="ok-k">Thank you</small><h1 class="ok-h">That’s worth <em>noticing.</em></h1>
     <p class="ok-p">Alongside it, is there anything, even small, that feels good right now?</p>
-    <div class="sugs okays">${OKAY.map(f => `<button type="button" class="qchip" data-tour="okay" data-v="${f}">${f}</button>`).join('')}</div>${gBtns('Next')}`,
+    <div class="sugs okays">${OKAY.map(f => `<button type="button" class="qchip" data-tour="okay" data-v="${f}"><i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>${f}</button>`).join('')}</div>${gBtns('Next')}`,
   () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>Where to begin</small><h1>Where do you most want <em>things to change?</em></h1>
     <p>Choose one to begin. The others will be waiting whenever you’re ready.</p>
     <div class="wants">${SELF_AREAS.map(k => { const [n, d, ic] = AREAS[k - 1]; return `<button type="button" class="want clar area" data-tour="area" data-pos="${k}" style="--c:${COL[k]}"><i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><span><b>${n}</b><small>${d}</small></span><b class="go" aria-hidden="true">›</b></button>`; }).join('')}</div>`,
@@ -1438,7 +1448,7 @@ tour.addEventListener('click', async e => {
     if (el && !one(el.value)) { const box = el.closest('.fbox'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); return; }
     stopMic(); if (document.activeElement) document.activeElement.blur(); return tourGo(tourAt + 1); }
   if (t === 'g-save') return tourGo(ADS);
-  if (t === 'feel' || t === 'okay') { b.classList.toggle('on'); if (t === 'feel') tourFeel = $$('[data-tour="feel"].on', tour).map(x => x.dataset.v); return; }
+  if (t === 'feel' || t === 'okay') { chipFlip(b, !b.classList.contains('on')); if (t === 'feel') tourFeel = $$('[data-tour="feel"].on', tour).map(x => x.dataset.v); return; }
   if (t === 'feel-next') { if (!tourFeel.length) { const w = $('.feels', tour); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); return; }
     const up = tourFeel.some(f => FEELS_UP.includes(f)), down = tourFeel.some(f => FEELS_DOWN.includes(f));
     const [k, h, q] = !down ? ['Beautiful', 'Hold on to <em>that feeling.</em>', 'It’s the energy we’ll build from. What’s helping you feel this way?']
@@ -1449,7 +1459,7 @@ tour.addEventListener('click', async e => {
   if (t === 'sug') { const ta = $(`[name="${b.dataset.f}"]`, tour), ph = b.dataset.s; if (!ta) return;
     const parts = ta.value.split(/\.\s*/).map(x => x.trim()).filter(Boolean), at = parts.findIndex(x => x.toLowerCase() === ph.toLowerCase());
     if (at >= 0) parts.splice(at, 1); else parts.push(ph);
-    ta.value = parts.length ? parts.join('. ') + '.' : ''; grow(ta); b.classList.toggle('on', at < 0);
+    ta.value = parts.length ? parts.join('. ') + '.' : ''; grow(ta); chipFlip(b, at < 0);
     const box = ta.closest('.fbox'); box.classList.add('glow'); setTimeout(() => box.classList.remove('glow'), 700); return; }
   if (t === 'poster') return openPoster();
   if (t === 'vguide') { const v = $('.vgp', tour); stopMic(); if (document.activeElement) document.activeElement.blur(); v.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => v.classList.add('up')); if (window.mmTrack) mmTrack('voice_guide_open'); return; }
