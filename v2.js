@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.25';
+const VERSION = 'v1.26';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1182,9 +1182,9 @@ let tourFeel = [];
 const F_AREA = 2, F_CIRC = 3, F_REVEAL = 7;
 const CIRC_SHORT = ['Me', 'My relationships', 'My work in the world', 'What I leave behind', 'Why I’m here'];
 /* the lake painting behind is the diagram, as on the app’s home screen: its rings light with the chosen circle */
-const circDia = () => `<div class="cdia"><div class="crow">${[1, 2, 3, 4, 5].map(k => `<button type="button" class="ring cpick" data-tour="circ" data-pos="${k}" style="--c:${COL[k]}" aria-label="Circle ${k}, ${esc(CIRC_SHORT[k - 1])}"><span class="o">${k}</span></button>`).join('')}</div>
+const circDia = () => `<div class="cdia"><span class="cbadge">Circle 1 · Me</span><div class="crow">${[1, 2, 3, 4, 5].map(k => `<button type="button" class="ring cpick" data-tour="circ" data-pos="${k}" style="--c:${COL[k]}" aria-label="Circle ${k}, ${esc(CIRC_SHORT[k - 1])}"><span class="o">${k}</span></button>`).join('')}</div>
   <p class="cnote" hidden></p></div>`;
-function paintCirc(peek) { $$('.cpick', tour).forEach(c => c.classList.toggle('sel', +c.dataset.pos === (peek || tourCirc)));
+function paintCirc(peek) { const k = peek || tourCirc || 1; softText($('.cbadge', tour), `Circle ${k} · ${CIRC_SHORT[k - 1]}`); $('.cbadge', tour) && $('.cbadge', tour).style.setProperty('--c', COL[k]); $$('.cpick', tour).forEach(c => c.classList.toggle('sel', +c.dataset.pos === (peek || tourCirc)));
   $$('#tourLake .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === (peek || tourCirc)); g.classList.toggle('under', +g.dataset.ring < (peek || tourCirc)); }); }
 const SLIDES = [
   () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>Welcome</small><h1>How do you feel<br><em>right now?</em></h1>
@@ -1200,7 +1200,7 @@ const SLIDES = [
     <div class="wants">${SELF_AREAS.map(k => { const [n, d, ic] = AREAS[k - 1]; return `<button type="button" class="want clar area" data-tour="area" data-pos="${k}" style="--c:${COL[k]}"><i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><span><b>${n}</b><small>${d}</small></span><b class="go" aria-hidden="true">›</b></button>`; }).join('')}</div>
     <div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button></div>`,
   () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW2 })}</div>${circDia()}<small>The 5 circles</small><h1>Stop growing one part of your life <em>at the cost of the rest.</em></h1>
-    <p><b class="t-area">Me</b> is one of 5 circles in your life. The Mystic Method helps you grow a vision for all 5, so your whole life moves forward together.</p>${gBtns('Next')}`,
+    <p><b class="t-area">Me</b> lives inside one of 5 circles of your life. The Mystic Method helps you grow a vision for all 5, so your whole life moves forward together.</p>${gBtns('Next')}`,
   () => `<div class="bg"><div class="river-bg"></div></div><small>Who you’re becoming</small><h1>There’s who you’ve been, <em>and who you’re becoming.</em></h1>
     <p>One of the hardest parts of growth can be letting go of who you used to be.</p>${gBtns('I know!')}`,
   pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-today.webp);--y:-70px"></div></div><small><span class="t-area">Me</span> · your old self</small><h1>Who have you <em>been?</em></h1>
@@ -1536,7 +1536,7 @@ tour.addEventListener('click', async e => {
       $$('[data-tour="area"]', tour).forEach(x => x.classList.toggle('on', +x.dataset.pos === k));
       $$('#tourLake .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === k); g.classList.toggle('under', +g.dataset.ring < k); }); return; }
     /* the two deepest circles grow out of the first three: we start closer to home, and they wait inside */
-    paintCirc(k); toast(`You’ll learn more about circle ${k} later.`);
+    paintCirc(k); toast(`You’ll learn more about Circle ${k} later.`);
     clearTimeout(paintCirc.t); paintCirc.t = setTimeout(() => paintCirc(), 2600); return; }
   if (t === 'area') { tourCirc = +b.dataset.pos; $$('[data-tour="area"]', tour).forEach(x => x.classList.toggle('on', x === b));
     $$('.sugs[data-f]', tour).forEach(w => setHtml(w, sugChips(w.dataset.f, tourCirc)));
