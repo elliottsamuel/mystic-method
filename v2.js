@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.14';
+const VERSION = 'v1.16';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1086,19 +1086,20 @@ document.addEventListener('click', e => { const k = e.target.closest('.kcard[dat
 /* the welcome opens on a question, then walks them by the hand through one circle: who they’ve been, who they’re becoming */
 const SELF_AREAS = [1, 2, 3];   // Me, My relationships, My work in the world (AREAS below); the other two circles are met inside
 const SELF_SUG = {
-  1: { old: ['Running on empty', 'Putting myself last', 'Waiting to feel ready', 'Hard on myself', 'Living in my head', 'Seeking approval'],
-       new: ['At home in my body', 'Trusting myself', 'Rested and clear', 'Kind to myself', 'Doing what lights me up', 'Enough as I am'] },
-  2: { old: ['Keeping the peace at my own cost', 'Saying yes when I mean no', 'Holding back what I feel', 'Shrinking around certain people', 'Trying to earn approval', 'Carrying everyone'],
-       new: ['Honest and close', 'Valued for who I am', 'Saying what I mean', 'Respected and trusted', 'Surrounded by the right people', 'Giving from fullness'] },
-  3: { old: ['Believing my impact is small', 'Playing small', 'Waiting for permission', 'Busy but not fulfilled', 'Hiding my real gifts', 'Doing what’s expected'],
-       new: ['Making a bigger impact than I imagined', 'Trusting that my work matters', 'Sharing my gifts boldly', 'Leading from who I am', 'Paid well for my gifts', 'Reaching the people I’m here for'] } };
+  1: { old: ['Running on empty', 'Putting myself last', 'Waiting to feel ready', 'Hard on myself', 'Living in my head'],
+       new: ['At home in my body', 'Trusting myself', 'Rested and clear', 'Kind to myself', 'Doing what lights me up'] },
+  2: { old: ['Keeping the peace at my own cost', 'Saying yes when I mean no', 'Holding back what I feel', 'Shrinking around certain people', 'Trying to earn approval'],
+       new: ['Honest and close', 'Valued for who I am', 'Saying what I mean', 'Respected and trusted', 'Surrounded by the right people'] },
+  3: { old: ['Believing my impact is small', 'Playing small', 'Waiting for permission', 'Busy but not fulfilled', 'Hiding my real gifts'],
+       new: ['Making a bigger impact than I imagined', 'Trusting that my work matters', 'Sharing my gifts boldly', 'Leading from who I am', 'Paid well for my gifts'] } };
 const sugChips = (k, pos) => (SELF_SUG[pos] || SELF_SUG[1])[k].map(t => `<button type="button" class="qchip sug" data-tour="sug" data-f="${k}" data-s="${esc(t)}"><i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>${esc(t)}</button>`).join('');
 /* the voice guide, coming January 2027: a button beside the words, and a page that tells them about it */
 const VG_BUY = 'https://buy.stripe.com/9B67sL5GVaLSaK7djb7ok0c';
-const vgBtn = () => `<button type="button" class="vg-btn" data-tour="vguide"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Talk it through with a guide</button>`;
+const vgBtn = () => `<button type="button" class="vg-btn" data-tour="vguide"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Or talk it through with Mystica</span><em>Soon</em></button>`;
 function vgHtml() { return `<div class="qposter vgp" aria-hidden="true"><div class="qp-in"><button class="qp-x" type="button" data-tour="vg-close" aria-label="Close">×</button><div class="vg-body">
-  <small class="vg-k">Coming January 2027</small><h2>Your voice <em>guide</em></h2>
-  <p>A personal coach you can simply talk to. It listens, reflects back what it hears, and walks you through the Mystic Method: from how you feel right now, through what’s in the way, to who you’re becoming.</p>
+  <div class="mys" aria-hidden="true"><i class="mys-orb"></i><i class="mys-s s1">✦</i><i class="mys-s s2">✧</i><i class="mys-s s3">✦</i><i class="mys-s s4">✧</i></div>
+  <small class="vg-k">Coming January 2027</small><h2>Meet <em>Mystica.</em></h2>
+  <p>Part coach, part cosmic best friend, a little bit wild. Mystica is the guide you can simply talk to. She listens, reflects back what she hears, and walks you through the Mystic Method: from how you feel right now, through what’s in the way, to who you’re becoming.</p>
   <ul><li>Talk it through, any time you feel stuck</li><li>Get clear on what you want, in every part of your life</li><li>Find your next step, without forcing it</li></ul>
   <p class="vg-price">$50 a month when it opens.</p>
   <div class="vg-offer"><b>Founding offer</b><p>Pre-order now and get your whole first year for $50. The Mystic Method course ($500) is included.</p>
@@ -1149,10 +1150,10 @@ const SLIDES = [
     <p>The hardest part of growth is letting go of who you were. When you can see them as an old version of yourself, you can choose, again and again, who you want to be next.</p>${gBtns('Let’s look')}`,
   pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-today.webp);--y:-70px"></div></div><small><span class="t-area">Me</span> · your old self</small><h1>Who have you <em>been?</em></h1>
     <p>The version of you that helped you get to where you are today. Tap any that ring true, or say it your way.</p>
-    <div class="sugs" data-f="old"></div>${field({ name: 'old', ph: 'I’ve been someone who…', tone: 'a' })}${vgBtn()}${gBtns('Next', 'old')}`,
+    <div class="sugs" data-f="old"></div><div class="askbox">${field({ name: 'old', ph: 'I’ve been someone who…', tone: 'a' })}${vgBtn()}</div>${gBtns('Next', 'old')}`,
   pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-trees.webp);--y:-150px"></div></div><small><span class="t-area">Me</span> · your new self</small><h1>Who are you <em>becoming?</em></h1>
     <p>Say it as if it’s already true.</p>
-    <div class="sugs" data-f="new"></div>${field({ name: 'new', ph: 'I’m becoming someone who…', tone: 'lk' })}${vgBtn()}${gBtns('Next', 'new')}`,
+    <div class="sugs" data-f="new"></div><div class="askbox">${field({ name: 'new', ph: 'I’m becoming someone who…', tone: 'lk' })}${vgBtn()}</div>${gBtns('Next', 'new')}`,
   () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Your first circle</small><h1>That’s who <em>you’re becoming.</em></h1>
     <div class="glass pcard first selfcard"><h3 class="t-area">Me</h3><div class="self-old"><i>Who I’ve been</i><span class="r-old"></span></div><div class="self-new"><i>Who I’m becoming</i><span class="r-new"></span></div></div>
     <div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button><button class="btn primary" type="button" data-tour="g-save">Keep it</button></div>`,

@@ -1338,3 +1338,28 @@ p,li,.state,.feel{text-wrap:pretty}
 .cchip i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--c);color:#1a1424;font:600 11px/1 var(--sans);font-style:normal}
 .cchip.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,rgba(20,16,30,.5))}
 .cnote{margin:12px 0 0!important;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.08);font-size:14.5px!important;line-height:1.45!important;text-wrap:pretty}
+
+/* the field and the guide as one card: write it here, or talk it through */
+.slide>.askbox{opacity:0;transform:translateY(16px);transition:opacity .7s var(--ease),transform .9s cubic-bezier(.16,1,.3,1)}
+.slide.on>.askbox{opacity:1;transform:none;transition-delay:1.05s}
+.askbox{margin:0 0 16px;border-radius:20px;background:rgba(20,16,30,.5);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);overflow:hidden;transition:border-color .3s,box-shadow .3s}
+.askbox:focus-within{border-color:rgba(255,143,192,.6);box-shadow:0 0 0 4px rgba(224,69,143,.15)}
+.askbox .field{margin:0}
+.askbox .fbox{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0}
+.askbox .vg-btn{display:flex;width:100%;margin:0;align-self:stretch;justify-content:flex-start;gap:10px;min-height:48px;padding:0 16px;border:0;border-top:1px solid rgba(255,255,255,.12);border-radius:0;background:rgba(224,69,143,.1);color:#ffc2dc;font-size:14.5px;text-align:left;transition:background .25s}
+.askbox .vg-btn:active{background:rgba(224,69,143,.22)}
+.askbox .vg-btn span{flex:1}
+.askbox .vg-btn em{font:500 10.5px/1 var(--sans);font-style:normal;letter-spacing:.12em;text-transform:uppercase;padding:5px 8px;border-radius:99px;background:rgba(255,143,192,.18);color:#ff8fc0}
+
+/* Mystica arrives: a living orb, sparks circling, until her portrait is painted */
+.mys{position:relative;width:96px;height:96px;margin:0 0 18px}
+.mys-orb{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#ff4f9a,#ffd27a,#7fe0c8,#8fc8ff,#b79bff,#ff4f9a);filter:blur(.5px) saturate(1.2);animation:mysSpin 6s linear infinite,mysPulse 3.2s ease-in-out infinite;box-shadow:0 0 40px rgba(255,79,154,.55),0 0 90px rgba(183,155,255,.35)}
+.mys-orb::after{content:"";position:absolute;inset:14%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0,rgba(255,255,255,.55) 18%,rgba(20,26,46,.1) 60%,transparent 70%)}
+.mys-s{position:absolute;font-style:normal;color:#ffd27a;font-size:14px;animation:mysTwinkle 2.4s ease-in-out infinite}
+.mys .s1{top:-6px;right:-10px}.mys .s2{bottom:4px;left:-14px;animation-delay:.6s;color:#ff8fc0}.mys .s3{top:40%;right:-22px;animation-delay:1.2s;font-size:10px}.mys .s4{top:-10px;left:8px;animation-delay:1.8s;font-size:11px;color:#8fc8ff}
+.vgp.up .mys{animation:mysIn .9s cubic-bezier(.34,1.4,.64,1) both}
+@keyframes mysSpin{to{rotate:360deg}}
+@keyframes mysPulse{50%{scale:1.06}}
+@keyframes mysTwinkle{50%{opacity:.25;transform:scale(.7) rotate(20deg)}}
+@keyframes mysIn{from{opacity:0;transform:scale(.4) rotate(-30deg)}}
+@media (prefers-reduced-motion:reduce){.mys-orb,.mys-s,.vgp.up .mys{animation:none}}
