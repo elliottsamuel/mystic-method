@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.96';
+const VERSION = 'v0.97';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1452,7 +1452,7 @@ tour.addEventListener('click', async e => {
   if (t === 'feel-next') { if (!tourFeel.length) { const w = $('.feels', tour); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); return; }
     const up = tourFeel.some(f => FEELS_UP.includes(f)), down = tourFeel.some(f => FEELS_DOWN.includes(f));
     const [k, h, q] = !down ? ['Beautiful', 'Hold on to <em>that feeling.</em>', 'It’s the energy we’ll build from. What’s helping you feel this way?']
-      : up ? ['Thank you', 'Both can be <em>true at once.</em>', 'Excitement and nerves often travel together, especially on the edge of something new. What feels good right now?']
+      : up ? ['Thank you', 'We all feel many things <em>at once.</em>', 'We’re always a mix of feelings, and every one of them belongs. Noticing them is where change begins. Alongside them, what feels good right now?']
       : ['Thank you for being honest', 'Wherever you are is <em>a fine place to start.</em>', 'You don’t have to feel better to begin. Alongside it, is there anything, even small, that feels okay right now?'];
     $('.ok-k', tour).textContent = k; $('.ok-h', tour).innerHTML = h; $('.ok-p', tour).textContent = q; return tourGo(1); }
   /* a suggestion goes into their words, or comes back out; they can write around it */
