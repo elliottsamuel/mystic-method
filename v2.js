@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.90';
+const VERSION = 'v0.91';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1275,10 +1275,10 @@ async function plantFirst(f) {
 let tourAt = 0, tourSigned = false, tourCycle = 0;
 function openTour(signed) {
   tourSigned = !!signed; tourAt = 0; tourClar = ''; tourCirc = 0; heroShown = []; heroPick = []; qualPick = []; tourInt = ''; tourDream = ''; dCats = []; dPicks = []; dPh = 0;
-  tour.innerHTML = `<div class="tour-hdr"><div class="top"><span class="brand">Mystic <b>Method</b></span>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}</section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}<div class="tour-foot"><div class="foot-row"><div class="dots">${SLIDES.map((_, j) => `<button data-tour="go" data-i="${j}" aria-label="Frame ${j + 1}"></button>`).join('')}</div><button class="btn primary tnext" data-tour="wnext"><span class="l-next">Next</span><span class="l-start">Get started</span></button></div><p class="tour-ver">Mystic Method ${VERSION}</p></div>${tourSigned ? '' : `<section class="slide fl" data-i="${ADS + FLOW.length}"><div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Sign in</small><h1>Step <em>in.</em></h1>
+  tour.innerHTML = `<div class="tour-hdr"><div class="top"><span class="brand">Mystic <b>Method</b></span>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}</section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}<div class="tour-foot"><div class="foot-row"><div class="dots">${SLIDES.map((_, j) => `<button data-tour="go" data-i="${j}" aria-label="Frame ${j + 1}"></button>`).join('')}</div><button class="btn primary tnext" data-tour="wnext"><span class="l-next">Next</span><span class="l-start">Get started</span></button></div><p class="tour-ver">Mystic Method ${VERSION}</p></div>${tourSigned ? '' : `<section class="slide fl sign" data-i="${ADS + FLOW.length}"><div class="bg"><i class="sign-bg"></i></div><small>Sign in</small><h1>Step <em>in.</em></h1>
     <form class="signForm" novalidate><p class="f-lede">Enter your email and I’ll send you a link. No password needed.</p>
     <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
-    <p class="micnote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn" type="button" data-tour="go" data-i="0">Back</button><button class="btn primary" type="submit">Send my link</button></div></form></section>`}`;
+    <p class="micnote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn" type="button" data-tour="signback">Back</button><button class="btn primary" type="submit">Send my link</button></div></form></section>`}`;
   $$('textarea', tour).forEach(grow);
   buildSheet();
   tour.hidden = false; nav.hidden = true; fab.hidden = true; hdr.hidden = true; document.documentElement.classList.add('locked');
@@ -1301,8 +1301,11 @@ function sheetX(at) {
   return ADS * W + (sheetFW() - W) * u; }
 function placeSheet(x, now) { const sh = $('.wsheet', tour); if (!sh) return; sh.classList.toggle('drag', !!now); sh.style.transform = `translate3d(${-Math.round(x)}px,0,0)`; }
 addEventListener('resize', () => { if (!tour.hidden && $('.wsheet', tour)) { buildSheet(); placeSheet(sheetX(tourAt), true); } });
+let tourFrom = 0;
 function tourGo(i) {
+  const prevAt = tourAt, SIGN = tourLast() + 1;
   tourAt = Math.max(0, Math.min(tourLast() + (tourSigned ? 0 : 1), i));
+  const signMove = tourAt === SIGN || prevAt === SIGN;   // Step in fades over the frame you were on: nothing else moves
   const tin = $('.tour-in', tour); if (tin) tin.classList.toggle('gone', tourAt === tourLast() + 1);
   if (tourAt === tourLast()) { const f = tourAnswers(); $('.f-title', tour).textContent = firstTitle(f.want); $('.f-b', tour).textContent = one(f.b); $('.f-a', tour).textContent = one(f.a);
     const lk = $('.f-lk', tour); if (lk) lk.textContent = f.lake ? one(f.lake) : ''; }
@@ -1315,8 +1318,8 @@ function tourGo(i) {
   if (tourAt === ADS + 9) { const k = $('.b-k', tour), e = $('.slide.fl .echo', tour), d = tourClar === 'clear' ? dreamText() : tourClar === 'none' ? tourDream : '';
     if (k) k.textContent = 'Where you’re going';
     if (e) e.textContent = d ? '“' + one(d) + '”' : 'No limits, and no how. Just what it’s like when it’s here.'; }
-  $$('.slide:not(.ws)', tour).forEach(s => { const k = +s.dataset.i; s.classList.toggle('on', k === tourAt); s.classList.toggle('past', k < tourAt); });
-  placeSheet(sheetX(tourAt));
+  $$('.slide:not(.ws)', tour).forEach(s => { const k = +s.dataset.i; s.classList.toggle('on', k === tourAt); if (!signMove) s.classList.toggle('past', k < tourAt); });
+  if (tourAt !== SIGN) placeSheet(sheetX(tourAt));
   const ft = $('.tour-foot', tour); if (ft) { ft.classList.toggle('gone', tourAt >= ADS); $$('.dots button', ft).forEach((b, k) => b.classList.toggle('on', k === tourAt));
     ft.classList.toggle('last', tourAt === ADS - 1); }
   clearInterval(tourCycle);
@@ -1337,7 +1340,8 @@ tour.addEventListener('click', async e => {
   if (t === 'start') { stopMic(); return tourGo(ADS); }
   /* the welcome frames are walked one by one: Next, and on the last frame it turns into Get started */
   if (t === 'wnext') { if (tourAt < ADS - 1) return tourGo(tourAt + 1); stopMic(); return tourGo(ADS); }
-  if (t === 'signin') { stopMic(); return tourGo(tourLast() + 1); }
+  if (t === 'signin') { stopMic(); tourFrom = tourAt; return tourGo(tourLast() + 1); }
+  if (t === 'signback') return tourGo(tourFrom);   // back to the frame they came from, not the first one
   if (t === 'go') return tourGo(+b.dataset.i);
   if (t === 'done') return closeTour();
   if (t === 'want') { $$('.want', tour).forEach(x => x.classList.toggle('on', x === b)); const ta = $('[name="want"]', tour); ta.value = b.textContent; grow(ta); ta.closest('.fbox').classList.add('glow'); setTimeout(() => ta.closest('.fbox').classList.remove('glow'), 900); return; }

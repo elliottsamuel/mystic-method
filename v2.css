@@ -1182,3 +1182,11 @@ body{background:var(--bg)}
 
 /* the Lake takes sideways swipes for stepping between circles; up and down still scroll */
 #hero{touch-action:pan-y}
+
+/* Step in: the Meadow’s painting, and it fades in over the frame you were on instead of sliding the whole welcome past */
+.slide.sign,.slide.sign.past,.slide.sign.on,.slide.sign .bg,.slide.sign.on .bg,.slide.sign.past .bg{transform:none}
+.slide.sign{transition:opacity .6s cubic-bezier(.4,0,.6,1)}
+.slide.sign .bg{opacity:1}
+.slide.sign .sign-bg{position:absolute;inset:0;background:url(learn/img/meadow.webp) center 70%/cover no-repeat}
+.slide.sign .bg::after{background:linear-gradient(180deg,rgba(14,10,22,.15),rgba(14,10,22,.05) 25%,rgba(14,10,22,.55) 50%,rgba(14,10,22,.88) 70%)}
+.sheeted .slide.sign>.bg{display:block;position:fixed;inset:0}
