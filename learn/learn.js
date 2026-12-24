@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.199';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.200';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
 const EMBED = (location.search.match(/[?&]embed=(feedback|avatar|story)\b/) || [])[1] || null;
@@ -802,11 +802,12 @@ function locked(k) {
   return `<div class="cover fade"><img src="img/mlam.webp" alt=""><div class="in">
       <span class="tag">5-week group program · Starts January 11</span>
       <h1>Get more back from<br><em>your marketing.</em></h1>
-      <p>The people who get the most attention all have something in common: their story, the value they bring and their personality come through so clearly that the right people can’t look away. Mystic calls it a Mystic Message.</p>
-      <p>If you already send emails, post, run ads or have a website, and they aren’t working as well as you’d like, this is for you.</p>
-      <p>Over five weeks, with Mystic and a small group, you’ll find your Mystic Message and make one piece of marketing with it each week, with live feedback:</p>
+      <p>If you post on social media, send emails, run ads or have a website, you’re already marketing. When it isn’t landing the way you’d like, this is for you.</p>
+      <p>Over five weeks, you’ll learn the approach Mystic used to help build a $1 billion startup, the one he’s taught at Stanford, and apply it to your own business.</p>
+      <p>It starts with your Mystic Message: your story, the value you bring and your personality, coming through so clearly that the right people can’t look away. Then you put it to work on five pieces of marketing, one each week, with live feedback:</p>
       <ol class="five"><li>An email</li><li>A social media post</li><li>Your website copy</li><li>A paid ad</li><li>One of your choosing</li></ol>
-      <p>You’ll leave with all five, ready to put to work, and a process you can use to make every piece that comes after.</p>
+      <p>You’ll leave with all five, ready to use, and a new way of approaching every piece of marketing after them.</p>
+      <p class="cred">Mystic is a former Tesla designer, a Stanford lecturer and a named inventor on over 100 patents. He designed the user experience at a startup from its early days through its $1 billion acquisition.</p>
       <div class="buy"><a class="solid pinkbtn" href="${MLAM_BUY}" target="_blank" rel="noopener">Enroll</a><a class="ghost" href="${MLAM_SALES}" target="_blank" rel="noopener">Learn more</a></div>
       <p class="fine">Enrollment is limited.</p></div></div>`;
 }
