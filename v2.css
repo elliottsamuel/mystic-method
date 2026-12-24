@@ -1320,3 +1320,8 @@ p,li,.state,.feel{text-wrap:pretty}
 .arrive small{display:block;font:500 11.5px/1.2 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#f0c46a;margin-bottom:12px}
 .arrive h1{font:400 40px/1.08 var(--serif);margin:0 0 12px;color:#fff;text-wrap:balance}.arrive h1 em{color:#f0c46a}
 .arrive p{font-size:19px;line-height:1.5;color:rgba(255,255,255,.85);margin:0 0 26px;text-wrap:pretty}
+/* Back is a small pill up top, out of the way; the main button keeps the foot to itself */
+.slide .btns [data-tour="g-back"],.slide .btns [data-tour="f-back"]{position:absolute;top:calc(82px + env(safe-area-inset-top,0px));left:20px;z-index:3;width:auto;min-height:0;height:34px;padding:0 14px 0 10px;display:inline-flex;align-items:center;gap:4px;border-radius:99px;font-size:14px;background:rgba(20,16,30,.45);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.slide .btns [data-tour="g-back"]::before,.slide .btns [data-tour="f-back"]::before{content:"";width:7px;height:7px;border-left:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg);margin-right:3px}
+.slide .btns:has([data-tour="g-back"]) .primary,.slide .btns:has([data-tour="f-back"]) .primary{flex:1;width:100%}
+.slide:has(.btns [data-tour="g-back"]),.slide:has(.btns [data-tour="f-back"]){padding-top:calc(128px + env(safe-area-inset-top,0px));justify-content:safe flex-end;overflow-y:auto;overscroll-behavior:contain}
