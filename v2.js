@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.97';
+const VERSION = 'v0.99';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1094,7 +1094,7 @@ function chipFlip(b, on) {
     else if (dx || dy) k.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 560, easing: ease }); });
 }
 const gBtns = (next, need) => `<div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button><button class="btn primary" type="button" data-tour="g-next"${need ? ` data-need="${need}"` : ''}>${next}</button></div>`;
-const FEELS_UP = ['Excited', 'Hopeful', 'Calm', 'Grateful', 'Inspired', 'Curious'], FEELS_DOWN = ['Nervous', 'Tired', 'Stuck', 'Overwhelmed', 'Frustrated', 'Sad'];
+const FEELS_UP = ['Excited', 'Hopeful', 'Calm', 'Grateful', 'Inspired'], FEELS_DOWN = ['Nervous', 'Tired', 'Stuck', 'Overwhelmed', 'Sad'];
 const OKAY = ['Someone I love', 'My health', 'My work', 'A quiet moment', 'Being outside', 'Just being here'];
 let tourFeel = [];
 const F_AREA = 2, F_CIRC = 3, F_REVEAL = 7;   // where the steps sit, now that the welcome opens with how you feel
@@ -1451,9 +1451,21 @@ tour.addEventListener('click', async e => {
   if (t === 'feel' || t === 'okay') { chipFlip(b, !b.classList.contains('on')); if (t === 'feel') tourFeel = $$('[data-tour="feel"].on', tour).map(x => x.dataset.v); return; }
   if (t === 'feel-next') { if (!tourFeel.length) { const w = $('.feels', tour); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); return; }
     const up = tourFeel.some(f => FEELS_UP.includes(f)), down = tourFeel.some(f => FEELS_DOWN.includes(f));
-    const [k, h, q] = !down ? ['Beautiful', 'Hold on to <em>that feeling.</em>', 'It’s the energy we’ll build from. What’s helping you feel this way?']
-      : up ? ['Thank you', 'We all feel many things <em>at once.</em>', 'We’re always a mix of feelings, and every one of them belongs. Noticing them is where change begins. Alongside them, what feels good right now?']
-      : ['Thank you for being honest', 'Wherever you are is <em>a fine place to start.</em>', 'You don’t have to feel better to begin. Alongside it, is there anything, even small, that feels okay right now?'];
+    /* the reply follows how many they chose (five levels), and whether the feelings lean light or heavy */
+    const n = tourFeel.length, light = tourFeel.filter(f => FEELS_UP.includes(f)).length >= tourFeel.filter(f => FEELS_DOWN.includes(f)).length;
+    const lvl = n === 1 ? 0 : n <= 3 ? 1 : n <= 5 ? 2 : n <= 8 ? 3 : 4;
+    const REPLY = [
+      [['Beautiful', 'Hold on to <em>that feeling.</em>', 'It’s the energy we’ll build from. What’s helping you feel this way?'],
+       ['Thank you for being honest', 'Wherever you are is <em>a fine place to start.</em>', 'You don’t have to feel better to begin. Alongside it, is there anything, even small, that feels okay right now?']],
+      [['Beautiful', 'A good mix <em>to begin with.</em>', 'We’re always feeling more than one thing at once, and you’re carrying some lovely ones. What’s helping you feel this way?'],
+       ['Thank you', 'We all feel many things <em>at once.</em>', 'Every one of these feelings belongs, and none of them has to leave before you begin. Alongside them, is there anything, even small, that feels okay right now?']],
+      [['Beautiful', 'So much is <em>alive in you.</em>', 'Most of us carry many feelings at once, all the time. Yours are leaning toward the light. What’s helping you feel this way?'],
+       ['Thank you', 'So much is <em>moving through you.</em>', 'That’s more common than you might think: most of us carry many feelings at once. Every one of them belongs. Is there anything that feels okay right now?']],
+      [['Thank you', 'You’re feeling <em>a lot right now.</em>', 'That’s very human, and there’s real light in it. Every feeling belongs here. What’s helping the good ones along?'],
+       ['Thank you', 'That’s a lot <em>to hold.</em>', 'Thank you for letting yourself notice it all. You don’t have to sort it out first. Is there anything, even small, that feels okay right now?']],
+      [['Thank you', 'All of it, <em>all at once.</em>', 'That’s honest, and more human than you might think. Even with everything, the light is winning. What’s helping you feel this way?'],
+       ['Thank you', 'All of it, <em>all at once.</em>', 'That’s honest, and more human than you might think. Every feeling belongs here, and none of them has to leave before you begin. Is there anything, even small, that feels okay?']]];
+    const [k, h, q] = REPLY[lvl][light ? 0 : 1];
     $('.ok-k', tour).textContent = k; $('.ok-h', tour).innerHTML = h; $('.ok-p', tour).textContent = q; return tourGo(1); }
   /* a suggestion goes into their words, or comes back out; they can write around it */
   if (t === 'sug') { const ta = $(`[name="${b.dataset.f}"]`, tour), ph = b.dataset.s; if (!ta) return;
