@@ -990,6 +990,10 @@ html.boot-in .fab:not([hidden]){animation-delay:.8s}
 .hpill img{width:24px;height:24px}
 .hpill button{width:22px;height:22px;font-size:15px}
 /* the header never shows the dark page at its edges: its paper reaches past both sides, and the page behind the very top is paper too */
-#hdr::before{left:-40px;right:-40px}
 html{background:#f1e9d8}
 body{background:var(--bg)}
+
+/* the header’s snapshot during a view change: Safari squeezes the shadowed header into its box, which pulled the paper in from both edges. Keep it at its own size, centred. */
+::view-transition-old(hdr),::view-transition-new(hdr){width:auto;height:auto;left:50%;transform:translateX(-50%);animation:none;object-fit:none}
+.grow-intro{padding:14px 12px;gap:2px}
+.grow-intro span{font-size:11.5px}

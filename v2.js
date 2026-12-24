@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.68';
+const VERSION = 'v0.69';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -456,7 +456,7 @@ function ripplesView() {
     <section class="sec"><div class="glass catch" id="catch">${field({ name: 'idea', ph: 'Plant an idea…' })}<div class="btns" style="margin-top:10px"><button class="btn primary" data-act="add-ripple">Plant it</button></div></div>
     ${list.length ? `<div class="list" style="margin-top:16px">${list.map(r => { const cur = byId(r.current_id);
       return `<button class="rip" data-act="ripple" data-id="${r.id}"><span class="gico">${GICON[r.growth] || GICON.seed}</span><span class="t">${esc(r.text)}<small>${GROWTH[r.growth] || 'Seed'}${cur ? ' · ' + esc(cur.title) : ''}</small></span></button>`; }).join('')}</div>`
-      : `<div class="grow-intro">${Object.keys(GROWTH).filter(g => g !== 'stump').map(g => `<span>${GICON[g]}${GROWTH[g]}</span>`).join('<i>›</i>')}</div><p class="empty-note" style="margin-top:10px">Seed, sapling, branch, tree. Each idea grows at its own pace, and timber is one you’ve cut down to build with later.</p>`}</section></div>`;
+      : `<div class="grow-intro">${Object.keys(GROWTH).map(g => `<span>${GICON[g]}${GROWTH[g]}</span>`).join('<i>›</i>')}</div><p class="empty-note" style="margin-top:10px">Seed, sapling, branch, tree, timber. Each idea grows at its own pace, and timber is one you’ve cut down to build with later.</p>`}</section></div>`;
 }
 
 function crumbsOf(c) {
