@@ -867,3 +867,13 @@ html.boot-in .fab:not([hidden]){animation-delay:.8s}
 .slide>.wants:has(.area){gap:9px}
 .slide.on>.wants .clar:nth-child(4){transition-delay:1.35s}.slide.on>.wants .clar:nth-child(5){transition-delay:1.5s}
 .want.clar:nth-child(4) i{animation-delay:-.7s}.want.clar:nth-child(5) i{animation-delay:-2.1s}
+
+/* ---------- a smoother swipe: only the frame on screen drifts; the next one fades in under the finger ---------- */
+.slide .bg>svg,.slide .bg>.river-bg,.slide .bg>.pic-bg{will-change:auto;animation-play-state:paused}
+.slide.on .bg>*,.slide.peek .bg>*{animation-play-state:running}
+.slide.on.drag>*:not(.bg){opacity:calc(1 - var(--p,0) * 1.5);transition:none}
+.slide.peek{opacity:var(--p);transform:none;transition:none;z-index:3}
+.slide.peek>*:not(.bg){opacity:calc(var(--p) * 1.6 - .6);transform:translateX(calc((1 - var(--p)) * var(--side) * 60px));transition:none!important}
+.slide.peek .bg{transform:none;transition:none}
+.slide.unpeek{transition:opacity .4s cubic-bezier(.4,0,.6,1)!important}
+.slide.on,.slide.peek{will-change:opacity,transform}

@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.63';
+const VERSION = 'v0.64';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1104,16 +1104,29 @@ tour.addEventListener('submit', async e => {
     else if (dy > 24) ft.classList.remove('ver'); }, { passive: true });
 })();
 let tourSwiped = false;   /* a swipe that starts on the story card moves the frames, and doesn’t open the story */
-(() => { let x0 = null;
+/* swiping the welcome: the words follow the finger and fade, while the next frame dissolves in underneath, all drawn once per frame */
+(() => { let x0 = null, y0 = 0, dx = 0, raf = 0, nb = null, lock = '';
+  const W = () => tour.clientWidth || 390;
   const cur = () => $(`.slide[data-i="${tourAt}"]`, tour);
-  const letGo = () => { const s = cur(); if (s) { s.classList.remove('drag'); s.style.removeProperty('--dx'); } };
-  tour.addEventListener('touchstart', e => { x0 = e.target.closest('input,textarea,button:not(.kcard)') || tourAt >= ADS ? null : e.touches[0].clientX; tourSwiped = false; }, { passive: true });
-  tour.addEventListener('touchmove', e => { if (x0 == null) return; const dx = e.touches[0].clientX - x0, s = cur(); if (!s) return;
-    const edge = (dx > 0 && tourAt === 0) || (dx < 0 && tourAt === ADS - 1) ? .25 : 1;   // a soft resistance at either end
-    if (Math.abs(dx) > 8) tourSwiped = true;
-    s.classList.add('drag'); s.style.setProperty('--dx', dx * .85 * edge + 'px'); }, { passive: true });
-  tour.addEventListener('touchcancel', () => { x0 = null; letGo(); }, { passive: true });
-  tour.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; letGo(); if (Math.abs(dx) > 50) tourGo(Math.min(ADS - 1, tourAt + (dx < 0 ? 1 : -1))); }, { passive: true });
+  const paint = () => { raf = 0; const s = cur(); if (!s) return;
+    const dir = dx < 0 ? 1 : -1, k = tourAt + dir, edge = k < 0 || k > ADS - 1, p = Math.min(1, Math.abs(dx) / (W() * .8));
+    const n = edge ? null : $(`.slide[data-i="${k}"]`, tour);
+    if (nb && nb !== n) { nb.classList.remove('peek'); nb.style.removeProperty('--p'); nb.style.removeProperty('--side'); }
+    nb = n; const mv = dx * (edge ? .25 : .85);
+    s.classList.add('drag'); s.style.setProperty('--dx', mv + 'px'); s.style.setProperty('--p', edge ? 0 : p);
+    if (n) { n.classList.add('peek'); n.style.setProperty('--p', p); n.style.setProperty('--side', dir); } };
+  const clear = cancel => { const s = cur(); if (s) { s.classList.remove('drag'); s.style.removeProperty('--dx'); s.style.removeProperty('--p'); }
+    if (nb) { const n = nb; nb = null; n.classList.remove('peek'); if (cancel) { n.classList.add('unpeek'); setTimeout(() => n.classList.remove('unpeek'), 450); } n.style.removeProperty('--p'); n.style.removeProperty('--side'); } };
+  tour.addEventListener('touchstart', e => { tourSwiped = false; lock = ''; dx = 0;
+    x0 = e.target.closest('input,textarea,button:not(.kcard)') || tourAt >= ADS ? null : e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  tour.addEventListener('touchmove', e => { if (x0 == null) return; const t = e.touches[0], ddx = t.clientX - x0, ddy = t.clientY - y0;
+    if (!lock) { if (Math.abs(ddx) < 6 && Math.abs(ddy) < 6) return; lock = Math.abs(ddx) > Math.abs(ddy) ? 'x' : 'y'; }
+    if (lock !== 'x') return;
+    dx = ddx; if (Math.abs(dx) > 8) tourSwiped = true; if (!raf) raf = requestAnimationFrame(paint); }, { passive: true });
+  tour.addEventListener('touchcancel', () => { x0 = null; cancelAnimationFrame(raf); raf = 0; clear(true); }, { passive: true });
+  tour.addEventListener('touchend', () => { if (x0 == null) return; x0 = null; cancelAnimationFrame(raf); raf = 0;
+    const go = lock === 'x' && Math.abs(dx) > 50, k = tourAt + (dx < 0 ? 1 : -1), ok = go && k >= 0 && k <= ADS - 1;
+    clear(!ok); if (ok) tourGo(k); }, { passive: true });
 })();
 
 /* ---------- start ---------- */
