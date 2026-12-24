@@ -989,3 +989,7 @@ html.boot-in .fab:not([hidden]){animation-delay:.8s}
 .hpill{font-size:13px;gap:6px}
 .hpill img{width:24px;height:24px}
 .hpill button{width:22px;height:22px;font-size:15px}
+/* the header never shows the dark page at its edges: its paper reaches past both sides, and the page behind the very top is paper too */
+#hdr::before{left:-40px;right:-40px}
+html{background:#f1e9d8}
+body{background:var(--bg)}
