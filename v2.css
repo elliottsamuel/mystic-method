@@ -770,3 +770,24 @@ html.boot-in .fab:not([hidden]){animation-delay:.8s}
 .mf-shade.story{z-index:300;background:rgba(0,0,0,0)}
 .mf-shade.story.in{background:#000}
 .mf.story{z-index:301;background:#000}
+
+/* ---------- the guided start ---------- */
+.slide .hint{font:italic 400 16.5px/1.45 var(--serif);color:var(--gold);opacity:.95}
+.want.on,.circ.on{background:rgba(224,69,143,.18);border-color:#e0458f}
+.circs{display:grid;gap:8px;margin:-6px 0 6px}
+.slide>.circs,.slide>.hint{opacity:0;transform:translateY(16px);transition:opacity .7s var(--ease),transform .9s cubic-bezier(.16,1,.3,1)}
+.slide.on>.circs,.slide.on>.hint{opacity:1;transform:none;transition-delay:.4s}
+.circ{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;text-align:left;background:rgba(12,20,36,.6);border:1px solid rgba(255,255,255,.14);transition:background .3s,border-color .3s,transform .2s}
+.circ:active{transform:scale(.98)}
+.circ i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--c);color:#141a2a;font:600 14px/28px var(--sans,sans-serif);font-style:normal;text-align:center}
+.circ b{display:block;font:500 16px/1.2 var(--serif);color:#fff}
+.circ small{display:block;margin:2px 0 0;font-size:12.5px;letter-spacing:0;text-transform:none;color:rgba(238,241,247,.7)}
+.pcard .f-lk:not(:empty){margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1);font:italic 400 15px/1.4 var(--serif);color:#d9b8ff}
+
+/* the welcome’s own paintings */
+.slide .pic-bg{position:absolute;left:0;right:0;top:0;height:calc(100% + 140px);background:center top/cover no-repeat;transform:translateY(var(--y,0))}
+.slide .pic-bg{background-size:100% auto;background-color:#0c1424}
+/* the story frame holds a little more, so it sits a touch tighter */
+.slide:has(>.kcard) h1{font-size:30px;margin-bottom:10px}
+.slide:has(>.kcard) p{margin-bottom:16px}
+.slide:has(>.kcard) .kcard{max-width:340px}

@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.52';
+const VERSION = 'v0.55';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -948,42 +948,66 @@ function openStoryFull(ctx) {
 function storyBegin(ctx) { if (ctx === 'welcome' && !tour.hidden) tourGo(ADS); }
 document.addEventListener('click', e => { const k = e.target.closest('.kcard[data-story]'); if (k) { e.stopPropagation(); openStoryFull(k.dataset.story); } }, true);
 const SLIDES = [
-  () => `<div class="bg">${lakeSvg(null, { all: true, view: TOUR_VIEW })}</div><small>Mystic Method</small><h1>What if getting there didn’t take <em>more effort?</em></h1>
+  () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>Mystic Method</small><h1>What if getting there didn’t take <em>more effort?</em></h1>
     <p>Every system you’ve tried lives in your head. This one starts with what you truly want, and lets the next step find you.</p>`,
   () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>The Lake</small><h1>Stop growing one part of your life <em>at the cost of the rest.</em></h1>
     <p>Hold a clear vision for every part of your life, and watch it all start moving together.</p>`,
   () => `<div class="bg"><div class="river-bg"></div></div><small>River and Lake</small><h1>Your best moves flow from <em>who you’re being.</em></h1>
     <p>We obsess over the doing. But most of it lives beneath: who you’re being, what you believe, the energy you bring.</p>
     ${storyCard()}`,
-  () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Today</small><h1>Put down<br><em>the endless list.</em></h1>
+  () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-today.webp);--y:-70px"></div></div><small>Today</small><h1>Put down<br><em>the endless list.</em></h1>
     <p>A few aligned actions, the ones that feel right today, carry you further than a hundred tasks you’re forcing.</p>`,
-  () => `<div class="bg">${lakeSvg(2, { view: TOUR_VIEW })}</div><small>Trees</small><h1>Your best ideas <em>deserve to grow.</em></h1>
-    <p>They arrive in the shower, on a walk, mid-meditation, then vanish into a notes app you never open. Plant them here, tend them, and watch the right ones become real.</p>
-    <div class="growrow">${Object.keys(GROWTH).map(g => `<span>${GICON[g]}${GROWTH[g]}</span>`).join('')}</div>`,
+  () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-trees.webp);--y:-150px"></div></div><small>Trees</small><h1>Your best ideas <em>deserve to grow.</em></h1>
+    <p>They arrive in the shower, on a walk, mid-meditation, then vanish into a notes app you never open. Plant them here, tend them, and watch the right ones become real.</p>`,
 ];
 const ADS = SLIDES.length;   // the frames people swipe through; after these comes their first current
-const WANTS = ['To feel calm and at home in my own body', 'To wake up with energy and feel strong', 'To trust myself and follow what lights me up', 'To have time that’s truly mine', 'To feel at peace with who I am'];
+/* ---------- after Get started: a gentle way into what they want, shaped by how clear they already are ---------- */
+const CLARITY = [['clear', 'I know exactly what I want'], ['some', 'I have a feeling, but it’s fuzzy'], ['none', 'Honestly, I’m not sure yet']];
+const CDESC = ['You: your body, your health, your growth, your joy.', 'Your people: family, friends, everyone close to you.', 'The difference you want to make in the world.',
+  'How the world is different after you’re gone.', 'The story only you were born to live.'];
+const PICK_H = { clear: 'Where does this dream <em>live?</em>', some: 'Where does it feel <em>clearest?</em>', none: 'Where would you like <em>to begin?</em>' };
+let tourClar = '', tourCirc = 0;
+/* the steps each answer walks through (offsets into FLOW) */
+const FPATH = { clear: [0, 1, 2, 4, 5, 6, 7], some: [0, 1, 4, 5, 6, 7], none: [0, 1, 3, 4, 5, 6, 7] };
+const flowPath = () => (FPATH[tourClar] || [0, 1]).map(k => ADS + k);
 const FLOW = [
-  () => `<div class="bg">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>Self · Circle 1</small><h1>What do you want, <em>just for you?</em></h1>
-    <p>Not for anyone else. Choose one to start from, or write your own.</p>
-    <div class="wants">${WANTS.map(w => `<button type="button" class="want" data-tour="want">${w}</button>`).join('')}</div>
-    ${field({ name: 'want', ph: 'Or write your own…' })}
-    <div class="btns"><button class="btn primary" data-tour="f-next" data-need="want">This is it</button></div>`,
-  () => `<div class="bg"><div class="river-bg"></div></div><small>B · Where you’re going</small><h1>Picture it, <em>already true.</em></h1>
+  () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp)"></div></div><small>Welcome</small><h1>Let’s start <em>with you.</em></h1>
+    <p>There’s nothing to get right here. For the next few minutes, imagine anything is possible: no limits, and no need to know how it would happen.</p>
+    <div class="btns"><button class="btn primary" data-tour="f-next">I’m in</button></div>`,
+  () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>A gentle question</small><h1>How clear are you on <em>what you want?</em></h1>
+    <p>Wherever you are is the perfect place to begin.</p>
+    <div class="wants">${CLARITY.map(([k, n]) => `<button type="button" class="want" data-tour="clar" data-v="${k}">${n}</button>`).join('')}</div>
+    <div class="btns"><button class="btn" data-tour="f-back">Back</button></div>`,
+  () => `<div class="bg"><div class="river-bg"></div></div><small>Your dream</small><h1>Tell me <em>about it.</em></h1>
+    <p>The big one. Maybe you’ve carried it since you were a kid. Say it the way you would if you knew it was going to happen.</p>
+    ${field({ name: 'dream', ph: 'My dream is…', tone: 'b' })}
+    <div class="btns"><button class="btn" data-tour="f-back">Back</button><button class="btn primary" data-tour="f-next" data-need="dream">Next</button></div>`,
+  () => `<div class="bg">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>Permission</small><h1>You know more than <em>you think.</em></h1>
+    <p>Most of us were taught to quiet what we really want, or that if we don’t have it, we just aren’t working hard enough. Neither is true. If you want something, there’s a reason.</p>
+    <p class="hint">Here’s a way in: think of someone whose life makes you a little jealous. That pull is a part of you, ready to come alive.</p>
+    ${field({ name: 'pull', ph: 'What do they have? Who are they being?', tone: 'b' })}
+    <div class="btns"><button class="btn" data-tour="f-back">Back</button><button class="btn primary" data-tour="f-next" data-soft="pull">Next</button></div>`,
+  () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Your 5 circles</small><h1 class="pick-h">Where would you like <em>to begin?</em></h1>
+    <p>Your life moves in 5 circles, each one a little wider than the last. Choose one to start with. The others will be here whenever you’re ready.</p>
+    <div class="circs">${NAMES.map((n, k) => `<button type="button" class="circ" data-tour="circ" data-pos="${k + 1}" style="--c:${COL[k + 1]}"><i>${k + 1}</i><span><b>${cname(k + 1)}</b><small>${CDESC[k]}</small></span></button>`).join('')}</div>
+    <div class="btns"><button class="btn" data-tour="f-back">Back</button></div>`,
+  () => `<div class="bg"><div class="river-bg"></div></div><small class="b-k">Where you’re going</small><h1>Picture it, <em>already true.</em></h1>
     <p class="echo"></p>
-    ${field({ name: 'b', ph: 'When it’s here, what’s it like?', tone: 'b' })}
+    ${field({ name: 'b', label: 'River · What’s happening', ph: 'What’s happening around you?', tone: 'b' })}
+    ${field({ name: 'lake', label: 'Lake · Who you’re being', ph: 'Who are you, and how does it feel?', tone: 'lk' })}
     <div class="btns"><button class="btn" data-tour="f-back">Back</button><button class="btn primary" data-tour="f-next" data-need="b">Next</button></div>`,
-  () => `<div class="bg"><div class="river-bg" style="background-position:30% center"></div></div><small>A · Where you are</small><h1>And today, <em>honestly?</em></h1>
-    <p>Accept where you are. That’s what gives you the power to move.</p>
+  () => `<div class="bg"><div class="river-bg" style="background-position:30% center"></div></div><small>Where you are</small><h1>And today, <em>honestly?</em></h1>
+    <p>No judgement. Seeing clearly where you are is what gives you the power to move.</p>
     ${field({ name: 'a', ph: 'What’s true right now…', tone: 'a' })}
     <div class="btns"><button class="btn" data-tour="f-back">Back</button><button class="btn primary" data-tour="f-next" data-need="a">Next</button></div>`,
   signed => `<div class="bg">${lakeSvg(1, { view: TOUR_VIEW, all: true })}</div><small>Your first current</small><h1>Now it’s <em>flowing.</em></h1>
-    <div class="glass pcard first"><h3 class="f-title"></h3><div class="ab"><div class="abrow b"><i>B</i><span class="f-b"></span></div><div class="abgap"></div><div class="abrow a"><i>A</i><span class="f-a"></span></div></div></div>
+    <div class="glass pcard first"><h3 class="f-title"></h3><div class="ab"><div class="abrow b"><i>B</i><span class="f-b"></span></div><div class="abgap"></div><div class="abrow a"><i>A</i><span class="f-a"></span></div></div><p class="f-lk"></p></div>
     ${signed ? `<div class="btns"><button class="btn primary" data-tour="f-save">Add it to my lake</button></div>`
-    : `<form id="tourForm" novalidate><p class="f-lede">Save it, and step into your lake. We’ll email you a link: no password, nothing to download.</p>
+    : `<form id="tourForm" novalidate><p class="f-lede">Save it, and step into your lake. The rest of your circles will be waiting whenever you’re ready. We’ll email you a link: no password, nothing to download.</p>
     <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
     <p class="micnote" id="tourNote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn primary" type="submit">Save and step in</button></div></form>`}`,
 ];
+
 const FIRST_KEY = 'mm-first-current';
 const firstGet = () => { try { return JSON.parse(localStorage.getItem(FIRST_KEY) || 'null'); } catch (e) { return null; } };
 const firstSet = v => { try { v ? localStorage.setItem(FIRST_KEY, JSON.stringify(v)) : localStorage.removeItem(FIRST_KEY); } catch (e) {} };
@@ -994,7 +1018,9 @@ async function plantFirst(f) {
   const title = firstTitle(f.want);
   let c = S.currents.find(x => x.title === title);
   if (!c) {
-    c = await insert('currents', { title, circles: [1], status: 'active', shifts: [], a_text: '', b_text: '', a_history: [], b_history: [] });
+    const pos = +f.circle || 1;
+    c = await insert('currents', { title, circles: [pos], status: 'active', shifts: [], a_text: '', b_text: '', a_history: [], b_history: [] });
+    const ci = circle(pos); if (f.lake && ci && !(ci.vision_lake || '').trim()) { try { await patch('circles', ci, { vision_lake: one(f.lake), updated_at: nowIso() }); } catch (e) { console.error(e); } }
     if (f.b) await setHead(c, 'b', f.b); if (f.a) await setHead(c, 'a', f.a);
     if (!ranked().length) await setRank(c, 1);
   }
@@ -1002,7 +1028,7 @@ async function plantFirst(f) {
 }
 let tourAt = 0, tourSigned = false, tourCycle = 0;
 function openTour(signed) {
-  tourSigned = !!signed; tourAt = 0;
+  tourSigned = !!signed; tourAt = 0; tourClar = ''; tourCirc = 0;
   tour.innerHTML = `<div class="tour-hdr"><div class="top"><span class="brand">Mystic <b>Method</b></span>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}</section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}<div class="tour-foot"><div class="dots">${SLIDES.map((_, j) => `<button data-tour="go" data-i="${j}" aria-label="Frame ${j + 1}"></button>`).join('')}<span class="swipe">Swipe to see more</span></div><button class="btn primary" data-tour="start">Get started</button></div>${tourSigned ? '' : `<section class="slide fl" data-i="${ADS + FLOW.length}"><div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Sign in</small><h1>Step <em>in.</em></h1>
     <form class="signForm" novalidate><p class="f-lede">Enter your email and I’ll send you a link. No password needed.</p>
     <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
@@ -1015,8 +1041,12 @@ const tourLast = () => ADS + FLOW.length - 1;
 function tourGo(i) {
   tourAt = Math.max(0, Math.min(tourLast() + (tourSigned ? 0 : 1), i));
   const tin = $('.tour-in', tour); if (tin) tin.classList.toggle('gone', tourAt === tourLast() + 1);
-  if (tourAt === tourLast()) { const f = tourAnswers(); $('.f-title', tour).textContent = firstTitle(f.want); $('.f-b', tour).textContent = one(f.b); $('.f-a', tour).textContent = one(f.a); }
-  if (tourAt === ADS + 1) { const e = $('.slide.fl .echo', tour); if (e) e.textContent = firstTitle(tourAnswers().want) + '.'; }
+  if (tourAt === tourLast()) { const f = tourAnswers(); $('.f-title', tour).textContent = firstTitle(f.want); $('.f-b', tour).textContent = one(f.b); $('.f-a', tour).textContent = one(f.a);
+    const lk = $('.f-lk', tour); if (lk) lk.textContent = f.lake ? one(f.lake) : ''; }
+  if (tourAt === ADS + 4) { const h = $('.pick-h', tour); if (h && PICK_H[tourClar]) h.innerHTML = PICK_H[tourClar]; }
+  if (tourAt === ADS + 5) { const k = $('.b-k', tour), e = $('.slide.fl .echo', tour), d = tourClar === 'clear' ? tval('dream') : tourClar === 'none' ? tval('pull') : '';
+    if (k) k.textContent = cname(tourCirc || 1) + ' · Where you’re going';
+    if (e) e.textContent = d ? '“' + one(d) + '”' : 'No limits, and no how. Just what it’s like when it’s here.'; }
   $$('.slide', tour).forEach(s => { const k = +s.dataset.i; s.classList.toggle('on', k === tourAt); s.classList.toggle('past', k < tourAt); });
   const ft = $('.tour-foot', tour); if (ft) { ft.classList.toggle('gone', tourAt >= ADS); $$('.dots button', ft).forEach((b, k) => b.classList.toggle('on', k === tourAt));
     const sw = $('.swipe', ft); if (sw) sw.classList.toggle('hide', tourAt >= ADS - 1); }
@@ -1028,7 +1058,9 @@ function closeTour() { clearInterval(tourCycle); document.documentElement.classL
   tour.classList.add('leaving'); setTimeout(() => { tour.hidden = true; tour.classList.remove('leaving'); }, 560); }
 tour.addEventListener('focusin', e => { if (e.target.matches('input') && kbGuess && vv && innerHeight - vv.height < 60) tour.style.height = (innerHeight - kbGuess) + 'px'; });
 tour.addEventListener('mousedown', e => { if (e.target.closest('button') && document.activeElement && document.activeElement.matches('input')) e.preventDefault(); });
-const tourAnswers = () => ({ want: ($('[name="want"]', tour) || {}).value || '', b: ($('[name="b"]', tour) || {}).value || '', a: ($('[name="a"]', tour) || {}).value || '' });
+const tval = n => (($(`[name="${n}"]`, tour) || {}).value || '').trim();
+const tourAnswers = () => { const dream = tourClar === 'clear' ? tval('dream') : tourClar === 'none' ? tval('pull') : '', b = tval('b');
+  return { want: dream || one(b), b, a: tval('a'), lake: tval('lake'), circle: tourCirc || 1 }; };
 tour.addEventListener('input', e => { if (e.target.matches('textarea')) grow(e.target); });
 tour.addEventListener('click', async e => {
   const b = e.target.closest('[data-tour]'); if (!b) return;
@@ -1038,10 +1070,12 @@ tour.addEventListener('click', async e => {
   if (t === 'go') return tourGo(+b.dataset.i);
   if (t === 'done') return closeTour();
   if (t === 'want') { $$('.want', tour).forEach(x => x.classList.toggle('on', x === b)); const ta = $('[name="want"]', tour); ta.value = b.textContent; grow(ta); ta.closest('.fbox').classList.add('glow'); setTimeout(() => ta.closest('.fbox').classList.remove('glow'), 900); return; }
-  if (t === 'f-back') { stopMic(); return tourGo(tourAt - 1); }
-  if (t === 'f-next') { const el = $(`[name="${b.dataset.need}"]`, tour);
-    if (!one(el.value)) { const box = el.closest('.fbox'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); return; }
-    stopMic(); if (document.activeElement) document.activeElement.blur(); return tourGo(tourAt + 1); }
+  if (t === 'clar') { tourClar = b.dataset.v; $$('[data-tour="clar"]', tour).forEach(x => x.classList.toggle('on', x === b)); stopMic(); return setTimeout(() => tourGo(flowPath()[2]), 260); }
+  if (t === 'circ') { tourCirc = +b.dataset.pos; $$('[data-tour="circ"]', tour).forEach(x => x.classList.toggle('on', x === b)); return setTimeout(() => tourGo(ADS + 5), 260); }
+  if (t === 'f-back') { stopMic(); const pa = flowPath(), k = pa.indexOf(tourAt); return tourGo(k > 0 ? pa[k - 1] : tourAt - 1); }
+  if (t === 'f-next') { const el = b.dataset.need ? $(`[name="${b.dataset.need}"]`, tour) : null;
+    if (el && !one(el.value)) { const box = el.closest('.fbox'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); return; }
+    stopMic(); if (document.activeElement) document.activeElement.blur(); const pa = flowPath(), k = pa.indexOf(tourAt); return tourGo(k >= 0 && k < pa.length - 1 ? pa[k + 1] : tourAt + 1); }
   if (t === 'f-save') { b.disabled = true; const c = await plantFirst(tourAnswers()).catch(() => null); closeTour(); if (c) openCurrent(c.id); }
 });
 tour.addEventListener('submit', async e => {
@@ -1049,8 +1083,8 @@ tour.addEventListener('submit', async e => {
   const note = { set textContent(t) { softText(noteEl, t); } };
   if (!/^\S+@\S+\.\S+$/.test(email)) { const b = f.querySelector('.fbox'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); b.style.borderColor = 'var(--pink)'; note.textContent = 'That email doesn’t look quite right.'; return; }
   const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Sending…';
-  const first = back ? { want: '', b: '', a: '' } : tourAnswers(); if (!back) firstSet({ ...first, at: Date.now() });
-  const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, data: { mm_first: { want: one(first.want), b: one(first.b), a: one(first.a) } } } });
+  const first = back ? { want: '', b: '', a: '', lake: '', circle: 1 } : tourAnswers(); if (!back) firstSet({ ...first, at: Date.now() });
+  const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, data: { mm_first: { want: one(first.want), b: one(first.b), a: one(first.a), lake: one(first.lake || ''), circle: first.circle || 1 } } } });
   btn.disabled = false;
   if (error) { btn.textContent = back ? 'Send my link' : 'Save and step in'; note.textContent = 'Couldn’t send it. ' + error.message; return; }
   f.outerHTML = back ? `<p class="f-sent">Your link is on its way to ${esc(email)}. Open it on this phone and you’ll arrive in your lake.</p>` : `<p class="f-sent">Your link is on its way to ${esc(email)}. Open it on this phone, and your first current will be waiting in your lake.</p>`;
@@ -1069,7 +1103,7 @@ tour.addEventListener('submit', async e => {
 /* ---------- start ---------- */
 const qs = new URLSearchParams(location.search);
 /* the first arrival: hold the wordmark until fonts and pictures are in, then lift it away and let the lake rise in, in order */
-const BOOT_IMGS = ['img/lake.webp', 'img/grain-paper.svg', 'img/torn-b.svg', 'img/torn-t.svg', 'img/lens.png', ...['lake', 'river', 'today', 'drops', 'trees'].map(n => `img/nav-${n}.png`)];
+const BOOT_IMGS = ['img/lake.webp','img/w-ease.webp','img/w-trees.webp','img/w-today.webp', 'img/grain-paper.svg', 'img/torn-b.svg', 'img/torn-t.svg', 'img/lens.png', ...['lake', 'river', 'today', 'drops', 'trees'].map(n => `img/nav-${n}.png`)];
 const pics = () => Promise.all(BOOT_IMGS.map(src => new Promise(ok => { const i = new Image(); i.onload = i.onerror = () => (i.decode ? i.decode().catch(() => {}).then(ok) : ok()); i.src = src; })));
 const settle = (p, ms) => Promise.race([p, new Promise(ok => setTimeout(ok, ms))]);
 const assets = settle(Promise.all([document.fonts ? document.fonts.ready : null, pics()]), 3500);
