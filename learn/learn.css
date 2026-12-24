@@ -1415,3 +1415,8 @@ html.embed body::before,html.embed #app,html.embed .topbar,html.embed header{dis
 html.embed-story,html.embed-story body{background:#000!important}
 
 .cc-cover .cc-who{opacity:.75;font-size:.92em}
+
+/* the five pieces you make in Market Like a Mystic: numbered, in the program's colour */
+.five{list-style:none;counter-reset:f;margin:14px 0 16px;padding:0;display:grid;gap:8px}
+.five li{counter-increment:f;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.five li::before{content:counter(f);flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:600 13px/1 inherit;color:#1a1410;background:var(--c)}

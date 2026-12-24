@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.198';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.199';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
 const EMBED = (location.search.match(/[?&]embed=(feedback|avatar|story)\b/) || [])[1] || null;
@@ -29,7 +29,7 @@ const PRODUCTS = {
   'mystic-method': { name: 'Mystic Method', sub: '5-day mini course', c: 'var(--clay)', img: 'mm-path-wide', price: 'Pre-order $5',
     blurb: 'Five days to a marketing plan you believe in.' },
   mlam: { name: 'Market Like a Mystic', sub: '5-week program', c: 'var(--sun)', img: 'mlam', price: 'Enroll',
-    blurb: 'Your Mystic Message, and five pieces of marketing built on it.' },
+    blurb: 'Your Mystic Message, and five pieces of marketing made with it.' },
   cosmic: { name: 'Cosmic Creativity', sub: '5-week workshop', c: '#F2C14E', img: 'cosmic-wide', price: '$25,000',
     blurb: 'Five weeks to design a world-class experience for what you offer.' } };
 const CC_START = 'Monday, March 22, 2027';   // proposed: five weeks after Market Like a Mystic ends
@@ -803,8 +803,10 @@ function locked(k) {
       <span class="tag">5-week group program · Starts January 11</span>
       <h1>Get more back from<br><em>your marketing.</em></h1>
       <p>The people who get the most attention all have something in common: their story, the value they bring and their personality come through so clearly that the right people can’t look away. Mystic calls it a Mystic Message.</p>
-      <p>Over five weeks, with Mystic and a small group, you’ll find yours, and build five pieces of marketing on it, one each week, with live feedback.</p>
-      <ul class="gets"><li>Your Mystic Message: your story, your value and your personality, clear enough to use everywhere</li><li>Five finished pieces of marketing, ready to put to work</li><li>Words for your website, your ads and every introduction that make the right people lean in</li></ul>
+      <p>If you already send emails, post, run ads or have a website, and they aren’t working as well as you’d like, this is for you.</p>
+      <p>Over five weeks, with Mystic and a small group, you’ll find your Mystic Message and make one piece of marketing with it each week, with live feedback:</p>
+      <ol class="five"><li>An email</li><li>A social media post</li><li>Your website copy</li><li>A paid ad</li><li>One of your choosing</li></ol>
+      <p>You’ll leave with all five, ready to put to work, and a process you can use to make every piece that comes after.</p>
       <div class="buy"><a class="solid pinkbtn" href="${MLAM_BUY}" target="_blank" rel="noopener">Enroll</a><a class="ghost" href="${MLAM_SALES}" target="_blank" rel="noopener">Learn more</a></div>
       <p class="fine">Enrollment is limited.</p></div></div>`;
 }
