@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.55';
+const VERSION = 'v0.56';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -945,7 +945,7 @@ function openStoryFull(ctx) {
   document.documentElement.classList.add('locked'); dimBars(true); requestAnimationFrame(() => shade.classList.add('in'));
 }
 /* where the story’s end button leads, by where it was opened */
-function storyBegin(ctx) { if (ctx === 'welcome' && !tour.hidden) tourGo(ADS); }
+function storyBegin(ctx) { /* back to the frame they were on: the story closes, nothing else moves */ }
 document.addEventListener('click', e => { const k = e.target.closest('.kcard[data-story]'); if (k) { e.stopPropagation(); openStoryFull(k.dataset.story); } }, true);
 const SLIDES = [
   () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>Mystic Method</small><h1>What if getting there didn’t take <em>more effort?</em></h1>

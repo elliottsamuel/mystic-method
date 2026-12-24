@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.196';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.197';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
 const EMBED = (location.search.match(/[?&]embed=(feedback|avatar|story)\b/) || [])[1] || null;
@@ -1227,7 +1227,7 @@ function preview() {
 }
 /* the Kumara story by itself (the app shows it in a frame). It ends with a next step that fits where it was opened from:
    ?end=welcome (the app’s welcome) or ?end=app (inside the app). Anyone can watch it, signed in or not */
-const STORY_ENDS = { welcome: ['Get started', 'Your story starts here.'], app: ['Back to my lake', ''] };
+const STORY_ENDS = { welcome: ['Start from being', ''], app: ['Back to my lake', ''] };
 function storyEmbed() {
   document.documentElement.classList.add('embed-story');
   const end = (location.search.match(/[?&]end=([a-z-]+)/) || [])[1] || '', [label, note] = STORY_ENDS[end] || ['Close', ''];
