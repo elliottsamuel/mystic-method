@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.05';
+const VERSION = 'v1.06';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -14,6 +14,28 @@ const GROWTH = { seed: 'Seed', sapling: 'Sapling', branch: 'Branch', tree: 'Tree
 const FEELS = ['Peaceful', 'Connected', 'Joyful', 'Loved', 'Free', 'Trusting', 'Alive', 'Abundant', 'Grateful', 'Proud', 'Playful', 'Safe'];
 
 /* ---------- helpers ---------- */
+/* what people do, for reporting: taps, steps and preset choices. Never what they type, never who they are:
+   no email, no user id, no text from any field. A random id on the device ties a visit together. */
+const track = (() => {
+  const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+  let device = ''; try { device = localStorage.getItem('mm_dev') || ''; if (!device) { device = rid(); localStorage.setItem('mm_dev', device); } } catch (e) { device = rid(); }
+  const visit = rid(), q = []; let timer = 0;
+  const flush = () => { timer = 0; if (!q.length) return; const rows = q.splice(0);
+    fetch(SB_URL + '/rest/v1/app_events', { method: 'POST', keepalive: true, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(rows) }).catch(() => {}); };
+  addEventListener('pagehide', flush);
+  return (event, props = {}) => { if ((location.hostname === 'localhost' && !/[?&]track/.test(location.search)) || /[?&]demo/.test(location.search)) return;
+    q.push({ device, visit, signed_in: !!(window.__mmSigned), event: String(event).slice(0, 60), props, version: VERSION });
+    if (!timer) timer = setTimeout(flush, 1500); };
+})();
+window.mmTrack = track;
+/* every tap on a button: its name and only preset values (chips, positions, steps), never field text */
+document.addEventListener('click', e => { const el = e.target.closest('[data-tour],[data-act]'); if (!el) return;
+  const inTour = !!el.closest('#tour'), d = el.dataset, props = { name: d.tour || d.act };
+  for (const k of ['pos', 'circle', 'i', 'mode', 'group', 'k']) if (d[k] != null && String(d[k]).length <= 40) props[k] = d[k];
+  if (inTour && (d.v || d.s) && el.classList.contains('qchip')) props.choice = String(d.v || d.s).slice(0, 60);
+  if (inTour && typeof tourAt === 'number') props.frame = tourAt;
+  if (el.classList.contains('on')) props.on = true;
+  track(d.tour ? 'tour_tap' : 'tap', props); }, true);
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1422,6 +1444,7 @@ let tourFrom = 0;
 function tourGo(i) {
   const prevAt = tourAt, SIGN = tourLast() + 1;
   tourAt = Math.max(0, Math.min(tourLast() + (tourSigned ? 0 : 1), i));
+  if (tourAt !== prevAt) track('tour_step', { frame: tourAt, from: prevAt });
   const signMove = tourAt === SIGN || prevAt === SIGN;   // Step in fades over the frame you were on: nothing else moves
   const tin = $('.tour-in', tour); if (tin) tin.classList.toggle('gone', tourAt === tourLast() + 1);
   $$('.t-area', tour).forEach(n => n.textContent = AREAS[(tourCirc || 1) - 1][0]);
@@ -1602,7 +1625,7 @@ async function start() {
   const onSession = async session => {
     if (!session) { store = null; await reveal(() => { app.innerHTML = ''; openTour(false); }); return; }
     if (started && S.user && S.user.id === session.user.id) return;
-    started = true; S.user = session.user; store = supaStore(client);
+    started = true; S.user = session.user; store = supaStore(client); window.__mmSigned = true; track('signed_in');
     if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname + location.search);
     try { await reload(); } catch (e) { console.error(e); await reveal(() => { app.innerHTML = '<div class="loading"><p>Couldn’t load your lake. Pull down to try again.</p></div>'; }); return; }
     if (!tour.hidden && !tourSigned) closeTour();
@@ -1611,6 +1634,7 @@ async function start() {
     if (f && (f.new || f.old)) { try { const ci = await plantSelf(f); if (ci) { S.tab = 'lake'; S.circle = +f.circle || 1; render(); toast('Who you’re becoming is in your lake.'); } } catch (e) { console.error(e); } }
     else if (f && f.want && !S.currents.length) { try { const c = await plantFirst(f); if (c) { openCurrent(c.id); toast('Your first current is flowing.'); } } catch (e) { console.error(e); } }
     else if (f) firstSet(null);
+    if ((session.user.user_metadata || {}).mm_first) client.auth.updateUser({ data: { mm_first: null } }).catch(() => {});   // their words live only in their own rows
   };
   client.auth.onAuthStateChange((_e, s) => setTimeout(() => onSession(s), 0));
 }
