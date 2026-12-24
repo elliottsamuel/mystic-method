@@ -803,7 +803,7 @@ function locked(k) {
         <h1>Your marketing plan,<br><em>in five days.</em></h1>
         <p>One short lesson a day, applied to your own business. By day five, you’ll have a simple plan you believe in.</p>
         <ul class="gets"><li>Who you serve best, and what they really want</li><li>An offer shaped around it</li><li>A clear plan for reaching them, that sounds like you</li></ul>
-        <div class="buy"><a class="solid pinkbtn" href="${MM_BUY}" target="_blank" rel="noopener">Start today · $500</a><a class="ghost" href="${MM_SALES}" target="_blank" rel="noopener">See what’s inside</a></div>
+        <div class="buy"><a class="solid pinkbtn" href="${MM_BUY}" target="_blank" rel="noopener">Pre-order · $500</a><a class="ghost" href="${MM_SALES}" target="_blank" rel="noopener">See what’s inside</a></div>
         <p class="fine">Founding price. Goes up to $50 at launch.</p></div></div>`; }
   setTheme('var(--sun)');
   return `<div class="cover fade"><img src="img/mlam.webp" alt=""><div class="in">
