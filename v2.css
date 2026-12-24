@@ -1309,3 +1309,6 @@ p,li,.state,.feel{text-wrap:pretty}
 .qchip .ck{width:16px;height:16px;margin-right:7px;border-radius:50%;background:#fff;color:#e0458f;place-items:center;justify-content:center}
 .qchip.on .ck{display:inline-grid;animation:ckIn .28s cubic-bezier(.25,.8,.3,1)}
 @keyframes ckIn{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
+
+.ok-care{margin:4px 0 14px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,143,192,.4);animation:ckIn .35s var(--ease)}
+.ok-care b{display:block;font:400 19px/1.2 var(--serif);margin-bottom:6px}.ok-care p{margin:0;font-size:14.5px;line-height:1.45;text-wrap:pretty}.ok-care a{color:#ff8fc0;font-weight:600}
