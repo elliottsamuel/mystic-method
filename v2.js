@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.16';
+const VERSION = 'v1.19';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1095,12 +1095,13 @@ const SELF_SUG = {
 const sugChips = (k, pos) => (SELF_SUG[pos] || SELF_SUG[1])[k].map(t => `<button type="button" class="qchip sug" data-tour="sug" data-f="${k}" data-s="${esc(t)}"><i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>${esc(t)}</button>`).join('');
 /* the voice guide, coming January 2027: a button beside the words, and a page that tells them about it */
 const VG_BUY = 'https://buy.stripe.com/9B67sL5GVaLSaK7djb7ok0c';
-const vgBtn = () => `<button type="button" class="vg-btn" data-tour="vguide"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Or talk it through with Mystica</span><em>Soon</em></button>`;
+const vgBtn = () => `<button type="button" class="vg-btn" data-tour="vguide"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Or talk it through</span><em>Soon</em></button>`;
 function vgHtml() { return `<div class="qposter vgp" aria-hidden="true"><div class="qp-in"><button class="qp-x" type="button" data-tour="vg-close" aria-label="Close">×</button><div class="vg-body">
-  <div class="mys" aria-hidden="true"><i class="mys-orb"></i><i class="mys-s s1">✦</i><i class="mys-s s2">✧</i><i class="mys-s s3">✦</i><i class="mys-s s4">✧</i></div>
-  <small class="vg-k">Coming January 2027</small><h2>Meet <em>Mystica.</em></h2>
-  <p>Part coach, part cosmic best friend, a little bit wild. Mystica is the guide you can simply talk to. She listens, reflects back what she hears, and walks you through the Mystic Method: from how you feel right now, through what’s in the way, to who you’re becoming.</p>
-  <ul><li>Talk it through, any time you feel stuck</li><li>Get clear on what you want, in every part of your life</li><li>Find your next step, without forcing it</li></ul>
+  <small class="vg-k">Coming January 2027</small><h2>Stuck in your own head? <em>Talk it out.</em></h2>
+  <p class="vg-lead">You know something in your life is ready to grow. But when you try to figure it out alone, the same thoughts go round and round. You second-guess yourself, and put it off another day.</p>
+  <div class="mys-row"><div class="mys" aria-hidden="true"><i class="mys-orb"></i><i class="mys-s s1">✦</i><i class="mys-s s2">✧</i><i class="mys-s s3">✦</i><i class="mys-s s4">✧</i></div>
+  <p><b>Meet Mystica.</b> Part coach, part cosmic best friend, a little bit wild. Just talk, any time, and she listens, asks the questions you can’t ask yourself, and helps you hear what you actually want.</p></div>
+  <ul class="vg-wins"><li><b>Stuck?</b> Get unstuck in one conversation, not months of circling.</li><li><b>Not sure what you want?</b> Find it, in your own words.</li><li><b>Ready to move?</b> Find your next step, without forcing it.</li></ul>
   <p class="vg-price">$50 a month when it opens.</p>
   <div class="vg-offer"><b>Founding offer</b><p>Pre-order now and get your whole first year for $50. The Mystic Method course ($500) is included.</p>
   <a class="btn primary" href="${VG_BUY}" target="_blank" rel="noopener" data-tour="vg-buy">Pre-order for $50</a></div>
@@ -1126,11 +1127,11 @@ const OKAY = ['Growing into who I’m becoming', 'The people I love', 'Something
 let tourFeel = [];
 const F_AREA = 2, F_CIRC = 3, F_REVEAL = 7;
 const CIRC_SHORT = ['Me', 'My relationships', 'My work in the world', 'What I leave behind', 'Why I’m here'];
-const circDia = () => `<div class="cdia"><svg viewBox="0 0 200 200" aria-hidden="true">${[5, 4, 3, 2, 1].map(k => `<circle class="cr" data-ring="${k}" cx="100" cy="100" r="${k * 18}" style="--c:${COL[k]}"/>`).join('')}<text x="100" y="104">1</text></svg>
-  <div class="cchips">${CIRC_SHORT.map((n, i) => `<button type="button" class="cchip" data-tour="circ" data-pos="${i + 1}" style="--c:${COL[i + 1]}"><i>${i + 1}</i>${n}</button>`).join('')}</div>
+/* the lake painting behind is the diagram, as on the app’s home screen: its rings light with the chosen circle */
+const circDia = () => `<div class="cdia"><div class="crow">${[1, 2, 3, 4, 5].map(k => `<button type="button" class="ring cpick" data-tour="circ" data-pos="${k}" style="--c:${COL[k]}" aria-label="Circle ${k}, ${esc(CIRC_SHORT[k - 1])}"><span class="o">${k}</span></button>`).join('')}</div>
   <p class="cnote" hidden></p></div>`;
-function paintCirc(peek) { $$('.cdia [data-ring]', tour).forEach(c => { const k = +c.dataset.ring; c.classList.toggle('on', k === (peek || tourCirc)); c.classList.toggle('in', k < (peek || tourCirc)); });
-  $$('.cchip', tour).forEach(c => c.classList.toggle('on', +c.dataset.pos === (peek || tourCirc))); }   // where the steps sit, now that the welcome opens with how you feel
+function paintCirc(peek) { $$('.cpick', tour).forEach(c => c.classList.toggle('sel', +c.dataset.pos === (peek || tourCirc)));
+  $$('#tourLake .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === (peek || tourCirc)); g.classList.toggle('under', +g.dataset.ring < (peek || tourCirc)); }); }
 const SLIDES = [
   () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>Welcome</small><h1>How do you feel<br><em>right now?</em></h1>
     <p>Tap any that fit. There’s no wrong answer.</p>
