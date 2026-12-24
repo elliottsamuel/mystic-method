@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.80';
+const VERSION = 'v0.81';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -197,7 +197,7 @@ function lakeSvg(sel, { view = '0 0 1152 2064', all = false } = {}) {
     <image href="img/lake.webp" width="1152" height="2064"/>
     ${LV.r.map(([rx, ry, cy], i) => `<g class="ring-hl${sel === i + 1 || all ? ' on' : ''}${!all && sel > i + 1 ? ' under' : ''}" data-ring="${i + 1}">${all ? '' : `<path class="ring-fill" fill-rule="evenodd" fill="${COL[i + 1]}" d="${ellD(LV.cx, cy, rx, ry)}${i ? ellD(LV.cx, LV.r[i - 1][2], LV.r[i - 1][0], LV.r[i - 1][1]) : ''}"/>`}<ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" stroke="${COL[i + 1]}" stroke-width="18" filter="url(#${f})"/><ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" stroke="#fff6e4" stroke-width="3.6"/></g>`).join('')}${all ? '' : ringBadge(sel)}</svg>`;
 }
-const RING_VIEW = '30 800 1092 460', TOUR_VIEW = '0 560 1152 1504';
+const RING_VIEW = '30 800 1092 460', TOUR_VIEW = '0 560 1152 1504', TOUR_VIEW2 = '0 400 1152 1504';
 const ICON = {
   lake: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="14" rx="9" ry="4"/><ellipse cx="12" cy="14" rx="4.5" ry="2"/><path d="M7 7l2-3 2 3M13 8l2.5-4L18 8" opacity=".6"/></svg>',
   river: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7c3 0 3 3 6 3s3-3 6-3 3 3 6 3M3 14c3 0 3 3 6 3s3-3 6-3 3 3 6 3"/></svg>',
@@ -1017,7 +1017,7 @@ document.addEventListener('click', e => { const k = e.target.closest('.kcard[dat
 const SLIDES = [
   () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>The Mystic Method</small><h1>What if “getting there” didn’t require <em>working harder?</em></h1>
     <p>Conventional wisdom says if you’re not where you want to be, you need to work harder. The Mystic Method takes a different approach.</p>`,
-  () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>The 5 Circles</small><h1>Stop growing one part of your life <em>at the cost of the rest.</em></h1>
+  () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW2 })}</div><small>The 5 Circles</small><h1>Stop growing one part of your life <em>at the cost of the rest.</em></h1>
     <p>Hold a clear vision for every part of your life, and watch it all start moving together.</p>`,
   () => `<div class="bg"><div class="river-bg"></div></div><small>The Lake</small><h1>Your best moves flow from <em>who you’re being.</em></h1>
     <p>We obsess over the doing. But most of it lives beneath: who you’re being, what you believe, the energy you bring.</p>
@@ -1258,11 +1258,11 @@ function buildSheet() {
   const old = $('.wsheet', tour); if (old) old.outerHTML = '';
   const W = tourW(), sh = document.createElement('div'); sh.className = 'wsheet'; sh.setAttribute('aria-hidden', 'true');
   sh.innerHTML = $$('.slide:not(.fl):not(.ws)', tour).map((sl, i) => `<div class="slide ws${i % 2 ? '' : ' kb2'}${(sl.querySelector('[style*=w-trees]') ? ' wide' : '')}" style="left:${i * W - SHEET_F}px;width:${W + 2 * SHEET_F}px">${(sl.querySelector('.bg') || {}).outerHTML || ''}</div>`).join('')
-    + `<div class="ws wsf" style="left:${ADS * W - SHEET_F}px;width:${sheetFW() + 2 * SHEET_F}px"></div>`;
+    + `<div class="ws wsf" style="left:${ADS * W - SHEET_F}px;width:${sheetFW() + 2 * SHEET_F}px"><div class="wsl" style="width:${W + 2 * SHEET_F + 160}px">${lakeSvg(1, { view: TOUR_VIEW2 })}</div></div>`;
   tour.prepend(sh); tour.classList.add('sheeted'); }
 function sheetX(at) {
   const W = tourW(); if (at < ADS) return at * W;
-  const path = flowPath(), k = path.indexOf(at), n = Math.max(2, path.length), u = at > tourLast() ? 1 : k < 0 ? 0 : k / (n - 1);
+  const path = flowPath(), k = path.indexOf(at), n = Math.max(...Object.values(FPATH).map(f => f.length)), u = at > tourLast() ? 1 : k < 0 ? 0 : Math.min(1, k / (n - 1));   // the same step always sits at the same place, whichever answer they give
   return ADS * W + (sheetFW() - W) * u; }
 function placeSheet(x, now) { const sh = $('.wsheet', tour); if (!sh) return; sh.classList.toggle('drag', !!now); sh.style.transform = `translate3d(${-Math.round(x)}px,0,0)`; }
 addEventListener('resize', () => { if (!tour.hidden && $('.wsheet', tour)) { buildSheet(); placeSheet(sheetX(tourAt), true); } });

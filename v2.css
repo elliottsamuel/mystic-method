@@ -1128,3 +1128,14 @@ body{background:var(--bg)}
   -webkit-mask-image:linear-gradient(90deg,transparent 98px,#000 124px,#000 calc(100% - 124px),transparent calc(100% - 98px));mask-image:linear-gradient(90deg,transparent 98px,#000 124px,#000 calc(100% - 124px),transparent calc(100% - 98px))}
 .wsheet .ws.wide .pic-bg{-webkit-mask-image:none;mask-image:none}
 .wsheet .ws.wide .pic-bg::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0c1424 98px,rgba(12,20,36,0) 132px,rgba(12,20,36,0) calc(100% - 132px),#0c1424 calc(100% - 98px))}
+
+/* the steps after Get started open on the lake, the middle circle lit, then ease into the river */
+.wsheet .wsf .wsl{position:absolute;top:0;bottom:0;left:0;z-index:1;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 240px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 240px),transparent)}
+.wsheet .wsf .wsl svg{position:absolute;inset:0;width:100%;height:100%}
+.wsheet .wsf .wsl::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,20,36,0) 28%,rgba(12,20,36,.7) 46%,rgba(12,20,36,.95) 62%,#0c1424 80%)}
+/* trees: a soft wide copy of the painting runs out under the sides, so it bleeds into the frame beside it */
+.wsheet .ws.wide .pic-bg{background-size:0 0!important}
+.wsheet .ws.wide .pic-bg::before{background:inherit;background-image:inherit;background-repeat:no-repeat;background-color:transparent;background-size:100% auto;background-position:50% 0;filter:blur(14px) brightness(.85);inset:-20px}
+.wsheet .ws.wide .pic-bg::after{content:"";position:absolute;inset:0;background-image:inherit;background-repeat:no-repeat;background-size:calc(100% - 150px) auto;background-position:50% 0;
+  -webkit-mask-image:linear-gradient(90deg,transparent 75px,#000 140px,#000 calc(100% - 140px),transparent calc(100% - 75px));mask-image:linear-gradient(90deg,transparent 75px,#000 140px,#000 calc(100% - 140px),transparent calc(100% - 75px))}

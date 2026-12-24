@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.202';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.203';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
 const EMBED = (location.search.match(/[?&]embed=(feedback|avatar|story)\b/) || [])[1] || null;
@@ -953,8 +953,8 @@ function cosmicPage() {
       <h1>Cosmic<br><em>Creativity</em></h1>
       <p class="cc-big">In five weeks, design a world-class experience for your product or service, with Mystic at your side.</p>
       <p>Think of something you love so much you can’t help telling people about it. That feeling didn’t happen by accident. Someone designed it.</p>
-      <p>This is a hands-on workshop built around your own work. Week by week, we’ll shape every moment someone has with what you offer, from the first time they hear about you to the day they tell a friend.</p>
-      <p>What would it mean for your business if every customer felt that way?</p>
+      <p>This is a hands-on workshop built around your own work. Each week, you’ll shape a new part of how people experience your work.</p>
+      <p>What would it mean for your business if your work was as transformative as it could be?</p>
       <p class="cc-who">Taught by Mystic, who designed the user experience at a startup from its early days through its $1 billion acquisition.</p>
       <div class="cc-buy"><b>$25,000</b><a class="solid cc-go" href="${CC_BUY}" target="_blank" rel="noopener">Enroll</a></div>`}</div></div>`;
 }
