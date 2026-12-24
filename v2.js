@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.69';
+const VERSION = 'v0.71';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -179,7 +179,7 @@ const LV = { cx: 586, r: [[113, 22.5, 1024], [199, 41, 1024], [308, 64, 1031], [
 let svgN = 0;
 /* an ellipse as a path, so a circle’s band (between its ring and the one inside) can be filled */
 const ellD = (cx, cy, rx, ry) => `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0z`;
-const badgeAt = pos => { const r = LV.r[(pos || 1) - 1]; return [LV.cx - r[0], r[2]]; };
+const badgeAt = pos => { const r = LV.r[(pos || 1) - 1]; return [LV.cx + r[0], r[2]]; };
 function ringBadge(sel) { const [x, y] = badgeAt(sel);
   return `<g class="ring-n${sel ? ' on' : ''}" style="transform:translate(${x}px,${y}px)"><circle r="26" fill="${COL[sel || 1]}"/><text y="1" text-anchor="middle" dominant-baseline="central">${sel || 1}</text></g>`; }
 /* move the lake’s number to the chosen ring: it glides there, takes the new colour, and the digit changes as it travels */
@@ -326,11 +326,37 @@ function paintNav() {
     if (Math.abs(t.clientX - (r.left + r.width / 2)) > 34) return;
     x0 = t.clientX; i0 = +pl.style.getPropertyValue('--i') || 0; moved = false; }, { passive: true });
   nav.addEventListener('touchmove', e => { if (x0 == null) return; const dx = e.touches[0].clientX - x0; if (!moved && Math.abs(dx) < 6) return;
-    moved = true; const pl = pill(); pl.classList.add('drag'); pl.style.setProperty('--i', Math.max(-.15, Math.min(4.15, i0 + dx / step()))); }, { passive: true });
+    if (!moved) { cancelAnimationFrame(lensRide.raf); app.style.transition = 'none'; app.style.willChange = 'transform'; app.classList.add('riding'); }
+    moved = true; const pl = pill(); pl.classList.add('drag'); lead(Math.max(-.15, Math.min(4.15, i0 + dx / step()))); }, { passive: true });
+  /* the page rides along with the lens: it slides the way the lens goes and fades as it leaves; past halfway the next page takes its place, coming in from the side the lens is leaving */
+  const show = k => { const t = TABS[k][0]; if (t === S.tab && !S.detail) return;
+    S.tab = t; S.detail = null; if (t === 'lake') S.circle = null; navDir = ''; history.replaceState({ tab: t }, '');
+    render.inVT = true; try { render(); } finally { render.inVT = false; } };
+  const lead = f => { const k = Math.round(Math.max(0, Math.min(4, f))); show(k);
+    const pl = pill(); if (pl) { pl.classList.add('drag'); pl.style.setProperty('--i', f); }
+    const d = f - k; app.style.transform = `translateX(${(d * innerWidth * .5).toFixed(1)}px)`;
+    app.style.setProperty('--d', d.toFixed(4)); app.style.setProperty('--o', Math.max(.12, 1 - Math.abs(d) * 1.5).toFixed(3));
+    /* the river pages share one painting: it stays put and pans across, so moving between them feels like travelling along the river */
+    const g = Math.max(1, Math.min(3, f)), P = [[15, 58], [50, 50], [85, 42]], a = Math.min(1, Math.floor(g - 1)), u = g - 1 - a;
+    app.style.setProperty('--bgx', (P[a][0] + (P[a + 1][0] - P[a][0]) * u).toFixed(2) + '%'); app.style.setProperty('--bgy', (P[a][1] + (P[a + 1][1] - P[a][1]) * u).toFixed(2) + '%'); };
+  const clean = () => { app.classList.remove('riding'); app.style.transform = ''; app.style.transition = ''; app.style.willChange = '';
+    ['--d', '--o', '--bgx', '--bgy'].forEach(v => app.style.removeProperty(v)); };
   const end = () => { if (x0 == null) return; x0 = null; const pl = pill(); if (!moved) return; pl.classList.remove('drag');
     const k = Math.round(Math.max(0, Math.min(4, +pl.style.getPropertyValue('--i')))); quiet = Date.now();
-    const b = $$('button', nav)[k]; if (b && b.dataset.tab !== S.tab) b.click(); else pl.style.setProperty('--i', k); quiet = Date.now(); };
+    const from = +pl.style.getPropertyValue('--i'), t0 = performance.now(), dur = 260 + 300 * Math.abs(k - from);
+    const tick = now => { const u = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - u, 3); lead(from + (k - from) * e);
+      if (u < 1) lensRide.raf = requestAnimationFrame(tick); else { pl.classList.remove('drag'); pl.style.setProperty('--i', k); clean(); } };
+    pl.classList.add('drag'); lensRide.raf = requestAnimationFrame(tick); quiet = Date.now(); };
   nav.addEventListener('touchend', end, { passive: true }); nav.addEventListener('touchcancel', end, { passive: true });
+  /* a tap rides the same way: the lens glides to the tab and the pages pass by beneath it, one fading into the next */
+  window.lensRide = to => { const pl = pill(); if (!pl || pl.classList.contains('off') || x0 != null || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    const from = +pl.style.getPropertyValue('--i') || 0; if (Math.round(from) === to) return false;
+    cancelAnimationFrame(lensRide.raf); app.style.transition = 'none'; app.style.willChange = 'transform'; app.classList.add('riding');
+    const t0 = performance.now(), dur = 420 + 160 * Math.abs(to - from);
+    const tick = now => { const u = Math.min(1, (now - t0) / dur), e = u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+      lead(from + (to - from) * e);
+      if (u < 1) lensRide.raf = requestAnimationFrame(tick); else { pill().classList.remove('drag'); pill().style.setProperty('--i', to); clean(); quiet = Date.now(); } };
+    lensRide.raf = requestAnimationFrame(tick); return true; };
   /* the tap that ends a roll is not a tap on a tab */
   nav.addEventListener('click', e => { if (e.isTrusted && Date.now() - quiet < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
@@ -419,7 +445,7 @@ function riverView() {
       return g.length ? `<h2 class="h2">${n}</h2><div class="list">${g.map(c => row(c)).join('')}</div>` : ''; }).join('');
   }
   const arrived = S.currents.filter(c => c.status === 'complete');
-  return `<div><header class="phead"><div class="ttl"><h1>The River</h1><p>${mode === 'circles' ? 'Everything in flight, circle by circle.' : 'Everything in flight, by what matters most.'}</p></div></header>
+  return `<div><header class="phead" style="background-position:15% 58%"><div class="ttl"><h1>The River</h1><p>${mode === 'circles' ? 'Everything in flight, circle by circle.' : 'Everything in flight, by what matters most.'}</p></div></header>
     <section class="sec"><div class="seg seg-sl" data-i="${S.segFrom ?? (mode === 'circles' ? 0 : 1)}"><i class="seg-thumb" aria-hidden="true"></i><button class="${mode === 'circles' ? 'on' : ''}" data-act="river-mode" data-mode="circles">Circles</button><button class="${mode !== 'circles' ? 'on' : ''}" data-act="river-mode" data-mode="nested">Priorities</button></div>
     <div class="rv-body${S.segFrom != null ? ' swap ' + (mode === 'circles' ? 'from-r' : 'from-l') : ''}">${body || '<p class="empty-note">Nothing in the river yet.</p>'}</div>
     <button class="dash" style="margin-top:14px" data-act="new-current">+ A new current</button>
@@ -432,7 +458,7 @@ function todayView() {
   const doneToday = S.drops.filter(d => d.repeats ? doneOn(d, t) : d.done_at && ymd(new Date(d.done_at)) === t);
   const later = []; for (let i = 1; i <= 6; i++) { const k = ymd(addDays(new Date(), i)); open.forEach(d => { if (!d.repeats && occursOn(d, k)) later.push(d); }); }
   const dayName = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
-  return `<div><header class="phead" style="background-position:80% 40%"><div class="ttl"><h1>Today</h1><p>${dayName}</p></div></header>
+  return `<div><header class="phead" style="background-position:50% 50%"><div class="ttl"><h1>Today</h1><p>${dayName}</p></div></header>
     <section class="sec">
     ${now.filter(d => !doneOn(d)).length ? `<div class="list">${now.filter(d => !doneOn(d)).map(d => dropRow(d)).join('')}</div>` : `<p class="empty-note">Nothing placed on today yet.</p>`}
     <button class="dash" style="margin-top:12px" data-act="place-today">+ Bring a drop into today</button>
@@ -446,7 +472,7 @@ function dropsView() {
   const open = S.drops.filter(d => isOpen(d) && !(d.repeats && doneOn(d)));
   const lane = (n, list) => list.length ? `<h2 class="h2">${n}<span class="stepbadge">${list.length}</span></h2><div class="list">${list.map(d => dropRow(d)).join('')}</div>` : '';
   const body = STEPS.map((s, i) => lane(s, open.filter(d => d.step === i + 1))).join('') + lane('Not placed yet', open.filter(d => !d.step));
-  return `<div><header class="phead" style="background-position:20% 60%"><div class="ttl"><h1>Drops</h1><p>Every action, by where it is in the flow.</p></div></header>
+  return `<div><header class="phead" style="background-position:85% 42%"><div class="ttl"><h1>Drops</h1><p>Every action, by where it is in the flow.</p></div></header>
     <section class="sec">${body || '<p class="empty-note">No drops yet.</p>'}<button class="dash" style="margin-top:14px" data-act="new-drop">+ A new drop</button></section></div>`;
 }
 
@@ -863,7 +889,7 @@ document.addEventListener('click', async e => {
       el.classList.toggle('on'); return;
     }
     case 'growth': $$('.gopt', card).forEach(x => x.classList.toggle('on', x === el)); return;
-    case 'tab': { const ti = k => TABS.findIndex(t => t[0] === k), from = ti(S.tab), to = ti(el.dataset.tab); if (!S.detail && to !== from) navDir = to > from ? 'right' : 'left'; } S.tab = el.dataset.tab; S.detail = null; if (S.tab === 'lake') S.circle = null; history.replaceState({ tab: S.tab }, ''); return render();
+    case 'tab': { const ti = k => TABS.findIndex(t => t[0] === k), from = ti(S.tab), to = ti(el.dataset.tab); if (!S.detail && to !== from && window.lensRide && lensRide(to)) return; if (!S.detail && to !== from) navDir = to > from ? 'right' : 'left'; } S.tab = el.dataset.tab; S.detail = null; if (S.tab === 'lake') S.circle = null; history.replaceState({ tab: S.tab }, ''); return render();
     case 'circle': return selectCircle(+el.dataset.pos);
     case 'go-circle': S.tab = 'lake'; S.circle = +el.dataset.pos; S.detail = null; history.pushState({ tab: 'lake' }, ''); return render();
     case 'open': closeSheet(true); return openCurrent(id);

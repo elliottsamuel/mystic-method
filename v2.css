@@ -997,3 +997,12 @@ body{background:var(--bg)}
 ::view-transition-old(hdr),::view-transition-new(hdr){width:auto;height:auto;left:50%;transform:translateX(-50%);animation:none;object-fit:none}
 .grow-intro{padding:14px 12px;gap:2px}
 .grow-intro span{font-size:11.5px}
+
+/* riding the lens: the page slides with it and fades as it goes; the river painting holds still and pans, and the words travel on over it */
+#app.riding>*>:not(.phead),#app.riding .phead.trees-head{opacity:var(--o,1)}
+#app.riding .phead:not(.trees-head):not(.tall){transform:translateX(calc(var(--d,0) * -50vw));background-position:var(--bgx) var(--bgy)!important;background-size:auto 118%}
+#app.riding .phead:not(.trees-head):not(.tall) .ttl{transform:translateX(calc(var(--d,0) * 50vw));opacity:var(--o,1)}
+#app.riding{overflow:visible}
+/* the menu leaves the way it came: a small dip, then it swings back up to the avatar and fades, instead of dropping away */
+#menu.out .menu-card,#menu.out .menu-tab{animation:menuBack .46s cubic-bezier(.45,0,.25,1) both}
+@keyframes menuBack{0%{opacity:1;transform:rotate(0)}22%{opacity:1;transform:rotate(-3deg)}100%{opacity:0;transform:rotate(62deg)}}
