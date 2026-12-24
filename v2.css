@@ -912,3 +912,10 @@ html.boot-in .fab:not([hidden]){animation-delay:.8s}
 .slide>small{display:block;letter-spacing:.3em}
 .slide:not(.on)>small{letter-spacing:.62em;filter:blur(3px)}
 .slide.on>small{letter-spacing:.3em;filter:none;transition:opacity 1.4s cubic-bezier(.33,0,.2,1) .45s,letter-spacing 1.8s cubic-bezier(.22,1,.36,1) .45s,filter 1.4s ease .45s,transform 1.8s cubic-bezier(.22,1,.36,1) .45s!important}
+
+/* ---------- the lens: it travels on the compositor (no layout), and its shadow is part of it the whole way ---------- */
+.nav-pill{left:calc(10px + .5 * (100% - 20px) / 5 - 26px);transform:translateX(calc(var(--i,0) * var(--step,70px)));filter:none;
+  transition:transform .7s cubic-bezier(.3,1.15,.45,1),opacity .35s;will-change:transform}
+.nav-pill .lens-sh{display:block;width:52px;height:52px;filter:drop-shadow(0 2px 2px rgba(50,32,8,.35)) drop-shadow(0 5px 8px rgba(50,32,8,.18));transform:translateZ(0)}
+.nav-pill img{will-change:transform}
+.nav-pill.drag,.nav-pill.drag img{transition:none}

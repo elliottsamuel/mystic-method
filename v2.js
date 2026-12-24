@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.65';
+const VERSION = 'v0.66';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -313,11 +313,27 @@ function render() {
   if (!hdr.firstChild) hdr.innerHTML = HDR(); hdr.hidden = false;
 }
 function paintNav() {
-  if (nav.children.length !== TABS.length + 1) nav.innerHTML = TABS.map(([k, n]) => `<button data-act="tab" data-tab="${k}"><img src="img/nav-${k === 'ripples' ? 'trees' : k}.png" alt="" width="26" height="26">${n}</button>`).join('') + `<i class="nav-pill" aria-hidden="true"><img src="img/lens.png" alt="" width="52" height="52"></i>`;
+  if (nav.children.length !== TABS.length + 1) nav.innerHTML = TABS.map(([k, n]) => `<button data-act="tab" data-tab="${k}"><img src="img/nav-${k === 'ripples' ? 'trees' : k}.png" alt="" width="26" height="26">${n}</button>`).join('') + `<i class="nav-pill" aria-hidden="true"><span class="lens-sh"><img src="img/lens.png" alt="" width="52" height="52"></span></i>`;
   const i = Math.max(0, TABS.findIndex(t => t[0] === S.tab));
   $$('button', nav).forEach(b => b.classList.toggle('on', !S.detail && b.dataset.tab === S.tab));
-  const pill = $('.nav-pill', nav); pill.classList.toggle('off', !!S.detail); pill.style.setProperty('--i', i); pill.style.setProperty('--rot', MAG_ROT[i] + 'deg');
+  const pill = $('.nav-pill', nav); pill.classList.toggle('off', !!S.detail); pill.style.setProperty('--i', i); pill.style.setProperty('--rot', MAG_ROT[i] + 'deg'); pill.style.setProperty('--step', (nav.clientWidth - 20) / 5 + 'px');
 }
+/* a hidden one: the lens can be picked up and rolled along the bar; let go and it settles on the nearest tab */
+(() => { let x0 = null, i0 = 0, moved = false, quiet = 0;
+  const pill = () => $('.nav-pill', nav), step = () => (nav.clientWidth - 20) / 5;
+  nav.addEventListener('touchstart', e => { const pl = pill(); if (!pl || pl.classList.contains('off')) return;
+    const r = pl.getBoundingClientRect(), t = e.touches[0];
+    if (Math.abs(t.clientX - (r.left + r.width / 2)) > 34) return;
+    x0 = t.clientX; i0 = +pl.style.getPropertyValue('--i') || 0; moved = false; }, { passive: true });
+  nav.addEventListener('touchmove', e => { if (x0 == null) return; const dx = e.touches[0].clientX - x0; if (!moved && Math.abs(dx) < 6) return;
+    moved = true; const pl = pill(); pl.classList.add('drag'); pl.style.setProperty('--i', Math.max(-.15, Math.min(4.15, i0 + dx / step()))); }, { passive: true });
+  const end = () => { if (x0 == null) return; x0 = null; const pl = pill(); if (!moved) return; pl.classList.remove('drag');
+    const k = Math.round(Math.max(0, Math.min(4, +pl.style.getPropertyValue('--i')))); quiet = Date.now();
+    const b = $$('button', nav)[k]; if (b && b.dataset.tab !== S.tab) b.click(); else pl.style.setProperty('--i', k); quiet = Date.now(); };
+  nav.addEventListener('touchend', end, { passive: true }); nav.addEventListener('touchcancel', end, { passive: true });
+  /* the tap that ends a roll is not a tap on a tab */
+  nav.addEventListener('click', e => { if (e.isTrusted && Date.now() - quiet < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
+})();
 const viewKey = () => S.detail ? 'c:' + S.detail : 't:' + S.tab;
 
 function lakeView() {
