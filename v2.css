@@ -791,3 +791,38 @@ html.boot-in .fab:not([hidden]){animation-delay:.8s}
 .slide:has(>.kcard) h1{font-size:30px;margin-bottom:10px}
 .slide:has(>.kcard) p{margin-bottom:16px}
 .slide:has(>.kcard) .kcard{max-width:340px}
+/* ---------- Ken Burns: the paintings stay put and dissolve into each other, each one slowly drifting and pushing in ---------- */
+.slide .bg{transform:translateX(-56px);transition:transform .9s cubic-bezier(.16,1,.3,1)}
+.slide.past .bg{transform:translateX(56px)}
+.slide.on .bg{transform:translateX(calc(var(--dx,0px) * -.75))}
+.slide.drag .bg{transition:none}
+/* a long, overlapping dissolve: the new one fades up over the old, and the old waits underneath until it’s covered */
+.slide{transition:opacity .7s cubic-bezier(.4,0,.6,1) 1.1s,transform 1s cubic-bezier(.16,1,.3,1)}
+.slide.on{transition:opacity 1.5s cubic-bezier(.4,0,.2,1),transform .9s cubic-bezier(.16,1,.3,1)}
+.slide.drag{transition:none}
+.slide .bg>svg,.slide .bg>.river-bg,.slide .bg>.pic-bg{animation:kb 22s ease-in-out infinite alternate;transform-origin:var(--ox,50%) var(--oy,35%);will-change:scale,translate}
+.slide:nth-child(2n) .bg>*{animation-name:kb2;--ox:30%}
+.slide:nth-child(3n) .bg>*{animation-duration:26s;--ox:70%;--oy:30%}
+@keyframes kb{from{scale:1.03;translate:-6px 0}to{scale:1.16;translate:8px -10px}}
+@keyframes kb2{from{scale:1.15;translate:8px -8px}to{scale:1.03;translate:-6px 4px}}
+@media (prefers-reduced-motion:reduce){.slide .bg>*{animation:none}}
+/* ---------- graceful words: the old ones melt away first, the new ones rise slowly and softly, one after another ---------- */
+.slide{transform:translateX(22px)}
+.slide.past{transform:translateX(-22px)}
+.slide .bg{transform:translateX(-22px)}
+.slide.past .bg{transform:translateX(22px)}
+.slide>*:not(.bg){transform:translateY(10px)}
+.slide:not(.on)>*:not(.bg){opacity:0;transition:opacity .45s cubic-bezier(.4,0,.6,1),transform .8s cubic-bezier(.4,0,.6,1)!important;transition-delay:0s!important}
+.slide.on>*:not(.bg){opacity:1;transform:none;transition:opacity 1.3s cubic-bezier(.33,0,.2,1),transform 1.8s cubic-bezier(.22,1,.36,1)}
+.slide.on>small{transition-delay:.5s}
+.slide.on>h1{transition-delay:.65s}
+.slide.on>p,.slide.on>.wants,.slide.on>.echo{transition-delay:.85s}
+.slide.on>p+p,.slide.on>.hint{transition-delay:1s}
+.slide.on>.kcard,.slide.on>.circs,.slide.on>.field,.slide.on>.pcard,.slide.on>form,.slide.on>.mini-ab,.slide.on>.mini-rl,.slide.on>.growrow{transition-delay:1.05s}
+.slide.on>.field+.field{transition-delay:1.15s}
+.slide.on>.btns{transition-delay:1.2s}
+/* while dragging, the words follow the finger and the painting drifts a little behind them */
+.slide.on .bg{transform:translateX(calc(var(--dx,0px) * -.6))}
+.slide.drag>*:not(.bg){opacity:calc(1 - min(.35, abs(var(--dx,0px)) / 600px))}
+.kcard{touch-action:pan-y}
+.slide.on .bg{transform:translateX(calc(var(--dx,0px) * -1))}

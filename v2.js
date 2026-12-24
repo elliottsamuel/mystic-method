@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.58';
+const VERSION = 'v0.59';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -946,16 +946,16 @@ function openStoryFull(ctx) {
 }
 /* where the story’s end button leads, by where it was opened */
 function storyBegin(ctx) { /* back to the frame they were on: the story closes, nothing else moves */ }
-document.addEventListener('click', e => { const k = e.target.closest('.kcard[data-story]'); if (k) { e.stopPropagation(); openStoryFull(k.dataset.story); } }, true);
+document.addEventListener('click', e => { const k = e.target.closest('.kcard[data-story]'); if (k && tourSwiped) { e.stopPropagation(); e.preventDefault(); tourSwiped = false; return; } if (k) { e.stopPropagation(); openStoryFull(k.dataset.story); } }, true);
 const SLIDES = [
   () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>The Mystic Method</small><h1>What if getting there didn’t take <em>more effort?</em></h1>
     <p>Every system you’ve tried asks you to push harder. This one starts with how it would feel to have what you truly want.</p>`,
-  () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>The Lake</small><h1>Stop growing one part of your life <em>at the cost of the rest.</em></h1>
+  () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>The 5 Circles</small><h1>Stop growing one part of your life <em>at the cost of the rest.</em></h1>
     <p>Hold a clear vision for every part of your life, and watch it all start moving together.</p>`,
-  () => `<div class="bg"><div class="river-bg"></div></div><small>River and Lake</small><h1>Your best moves flow from <em>who you’re being.</em></h1>
+  () => `<div class="bg"><div class="river-bg"></div></div><small>The Lake</small><h1>Your best moves flow from <em>who you’re being.</em></h1>
     <p>We obsess over the doing. But most of it lives beneath: who you’re being, what you believe, the energy you bring.</p>
     ${storyCard()}`,
-  () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-today.webp);--y:-70px"></div></div><small>Today</small><h1>Put down<br><em>the endless list.</em></h1>
+  () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-today.webp);--y:-70px"></div></div><small>The River</small><h1>Put down<br><em>the endless list.</em></h1>
     <p>A few aligned actions, the ones that feel right today, carry you further than a hundred tasks you’re forcing.</p>`,
   () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-trees.webp);--y:-150px"></div></div><small>Trees</small><h1>Your best ideas <em>deserve to grow.</em></h1>
     <p>They arrive in the shower, on a walk, mid-meditation, then vanish into a notes app you never open. Plant them here, tend them, and watch the right ones become real.</p>`,
@@ -1089,13 +1089,15 @@ tour.addEventListener('submit', async e => {
   if (error) { btn.textContent = back ? 'Send my link' : 'Save and step in'; note.textContent = 'Couldn’t send it. ' + error.message; return; }
   f.outerHTML = back ? `<p class="f-sent">Your link is on its way to ${esc(email)}. Open it on this phone and you’ll arrive in your lake.</p>` : `<p class="f-sent">Your link is on its way to ${esc(email)}. Open it on this phone, and your first current will be waiting in your lake.</p>`;
 });
+let tourSwiped = false;   /* a swipe that starts on the story card moves the frames, and doesn’t open the story */
 (() => { let x0 = null;
   const cur = () => $(`.slide[data-i="${tourAt}"]`, tour);
   const letGo = () => { const s = cur(); if (s) { s.classList.remove('drag'); s.style.removeProperty('--dx'); } };
-  tour.addEventListener('touchstart', e => { x0 = e.target.closest('input,textarea,button') || tourAt >= ADS ? null : e.touches[0].clientX; }, { passive: true });
+  tour.addEventListener('touchstart', e => { x0 = e.target.closest('input,textarea,button:not(.kcard)') || tourAt >= ADS ? null : e.touches[0].clientX; tourSwiped = false; }, { passive: true });
   tour.addEventListener('touchmove', e => { if (x0 == null) return; const dx = e.touches[0].clientX - x0, s = cur(); if (!s) return;
     const edge = (dx > 0 && tourAt === 0) || (dx < 0 && tourAt === ADS - 1) ? .25 : 1;   // a soft resistance at either end
-    s.classList.add('drag'); s.style.setProperty('--dx', dx * .55 * edge + 'px'); }, { passive: true });
+    if (Math.abs(dx) > 8) tourSwiped = true;
+    s.classList.add('drag'); s.style.setProperty('--dx', dx * .85 * edge + 'px'); }, { passive: true });
   tour.addEventListener('touchcancel', () => { x0 = null; letGo(); }, { passive: true });
   tour.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; letGo(); if (Math.abs(dx) > 50) tourGo(Math.min(ADS - 1, tourAt + (dx < 0 ? 1 : -1))); }, { passive: true });
 })();
