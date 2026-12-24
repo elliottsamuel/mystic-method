@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.23';
+const VERSION = 'v1.24';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1093,7 +1093,8 @@ function softHtml(el, h) { if (!el || el.innerHTML === h) return; if (CALM()) { 
   el.classList.add('soft-out'); clearTimeout(el._st); el._st = setTimeout(() => { glide(glideScope(el), () => (el.innerHTML = h)); el.classList.remove('soft-out', 'soft-in'); el.offsetWidth; el.classList.add('soft-in'); }, 160); }
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); clearTimeout(toast.h);
   requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('in')));
-  toast.t = setTimeout(() => { t.classList.remove('in'); toast.h = setTimeout(() => (t.hidden = true), 420); }, 2800); }
+  toast.t = setTimeout(toastOff, 2800); }
+function toastOff() { const t = $('#toast'); clearTimeout(toast.t); clearTimeout(toast.h); if (t.hidden) return; t.classList.remove('in'); toast.h = setTimeout(() => (t.hidden = true), 420); }
 
 /* ---------- welcome tour (new people) ---------- */
 /* ---------- the Kumara story: one card, used anywhere; it opens the story full screen (the Meadow’s own player, so a change there shows everywhere) ---------- */
@@ -1125,6 +1126,16 @@ const sugChips = (k, pos) => (SELF_SUG[pos] || SELF_SUG[1])[k].map(t => `<button
 /* the voice guide, coming January 2027: a button beside the words, and a page that tells them about it */
 const VG_BUY = 'https://buy.stripe.com/9B67sL5GVaLSaK7djb7ok0c';
 const vgBtn = () => `<button type="button" class="vg-btn" data-tour="vguide"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Or talk it through</span><em>Soon</em></button>`;
+const OFFER_END = new Date(2026, 11, 28);   // the founding price ends Sunday, December 27 (local time)
+function offerHtml() { const open = Date.now() < OFFER_END; return `<div class="qposter vgp offer" aria-hidden="true"><div class="qp-in"><button class="qp-x" type="button" data-tour="of-close" aria-label="Close">×</button><div class="vg-body">
+  <small class="vg-k">${open ? 'Founding offer · ends December 27' : 'Founding offer'}</small><h2>Everyone needs someone <em>in their corner.</em></h2>
+  <p class="vg-lead">We all go further with someone cheering us on: someone who believes in our biggest vision, and helps us build it. Most of us don’t have that person. That’s why we made Mystica.</p>
+  <div class="mys-row"><div class="mys" aria-hidden="true"><i class="mys-orb"></i><i class="mys-s s1">✦</i><i class="mys-s s2">✧</i><i class="mys-s s3">✦</i><i class="mys-s s4">✧</i></div>
+  <p><b>Mystica</b> is your biggest cheerleader and guide. Bring her your boldest ideas, and she’ll help you make them bigger, then make them real.</p></div>
+  <div class="stack"><div><span>The Mystic Method course</span><s>$500</s></div><div><span>A full year with Mystica, from January 2027</span><s>$600</s></div><div class="tot"><span>Founding price${open ? ', this week only' : ''}</span><b>$50</b></div></div>
+  <a class="btn primary" href="${VG_BUY}" target="_blank" rel="noopener" data-tour="of-buy">Claim it for $50</a>
+  <button class="btn ghost of-later" type="button" data-tour="of-close">Maybe later</button>
+</div></div></div>`; }
 function reditHtml() { return `<div class="qposter vgp redit" aria-hidden="true"><div class="qp-in"><button class="qp-x" type="button" data-tour="re-close" aria-label="Close">×</button><div class="vg-body">
   <small class="vg-k re-k">Who I’m becoming</small><h2 class="re-h">Say <em>more.</em></h2>
   <p class="re-p">Change it, or keep going. The more clearly you see it, the more real it becomes.</p>
@@ -1461,7 +1472,7 @@ async function plantSelf(f) {
 let tourAt = 0, tourSigned = false, tourCycle = 0;
 function openTour(signed) {
   tourSigned = !!signed; tourAt = 0; tourClar = ''; tourCirc = 1; tourFeel = []; heroShown = []; heroPick = []; qualPick = []; tourInt = ''; tourDream = ''; dCats = []; dPicks = []; dPh = 0;
-  tour.innerHTML = `<div class="tour-hdr"><div class="top"><span class="brand">Mystic <b>Method</b></span>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}</section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}<div class="tour-foot"><button class="grab" type="button" data-tour="poster" aria-label="Something to lift you"><i></i></button><button class="btn primary" type="button" data-tour="feel-next">Next</button></div>${posterHtml()}${reditHtml()}${vgHtml()}${tourSigned ? '' : `<section class="slide fl sign" data-i="${ADS + FLOW.length}"><div class="bg"><i class="sign-bg"></i></div><small>Sign in</small><h1>Step <em>in.</em></h1>
+  tour.innerHTML = `<div class="tour-hdr"><div class="top"><span class="brand">Mystic <b>Method</b></span>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}</section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}<div class="tour-foot"><button class="grab" type="button" data-tour="poster" aria-label="Something to lift you"><i></i></button><button class="btn primary" type="button" data-tour="feel-next">Next</button></div>${posterHtml()}${reditHtml()}${vgHtml()}${offerHtml()}${tourSigned ? '' : `<section class="slide fl sign" data-i="${ADS + FLOW.length}"><div class="bg"><i class="sign-bg"></i></div><small>Sign in</small><h1>Step <em>in.</em></h1>
     <form class="signForm" novalidate><p class="f-lede">Enter your email and I’ll send you a link. No password needed.</p>
     <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
     <p class="micnote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn" type="button" data-tour="signback">Back</button><button class="btn primary" type="submit">Send my link</button></div></form></section>`}`;
@@ -1517,11 +1528,11 @@ tour.addEventListener('click', async e => {
   const t = b.dataset.tour;
   if (t === 'start') { stopMic(); return tourGo(ADS); }
   if (t === 'circ') { const k = +b.dataset.pos, n = $('.cnote', tour);
-    if (k <= 3) { tourCirc = k; softShow(n, false); paintCirc(); $$('.t-area', tour).forEach(x => softText(x, AREAS[k - 1][0]));
+    if (k <= 3) { toastOff(); tourCirc = k; softShow(n, false); paintCirc(); $$('.t-area', tour).forEach(x => softText(x, AREAS[k - 1][0]));
       $$('[data-tour="area"]', tour).forEach(x => x.classList.toggle('on', +x.dataset.pos === k));
       $$('#tourLake .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === k); g.classList.toggle('under', +g.dataset.ring < k); }); return; }
     /* the two deepest circles grow out of the first three: we start closer to home, and they wait inside */
-    paintCirc(k); toast('You’ll learn more about these later.');
+    paintCirc(k); toast(`You’ll learn more about circle ${k} later.`);
     clearTimeout(paintCirc.t); paintCirc.t = setTimeout(() => paintCirc(), 2600); return; }
   if (t === 'area') { tourCirc = +b.dataset.pos; $$('[data-tour="area"]', tour).forEach(x => x.classList.toggle('on', x === b));
     $$('.sugs[data-f]', tour).forEach(w => setHtml(w, sugChips(w.dataset.f, tourCirc)));
@@ -1577,7 +1588,9 @@ tour.addEventListener('click', async e => {
     if (t === 're-save') { const nv = $('[name="re"]', v).value.trim(), src = $(`[name="${f}"]`, tour);
       if (nv && src) { src.value = nv; softText($(f === 'old' ? '.r-old' : '.r-new', tour), one(nv)); } }
     v.classList.remove('up'); v.setAttribute('aria-hidden', 'true'); return; }
+  if (t === 'of-close') { const v = $('.offer', tour); v.classList.remove('up'); v.setAttribute('aria-hidden', 'true'); return; }
   if (t === 'vg-close') { const v = $('.vgp:not(.redit)', tour); v.classList.remove('up'); v.setAttribute('aria-hidden', 'true'); return; }
+  if (t === 'of-buy') { if (window.mmTrack) mmTrack('offer_claim_click'); return; }
   if (t === 'vg-buy') { if (window.mmTrack) mmTrack('voice_guide_preorder_click'); return; }
   if (t === 'p-next') return paintPoster(true);
   if (t === 'p-close') return closePoster();
@@ -1627,6 +1640,7 @@ tour.addEventListener('submit', async e => {
   btn.disabled = false;
   if (error) { btn.textContent = back ? 'Send my link' : 'Save and step in'; note.textContent = 'Couldn’t send it. ' + error.message; return; }
   f.outerHTML = back ? `<p class="f-sent">Your link is on its way to ${esc(email)}. Open it on this phone and you’ll arrive in your lake.</p>` : `<p class="f-sent">Your link is on its way to ${esc(email)}. Open it on this phone, and who you’re becoming will be waiting in your lake.</p>`;
+  if (!back) setTimeout(() => { const v = $('.offer', tour); if (!v) return; v.setAttribute('aria-hidden', 'false'); v.classList.add('up'); if (window.mmTrack) mmTrack('offer_shown'); }, 1600);
 });
 /* swipe up on the paper at the foot of the first frame (or tap it): a quote poster rises; swipe it down to put it away */
 (() => { let y0 = null, inP = false;
