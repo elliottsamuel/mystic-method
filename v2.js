@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.72';
+const VERSION = 'v0.73';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -349,6 +349,8 @@ function paintNav() {
     pl.classList.add('drag'); lensRide.raf = requestAnimationFrame(tick); quiet = Date.now(); };
   nav.addEventListener('touchend', end, { passive: true }); nav.addEventListener('touchcancel', end, { passive: true });
   /* a tap rides the same way: the lens glides to the tab and the pages pass by beneath it, one fading into the next */
+  /* the flowing river is fetched once the app is idle, so it’s ready before the first ride */
+  setTimeout(() => { const im = new Image(); im.src = 'img/river-flow.webp'; }, 4000);
   window.lensRide = to => { const pl = pill(); if (!pl || pl.classList.contains('off') || x0 != null || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
     const from = +pl.style.getPropertyValue('--i') || 0; if (Math.round(from) === to) return false;
     cancelAnimationFrame(lensRide.raf); app.style.transition = 'none'; app.style.willChange = 'transform'; app.classList.add('riding');
