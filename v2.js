@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.92';
+const VERSION = 'v0.93';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1062,18 +1062,29 @@ function openStoryFull(ctx) {
 function storyBegin(ctx) { /* back to the frame they were on: the story closes, nothing else moves */ }
 document.addEventListener('click', e => { const k = e.target.closest('.kcard[data-story]'); if (k && tourSwiped) { e.stopPropagation(); e.preventDefault(); tourSwiped = false; return; } if (k) { e.stopPropagation(); openStoryFull(k.dataset.story); } }, true);
 /* the welcome opens on a question, then walks them by the hand through one circle: who they’ve been, who they’re becoming */
-const SELF_AREAS = [1, 2, 3];   // Me, My people, My work in the world (AREAS below); the other two circles are met inside
+const SELF_AREAS = [1, 2, 3];   // Me, My relationships, My work in the world (AREAS below); the other two circles are met inside
 const SELF_SUG = {
   1: { old: ['Running on empty', 'Putting myself last', 'Waiting to feel ready', 'Hard on myself', 'Living in my head', 'Seeking approval'],
        new: ['At home in my body', 'Trusting myself', 'Rested and clear', 'Kind to myself', 'Doing what lights me up', 'Enough as I am'] },
-  2: { old: ['Keeping the peace at my own cost', 'Saying yes when I mean no', 'Holding back what I feel', 'Trying to earn love', 'Carrying everyone', 'Lonely in a crowd'],
-       new: ['Honest and close', 'Loved for who I am', 'Saying what I mean', 'Surrounded by my people', 'Giving from fullness', 'Easy to be with'] },
-  3: { old: ['Chasing approval', 'Busy but not fulfilled', 'Playing small', 'Doing what’s expected', 'Burning out', 'Hiding my real gifts'],
-       new: ['Doing work I love', 'Paid well for my gifts', 'Making a real difference', 'Leading from who I am', 'Creating with ease', 'Seen for what I bring'] } };
+  2: { old: ['Keeping the peace at my own cost', 'Saying yes when I mean no', 'Holding back what I feel', 'Shrinking around certain people', 'Trying to earn approval', 'Carrying everyone'],
+       new: ['Honest and close', 'Valued for who I am', 'Saying what I mean', 'Respected and trusted', 'Surrounded by the right people', 'Giving from fullness'] },
+  3: { old: ['Believing my impact is small', 'Playing small', 'Waiting for permission', 'Busy but not fulfilled', 'Hiding my real gifts', 'Doing what’s expected'],
+       new: ['Making a bigger impact than I imagined', 'Trusting that my work matters', 'Sharing my gifts boldly', 'Leading from who I am', 'Paid well for my gifts', 'Reaching the people I’m here for'] } };
 const sugChips = (k, pos) => (SELF_SUG[pos] || SELF_SUG[1])[k].map(t => `<button type="button" class="qchip sug" data-tour="sug" data-f="${k}" data-s="${esc(t)}">${esc(t)}</button>`).join('');
 const gBtns = (next, need) => `<div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button><button class="btn primary" type="button" data-tour="g-next"${need ? ` data-need="${need}"` : ''}>${next}</button></div>`;
+const FEELS_UP = ['Excited', 'Hopeful', 'Calm', 'Grateful', 'Inspired', 'Curious'], FEELS_DOWN = ['Nervous', 'Tired', 'Stuck', 'Overwhelmed', 'Frustrated', 'Sad'];
+const OKAY = ['Someone I love', 'My health', 'My work', 'A quiet moment', 'Being outside', 'Just being here'];
+let tourFeel = [];
+const F_AREA = 2, F_CIRC = 3, F_REVEAL = 7;   // where the steps sit, now that the welcome opens with how you feel
 const SLIDES = [
-  () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>The Mystic Method</small><h1>Is there a part of your life <em>ready for a change?</em></h1>
+  () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>Welcome</small><h1>How do you feel <em>right now?</em></h1>
+    <p>Tap any that fit. There’s no wrong answer.</p>
+    <div class="sugs feels">${[...FEELS_UP, ...FEELS_DOWN].map(f => `<button type="button" class="qchip" data-tour="feel" data-v="${f}">${f}</button>`).join('')}</div>
+    <div class="btns"><button class="btn primary" type="button" data-tour="feel-next">Next</button></div>`,
+  () => `<div class="bg"><div class="river-bg"></div></div><small class="ok-k">Thank you</small><h1 class="ok-h">That’s worth <em>noticing.</em></h1>
+    <p class="ok-p">Alongside it, is there anything, even small, that feels good right now?</p>
+    <div class="sugs okays">${OKAY.map(f => `<button type="button" class="qchip" data-tour="okay" data-v="${f}">${f}</button>`).join('')}</div>${gBtns('Next')}`,
+  () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>Where to begin</small><h1>Where do you most want <em>things to change?</em></h1>
     <p>Choose one to begin. The others will be waiting whenever you’re ready.</p>
     <div class="wants">${SELF_AREAS.map(k => { const [n, d, ic] = AREAS[k - 1]; return `<button type="button" class="want clar area" data-tour="area" data-pos="${k}" style="--c:${COL[k]}"><i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><span><b>${n}</b><small>${d}</small></span><b class="go" aria-hidden="true">›</b></button>`; }).join('')}</div>`,
   () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW2 })}</div><small>The 5 circles</small><h1>Stop growing one part of your life <em>at the cost of the rest.</em></h1>
@@ -1214,8 +1225,8 @@ const CLARITY = [['clear', 'I know exactly what I want', '#f0c46a', '<circle cx=
 /* what each circle is about, said the way people say it (the circle names come later, inside the app) */
 const AREAS = [
   ['Me', 'How I feel, my health, my growth', '<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/>'],
-  ['My people', 'Love, family, friendship', '<circle cx="8.5" cy="8" r="3"/><circle cx="16" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.5-6 5.5-6s5.5 2.7 5.5 6M14 14.3c.6-.2 1.3-.3 2-.3 2.8 0 5 2.4 5 5.5"/>'],
-  ['My work in the world', 'What I create, and the difference it makes', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>'],
+  ['My relationships', 'Personal and professional', '<circle cx="8.5" cy="8" r="3"/><circle cx="16" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.5-6 5.5-6s5.5 2.7 5.5 6M14 14.3c.6-.2 1.3-.3 2-.3 2.8 0 5 2.4 5 5.5"/>'],
+  ['My work in the world', 'The impact I’m here to have', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>'],
   ['What I leave behind', 'How I want to be remembered', '<path d="M3 18h18M6 18a6 6 0 0 1 12 0"/><path d="M12 6V4M5.6 8.6 4.2 7.2M18.4 8.6l1.4-1.4"/>'],
   ['Why I’m here', 'My purpose, the thing I was born to do', '<path d="M12 3l2.4 5.6 6 .5-4.6 4 1.4 5.9L12 16l-5.2 3 1.4-5.9-4.6-4 6-.5z"/>']];
 const PICK_H = { clear: 'What is this dream <em>about?</em>', some: 'Where does it feel <em>clearest?</em>', none: 'Where would you like <em>to begin?</em>' };
@@ -1351,7 +1362,7 @@ async function plantSelf(f) {
 }
 let tourAt = 0, tourSigned = false, tourCycle = 0;
 function openTour(signed) {
-  tourSigned = !!signed; tourAt = 0; tourClar = ''; tourCirc = 1; heroShown = []; heroPick = []; qualPick = []; tourInt = ''; tourDream = ''; dCats = []; dPicks = []; dPh = 0;
+  tourSigned = !!signed; tourAt = 0; tourClar = ''; tourCirc = 1; tourFeel = []; heroShown = []; heroPick = []; qualPick = []; tourInt = ''; tourDream = ''; dCats = []; dPicks = []; dPh = 0;
   tour.innerHTML = `<div class="tour-hdr"><div class="top"><span class="brand">Mystic <b>Method</b></span>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}</section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}<div class="tour-foot"><button class="grab" type="button" data-tour="poster" aria-label="Something to lift you"><i></i></button></div>${posterHtml()}${tourSigned ? '' : `<section class="slide fl sign" data-i="${ADS + FLOW.length}"><div class="bg"><i class="sign-bg"></i></div><small>Sign in</small><h1>Step <em>in.</em></h1>
     <form class="signForm" novalidate><p class="f-lede">Enter your email and I’ll send you a link. No password needed.</p>
     <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
@@ -1385,13 +1396,13 @@ function tourGo(i) {
   const signMove = tourAt === SIGN || prevAt === SIGN;   // Step in fades over the frame you were on: nothing else moves
   const tin = $('.tour-in', tour); if (tin) tin.classList.toggle('gone', tourAt === tourLast() + 1);
   $$('.t-area', tour).forEach(n => n.textContent = AREAS[(tourCirc || 1) - 1][0]);
-  if (tourAt === 5) { $('.r-old', tour).textContent = one(tval('old')); $('.r-new', tour).textContent = one(tval('new')); }
+  if (tourAt === F_REVEAL) { $('.r-old', tour).textContent = one(tval('old')); $('.r-new', tour).textContent = one(tval('new')); }
   $$('.slide:not(.ws)', tour).forEach(s => { const k = +s.dataset.i; s.classList.toggle('on', k === tourAt); if (!signMove) s.classList.toggle('past', k < tourAt); });
   if (tourAt < ADS) placeSheet(sheetX(tourAt));   // saving and signing in sit on the painting they came from
   const ft = $('.tour-foot', tour); if (ft) { ft.classList.toggle('gone', tourAt > 0); $$('.dots button', ft).forEach((b, k) => b.classList.toggle('on', k === tourAt));
     ft.classList.toggle('last', tourAt === ADS - 1); }
   clearInterval(tourCycle);
-  if (tourAt === 1) $$('#tourLake .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === tourCirc); g.classList.toggle('under', +g.dataset.ring < tourCirc); });
+  if (tourAt === F_CIRC) $$('#tourLake .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === tourCirc); g.classList.toggle('under', +g.dataset.ring < tourCirc); });
 }
 function closeTour() { clearInterval(tourCycle); document.documentElement.classList.remove('locked'); if (store) render();
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { tour.hidden = true; return; }
@@ -1406,14 +1417,21 @@ tour.addEventListener('click', async e => {
   const t = b.dataset.tour;
   if (t === 'start') { stopMic(); return tourGo(ADS); }
   if (t === 'area') { tourCirc = +b.dataset.pos; $$('[data-tour="area"]', tour).forEach(x => x.classList.toggle('on', x === b));
-    $$('.sugs', tour).forEach(w => { w.innerHTML = sugChips(w.dataset.f, tourCirc); });
+    $$('.sugs[data-f]', tour).forEach(w => { w.innerHTML = sugChips(w.dataset.f, tourCirc); });
     ['old', 'new'].forEach(n => { const ta = $(`[name="${n}"]`, tour); if (ta && ta.dataset.area && ta.dataset.area !== String(tourCirc)) { ta.value = ''; grow(ta); } if (ta) ta.dataset.area = tourCirc; });
-    return setTimeout(() => tourGo(1), 260); }
+    return setTimeout(() => tourGo(F_CIRC), 260); }
   if (t === 'g-back') { stopMic(); return tourGo(tourAt - 1); }
   if (t === 'g-next') { const el = b.dataset.need ? $(`[name="${b.dataset.need}"]`, tour) : null;
     if (el && !one(el.value)) { const box = el.closest('.fbox'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); return; }
     stopMic(); if (document.activeElement) document.activeElement.blur(); return tourGo(tourAt + 1); }
   if (t === 'g-save') return tourGo(ADS);
+  if (t === 'feel' || t === 'okay') { b.classList.toggle('on'); if (t === 'feel') tourFeel = $$('[data-tour="feel"].on', tour).map(x => x.dataset.v); return; }
+  if (t === 'feel-next') { if (!tourFeel.length) { const w = $('.feels', tour); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); return; }
+    const up = tourFeel.some(f => FEELS_UP.includes(f)), down = tourFeel.some(f => FEELS_DOWN.includes(f));
+    const [k, h, q] = !down ? ['Beautiful', 'Hold on to <em>that feeling.</em>', 'It’s the energy we’ll build from. What’s helping you feel this way?']
+      : up ? ['Thank you', 'Both can be <em>true at once.</em>', 'Excitement and nerves often travel together, especially on the edge of something new. What feels good right now?']
+      : ['Thank you for being honest', 'Wherever you are is <em>a fine place to start.</em>', 'You don’t have to feel better to begin. Alongside it, is there anything, even small, that feels okay right now?'];
+    $('.ok-k', tour).textContent = k; $('.ok-h', tour).innerHTML = h; $('.ok-p', tour).textContent = q; return tourGo(1); }
   /* a suggestion goes into their words, or comes back out; they can write around it */
   if (t === 'sug') { const ta = $(`[name="${b.dataset.f}"]`, tour), ph = b.dataset.s; if (!ta) return;
     const parts = ta.value.split(/\.\s*/).map(x => x.trim()).filter(Boolean), at = parts.findIndex(x => x.toLowerCase() === ph.toLowerCase());
