@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.60';
+const VERSION = 'v0.62';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -246,10 +246,10 @@ function dropRow(d, { showCurrent = true } = {}) {
   return `<div class="drow${done ? ' done' : ''}"><button class="tick${done ? ' on' : ''}" data-act="tick" data-id="${d.id}" aria-label="${done ? 'Not done yet' : 'Done'}"></button>
     <button class="t" data-act="drop" data-id="${d.id}"><span>${esc(d.title)}</span>${bits ? `<small>${bits}</small>` : ''}</button></div>`;
 }
-function field({ name, label, value = '', ph = '', tone = '', input = false, type = 'text', mic = true, mode = '' }) {
-  return `<label class="field">${label ? `<span>${label}</span>` : ''}<div class="fbox ${tone}">${input
+function field({ name, label, value = '', ph = '', tone = '', input = false, type = 'text', mic = true, mode = '', tall = false }) {
+  return `<label class="field">${label ? `<span>${label}</span>` : ''}<div class="fbox ${tone}${tall ? ' tall' : ''}">${input
     ? `<input name="${name}" type="${type}" value="${esc(value)}" placeholder="${esc(ph)}" ${mode ? `inputmode="${mode}"` : ''} autocomplete="off" ${mic ? '' : 'style="padding-right:15px"'}>`
-    : `<textarea name="${name}" rows="1" placeholder="${esc(ph)}">${esc(value)}</textarea>`}
+    : `<textarea name="${name}" rows="${tall ? 4 : 1}" placeholder="${esc(ph)}">${esc(value)}</textarea>`}
     ${mic ? `<button type="button" class="mic" data-act="mic" aria-label="Speak">${ICON.mic}</button>` : ''}</div></label>`;
 }
 const circleChips = (on = []) => `<div class="chips" data-group="circles">${[1, 2, 3, 4, 5].map(p => `<button type="button" class="chip${on.includes(p) ? ' on' : ''}" data-act="chip" data-v="${p}" style="--c:${COL[p]}">${esc(cname(p))}</button>`).join('')}</div>`;
@@ -962,7 +962,9 @@ const SLIDES = [
 ];
 const ADS = SLIDES.length;   // the frames people swipe through; after these comes their first current
 /* ---------- after Get started: a gentle way into what they want, shaped by how clear they already are ---------- */
-const CLARITY = [['clear', 'I know exactly what I want'], ['some', 'I have a feeling, but it’s fuzzy'], ['none', 'Honestly, I’m not sure yet']];
+const CLARITY = [['clear', 'I know exactly what I want', '#f0c46a', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>'],
+  ['some', 'I have a feeling, but it’s fuzzy', '#5fd3c4', '<path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.2 11 3.5 3.5 0 0 0 7 18z"/><path d="M12 2v2M4.9 4.9l1.4 1.4M19.1 4.9l-1.4 1.4"/>'],
+  ['none', 'Honestly, I’m not sure yet', '#c49bff', '<path d="M12 21c0-5 0-8-3-11"/><path d="M12 14c0-4 2-7 7-8-1 5-4 7-7 8z"/><path d="M9 10C9 6.5 7 4.5 3.5 4 4 7.5 6 9.5 9 10z"/>']];
 const CDESC = ['You: your body, your health, your growth, your joy.', 'Your people: family, friends, everyone close to you.', 'The difference you want to make in the world.',
   'How the world is different after you’re gone.', 'The story only you were born to live.'];
 const PICK_H = { clear: 'Where does this dream <em>live?</em>', some: 'Where does it feel <em>clearest?</em>', none: 'Where would you like <em>to begin?</em>' };
@@ -976,11 +978,11 @@ const FLOW = [
     <div class="btns"><button class="btn primary" data-tour="f-next">I’m in</button></div>`,
   () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>A gentle question</small><h1>How clear are you on <em>what you want?</em></h1>
     <p>Wherever you are is the perfect place to begin.</p>
-    <div class="wants">${CLARITY.map(([k, n]) => `<button type="button" class="want" data-tour="clar" data-v="${k}">${n}</button>`).join('')}</div>
+    <div class="wants">${CLARITY.map(([k, n, c, ic]) => `<button type="button" class="want clar" data-tour="clar" data-v="${k}" style="--c:${c}"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><span>${n}</span><b class="go" aria-hidden="true">›</b></button>`).join('')}</div>
     <div class="btns"><button class="btn" data-tour="f-back">Back</button></div>`,
   () => `<div class="bg"><div class="river-bg"></div></div><small>Your dream</small><h1>Tell me <em>about it.</em></h1>
     <p>The big one. Maybe you’ve carried it since you were a kid. Say it the way you would if you knew it was going to happen.</p>
-    ${field({ name: 'dream', ph: 'My dream is…', tone: 'b' })}
+    ${field({ name: 'dream', ph: 'My dream is…', tone: 'b', tall: true })}
     <div class="btns"><button class="btn" data-tour="f-back">Back</button><button class="btn primary" data-tour="f-next" data-need="dream">Next</button></div>`,
   () => `<div class="bg">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>Permission</small><h1>You know more than <em>you think.</em></h1>
     <p>Most of us were taught to quiet what we really want, or that if we don’t have it, we just aren’t working hard enough. Neither is true. If you want something, there’s a reason.</p>
