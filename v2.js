@@ -1452,7 +1452,7 @@ tour.addEventListener('click', async e => {
   if (t === 'feel-next') { if (!tourFeel.length) { const w = $('.feels', tour); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); return; }
     const up = tourFeel.some(f => FEELS_UP.includes(f)), down = tourFeel.some(f => FEELS_DOWN.includes(f));
     /* the reply follows how many they chose (five levels), and whether the feelings lean light or heavy */
-    const n = tourFeel.length, light = tourFeel.filter(f => FEELS_UP.includes(f)).length >= tourFeel.filter(f => FEELS_DOWN.includes(f)).length;
+    const n = tourFeel.length, light = tourFeel.filter(f => FEELS_UP.includes(f)).length > tourFeel.filter(f => FEELS_DOWN.includes(f)).length;   // an even mix gets the gentler reply
     const lvl = n === 1 ? 0 : n <= 3 ? 1 : n <= 5 ? 2 : n <= 8 ? 3 : 4;
     const REPLY = [
       [['Beautiful', 'Hold on to <em>that feeling.</em>', 'It’s the energy we’ll build from. What’s helping you feel this way?'],
