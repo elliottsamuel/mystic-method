@@ -1422,3 +1422,6 @@ html.embed-story,html.embed-story body{background:#000!important}
 .five li::before{content:counter(f);flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:600 13px/1 inherit;color:#1a1410;background:var(--c)}
 
 .cover .cred{font-size:.88em;opacity:.72;border-left:2px solid var(--c);padding-left:12px;margin-top:14px}
+/* beta sits on the same line as its label, centred on the letters rather than floating above them */
+small:has(>.beta){display:flex;align-items:center;gap:7px}
+small>.beta{margin:0;padding:3px 6px 2px;line-height:1;vertical-align:0;flex:none;position:relative;top:-.5px}

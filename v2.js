@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.88';
+const VERSION = 'v0.89';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -842,10 +842,26 @@ async function paintMe() {
   $$('.me, .menu-me .face').forEach(el => (el.innerHTML = meFace()));
 }
 /* the Meadow’s own sheet, opened over the app in a clear frame, so it’s the very same code */
+/* while the menu is open, the avatar maker loads out of sight, so Edit opens it straight away */
+function warmAvatar() {
+  if (!S.user || $('#meadowFrame')) return;
+  const fr = document.createElement('iframe'); fr.id = 'meadowFrame'; fr.className = 'mf pre'; fr.title = 'Your avatar'; fr.tabIndex = -1; fr.setAttribute('aria-hidden', 'true');
+  fr.dataset.kind = 'avatar'; fr.src = 'learn/?embed=avatar&pre'; document.body.appendChild(fr); }
 function openMeadow(kind) {
+  if (!S.user) { closeMenu(true); toast('Sign in to send feedback.'); return; }
+  let fr = $('#meadowFrame');
+  if (fr && fr.classList.contains('pre')) {
+    if (kind === 'avatar') {
+      closeMenu();   // the menu swings away on its hinge while the maker rises in its place
+      const shade = document.createElement('div'); shade.className = 'mf-shade' + (fr.dataset.warm ? ' ready' : ''); document.body.appendChild(shade);
+      fr.classList.remove('pre'); fr.removeAttribute('aria-hidden'); fr.tabIndex = 0;
+      document.documentElement.classList.add('locked'); dimBars(true); requestAnimationFrame(() => shade.classList.add('in'));
+      fr.dataset.want = '1'; if (fr.dataset.warm) fr.contentWindow.postMessage({ mm: true, show: true }, location.origin); return;
+    }
+    fr.parentNode.removeChild(fr); fr = null;
+  }
   closeMenu(true);
-  if (!S.user) { toast('Sign in to send feedback.'); return; }
-  let fr = $('#meadowFrame'); if (fr) return;
+  if (fr) return;
   const shade = document.createElement('div'); shade.className = 'mf-shade'; document.body.appendChild(shade);
   fr = document.createElement('iframe'); fr.id = 'meadowFrame'; fr.className = 'mf'; fr.title = kind === 'avatar' ? 'Your avatar' : 'Feedback';
   fr.src = `learn/?embed=${kind}`; document.body.appendChild(fr);
@@ -860,7 +876,8 @@ function closeMeadow() {
 }
 window.addEventListener('message', e => {
   if (e.origin !== location.origin || !e.data || !e.data.mm) return;
-  if (e.data.ready) { const fr = $('#meadowFrame'); if (fr) fr.classList.add('in'); const sh = $('.mf-shade'); if (sh) sh.classList.add('ready'); }
+  if (e.data.warm) { const fr = $('#meadowFrame'); if (fr) { fr.dataset.warm = '1'; if (fr.dataset.want) fr.contentWindow.postMessage({ mm: true, show: true }, location.origin); const sh = $('.mf-shade'); if (sh && fr.dataset.want) sh.classList.add('ready'); } }
+  if (e.data.ready) { const fr = $('#meadowFrame'); if (fr && !fr.classList.contains('pre')) fr.classList.add('in'); const sh = $('.mf-shade'); if (sh) sh.classList.add('ready'); }
   if ('avatar' in e.data) { S.avatar = e.data.avatar; paintMe(); }
   if (e.data.story === 'begin') { closeMeadow(); setTimeout(() => storyBegin(storyCtx), 200); }
   if (e.data.close) closeMeadow();
@@ -890,6 +907,7 @@ function openMenu() {
   m.querySelector('.menu-sw').style.transformOrigin = `${nx}px ${ny}px`;
   me.classList.add('hide'); me.setAttribute('aria-expanded', 'true');
   dimBars(true); requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('in')));
+  setTimeout(warmAvatar, 300);
 }
 function closeMenu(now) {
   const m = $('#menu'); if (!m) return;

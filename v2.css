@@ -1175,3 +1175,7 @@ body{background:var(--bg)}
 .strip-p[data-i="0"]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--mk0,0px));mask-image:linear-gradient(90deg,transparent,#000 var(--mk0,0px))}
 .strip-p[data-i="4"]{-webkit-mask-image:linear-gradient(270deg,transparent,#000 var(--mk4,0px));mask-image:linear-gradient(270deg,transparent,#000 var(--mk4,0px))}
 @keyframes riverFlow2{from{background-position-y:0%,var(--bgy,50%)}to{background-position-y:100%,var(--bgy,50%)}}
+
+/* the warm avatar maker waits out of sight; when asked, it fades up and its sheet rises */
+.mf.pre{visibility:hidden;pointer-events:none}
+.mf{transition:opacity .35s ease}

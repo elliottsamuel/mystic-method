@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.203';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.204';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
 const EMBED = (location.search.match(/[?&]embed=(feedback|avatar|story)\b/) || [])[1] || null;
@@ -320,6 +320,9 @@ let avKit = null;
 const loadKit = () => avKit || (avKit = import('./avatar-kit.js?v=5'));
 /* the avatar maker, one piece used everywhere: the account window, the feedback sheet, and later the Mystic Method.
    mountAvatar(root, { onDone }) draws it inside root; onDone(saved) runs after Save or Cancel. */
+/* a button whose words change grows or shrinks smoothly to the new width instead of jumping */
+function growTo(b, text) { const w0 = b.offsetWidth; b.style.transition = 'none'; b.style.width = ''; b.textContent = text; const w1 = b.offsetWidth;
+  b.style.width = w0 + 'px'; void b.offsetWidth; b.style.transition = 'width .38s cubic-bezier(.2,.8,.2,1), background .3s, opacity .3s'; b.style.width = w1 + 'px'; }
 async function mountAvatar(root, { onDone = () => {}, closeBtn = false } = {}) {
   const [m, K] = await Promise.all([loadAv(), loadKit()]);
   let a = K.fit5(S.avatar && !S.avatar.photo ? K.fromSaved(S.avatar) : K.shuffle()), mode = S.avatar?.photo ? 'photo' : 'draw', photo = S.avatar?.photo || null, photoBlob = null;
@@ -341,11 +344,11 @@ async function mountAvatar(root, { onDone = () => {}, closeBtn = false } = {}) {
     if (act === 'shuffle') { a = K.fit5(K.shuffle()); ch.set(a); paintFace(true); const d = b.querySelector('svg'); d.classList.remove('roll'); d.getBoundingClientRect(); d.classList.add('roll'); }
     if (act === 'mode') setMode(b.dataset.mode);
     if (act === 'cancel') return onDone(false);
-    if (act === 'save') { b.disabled = true; b.textContent = 'Saving…';
+    if (act === 'save') { b.disabled = true; growTo(b, 'Saving…');
       try { let v = K.face(a);
-        if (mode === 'photo') { if (!photo) { b.disabled = false; b.textContent = 'Save'; return; } v = { photo: photoBlob ? await store.uploadPhoto(photoBlob) : photo }; }
+        if (mode === 'photo') { if (!photo) { b.disabled = false; growTo(b, 'Save'); return; } v = { photo: photoBlob ? await store.uploadPhoto(photoBlob) : photo }; }
         await store.setAvatar(v); S.avatar = v; paintAvatars(); onDone(true); }
-      catch (x) { console.error(x); b.disabled = false; b.textContent = 'Save'; flash('That didn’t save. Check your connection.'); } } });
+      catch (x) { console.error(x); b.disabled = false; growTo(b, 'Save'); flash('That didn’t save. Check your connection.'); } } });
   root.querySelector('.av-up input').onchange = async e => { const f = e.target.files[0]; if (!f) return;
     try { photoBlob = await squarePhoto(f); photo = URL.createObjectURL(photoBlob); paintPic(); setMode('photo'); } catch (x) { alert(x.message); } };
   root.querySelector('.x')?.addEventListener('click', () => onDone(false));
@@ -1222,8 +1225,12 @@ function openEmbed() {
   app.innerHTML = '';
   dlg.addEventListener('close', () => setTimeout(() => { if (!dlg.open) toApp({ close: true }); }, 0));
   if (EMBED === 'feedback') { feedback('insight', false, 'app'); toApp({ ready: true }); return; }
-  sheet('<small class="sh-k" style="--pc:#7fe0c8">You</small><h2>Your <em>avatar</em></h2><div class="avhost"></div>', 'av-in');
-  mountAvatar(dlg.querySelector('.avhost'), { onDone: saved => { if (saved) toApp({ avatar: S.avatar || null }); dlg.close(); } }).then(() => toApp({ ready: true }));
+  const show = () => { sheet('<small class="sh-k" style="--pc:#7fe0c8">You</small><h2>Your <em>avatar</em></h2><div class="avhost"></div>', 'av-in');
+    mountAvatar(dlg.querySelector('.avhost'), { onDone: saved => { if (saved) toApp({ avatar: S.avatar || null }); dlg.close(); } }).then(() => toApp({ ready: true })); };
+  /* ?pre: the app loads this while its menu is open, so the maker is warm; it opens the moment the app asks */
+  if (!/[?&]pre\b/.test(location.search)) return show();
+  Promise.all([loadAv(), loadKit()]).then(() => toApp({ warm: true }));
+  let shown = false; addEventListener('message', e => { if (!shown && e.origin === location.origin && e.data && e.data.mm && e.data.show) { shown = true; show(); } });
 }
 /* the home note, once per visit */
 function preview() {
