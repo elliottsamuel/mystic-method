@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.66';
+const VERSION = 'v0.67';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -978,6 +978,95 @@ const SLIDES = [
     <p>They arrive in the shower, on a walk, mid-meditation, then vanish into a notes app you never open. Plant them here, tend them, and watch the right ones become real.</p>`,
 ];
 const ADS = SLIDES.length;   // the frames people swipe through; after these comes their first current
+
+/* ---------- people to look up to (portraits are public domain or Creative Commons, from Wikimedia Commons) ---------- */
+const HEROES = [
+  ['mandela', 'Nelson Mandela', 'Walked out of prison to lead a nation', ['Forgiveness', 'Patience', 'Courage', 'Leadership', 'Dignity'], [['justice', 'Mandela gave his life to justice and freedom.'], ['learning', 'Mandela studied for his law degree from prison.'], ['sport', 'Mandela trained as a boxer when he was young.']]],
+  ['gandhi', 'Mahatma Gandhi', 'Led India to freedom without violence', ['Peace', 'Simplicity', 'Conviction', 'Self-discipline', 'Humility'], [['adventure', 'Gandhi walked 240 miles to the sea in the Salt March.'], ['spirit', 'Gandhi held prayer meetings almost every day.'], ['justice', 'Gandhi stood up to an empire without raising a hand.']]],
+  ['mlk', 'Martin Luther King Jr.', 'Dreamed out loud, and moved a nation', ['Vision', 'Eloquence', 'Courage', 'Faith', 'Hope'], [['writing', 'King’s words still move millions of people.'], ['spirit', 'King was a minister before he was a leader.'], ['justice', 'King marched for civil rights, and won them.']]],
+  ['tubman', 'Harriet Tubman', 'Led dozens of people to freedom', ['Bravery', 'Determination', 'Faith', 'Selflessness', 'Resourcefulness'], [['nature', 'Tubman found her way through forests by the stars.'], ['helping', 'Tubman nursed wounded soldiers in the Civil War.'], ['justice', 'Tubman risked her life again and again for others’ freedom.']]],
+  ['kahlo', 'Frida Kahlo', 'Painted her own life, boldly', ['Authenticity', 'Passion', 'Resilience', 'Boldness', 'Creativity'], [['art', 'Kahlo painted herself again and again, in bold colour.'], ['design', 'Kahlo’s clothes and colours were part of her art.'], ['history', 'Kahlo filled her home with the ancient art of Mexico.']]],
+  ['picasso', 'Pablo Picasso', 'Kept reinventing what art could be', ['Creativity', 'Fearlessness', 'Playfulness', 'Productivity', 'Originality'], [['art', 'Picasso made art every day of his long life.'], ['design', 'Picasso also made thousands of ceramics.']]],
+  ['vangogh', 'Vincent van Gogh', 'Painted the world as he felt it', ['Devotion', 'Sensitivity', 'Persistence', 'Wonder', 'Honesty'], [['art', 'Van Gogh painted around 900 paintings in ten years.'], ['nature', 'Van Gogh painted wheat fields, sunflowers and starry skies.'], ['writing', 'Van Gogh wrote hundreds of letters to his brother.']]],
+  ['curie', 'Marie Curie', 'The first person to win two Nobel Prizes', ['Curiosity', 'Perseverance', 'Brilliance', 'Focus', 'Courage'], [['science', 'Curie discovered two new elements.'], ['helping', 'Curie drove X-ray vans to the front lines in WWI.'], ['learning', 'Curie moved to Paris to study when women rarely could.']]],
+  ['einstein', 'Albert Einstein', 'Imagined new laws of nature', ['Imagination', 'Curiosity', 'Playfulness', 'Independence', 'Wonder'], [['science', 'Einstein changed how we understand time and space.'], ['music', 'Einstein played the violin his whole life.'], ['adventure', 'Einstein loved sailing his little boat.']]],
+  ['tesla', 'Nikola Tesla', 'Invented the future in his mind', ['Vision', 'Ingenuity', 'Focus', 'Ambition', 'Imagination'], [['science', 'Tesla’s ideas still power the world.'], ['design', 'Tesla pictured his inventions in his mind before building them.']]],
+  ['earhart', 'Amelia Earhart', 'First woman to fly solo across the Atlantic', ['Adventure', 'Courage', 'Independence', 'Ambition', 'Freedom'], [['adventure', 'Earhart flew where no woman had flown before.'], ['travel', 'Earhart set out to fly around the whole world.']]],
+  ['keller', 'Helen Keller', 'Couldn’t see or hear, and inspired the world', ['Resilience', 'Optimism', 'Determination', 'Curiosity', 'Compassion'], [['learning', 'Keller was the first deafblind person to earn a degree.'], ['writing', 'Keller wrote books that are still read today.'], ['helping', 'Keller spent her life helping others who were blind.']]],
+  ['angelou', 'Maya Angelou', 'Turned her life into poetry', ['Wisdom', 'Grace', 'Strength', 'Honesty', 'Joy'], [['writing', 'Angelou wrote poems and stories that changed lives.'], ['film', 'Angelou was also a dancer, singer and actor.'], ['travel', 'Angelou lived in Egypt and Ghana.']]],
+  ['oprah', 'Oprah Winfrey', 'Built an empire on listening', ['Empathy', 'Generosity', 'Confidence', 'Authenticity', 'Ambition'], [['learning', 'Oprah’s book club got millions of people reading.'], ['business', 'Oprah built her own media company.'], ['helping', 'Oprah opened a school for girls in South Africa.']]],
+  ['jobs', 'Steve Jobs', 'Made technology beautiful', ['Vision', 'Taste', 'Boldness', 'Focus', 'Simplicity'], [['design', 'Jobs cared about how every detail looked and felt.'], ['business', 'Jobs started Apple in a garage.'], ['spirit', 'Jobs travelled to India and practised Zen meditation.']]],
+  ['ali', 'Muhammad Ali', 'The Greatest, in and out of the ring', ['Confidence', 'Conviction', 'Charisma', 'Courage', 'Heart'], [['sport', 'Ali was heavyweight champion of the world three times.'], ['writing', 'Ali made up rhymes to predict his fights.'], ['justice', 'Ali stood by his beliefs, whatever it cost him.']]],
+  ['serena', 'Serena Williams', 'Won 23 Grand Slam singles titles', ['Power', 'Discipline', 'Confidence', 'Resilience', 'Excellence'], [['sport', 'Serena is one of the greatest athletes of all time.'], ['design', 'Serena designs her own fashion line.'], ['business', 'Serena started a fund that invests in new companies.']]],
+  ['goodall', 'Jane Goodall', 'Lived among chimpanzees and changed science', ['Patience', 'Compassion', 'Curiosity', 'Courage', 'Hope'], [['nature', 'Goodall spent years in the forests of Tanzania.'], ['science', 'Goodall discovered that chimpanzees make tools.'], ['travel', 'Goodall left England for Africa at 26.']]],
+  ['dalai', 'The Dalai Lama', 'Teaches compassion with a laugh', ['Compassion', 'Joy', 'Peace', 'Humility', 'Wisdom'], [['spirit', 'The Dalai Lama meditates for hours every morning.'], ['science', 'The Dalai Lama loves talking with scientists about the mind.'], ['learning', 'The Dalai Lama has studied all his life.']]],
+  ['marley', 'Bob Marley', 'Sang the world toward love', ['Love', 'Freedom', 'Soul', 'Unity', 'Faith'], [['music', 'Marley’s songs still bring people together.'], ['sport', 'Marley loved playing football.'], ['spirit', 'Marley’s faith ran through everything he sang.']]],
+  ['davinci', 'Leonardo da Vinci', 'Painter, inventor, endlessly curious', ['Curiosity', 'Mastery', 'Imagination', 'Observation', 'Range'], [['art', 'Da Vinci painted the Mona Lisa.'], ['science', 'Da Vinci filled notebooks with machines and anatomy.'], ['nature', 'Da Vinci studied birds to dream up flying machines.']]],
+  ['hepburn', 'Audrey Hepburn', 'A film star who gave her later life to children', ['Grace', 'Kindness', 'Elegance', 'Generosity', 'Humility'], [['film', 'Hepburn won an Oscar for her first starring role.'], ['helping', 'Hepburn travelled the world for UNICEF.'], ['design', 'Hepburn’s style still inspires designers.']]],
+  ['armstrong', 'Neil Armstrong', 'First person to walk on the Moon', ['Calm', 'Courage', 'Humility', 'Precision', 'Adventure'], [['space', 'Armstrong was the first to step onto the Moon.'], ['adventure', 'Armstrong was a test pilot before he was an astronaut.'], ['science', 'Armstrong was an engineer at heart.']]],
+  ['malala', 'Malala Yousafzai', 'Spoke up for girls’ education, and won the Nobel at 17', ['Courage', 'Hope', 'Conviction', 'Voice', 'Resilience'], [['learning', 'Malala fought for every girl’s right to go to school.'], ['writing', 'Malala told her story in her book, I Am Malala.'], ['justice', 'Malala became the youngest Nobel Peace Prize winner.']]],
+  ['thoreau', 'Henry David Thoreau', 'Lived simply in the woods, and wrote about it', ['Simplicity', 'Independence', 'Presence', 'Conviction', 'Wonder'], [['nature', 'Thoreau lived for two years in a cabin by Walden Pond.'], ['writing', 'Thoreau wrote Walden about what he learned there.'], ['spirit', 'Thoreau went to the woods to live deliberately.']]],
+];
+const HERO_CRED = {"mandela": "South Africa The Good News, CC BY 2.0", "gandhi": "Elliott & Fry, Public domain", "mlk": "Dick DeMarsico, Public domain", "tubman": "Horatio Seymour Squyer, Public domain", "kahlo": "Guillermo Kahlo, Public domain", "picasso": "Unknown, Public domain", "vangogh": "Vincent van Gogh, Public domain", "curie": "Henri Manuel, Public domain", "einstein": "Orren Jack Turner, Princeton, N.J, Public domain", "tesla": "Napoleon Sarony, Public domain", "earhart": "Underwood & Underwood, Public domain", "keller": "Unknown, Public domain", "angelou": "Clinton Library, Public domain", "oprah": "aphrodite-in-nyc (Flickr), CC BY 2.0", "jobs": "Matthew Yohe, CC BY-SA 3.0", "ali": "Ira Rosenberg, Public domain", "serena": "Edwin Martinez, CC BY 2.0", "goodall": "U.S. Department of State from United States, Public domain", "dalai": "Luca Galuzzi (Lucag), CC BY-SA 2.5", "marley": "Eddie Mallin, CC BY 2.0", "davinci": "Leonardo da Vinci, Public domain", "hepburn": "Paramount-photo by Bud Fraker, Public domain", "armstrong": "Unknown, Public domain", "malala": "Russell Watkins/Department for International Development, CC BY 2.0", "thoreau": "Benjamin D. Maxham, Public domain"};
+/* what each interest can become: something to go and see, to learn, to make, to read. The circle it lives in comes along. */
+const INTERESTS = {
+  art: ['Art', 1, [['Go', 'Spend a week painting in Provence, where Van Gogh painted'], ['Learn', 'Take a painting class and finish your first canvas'], ['Go', 'Wander the Louvre and the Musée d’Orsay in Paris'], ['Make', 'Create a piece of art that hangs in your home'], ['Read', 'Read Big Magic by Elizabeth Gilbert']]],
+  music: ['Music', 1, [['Learn', 'Learn to play the instrument you’ve always loved'], ['Go', 'Go to Vienna, the city of Mozart and Beethoven'], ['Make', 'Write and record a song of your own'], ['Be', 'Sing or play in front of people'], ['Read', 'Read This Is Your Brain on Music by Daniel Levitin']]],
+  science: ['Science', 1, [['Go', 'Visit CERN in Geneva, where scientists study the tiniest things in the universe'], ['Learn', 'Take a course in the science that fascinates you'], ['Go', 'Travel to see a total solar eclipse'], ['Make', 'Build or invent something that solves a real problem'], ['Read', 'Read A Short History of Nearly Everything by Bill Bryson']]],
+  nature: ['Nature', 1, [['Go', 'Walk among the giant redwoods of California'], ['Go', 'See the Northern Lights in Norway or Iceland'], ['Make', 'Grow a garden that feeds you'], ['Be', 'Help protect a wild place you love'], ['Read', 'Read Braiding Sweetgrass by Robin Wall Kimmerer']]],
+  adventure: ['Adventure', 1, [['Go', 'Hike to Machu Picchu in Peru'], ['Learn', 'Learn to sail, or to fly a plane'], ['Go', 'Trek to Everest Base Camp in Nepal'], ['Be', 'Take a long road trip with no fixed plan'], ['Read', 'Read Into Thin Air by Jon Krakauer']]],
+  travel: ['Travel', 1, [['Be', 'Spend a month living in another country'], ['Go', 'Explore the temples and gardens of Kyoto, Japan'], ['Learn', 'Learn a language well enough to make friends in it'], ['Go', 'Set foot on every continent'], ['Read', 'Read The Art of Travel by Alain de Botton']]],
+  writing: ['Writing', 1, [['Make', 'Write a book'], ['Be', 'Keep a journal every day for a year'], ['Be', 'Share your story with an audience'], ['Go', 'Spend a week at a writing retreat'], ['Read', 'Read Bird by Bird by Anne Lamott']]],
+  spirit: ['Spirit', 5, [['Go', 'Spend a week at a silent meditation retreat'], ['Go', 'Visit Bodh Gaya in India, where the Buddha is said to have awakened'], ['Be', 'Build a daily practice that grounds you'], ['Go', 'Walk the Camino de Santiago in Spain'], ['Read', 'Read The Untethered Soul by Michael Singer']]],
+  justice: ['Justice', 3, [['Be', 'Start or join a cause you believe in'], ['Go', 'Visit the National Museum of African American History and Culture in Washington, D.C.'], ['Be', 'Mentor someone who needs a champion'], ['Be', 'Speak up, in public, for something that matters to you'], ['Read', 'Read Long Walk to Freedom by Nelson Mandela']]],
+  sport: ['Sport', 1, [['Be', 'Train for and run a marathon'], ['Learn', 'Learn a martial art'], ['Be', 'Get into the best shape of your life'], ['Go', 'Watch the Olympics or a World Cup in person'], ['Read', 'Read Open by Andre Agassi']]],
+  business: ['Business', 3, [['Make', 'Start a business doing something you love'], ['Make', 'Earn your first dollar from your own idea'], ['Be', 'Build work that gives you freedom with your time'], ['Learn', 'Find a mentor who’s done what you want to do'], ['Read', 'Read The $100 Startup by Chris Guillebeau']]],
+  design: ['Design', 1, [['Make', 'Design your dream home'], ['Learn', 'Learn to design and make your own clothes'], ['Go', 'Visit Milan during Design Week'], ['Make', 'Create something people love to use'], ['Read', 'Read The Design of Everyday Things by Don Norman']]],
+  learning: ['Learning', 1, [['Learn', 'Go back to school for something you love'], ['Learn', 'Master one subject deeply'], ['Be', 'Teach what you know to others'], ['Learn', 'Learn something new every month for a year'], ['Read', 'Read Mindset by Carol Dweck']]],
+  helping: ['Helping', 3, [['Go', 'Volunteer abroad for a cause you care about'], ['Learn', 'Train in a way of healing people'], ['Make', 'Start a project that helps your community'], ['Be', 'Give generously to something you believe in'], ['Read', 'Read Man’s Search for Meaning by Viktor Frankl']]],
+  space: ['Space', 1, [['Go', 'See the Milky Way from a true dark-sky place'], ['Go', 'Watch a rocket launch at Kennedy Space Center'], ['Learn', 'Get a telescope and learn the night sky'], ['Be', 'Float in a zero-gravity flight'], ['Read', 'Read Cosmos by Carl Sagan']]],
+  film: ['Film and stage', 1, [['Make', 'Make a short film'], ['Be', 'Act in a play'], ['Go', 'Go to the Cannes Film Festival'], ['Learn', 'Take an acting or improv class'], ['Read', 'Read In the Blink of an Eye by Walter Murch']]],
+  history: ['History', 1, [['Go', 'Walk through the Roman Forum in Rome'], ['Go', 'Stand before the pyramids of Giza'], ['Learn', 'Trace your own family’s story back through history'], ['Go', 'Explore the ancient city of Petra in Jordan'], ['Read', 'Read Sapiens by Yuval Noah Harari']]],
+};
+const INT_FILL = { travel: 'Most of the people we admire went somewhere new.', history: 'Every life you admire is part of a bigger story.', learning: 'Every one of them kept learning.', nature: 'So many of them found peace outdoors.', business: 'Many of them built something of their own.' };
+const TAG_IC = { Go: '<path d="M12 21s-6-5.3-6-11a6 6 0 0 1 12 0c0 5.7-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>', Learn: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/>',
+  Make: '<path d="M14.5 4.5l5 5L9 20H4v-5z"/><path d="M12 7l5 5"/>', Read: '<path d="M4 5c3-1 5-1 8 1 3-2 5-2 8-1v14c-3-1-5-1-8 1-3-2-5-2-8-1z"/><path d="M12 6v14"/>', Be: '<path d="M12 3l2.4 5.6 6 .5-4.6 4 1.4 5.9L12 16l-5.2 3 1.4-5.9-4.6-4 6-.5z"/>' };
+const svgI = (d, w = 20) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+let heroShown = [], heroPick = [], qualPick = [], tourInt = '', tourDream = '';
+const heroBy = k => HEROES.find(h => h[0] === k);
+const HERO_SHORT = { davinci: 'Leonardo', mlk: 'Dr. King', dalai: 'Dalai Lama', vangogh: 'Van Gogh', oprah: 'Oprah', serena: 'Serena', malala: 'Malala', gandhi: 'Gandhi' };
+const heroShort = k => HERO_SHORT[k] || heroBy(k)[1].split(' ').slice(-1)[0];
+function heroDeal() { const out = HEROES.filter(h => !heroShown.includes(h[0]) && !heroPick.includes(h[0])); for (let i = out.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [out[i], out[j]] = [out[j], out[i]]; }
+  heroShown = out.slice(0, 5).map(h => h[0]); }
+const heroTile = (k, n) => { const h = heroBy(k); return `<button type="button" class="hface${heroPick.includes(k) ? ' on' : ''}" data-tour="hero" data-k="${k}" style="--n:${n}"><span class="hp"><img src="img/heroes/${k}.webp" alt="" loading="eager"><b class="tick">${svgI('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 16)}</b></span><b class="hn">${h[1]}</b><small class="hc">${h[2]}</small></button>`; };
+function paintHeroes(spin) { const g = $('.heroes', tour); if (!g) return;
+  const tiles = $$('.hface:not(.roll)', g);
+  if (!spin || tiles.length !== 5) { g.innerHTML = heroShown.map(heroTile).join('') + `<button type="button" class="hface roll" data-tour="roll" aria-label="Show me other people"><span class="hp"><i class="dice">${svgI('<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>', 30)}</i></span><b class="hn">Show me others</b><small class="hc">Roll for new faces</small></button>`; return paintPills(); }
+  g.classList.add('spinning'); const roll = $('.roll', g); roll.classList.remove('rolling'); void roll.offsetWidth; roll.classList.add('rolling');
+  tiles.forEach((t, n) => { t.classList.remove('reel'); void t.offsetWidth; t.classList.add('reel');
+    setTimeout(() => { const k = heroShown[n], h = heroBy(k); t.dataset.k = k; t.classList.toggle('on', heroPick.includes(k)); $('img', t).src = `img/heroes/${k}.webp`; $('.hn', t).textContent = h[1]; $('.hc', t).textContent = h[2]; }, 260 + n * 90);
+    setTimeout(() => t.classList.remove('reel'), 900 + n * 90); });
+  setTimeout(() => g.classList.remove('spinning'), 1400); }
+function paintPills() { const w = $('.hpills', tour); if (!w) return;
+  w.innerHTML = heroPick.map(k => `<span class="hpill"><img src="img/heroes/${k}.webp" alt=""><b>${heroShort(k)}</b><button type="button" data-tour="unhero" data-k="${k}" aria-label="Remove ${heroBy(k)[1]}">×</button></span>`).join('')
+    || `<span class="hpill-hint">Choose up to 3</span>`;
+  const nx = $('.slide.on [data-tour="f-next"][data-heroes]', tour) || $('[data-heroes]', tour); if (nx) nx.disabled = !heroPick.length; }
+function paintQuals() { const w = $('.quals', tour); if (!w) return;
+  w.innerHTML = heroPick.map(k => { const h = heroBy(k); return `<div class="qrow"><div class="qwho"><img src="img/heroes/${k}.webp" alt=""><b>${h[1]}</b></div><div class="qchips">${h[3].map(q => `<button type="button" class="qchip${qualPick.includes(q) ? ' on' : ''}" data-tour="qual" data-q="${q}">${q}</button>`).join('')}</div></div>`; }).join('');
+  paintQualCount(); }
+function paintQualCount() { const c = $('.qcount', tour); if (c) c.textContent = qualPick.length ? `${qualPick.length} of 5 chosen` : 'Choose up to 5';
+  $$('.qchip', tour).forEach(b => { b.classList.toggle('on', qualPick.includes(b.dataset.q)); b.classList.toggle('full', qualPick.length >= 5 && !qualPick.includes(b.dataset.q)); });
+  const nx = $('[data-quals]', tour); if (nx) nx.disabled = !qualPick.length; }
+function paintMirror() { const w = $('.mirror', tour); if (w) w.innerHTML = qualPick.map((q, n) => `<span style="--n:${n}">${q}</span>`).join(''); }
+function interestPool() { const seen = new Set(), out = [];
+  heroPick.forEach(k => heroBy(k)[4].forEach(([i, f]) => { if (!seen.has(i) && INTERESTS[i]) { seen.add(i); out.push([i, f]); } }));
+  const pick = out.slice(0, 5); for (const i of Object.keys(INT_FILL)) { if (pick.length >= 5) break; if (!seen.has(i)) { seen.add(i); pick.push([i, INT_FILL[i]]); } } return pick; }
+function paintInterests() { const w = $('.ints', tour); if (!w) return;
+  w.innerHTML = interestPool().map(([i, f], n) => `<button type="button" class="want clar area" data-tour="int" data-i="${i}" style="--c:${COL[n + 1]}"><span><b>${INTERESTS[i][0]}</b><small>${f}</small></span><b class="go" aria-hidden="true">›</b></button>`).join(''); }
+function paintDreams() { const w = $('.dreams', tour), it = INTERESTS[tourInt]; if (!w || !it) return;
+  const lab = $('.dr-lab', tour); if (lab) lab.textContent = it[0].toLowerCase();
+  w.innerHTML = it[2].map(([t, d], n) => `<button type="button" class="want clar area dream" data-tour="dream" data-d="${esc(d)}" style="--c:${COL[n + 1]}"><i>${svgI(TAG_IC[t] || TAG_IC.Be, 19)}</i><span><b>${esc(d)}</b></span><b class="go" aria-hidden="true">›</b></button>`).join(''); }
+
 /* ---------- after Get started: a gentle way into what they want, shaped by how clear they already are ---------- */
 const CLARITY = [['clear', 'I know exactly what I want', '#f0c46a', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>'],
   ['some', 'I have a feeling, but it’s fuzzy', '#5fd3c4', '<path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.2 11 3.5 3.5 0 0 0 7 18z"/><path d="M12 2v2M4.9 4.9l1.4 1.4M19.1 4.9l-1.4 1.4"/>'],
@@ -992,7 +1081,7 @@ const AREAS = [
 const PICK_H = { clear: 'What is this dream <em>about?</em>', some: 'Where does it feel <em>clearest?</em>', none: 'Where would you like <em>to begin?</em>' };
 let tourClar = '', tourCirc = 0;
 /* the steps each answer walks through (offsets into FLOW) */
-const FPATH = { clear: [0, 1, 2, 4, 5, 6, 7], some: [0, 1, 4, 5, 6, 7], none: [0, 1, 3, 4, 5, 6, 7] };
+const FPATH = { clear: [0, 1, 2, 8, 9, 10, 11], some: [0, 1, 8, 9, 10, 11], none: [0, 1, 3, 4, 5, 6, 7, 9, 10, 11] };
 const flowPath = () => (FPATH[tourClar] || [0, 1]).map(k => ADS + k);
 const FLOW = [
   () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp)"></div></div><small>Welcome</small><h1>Let’s start <em>with you.</em></h1>
@@ -1006,11 +1095,27 @@ const FLOW = [
     <p>The big one. Maybe you’ve carried it since you were a kid. Say it the way you would if you knew it was going to happen.</p>
     ${field({ name: 'dream', ph: 'My dream is…', tone: 'b', tall: true })}
     <div class="btns"><button class="btn" data-tour="f-back">Back</button><button class="btn primary" data-tour="f-next" data-need="dream">Next</button></div>`,
-  () => `<div class="bg">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>Permission</small><h1>You know more than <em>you think.</em></h1>
-    <p>Most of us were taught to quiet what we really want, or that if we don’t have it, we just aren’t working hard enough. Neither is true. If you want something, there’s a reason.</p>
-    <p class="hint">Here’s a way in: think of someone whose life makes you a little jealous. That pull is a part of you, ready to come alive.</p>
-    ${field({ name: 'pull', ph: 'What do they have? Who are they being?', tone: 'b' })}
-    <div class="btns"><button class="btn" data-tour="f-back">Back</button><button class="btn primary" data-tour="f-next" data-soft="pull">Next</button></div>`,
+  () => `<div class="bg">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>Let’s find it together</small><h1>Who do you <em>look up to?</em></h1>
+    <p>Choose up to 3 people who inspire you.</p>
+    <div class="heroes"></div><div class="hpills"></div>
+    <div class="btns"><button class="btn" data-tour="f-back">Back</button><button class="btn primary" data-tour="f-next" data-heroes>Next</button></div>
+    <details class="credits"><summary>Photo credits</summary><p>${HEROES.map(h => `${h[1]}: ${esc(HERO_CRED[h[0]] || '')}`).join(' · ')}. All via Wikimedia Commons.</p></details>`,
+  () => `<div class="bg">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>Your people</small><h1>What do you <em>admire about them?</em></h1>
+    <p class="qcount">Choose up to 5</p>
+    <div class="quals"></div>
+    <div class="btns"><button class="btn" data-tour="f-back">Back</button><button class="btn primary" data-tour="f-next" data-quals>Next</button></div>`,
+  () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Something to know</small><h1>That’s <em>in you,</em> too.</h1>
+    <div class="mirror"></div>
+    <p>What we admire in someone else is a part of us, waiting to come alive. You’re more like them than you know.</p>
+    <div class="btns"><button class="btn" data-tour="f-back">Back</button><button class="btn primary" data-tour="f-next">Keep going</button></div>`,
+  () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp)"></div></div><small>Just for fun</small><h1>What sounds <em>like fun?</em></h1>
+    <p>Things the people you chose loved. Choose the one that lights you up.</p>
+    <div class="wants ints"></div>
+    <div class="btns"><button class="btn" data-tour="f-back">Back</button></div>`,
+  () => `<div class="bg"><div class="river-bg"></div></div><small>Try one on</small><h1>What would make <em>you smile?</em></h1>
+    <p>A few dreams that start with <span class="dr-lab"></span>. Choose one. You can change it any time.</p>
+    <div class="wants dreams"></div>
+    <div class="btns"><button class="btn" data-tour="f-back">Back</button></div>`,
   () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Your life</small><h1 class="pick-h">Where would you like <em>to begin?</em></h1>
     <p>Choose the one that feels closest. There’s no wrong answer, and you can come back to the others anytime.</p>
     <div class="wants">${AREAS.map(([n, d, ic], k) => `<button type="button" class="want clar area" data-tour="circ" data-pos="${k + 1}" style="--c:${COL[k + 1]}"><i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><span><b>${n}</b><small>${d}</small></span><b class="go" aria-hidden="true">›</b></button>`).join('')}</div>
@@ -1052,7 +1157,7 @@ async function plantFirst(f) {
 }
 let tourAt = 0, tourSigned = false, tourCycle = 0;
 function openTour(signed) {
-  tourSigned = !!signed; tourAt = 0; tourClar = ''; tourCirc = 0;
+  tourSigned = !!signed; tourAt = 0; tourClar = ''; tourCirc = 0; heroShown = []; heroPick = []; qualPick = []; tourInt = ''; tourDream = '';
   tour.innerHTML = `<div class="tour-hdr"><div class="top"><span class="brand">Mystic <b>Method</b></span>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}</section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}<div class="tour-foot"><div class="dots">${SLIDES.map((_, j) => `<button data-tour="go" data-i="${j}" aria-label="Frame ${j + 1}"></button>`).join('')}<span class="swipe">Swipe to see more</span></div><button class="btn primary" data-tour="start">Get started</button><p class="tour-ver">Mystic Method ${VERSION}</p></div>${tourSigned ? '' : `<section class="slide fl" data-i="${ADS + FLOW.length}"><div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Sign in</small><h1>Step <em>in.</em></h1>
     <form class="signForm" novalidate><p class="f-lede">Enter your email and I’ll send you a link. No password needed.</p>
     <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
@@ -1067,8 +1172,13 @@ function tourGo(i) {
   const tin = $('.tour-in', tour); if (tin) tin.classList.toggle('gone', tourAt === tourLast() + 1);
   if (tourAt === tourLast()) { const f = tourAnswers(); $('.f-title', tour).textContent = firstTitle(f.want); $('.f-b', tour).textContent = one(f.b); $('.f-a', tour).textContent = one(f.a);
     const lk = $('.f-lk', tour); if (lk) lk.textContent = f.lake ? one(f.lake) : ''; }
-  if (tourAt === ADS + 4) { const h = $('.pick-h', tour); if (h && PICK_H[tourClar]) h.innerHTML = PICK_H[tourClar]; }
-  if (tourAt === ADS + 5) { const k = $('.b-k', tour), e = $('.slide.fl .echo', tour), d = tourClar === 'clear' ? tval('dream') : tourClar === 'none' ? tval('pull') : '';
+  if (tourAt === ADS + 3) { if (!heroShown.length) heroDeal(); paintHeroes(); }
+  if (tourAt === ADS + 4) paintQuals();
+  if (tourAt === ADS + 5) paintMirror();
+  if (tourAt === ADS + 6) paintInterests();
+  if (tourAt === ADS + 7) paintDreams();
+  if (tourAt === ADS + 8) { const h = $('.pick-h', tour); if (h && PICK_H[tourClar]) h.innerHTML = PICK_H[tourClar]; }
+  if (tourAt === ADS + 9) { const k = $('.b-k', tour), e = $('.slide.fl .echo', tour), d = tourClar === 'clear' ? tval('dream') : tourClar === 'none' ? tourDream : '';
     if (k) k.textContent = 'Where you’re going';
     if (e) e.textContent = d ? '“' + one(d) + '”' : 'No limits, and no how. Just what it’s like when it’s here.'; }
   $$('.slide', tour).forEach(s => { const k = +s.dataset.i; s.classList.toggle('on', k === tourAt); s.classList.toggle('past', k < tourAt); });
@@ -1083,7 +1193,7 @@ function closeTour() { clearInterval(tourCycle); document.documentElement.classL
 tour.addEventListener('focusin', e => { if (e.target.matches('input') && kbGuess && vv && innerHeight - vv.height < 60) tour.style.height = (innerHeight - kbGuess) + 'px'; });
 tour.addEventListener('mousedown', e => { if (e.target.closest('button') && document.activeElement && document.activeElement.matches('input')) e.preventDefault(); });
 const tval = n => (($(`[name="${n}"]`, tour) || {}).value || '').trim();
-const tourAnswers = () => { const dream = tourClar === 'clear' ? tval('dream') : tourClar === 'none' ? tval('pull') : '', b = tval('b');
+const tourAnswers = () => { const dream = tourClar === 'clear' ? tval('dream') : tourClar === 'none' ? tourDream : '', b = tval('b');
   return { want: dream || one(b), b, a: tval('a'), lake: tval('lake'), circle: tourCirc || 1 }; };
 tour.addEventListener('input', e => { if (e.target.matches('textarea')) grow(e.target); });
 tour.addEventListener('click', async e => {
@@ -1095,7 +1205,15 @@ tour.addEventListener('click', async e => {
   if (t === 'done') return closeTour();
   if (t === 'want') { $$('.want', tour).forEach(x => x.classList.toggle('on', x === b)); const ta = $('[name="want"]', tour); ta.value = b.textContent; grow(ta); ta.closest('.fbox').classList.add('glow'); setTimeout(() => ta.closest('.fbox').classList.remove('glow'), 900); return; }
   if (t === 'clar') { tourClar = b.dataset.v; $$('[data-tour="clar"]', tour).forEach(x => x.classList.toggle('on', x === b)); stopMic(); return setTimeout(() => tourGo(flowPath()[2]), 260); }
-  if (t === 'circ') { tourCirc = +b.dataset.pos; $$('[data-tour="circ"]', tour).forEach(x => x.classList.toggle('on', x === b)); return setTimeout(() => tourGo(ADS + 5), 260); }
+  if (t === 'circ') { tourCirc = +b.dataset.pos; $$('[data-tour="circ"]', tour).forEach(x => x.classList.toggle('on', x === b)); return setTimeout(() => tourGo(ADS + 9), 260); }
+  if (t === 'hero') { const k = b.dataset.k, at = heroPick.indexOf(k);
+    if (at >= 0) heroPick.splice(at, 1); else if (heroPick.length < 3) heroPick.push(k); else { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; }
+    b.classList.toggle('on', heroPick.includes(k)); qualPick = qualPick.filter(q => heroPick.some(h => heroBy(h)[3].includes(q))); return paintPills(); }
+  if (t === 'unhero') { heroPick = heroPick.filter(k => k !== b.dataset.k); $$('.hface', tour).forEach(x => x.classList.toggle('on', heroPick.includes(x.dataset.k))); qualPick = qualPick.filter(q => heroPick.some(h => heroBy(h)[3].includes(q))); return paintPills(); }
+  if (t === 'roll') { heroDeal(); return paintHeroes(true); }
+  if (t === 'qual') { const q = b.dataset.q, at = qualPick.indexOf(q); if (at >= 0) qualPick.splice(at, 1); else if (qualPick.length < 5) qualPick.push(q); return paintQualCount(); }
+  if (t === 'int') { tourInt = b.dataset.i; tourCirc = INTERESTS[tourInt][1]; $$('[data-tour="int"]', tour).forEach(x => x.classList.toggle('on', x === b)); return setTimeout(() => tourGo(ADS + 7), 260); }
+  if (t === 'dream') { tourDream = b.dataset.d; $$('[data-tour="dream"]', tour).forEach(x => x.classList.toggle('on', x === b)); return setTimeout(() => tourGo(ADS + 9), 260); }
   if (t === 'f-back') { stopMic(); const pa = flowPath(), k = pa.indexOf(tourAt); return tourGo(k > 0 ? pa[k - 1] : tourAt - 1); }
   if (t === 'f-next') { const el = b.dataset.need ? $(`[name="${b.dataset.need}"]`, tour) : null;
     if (el && !one(el.value)) { const box = el.closest('.fbox'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); return; }
