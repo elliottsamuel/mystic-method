@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.91';
+const VERSION = 'v0.92';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -403,12 +403,21 @@ function capHtml() {
     const b = S.life ? head(S.life, 'b') : '';
     return `<small>The lake · where you’re going</small>${b
       ? `<button class="state" data-act="journey">${esc(b)}${ICON.pen}</button>`
-      : `<button class="invite" data-act="journey"><span class="plus">+</span><b>Where is your life flowing?</b><span>Tap to write the life you’re moving toward.</span></button>`}`;
+      : `<button class="invite" data-act="journey"><span class="plus">+</span><b>Where is your life flowing?</b><span>Tap to write the life you’re moving toward.</span></button>`}${nudgeHtml()}`;
   }
-  const c = circle(sel) || {}, v = (c.vision_river || c.vision || '').trim(), f = (c.vision_lake || '').trim();
-  return `<small>${esc(cname(sel))} · the vision</small>${v || f
-    ? `<button class="state" data-act="vision">${esc(v || f)}${v && f ? `<span class="feel">${esc(f)}</span>` : ''}${ICON.pen}</button>`
-    : `<button class="invite" data-act="vision" style="border-color:${COL[sel]}88"><span class="plus">+</span><b>Write your ${esc(cname(sel))} vision</b><span>Who you’re being, and what’s happening, when it’s true.</span></button>`}`;
+  const c = circle(sel) || {}, v = (c.vision_river || c.vision || '').trim(), nw = (c.vision_lake || '').trim(), old = (c.old_self || '').trim();
+  const showOld = S.selfView === 'old' && !!old, main = showOld ? old : (nw || v), sub = showOld ? '' : (nw && v ? v : '');
+  /* new self first, always: the old self is there to look back on, and the toggle comes back to new each time a circle is chosen */
+  const tog = old ? `<span class="selftog" style="--c:${COL[sel]}"><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">New self</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Old self</button></span>` : '';
+  return `<small>${esc(cname(sel))} · ${showOld ? 'who I’ve been' : 'who I’m becoming'}</small>${tog}${main
+    ? `<button class="state${showOld ? ' was' : ''}" data-act="vision">${esc(main)}${sub ? `<span class="feel">${esc(sub)}</span>` : ''}${ICON.pen}</button>`
+    : `<button class="invite" data-act="vision" style="border-color:${COL[sel]}88"><span class="plus">+</span><b>Who are you becoming in ${esc(cname(sel))}?</b><span>Name who you’ve been, and who you’re becoming.</span></button>`}`;
+}
+const named = p => { const c = circle(p) || {}; return !!((c.vision_lake || '').trim() || (c.old_self || '').trim() || (c.vision_river || c.vision || '').trim()); };
+function nudgeHtml() {
+  const done = [1, 2, 3, 4, 5].filter(named); if (!done.length || done.length === 5) return '';
+  const next = [1, 2, 3, 4, 5].find(p => !named(p));
+  return `<button class="nudge" data-act="nudge" data-pos="${next}" style="--c:${COL[next]}"><i>${next}</i><span>Next: who are you becoming in <b>${esc(cname(next))}</b>?</span><b class="go" aria-hidden="true">›</b></button>`;
 }
 function belowHtml() {
   const sel = S.circle;
@@ -555,7 +564,7 @@ function currentView(c) {
 /* ---------- circle selection: one smooth change, nothing re-rendered above ---------- */
 let capTimer = 0;
 function selectCircle(pos) {
-  S.circle = S.circle === pos ? null : pos;
+  S.circle = S.circle === pos ? null : pos; S.selfView = 'new';
   $$('#hero .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === S.circle); g.classList.toggle('under', !!S.circle && +g.dataset.ring < S.circle); }); moveBadge(S.circle);
   $$('#hero .ring').forEach(r => { const on = +r.dataset.pos === S.circle; r.classList.toggle('sel', on); r.setAttribute('aria-pressed', on); });
   crossfade($('#lakecap'), `<div class="cap-l">${capHtml()}</div>`); crossfade($('#below'), belowHtml());
@@ -710,13 +719,14 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
 /* ---------- sheets ---------- */
 function visionSheet(pos) {
   const c = circle(pos), name = cname(pos);
-  openSheet(`<p class="eyebrow">${esc(name)} · the vision</p><h2>How does ${esc(name)} look and feel when it’s true?</h2>
-    <p class="lede">Write it in the present, as if it’s already here.</p>
+  openSheet(`<p class="eyebrow">${esc(name)} · who you’re becoming</p><h2>Who are you becoming in ${esc(name)}?</h2>
+    <p class="lede">Name who you’ve been, and who you’re becoming. Write the new you as if it’s already true.</p>
     <div class="vis">${lakeSvg(pos, { view: RING_VIEW })}</div>
-    ${field({ name: 'river', label: 'River · What’s happening', value: c.vision_river || c.vision || '', ph: 'What’s happening, what you see…', tone: 'b' })}
-    ${field({ name: 'lake', label: 'Lake · Who you’re being', value: c.vision_lake || '', ph: 'Who you are when it’s true, and how it feels…', tone: 'lk' })}${btns()}`,
-  async () => { const r = one(val('river')), l = one(val('lake'));
-    await patch('circles', c, { vision_river: r, vision_lake: l, vision: r, updated_at: nowIso() }); }, { roomy: true });
+    ${field({ name: 'lake', label: 'New self · Who I’m becoming', value: c.vision_lake || '', ph: 'I’m becoming someone who…', tone: 'lk' })}
+    ${field({ name: 'old', label: 'Old self · Who I’ve been', value: c.old_self || '', ph: 'I’ve been someone who…', tone: 'a' })}
+    ${field({ name: 'river', label: 'River · What’s happening when it’s true', value: c.vision_river || c.vision || '', ph: 'What’s happening, what you see…', tone: 'b' })}${btns()}`,
+  async () => { const r = one(val('river')), l = one(val('lake')), o = one(val('old'));
+    await patch('circles', c, { vision_river: r, vision_lake: l, old_self: o, vision: r, updated_at: nowIso() }); }, { roomy: true });
 }
 function journeySheet() {
   const l = S.life;
@@ -954,6 +964,8 @@ document.addEventListener('click', async e => {
     case 'open': closeSheet(true); return openCurrent(id);
     case 'back': if (history.state && history.state.detail) return history.back(); S.detail = null; return render();
     case 'vision': return visionSheet(+el.dataset.pos || S.circle);
+    case 'selfview': S.selfView = el.dataset.v; return crossfade($('#lakecap .cap-l') || $('#lakecap'), capHtml());
+    case 'nudge': { const pos = +el.dataset.pos; selectCircle(pos); return setTimeout(() => visionSheet(pos), 450); }
     case 'journey': return journeySheet();
     case 'feelings': return feelingsSheet(S.circle);
     case 'ab': return abSheet(byId(id));
@@ -1049,18 +1061,34 @@ function openStoryFull(ctx) {
 /* where the story’s end button leads, by where it was opened */
 function storyBegin(ctx) { /* back to the frame they were on: the story closes, nothing else moves */ }
 document.addEventListener('click', e => { const k = e.target.closest('.kcard[data-story]'); if (k && tourSwiped) { e.stopPropagation(); e.preventDefault(); tourSwiped = false; return; } if (k) { e.stopPropagation(); openStoryFull(k.dataset.story); } }, true);
+/* the welcome opens on a question, then walks them by the hand through one circle: who they’ve been, who they’re becoming */
+const SELF_AREAS = [1, 2, 3];   // Me, My people, My work in the world (AREAS below); the other two circles are met inside
+const SELF_SUG = {
+  1: { old: ['Running on empty', 'Putting myself last', 'Waiting to feel ready', 'Hard on myself', 'Living in my head', 'Seeking approval'],
+       new: ['At home in my body', 'Trusting myself', 'Rested and clear', 'Kind to myself', 'Doing what lights me up', 'Enough as I am'] },
+  2: { old: ['Keeping the peace at my own cost', 'Saying yes when I mean no', 'Holding back what I feel', 'Trying to earn love', 'Carrying everyone', 'Lonely in a crowd'],
+       new: ['Honest and close', 'Loved for who I am', 'Saying what I mean', 'Surrounded by my people', 'Giving from fullness', 'Easy to be with'] },
+  3: { old: ['Chasing approval', 'Busy but not fulfilled', 'Playing small', 'Doing what’s expected', 'Burning out', 'Hiding my real gifts'],
+       new: ['Doing work I love', 'Paid well for my gifts', 'Making a real difference', 'Leading from who I am', 'Creating with ease', 'Seen for what I bring'] } };
+const sugChips = (k, pos) => (SELF_SUG[pos] || SELF_SUG[1])[k].map(t => `<button type="button" class="qchip sug" data-tour="sug" data-f="${k}" data-s="${esc(t)}">${esc(t)}</button>`).join('');
+const gBtns = (next, need) => `<div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button><button class="btn primary" type="button" data-tour="g-next"${need ? ` data-need="${need}"` : ''}>${next}</button></div>`;
 const SLIDES = [
-  () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>The Mystic Method</small><h1>What if “getting there” didn’t require <em>working harder?</em></h1>
-    <p>Conventional wisdom says if you’re not where you want to be, you need to work harder. The Mystic Method takes a different approach.</p>`,
-  () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW2 })}</div><small>The 5 Circles</small><h1>Stop growing one part of your life <em>at the cost of the rest.</em></h1>
-    <p>Hold a clear vision for every part of your life, and watch it all start moving together.</p>`,
-  () => `<div class="bg"><div class="river-bg"></div></div><small>The Lake</small><h1>Your best moves flow from <em>who you’re being.</em></h1>
-    <p>We obsess over the doing. But most of it lives beneath: who you’re being, what you believe, the energy you bring.</p>
-    ${storyCard()}`,
-  () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-today.webp);--y:-70px"></div></div><small>The River</small><h1>Put down<br><em>the endless list.</em></h1>
-    <p>A few aligned actions, the ones that feel right today, carry you further than a hundred things you feel you should do.</p>`,
-  () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-trees.webp);--y:-150px"></div></div><small>Trees</small><h1>Your best ideas <em>deserve to grow.</em></h1>
-    <p>They arrive in the shower, on a walk, mid-meditation, then vanish into a notes app you never open. Plant them here, tend them, and watch the right ones become real.</p>`,
+  () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>The Mystic Method</small><h1>Is there a part of your life <em>ready for a change?</em></h1>
+    <p>Choose one to begin. The others will be waiting whenever you’re ready.</p>
+    <div class="wants">${SELF_AREAS.map(k => { const [n, d, ic] = AREAS[k - 1]; return `<button type="button" class="want clar area" data-tour="area" data-pos="${k}" style="--c:${COL[k]}"><i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><span><b>${n}</b><small>${d}</small></span><b class="go" aria-hidden="true">›</b></button>`; }).join('')}</div>`,
+  () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW2 })}</div><small>The 5 circles</small><h1>Stop growing one part of your life <em>at the cost of the rest.</em></h1>
+    <p><b class="t-area">Me</b> is one of five circles in your life. When you tend one, the others start moving with it.</p>${gBtns('Next')}`,
+  () => `<div class="bg"><div class="river-bg"></div></div><small>Who you’re becoming</small><h1>There’s who you’ve been, <em>and who you’re becoming.</em></h1>
+    <p>The hardest part of changing is letting go of an old version of you. When you can see them as two different people, you can choose, again and again, the one you’re becoming.</p>${gBtns('Let’s look')}`,
+  pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-today.webp);--y:-70px"></div></div><small><span class="t-area">Me</span> · your old self</small><h1>Who have you <em>been?</em></h1>
+    <p>The version of you that’s ready to be left behind. Tap any that ring true, or say it your way.</p>
+    <div class="sugs" data-f="old"></div>${field({ name: 'old', ph: 'I’ve been someone who…', tone: 'a' })}${gBtns('Next', 'old')}`,
+  pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-trees.webp);--y:-150px"></div></div><small><span class="t-area">Me</span> · your new self</small><h1>Who are you <em>becoming?</em></h1>
+    <p>Say it as if it’s already true.</p>
+    <div class="sugs" data-f="new"></div>${field({ name: 'new', ph: 'I’m becoming someone who…', tone: 'lk' })}${gBtns('Next', 'new')}`,
+  () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Your first circle</small><h1>That’s who <em>you’re becoming.</em></h1>
+    <div class="glass pcard first selfcard"><h3 class="t-area">Me</h3><div class="self-old"><i>Who I’ve been</i><span class="r-old"></span></div><div class="self-new"><i>Who I’m becoming</i><span class="r-new"></span></div></div>
+    <div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button><button class="btn primary" type="button" data-tour="g-save">Keep it</button></div>`,
 ];
 const ADS = SLIDES.length;   // the frames people swipe through; after these comes their first current
 
@@ -1194,8 +1222,17 @@ const PICK_H = { clear: 'What is this dream <em>about?</em>', some: 'Where does 
 let tourClar = '', tourCirc = 0;
 /* the steps each answer walks through (offsets into FLOW) */
 const FPATH = { clear: [0, 1, 2, 8, 9, 10, 11], some: [0, 1, 8, 9, 10, 11], none: [0, 1, 3, 4, 5, 6, 7, 9, 10, 11] };
-const flowPath = () => (FPATH[tourClar] || [0, 1]).map(k => ADS + k);
+const flowPath = () => [ADS];
 const FLOW = [
+  signed => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Your lake</small><h1>Keep <em>who you’re becoming.</em></h1>
+    ${signed ? `<div class="btns"><button class="btn" type="button" data-tour="f-back">Back</button><button class="btn primary" data-tour="f-save">Add it to my lake</button></div>`
+    : `<form id="tourForm" novalidate><p class="f-lede">Save it, and step into your lake. Your other circles will be waiting whenever you’re ready. We’ll email you a link: no password, nothing to download.</p>
+    <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
+    <label class="mini-opt"><input type="checkbox" name="mini"><span>Also send me the free 5-day mini course for getting clear on who I’m becoming in 2027.</span></label>
+    <p class="micnote" id="tourNote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn" type="button" data-tour="f-back">Back</button><button class="btn primary" type="submit">Save and step in</button></div></form>`}`,
+];
+/* the earlier guided flow (clarity, dream, heroes), kept for when it returns inside the app */
+const FLOW_DREAM = [
   () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp)"></div></div><small>Welcome</small><h1>Let’s start <em>with you.</em></h1>
     <p>There’s nothing to get right here. For the next few minutes, imagine anything is possible: no limits, and no need to know how it would happen.</p>
     <div class="btns"><button class="btn primary" data-tour="f-next">I’m in</button></div>`,
@@ -1254,6 +1291,37 @@ const FLOW = [
     <p class="micnote" id="tourNote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn primary" type="submit">Save and step in</button></div></form>`}`,
 ];
 
+/* swipe-up posters: one line from someone remarkable, each set like its own poster. *Stars* mark the words to lift */
+const QUOTES = [
+  ['thoreau', 'Henry David Thoreau', 'Walden, 1854', 'If one advances confidently in the *direction of his dreams,* and endeavors to live the life which he has imagined, he will meet with a success unexpected in common hours.', 'frame'],
+  ['vangogh', 'Vincent van Gogh', 'Letter to his brother Theo, 1881', 'What would life be if we had no *courage* to attempt anything?', 'big'],
+  ['keller', 'Helen Keller', 'The Open Door, 1957', 'Life is either a *daring adventure* or nothing.', 'stack'],
+  ['einstein', 'Albert Einstein', '1929', '*Imagination* is more important than knowledge.', 'dark'],
+  ['jobs', 'Steve Jobs', 'Stanford, 2005', 'Your time is limited, so don’t waste it *living someone else’s life.*', 'pink'],
+  ['mandela', 'Nelson Mandela', 'Long Walk to Freedom, 1994', 'I learned that courage was not the absence of fear, but the *triumph over it.*', 'center'],
+  ['kahlo', 'Frida Kahlo', 'Her diary, 1953', 'Feet, what do I need you for when I have *wings to fly?*', 'big'],
+  ['angelou', 'Maya Angelou', 'I Know Why the Caged Bird Sings, 1969', 'There is no greater agony than bearing an *untold story* inside you.', 'dark'],
+  ['gandhi', 'Mahatma Gandhi', '1913', 'If we could *change ourselves,* the tendencies in the world would also change.', 'frame'],
+  ['mlk', 'Martin Luther King Jr.', 'Oberlin College, 1964', 'The time is always right to *do what is right.*', 'stack'],
+  ['picasso', 'Pablo Picasso', '', 'Every child is an artist. The problem is how to *remain an artist* once we grow up.', 'center'],
+  ['armstrong', 'Neil Armstrong', 'The Moon, 1969', 'That’s one small step for a man, *one giant leap* for mankind.', 'dark'],
+  ['malala', 'Malala Yousafzai', 'United Nations, 2013', 'One child, one teacher, one book, one pen can *change the world.*', 'pink'],
+  ['marley', 'Bob Marley', 'Redemption Song, 1980', 'None but ourselves can *free our minds.*', 'stack'],
+  ['goodall', 'Jane Goodall', '', 'What you do makes a difference, and you have to decide *what kind of difference* you want to make.', 'frame']];
+let qDeck = [], qAt = -1;
+const qLift = t => esc(t).replace(/\*([^*]+)\*/g, '<em>$1</em>');
+function posterHtml() { return `<div class="qposter" aria-hidden="true"><div class="qp-in"><button class="qp-x" type="button" data-tour="p-close" aria-label="Close">×</button><div class="qp-art"></div>
+  <div class="qp-foot"><button class="btn primary" type="button" data-tour="p-next">Another</button><p class="qp-ver">Mystic Method ${VERSION}</p></div></div></div>`; }
+function paintPoster(swap) {
+  if (!qDeck.length) { qDeck = QUOTES.map((_, i) => i).sort(() => Math.random() - .5); if (qDeck[0] === qAt) qDeck.push(qDeck.shift()); }
+  qAt = qDeck.shift(); const [k, name, src, text, look] = QUOTES[qAt], art = $('.qp-art', tour), box = $('.qposter', tour); if (!art) return;
+  const html = `<figure class="qp q-${look}"><img class="qp-face" src="img/heroes/${k}.webp" alt=""><blockquote>${qLift(text)}</blockquote><figcaption><b>${esc(name)}</b>${src ? `<span>${esc(src)}</span>` : ''}</figcaption><small class="qp-cred">Photo: ${esc(HERO_CRED[k] || '')}</small></figure>`;
+  box.className = box.className.replace(/\s*look-\w+/g, '') + ' look-' + look;
+  if (swap) { art.classList.add('swap'); setTimeout(() => { art.innerHTML = html; art.classList.remove('swap'); }, 280); } else art.innerHTML = html;
+}
+function openPoster() { const box = $('.qposter', tour); if (!box) return; paintPoster(false); box.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => box.classList.add('up')); }
+function closePoster() { const box = $('.qposter', tour); if (!box) return; box.classList.remove('up'); box.setAttribute('aria-hidden', 'true'); }
+
 const FIRST_KEY = 'mm-first-current';
 const firstGet = () => { try { return JSON.parse(localStorage.getItem(FIRST_KEY) || 'null'); } catch (e) { return null; } };
 const firstSet = v => { try { v ? localStorage.setItem(FIRST_KEY, JSON.stringify(v)) : localStorage.removeItem(FIRST_KEY); } catch (e) {} };
@@ -1272,10 +1340,19 @@ async function plantFirst(f) {
   }
   firstSet(null); return c;
 }
+/* after the email link, or straight away when they’re already in: who they’ve been and who they’re becoming land in their circle */
+async function plantSelf(f) {
+  if (!f || !(f.new || f.old) || !store) return null;
+  const pos = +f.circle || 1, ci = circle(pos); if (!ci) return null;
+  const up = { updated_at: nowIso() };
+  if (f.new && !(ci.vision_lake || '').trim()) up.vision_lake = one(f.new);
+  if (f.old && !(ci.old_self || '').trim()) up.old_self = one(f.old);
+  await patch('circles', ci, up); firstSet(null); return ci;
+}
 let tourAt = 0, tourSigned = false, tourCycle = 0;
 function openTour(signed) {
-  tourSigned = !!signed; tourAt = 0; tourClar = ''; tourCirc = 0; heroShown = []; heroPick = []; qualPick = []; tourInt = ''; tourDream = ''; dCats = []; dPicks = []; dPh = 0;
-  tour.innerHTML = `<div class="tour-hdr"><div class="top"><span class="brand">Mystic <b>Method</b></span>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}</section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}<div class="tour-foot"><div class="foot-row"><div class="dots">${SLIDES.map((_, j) => `<button data-tour="go" data-i="${j}" aria-label="Frame ${j + 1}"></button>`).join('')}</div><button class="btn primary tnext" data-tour="wnext"><span class="l-next">Next</span><span class="l-start">Get started</span></button></div><p class="tour-ver">Mystic Method ${VERSION}</p></div>${tourSigned ? '' : `<section class="slide fl sign" data-i="${ADS + FLOW.length}"><div class="bg"><i class="sign-bg"></i></div><small>Sign in</small><h1>Step <em>in.</em></h1>
+  tourSigned = !!signed; tourAt = 0; tourClar = ''; tourCirc = 1; heroShown = []; heroPick = []; qualPick = []; tourInt = ''; tourDream = ''; dCats = []; dPicks = []; dPh = 0;
+  tour.innerHTML = `<div class="tour-hdr"><div class="top"><span class="brand">Mystic <b>Method</b></span>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}</section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}<div class="tour-foot"><button class="grab" type="button" data-tour="poster" aria-label="Something to lift you"><i></i></button></div>${posterHtml()}${tourSigned ? '' : `<section class="slide fl sign" data-i="${ADS + FLOW.length}"><div class="bg"><i class="sign-bg"></i></div><small>Sign in</small><h1>Step <em>in.</em></h1>
     <form class="signForm" novalidate><p class="f-lede">Enter your email and I’ll send you a link. No password needed.</p>
     <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
     <p class="micnote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn" type="button" data-tour="signback">Back</button><button class="btn primary" type="submit">Send my link</button></div></form></section>`}`;
@@ -1307,37 +1384,45 @@ function tourGo(i) {
   tourAt = Math.max(0, Math.min(tourLast() + (tourSigned ? 0 : 1), i));
   const signMove = tourAt === SIGN || prevAt === SIGN;   // Step in fades over the frame you were on: nothing else moves
   const tin = $('.tour-in', tour); if (tin) tin.classList.toggle('gone', tourAt === tourLast() + 1);
-  if (tourAt === tourLast()) { const f = tourAnswers(); $('.f-title', tour).textContent = firstTitle(f.want); $('.f-b', tour).textContent = one(f.b); $('.f-a', tour).textContent = one(f.a);
-    const lk = $('.f-lk', tour); if (lk) lk.textContent = f.lake ? one(f.lake) : ''; }
-  if (tourAt === ADS + 3) { if (!heroShown.length) heroDeal(); paintHeroes(); }
-  if (tourAt === ADS + 4) paintQuals();
-  if (tourAt === ADS + 5) paintMirror();
-  if (tourAt === ADS + 6) paintInterests();
-  if (tourAt === ADS + 7) paintDreams();
-  if (tourAt === ADS + 8) { const h = $('.pick-h', tour); if (h && PICK_H[tourClar]) h.innerHTML = PICK_H[tourClar]; }
-  if (tourAt === ADS + 9) { const k = $('.b-k', tour), e = $('.slide.fl .echo', tour), d = tourClar === 'clear' ? dreamText() : tourClar === 'none' ? tourDream : '';
-    if (k) k.textContent = 'Where you’re going';
-    if (e) e.textContent = d ? '“' + one(d) + '”' : 'No limits, and no how. Just what it’s like when it’s here.'; }
+  $$('.t-area', tour).forEach(n => n.textContent = AREAS[(tourCirc || 1) - 1][0]);
+  if (tourAt === 5) { $('.r-old', tour).textContent = one(tval('old')); $('.r-new', tour).textContent = one(tval('new')); }
   $$('.slide:not(.ws)', tour).forEach(s => { const k = +s.dataset.i; s.classList.toggle('on', k === tourAt); if (!signMove) s.classList.toggle('past', k < tourAt); });
-  if (tourAt !== SIGN) placeSheet(sheetX(tourAt));
-  const ft = $('.tour-foot', tour); if (ft) { ft.classList.toggle('gone', tourAt >= ADS); $$('.dots button', ft).forEach((b, k) => b.classList.toggle('on', k === tourAt));
+  if (tourAt < ADS) placeSheet(sheetX(tourAt));   // saving and signing in sit on the painting they came from
+  const ft = $('.tour-foot', tour); if (ft) { ft.classList.toggle('gone', tourAt > 0); $$('.dots button', ft).forEach((b, k) => b.classList.toggle('on', k === tourAt));
     ft.classList.toggle('last', tourAt === ADS - 1); }
   clearInterval(tourCycle);
-  if (tourAt === 1) { let p = 1; tourCycle = setInterval(() => { p = p % 5 + 1; $$('#tourLake .ring-hl').forEach(g => g.classList.toggle('on', +g.dataset.ring === p)); }, 1300); }
+  if (tourAt === 1) $$('#tourLake .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === tourCirc); g.classList.toggle('under', +g.dataset.ring < tourCirc); });
 }
 function closeTour() { clearInterval(tourCycle); document.documentElement.classList.remove('locked'); if (store) render();
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { tour.hidden = true; return; }
   tour.classList.add('leaving'); setTimeout(() => { tour.hidden = true; tour.classList.remove('leaving'); }, 560); }
 tour.addEventListener('focusin', e => { if (e.target.matches('input') && kbGuess && vv && innerHeight - vv.height < 60) tour.style.height = (innerHeight - kbGuess) + 'px'; });
-tour.addEventListener('mousedown', e => { if (e.target.closest('button') && document.activeElement && document.activeElement.matches('input')) e.preventDefault(); });
+tour.addEventListener('mousedown', e => { if (e.target.closest('button,label.mini-opt') && document.activeElement && document.activeElement.matches('input')) e.preventDefault(); });
 const tval = n => (($(`[name="${n}"]`, tour) || {}).value || '').trim();
-const tourAnswers = () => { const dream = tourClar === 'clear' ? dreamText() : tourClar === 'none' ? tourDream : '', b = tval('b');
-  return { want: dream || one(b), b, a: tval('a'), lake: tval('lake'), circle: tourCirc || 1 }; };
+const tourAnswers = () => ({ want: '', b: '', a: '', lake: '', old: tval('old'), new: tval('new'), circle: tourCirc || 1 });
 tour.addEventListener('input', e => { if (e.target.matches('textarea')) grow(e.target); if (e.target.name === 'dream') dreamNext(); });
 tour.addEventListener('click', async e => {
   const b = e.target.closest('[data-tour]'); if (!b) return;
   const t = b.dataset.tour;
   if (t === 'start') { stopMic(); return tourGo(ADS); }
+  if (t === 'area') { tourCirc = +b.dataset.pos; $$('[data-tour="area"]', tour).forEach(x => x.classList.toggle('on', x === b));
+    $$('.sugs', tour).forEach(w => { w.innerHTML = sugChips(w.dataset.f, tourCirc); });
+    ['old', 'new'].forEach(n => { const ta = $(`[name="${n}"]`, tour); if (ta && ta.dataset.area && ta.dataset.area !== String(tourCirc)) { ta.value = ''; grow(ta); } if (ta) ta.dataset.area = tourCirc; });
+    return setTimeout(() => tourGo(1), 260); }
+  if (t === 'g-back') { stopMic(); return tourGo(tourAt - 1); }
+  if (t === 'g-next') { const el = b.dataset.need ? $(`[name="${b.dataset.need}"]`, tour) : null;
+    if (el && !one(el.value)) { const box = el.closest('.fbox'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); return; }
+    stopMic(); if (document.activeElement) document.activeElement.blur(); return tourGo(tourAt + 1); }
+  if (t === 'g-save') return tourGo(ADS);
+  /* a suggestion goes into their words, or comes back out; they can write around it */
+  if (t === 'sug') { const ta = $(`[name="${b.dataset.f}"]`, tour), ph = b.dataset.s; if (!ta) return;
+    const parts = ta.value.split(/\.\s*/).map(x => x.trim()).filter(Boolean), at = parts.findIndex(x => x.toLowerCase() === ph.toLowerCase());
+    if (at >= 0) parts.splice(at, 1); else parts.push(ph);
+    ta.value = parts.length ? parts.join('. ') + '.' : ''; grow(ta); b.classList.toggle('on', at < 0);
+    const box = ta.closest('.fbox'); box.classList.add('glow'); setTimeout(() => box.classList.remove('glow'), 700); return; }
+  if (t === 'poster') return openPoster();
+  if (t === 'p-next') return paintPoster(true);
+  if (t === 'p-close') return closePoster();
   /* the welcome frames are walked one by one: Next, and on the last frame it turns into Get started */
   if (t === 'wnext') { if (tourAt < ADS - 1) return tourGo(tourAt + 1); stopMic(); return tourGo(ADS); }
   if (t === 'signin') { stopMic(); tourFrom = tourAt; return tourGo(tourLast() + 1); }
@@ -1365,7 +1450,7 @@ tour.addEventListener('click', async e => {
   if (t === 'f-next') { const el = b.dataset.need ? $(`[name="${b.dataset.need}"]`, tour) : null;
     if (el && !one(el.value)) { const box = el.closest('.fbox'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); return; }
     stopMic(); if (document.activeElement) document.activeElement.blur(); const pa = flowPath(), k = pa.indexOf(tourAt); return tourGo(k >= 0 && k < pa.length - 1 ? pa[k + 1] : tourAt + 1); }
-  if (t === 'f-save') { b.disabled = true; const c = await plantFirst(tourAnswers()).catch(() => null); closeTour(); if (c) openCurrent(c.id); }
+  if (t === 'f-save') { b.disabled = true; const f = tourAnswers(); await plantSelf(f).catch(() => null); closeTour(); S.tab = 'lake'; S.circle = f.circle; render(); toast('Your first circle is in your lake.'); }
 });
 tour.addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target, email = f.email.value.trim(), back = f.classList.contains('signForm'), noteEl = f.querySelector('.micnote');
@@ -1373,17 +1458,18 @@ tour.addEventListener('submit', async e => {
   if (!/^\S+@\S+\.\S+$/.test(email)) { const b = f.querySelector('.fbox'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); b.style.borderColor = 'var(--pink)'; note.textContent = 'That email doesn’t look quite right.'; return; }
   const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Sending…';
   const first = back ? { want: '', b: '', a: '', lake: '', circle: 1 } : tourAnswers(); if (!back) firstSet({ ...first, at: Date.now() });
-  const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, data: { mm_first: { want: one(first.want), b: one(first.b), a: one(first.a), lake: one(first.lake || ''), circle: first.circle || 1 } } } });
+  if (!back && f.mini && f.mini.checked) { const d = new FormData(); d.append('email_address', email); d.append('fields[signup_source]', 'mm_app_welcome'); const url = 'https://app.kit.com/forms/10309781/subscriptions';
+    fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, body: d }).catch(() => fetch(url, { method: 'POST', mode: 'no-cors', body: d })).catch(() => {}); }
+  const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, data: { mm_first: { want: one(first.want), b: one(first.b), a: one(first.a), lake: one(first.lake || ''), old: one(first.old || ''), new: one(first.new || ''), circle: first.circle || 1 } } } });
   btn.disabled = false;
   if (error) { btn.textContent = back ? 'Send my link' : 'Save and step in'; note.textContent = 'Couldn’t send it. ' + error.message; return; }
-  f.outerHTML = back ? `<p class="f-sent">Your link is on its way to ${esc(email)}. Open it on this phone and you’ll arrive in your lake.</p>` : `<p class="f-sent">Your link is on its way to ${esc(email)}. Open it on this phone, and your first current will be waiting in your lake.</p>`;
+  f.outerHTML = back ? `<p class="f-sent">Your link is on its way to ${esc(email)}. Open it on this phone and you’ll arrive in your lake.</p>` : `<p class="f-sent">Your link is on its way to ${esc(email)}. Open it on this phone, and who you’re becoming will be waiting in your lake.</p>`;
 });
-/* a secret: swipe up on the paper at the bottom and the version slips out beneath Get started */
-(() => { let y0 = null, hide;
-  tour.addEventListener('touchstart', e => { y0 = e.target.closest('.tour-foot') ? e.touches[0].clientY : null; }, { passive: true });
-  tour.addEventListener('touchend', e => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0, ft = $('.tour-foot', tour); y0 = null; if (!ft) return;
-    if (dy < -24) { ft.classList.add('ver'); clearTimeout(hide); hide = setTimeout(() => ft.classList.remove('ver'), 5000); }
-    else if (dy > 24) ft.classList.remove('ver'); }, { passive: true });
+/* swipe up on the paper at the foot of the first frame (or tap it): a quote poster rises; swipe it down to put it away */
+(() => { let y0 = null, inP = false;
+  tour.addEventListener('touchstart', e => { inP = !!e.target.closest('.qposter'); y0 = e.target.closest('.tour-foot') || inP ? e.touches[0].clientY : null; }, { passive: true });
+  tour.addEventListener('touchend', e => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null;
+    if (!inP && dy < -24) openPoster(); else if (inP && dy > 60 && !(e.target.closest('.qp-in') || {}).scrollTop) closePoster(); }, { passive: true });
 })();
 let tourSwiped = false;   /* a swipe that starts on the story card moves the frames, and doesn’t open the story */
 /* swiping the welcome: the words follow the finger and fade, while the next frame dissolves in underneath, all drawn once per frame */
@@ -1402,7 +1488,7 @@ let tourSwiped = false;   /* a swipe that starts on the story card moves the fra
     placeSheet(sheetX(tourAt));
     if (nb) { const n = nb; nb = null; n.classList.remove('peek'); if (cancel) { n.classList.add('unpeek'); setTimeout(() => n.classList.remove('unpeek'), 450); } n.style.removeProperty('--p'); n.style.removeProperty('--side'); n.style.removeProperty('--px'); } };
   tour.addEventListener('touchstart', e => { tourSwiped = false; lock = ''; dx = 0;
-    x0 = e.target.closest('input,textarea,button:not(.kcard)') || tourAt >= ADS ? null : e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    x0 = null; y0 = e.touches[0].clientY; }, { passive: true });   // the welcome is guided now: each step moves on with its own buttons
   tour.addEventListener('touchmove', e => { if (x0 == null) return; const t = e.touches[0], ddx = t.clientX - x0, ddy = t.clientY - y0;
     if (!lock) { if (Math.abs(ddx) < 6 && Math.abs(ddy) < 6) return; lock = Math.abs(ddx) > Math.abs(ddy) ? 'x' : 'y'; }
     if (lock !== 'x') return;
@@ -1449,7 +1535,8 @@ async function start() {
     if (!tour.hidden && !tourSigned) closeTour();
     await reveal(async () => { render(); await settle(loadAvatar(), 1500); }); if (qs.has('tour')) openTour(true);
     const f = firstGet() || (session.user.user_metadata || {}).mm_first;
-    if (f && f.want && !S.currents.length) { try { const c = await plantFirst(f); if (c) { openCurrent(c.id); toast('Your first current is flowing.'); } } catch (e) { console.error(e); } }
+    if (f && (f.new || f.old)) { try { const ci = await plantSelf(f); if (ci) { S.tab = 'lake'; S.circle = +f.circle || 1; render(); toast('Who you’re becoming is in your lake.'); } } catch (e) { console.error(e); } }
+    else if (f && f.want && !S.currents.length) { try { const c = await plantFirst(f); if (c) { openCurrent(c.id); toast('Your first current is flowing.'); } } catch (e) { console.error(e); } }
     else if (f) firstSet(null);
   };
   client.auth.onAuthStateChange((_e, s) => setTimeout(() => onSession(s), 0));

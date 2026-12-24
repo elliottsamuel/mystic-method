@@ -1190,3 +1190,81 @@ body{background:var(--bg)}
 .slide.sign .sign-bg{position:absolute;inset:0;background:url(learn/img/meadow.webp) center 70%/cover no-repeat}
 .slide.sign .bg::after{background:linear-gradient(180deg,rgba(14,10,22,.15),rgba(14,10,22,.05) 25%,rgba(14,10,22,.55) 50%,rgba(14,10,22,.88) 70%)}
 .sheeted .slide.sign>.bg{display:block;position:fixed;inset:0}
+
+/* ---------- the guided welcome (v0.92): one question, then one circle, old self and new self ---------- */
+.slide:not(.fl){padding-bottom:calc(34px + var(--safe-b))}
+.slide[data-i="0"]{padding-bottom:calc(64px + var(--safe-b))}
+.slide>.sugs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;opacity:0;transform:translateY(16px);transition:opacity .7s var(--ease),transform .9s cubic-bezier(.16,1,.3,1)}
+.slide.on>.sugs{opacity:1;transform:none;transition-delay:.45s}
+.sugs .qchip{padding:9px 14px;font-size:14.5px}
+.sugs .qchip.on{background:rgba(224,69,143,.24);border-color:#e0458f;color:#fff}
+.slide>.selfcard{opacity:0;transform:translateY(16px);transition:opacity .7s var(--ease),transform .9s cubic-bezier(.16,1,.3,1)}
+.slide.on>.selfcard{opacity:1;transform:none;transition-delay:.4s}
+.selfcard h3{font:400 15px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:14px}
+.selfcard i{display:block;font:500 11px/1.2 var(--sans);font-style:normal;letter-spacing:.12em;text-transform:uppercase;margin-bottom:5px}
+.selfcard .self-old{padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid rgba(255,255,255,.12);color:rgba(238,241,247,.55);font-size:15px;line-height:1.45}
+.selfcard .self-old i{color:rgba(238,241,247,.45)}
+.selfcard .self-new{font:400 22px/1.3 var(--serif);color:#fff}
+.selfcard .self-new i{color:#ff8fc0}
+.mini-opt{display:flex;gap:12px;align-items:flex-start;margin:14px 2px 0;font-size:14.5px;line-height:1.45;color:rgba(238,241,247,.82);cursor:pointer}
+.mini-opt input{appearance:none;-webkit-appearance:none;flex:0 0 24px;width:24px;height:24px;margin:0;border-radius:7px;border:1.5px solid rgba(255,255,255,.4);background:rgba(255,255,255,.06);display:grid;place-items:center;transition:background .25s,border-color .25s}
+.mini-opt input:checked{background:#e0458f;border-color:#e0458f}
+.mini-opt input:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+/* the foot is just a strip of paper with a grabber now, and only on the first frame */
+.tour-foot{padding:14px 24px calc(10px + var(--safe-b))}
+.tour-foot .grab{display:block;margin:0 auto;width:120px;height:30px;background:none;border:0;padding:0;cursor:pointer}
+.tour-foot .grab i{display:block;margin:8px auto 0;width:44px;height:5px;border-radius:5px;background:rgba(60,44,24,.28)}
+
+/* ---------- quote posters ---------- */
+.qposter{position:absolute;inset:0;z-index:20;pointer-events:none;background:rgba(8,10,20,0);transition:background .5s}
+.qposter.up{pointer-events:auto;background:rgba(8,10,20,.55)}
+.qp-in{position:absolute;left:0;right:0;bottom:0;top:calc(56px + var(--safe-t,0px));border-radius:26px 26px 0 0;background:#f3ead8 url(img/grain-paper.svg);color:#2a2116;
+  transform:translateY(104%);transition:transform .75s cubic-bezier(.16,1,.3,1),background-color .6s;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -20px 60px rgba(0,0,0,.35)}
+.qposter.up .qp-in{transform:none}
+.qp-x{position:absolute;z-index:3;top:12px;right:14px;width:44px;height:44px;border:0;background:none;font-size:30px;line-height:1;color:inherit;opacity:.55;cursor:pointer}
+.qp-art{flex:1;min-height:0;display:flex;padding:58px 30px 10px;transition:opacity .28s,transform .4s cubic-bezier(.16,1,.3,1)}
+.qp-art.swap{opacity:0;transform:translateY(10px)}
+.qp{margin:auto 0;width:100%;position:relative}
+.qp blockquote{margin:0;font-family:var(--serif);color:inherit}
+.qp blockquote em{font-style:italic;color:#d6377f}
+.qp figcaption{margin-top:22px;font:500 13px/1.4 var(--sans);letter-spacing:.14em;text-transform:uppercase}
+.qp figcaption span{display:block;margin-top:4px;font-weight:400;letter-spacing:.04em;text-transform:none;font-size:13.5px;opacity:.65}
+.qp-face{width:76px;height:76px;border-radius:50%;object-fit:cover;filter:grayscale(1) contrast(1.05);display:block;margin-bottom:24px;box-shadow:0 0 0 4px rgba(255,255,255,.6),0 8px 24px rgba(0,0,0,.18)}
+.qp-cred{display:block;margin-top:14px;font-size:10px;opacity:.4}
+.qp-foot{padding:10px 30px calc(16px + var(--safe-b));text-align:center}
+.qp-foot .btn{width:100%}
+.qp-ver{margin:12px 0 0;font-size:10.5px;letter-spacing:.14em;opacity:.38}
+/* each quote its own poster */
+.q-big blockquote{font-size:42px;line-height:1.05;letter-spacing:-.01em}
+.q-big .qp-face{position:absolute;right:0;top:-16px;width:64px;height:64px}
+.q-center{text-align:center}
+.q-center .qp-face{margin:0 auto 18px}
+.q-center blockquote{font-size:29px;line-height:1.22}
+.q-center blockquote::before{content:"“";display:block;font-size:96px;line-height:.6;color:#d6377f;margin-bottom:12px}
+.q-stack blockquote{font:600 34px/1.02 var(--sans);text-transform:uppercase;letter-spacing:-.01em}
+.q-stack blockquote em{font-family:var(--serif);font-weight:400;text-transform:none;font-size:1.15em;display:block;margin:4px 0}
+.q-stack .qp-face{border-radius:12px;width:64px;height:84px}
+.q-frame{border:1.5px solid rgba(42,33,22,.5);outline:1px solid rgba(42,33,22,.3);outline-offset:5px;padding:30px 24px 26px;text-align:center}
+.q-frame .qp-face{margin:-70px auto 18px;width:70px;height:70px}
+.q-frame blockquote{font-size:24px;line-height:1.32;font-style:italic}
+.q-frame blockquote em{font-style:normal}
+.q-frame figcaption{font-variant:small-caps}
+.look-dark .qp-in{background-color:#141a2e;background-blend-mode:soft-light;color:#f3e9d2}
+.q-dark blockquote{font-size:36px;line-height:1.12}
+.q-dark blockquote em{color:#f0c46a}
+.q-dark .qp-face{filter:grayscale(1) sepia(.35) contrast(1.1);box-shadow:0 0 0 4px rgba(240,196,106,.35)}
+.look-pink .qp-in{background-color:#e8478f;background-blend-mode:soft-light;color:#fff}
+.q-pink blockquote{font:400 37px/1.1 var(--serif)}
+.q-pink blockquote em{color:#fff3c4}
+.q-pink .qp-face{box-shadow:0 0 0 4px rgba(255,255,255,.5)}
+.look-pink .qp-foot .btn.primary{background:#fff;color:#e0458f}
+.look-pink .qp-ver,.look-dark .qp-ver{opacity:.5}
+
+/* the Lake: new self or old self */
+.selftog{display:inline-flex;gap:2px;padding:3px;margin:0 0 10px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14)}
+.selftog button{border:0;background:none;color:rgba(238,241,247,.7);font:500 12.5px/1 var(--sans);letter-spacing:.04em;padding:8px 14px;border-radius:99px;cursor:pointer;transition:background .3s,color .3s}
+.selftog button.on{background:#e0458f;color:#fff}
+.state.was{color:rgba(238,241,247,.62)}
+.nudge{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);color:#eef1f7;text-align:left;font:400 14.5px/1.35 var(--sans);cursor:pointer}
+.nudge i{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;background:color-mix(in srgb,var(--c) 30%,transparent);border:1.5px solid var(--c)}
+.nudge .go{margin-left:auto;font-size:22px;opacity:.6}
