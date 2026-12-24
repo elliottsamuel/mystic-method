@@ -1288,3 +1288,8 @@ body{background:var(--bg)}
 .vg-offer .btn{width:100%;display:grid;place-items:center;text-decoration:none}
 .vg-form>p:first-child{margin:0 0 10px;color:rgba(238,241,247,.7);font-size:14.5px}
 .vg-row{display:flex;gap:10px}.vg-row .fbox{flex:1;margin:0}.vg-row .btn{width:auto;padding:0 18px;flex:0 0 auto}
+/* the first frame’s Next lives in the paper foot, under the grabber */
+.slide[data-i="0"]{padding-bottom:calc(118px + var(--safe-b))}
+.tour-foot{padding:6px 24px calc(16px + var(--safe-b))}
+.tour-foot .grab{height:24px;margin-bottom:6px}.tour-foot .grab i{margin-top:6px}
+.tour-foot .btn.primary{width:100%}
