@@ -859,3 +859,11 @@ html.boot-in .fab:not([hidden]){animation-delay:.8s}
 .slide.on>.wants .clar:active{transform:scale(.98);transition-delay:0s}
 @media (prefers-reduced-motion:reduce){.want.clar i,.want.clar::after{animation:none}}
 .want.clar{font-size:17px}
+/* the five areas: the same inviting answers, a little more compact so all five fit */
+.want.clar.area{padding:11px 16px;gap:13px}
+.want.clar.area i{width:38px;height:38px}
+.want.clar.area span b{display:block;font:400 17px/1.2 var(--serif);color:#fff}
+.want.clar.area span small{display:block;margin:2px 0 0;font:400 12.5px/1.3 var(--sans);letter-spacing:0;text-transform:none;color:rgba(238,241,247,.68)}
+.slide>.wants:has(.area){gap:9px}
+.slide.on>.wants .clar:nth-child(4){transition-delay:1.35s}.slide.on>.wants .clar:nth-child(5){transition-delay:1.5s}
+.want.clar:nth-child(4) i{animation-delay:-.7s}.want.clar:nth-child(5) i{animation-delay:-2.1s}

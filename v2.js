@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.62';
+const VERSION = 'v0.63';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -965,9 +965,14 @@ const ADS = SLIDES.length;   // the frames people swipe through; after these com
 const CLARITY = [['clear', 'I know exactly what I want', '#f0c46a', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>'],
   ['some', 'I have a feeling, but it’s fuzzy', '#5fd3c4', '<path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.2 11 3.5 3.5 0 0 0 7 18z"/><path d="M12 2v2M4.9 4.9l1.4 1.4M19.1 4.9l-1.4 1.4"/>'],
   ['none', 'Honestly, I’m not sure yet', '#c49bff', '<path d="M12 21c0-5 0-8-3-11"/><path d="M12 14c0-4 2-7 7-8-1 5-4 7-7 8z"/><path d="M9 10C9 6.5 7 4.5 3.5 4 4 7.5 6 9.5 9 10z"/>']];
-const CDESC = ['You: your body, your health, your growth, your joy.', 'Your people: family, friends, everyone close to you.', 'The difference you want to make in the world.',
-  'How the world is different after you’re gone.', 'The story only you were born to live.'];
-const PICK_H = { clear: 'Where does this dream <em>live?</em>', some: 'Where does it feel <em>clearest?</em>', none: 'Where would you like <em>to begin?</em>' };
+/* what each circle is about, said the way people say it (the circle names come later, inside the app) */
+const AREAS = [
+  ['Me', 'How I feel, my health, my growth', '<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/>'],
+  ['My people', 'Love, family, friendship', '<circle cx="8.5" cy="8" r="3"/><circle cx="16" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.5-6 5.5-6s5.5 2.7 5.5 6M14 14.3c.6-.2 1.3-.3 2-.3 2.8 0 5 2.4 5 5.5"/>'],
+  ['My work in the world', 'What I create, and the difference it makes', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>'],
+  ['What I leave behind', 'How I want to be remembered', '<path d="M3 18h18M6 18a6 6 0 0 1 12 0"/><path d="M12 6V4M5.6 8.6 4.2 7.2M18.4 8.6l1.4-1.4"/>'],
+  ['Why I’m here', 'My purpose, the thing I was born to do', '<path d="M12 3l2.4 5.6 6 .5-4.6 4 1.4 5.9L12 16l-5.2 3 1.4-5.9-4.6-4 6-.5z"/>']];
+const PICK_H = { clear: 'What is this dream <em>about?</em>', some: 'Where does it feel <em>clearest?</em>', none: 'Where would you like <em>to begin?</em>' };
 let tourClar = '', tourCirc = 0;
 /* the steps each answer walks through (offsets into FLOW) */
 const FPATH = { clear: [0, 1, 2, 4, 5, 6, 7], some: [0, 1, 4, 5, 6, 7], none: [0, 1, 3, 4, 5, 6, 7] };
@@ -989,9 +994,9 @@ const FLOW = [
     <p class="hint">Here’s a way in: think of someone whose life makes you a little jealous. That pull is a part of you, ready to come alive.</p>
     ${field({ name: 'pull', ph: 'What do they have? Who are they being?', tone: 'b' })}
     <div class="btns"><button class="btn" data-tour="f-back">Back</button><button class="btn primary" data-tour="f-next" data-soft="pull">Next</button></div>`,
-  () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Your 5 circles</small><h1 class="pick-h">Where would you like <em>to begin?</em></h1>
-    <p>Your life moves in 5 circles, each one a little wider than the last. Choose one to start with. The others will be here whenever you’re ready.</p>
-    <div class="circs">${NAMES.map((n, k) => `<button type="button" class="circ" data-tour="circ" data-pos="${k + 1}" style="--c:${COL[k + 1]}"><i>${k + 1}</i><span><b>${cname(k + 1)}</b><small>${CDESC[k]}</small></span></button>`).join('')}</div>
+  () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Your life</small><h1 class="pick-h">Where would you like <em>to begin?</em></h1>
+    <p>Choose the one that feels closest. There’s no wrong answer, and you can come back to the others anytime.</p>
+    <div class="wants">${AREAS.map(([n, d, ic], k) => `<button type="button" class="want clar area" data-tour="circ" data-pos="${k + 1}" style="--c:${COL[k + 1]}"><i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><span><b>${n}</b><small>${d}</small></span><b class="go" aria-hidden="true">›</b></button>`).join('')}</div>
     <div class="btns"><button class="btn" data-tour="f-back">Back</button></div>`,
   () => `<div class="bg"><div class="river-bg"></div></div><small class="b-k">Where you’re going</small><h1>Picture it, <em>already true.</em></h1>
     <p class="echo"></p>
@@ -1047,7 +1052,7 @@ function tourGo(i) {
     const lk = $('.f-lk', tour); if (lk) lk.textContent = f.lake ? one(f.lake) : ''; }
   if (tourAt === ADS + 4) { const h = $('.pick-h', tour); if (h && PICK_H[tourClar]) h.innerHTML = PICK_H[tourClar]; }
   if (tourAt === ADS + 5) { const k = $('.b-k', tour), e = $('.slide.fl .echo', tour), d = tourClar === 'clear' ? tval('dream') : tourClar === 'none' ? tval('pull') : '';
-    if (k) k.textContent = cname(tourCirc || 1) + ' · Where you’re going';
+    if (k) k.textContent = 'Where you’re going';
     if (e) e.textContent = d ? '“' + one(d) + '”' : 'No limits, and no how. Just what it’s like when it’s here.'; }
   $$('.slide', tour).forEach(s => { const k = +s.dataset.i; s.classList.toggle('on', k === tourAt); s.classList.toggle('past', k < tourAt); });
   const ft = $('.tour-foot', tour); if (ft) { ft.classList.toggle('gone', tourAt >= ADS); $$('.dots button', ft).forEach((b, k) => b.classList.toggle('on', k === tourAt));
