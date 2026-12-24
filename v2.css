@@ -1305,3 +1305,7 @@ body{background:var(--bg)}
 /* lines break evenly: headlines balance their lines, and body text avoids a lone last word (Mystic’s rule) */
 h1,h2,h3,.vg-body h2,.qp blockquote{text-wrap:balance}
 p,li,.state,.feel{text-wrap:pretty}
+/* the check sits small on a white circle */
+.qchip .ck{width:16px;height:16px;margin-right:7px;border-radius:50%;background:#fff;color:#e0458f;place-items:center;justify-content:center}
+.qchip.on .ck{display:inline-grid;animation:ckIn .28s cubic-bezier(.25,.8,.3,1)}
+@keyframes ckIn{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
