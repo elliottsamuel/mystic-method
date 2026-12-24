@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.20';
+const VERSION = 'v1.22';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1125,12 +1125,22 @@ const sugChips = (k, pos) => (SELF_SUG[pos] || SELF_SUG[1])[k].map(t => `<button
 /* the voice guide, coming January 2027: a button beside the words, and a page that tells them about it */
 const VG_BUY = 'https://buy.stripe.com/9B67sL5GVaLSaK7djb7ok0c';
 const vgBtn = () => `<button type="button" class="vg-btn" data-tour="vguide"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Or talk it through</span><em>Soon</em></button>`;
+function reditHtml() { return `<div class="qposter vgp redit" aria-hidden="true"><div class="qp-in"><button class="qp-x" type="button" data-tour="re-close" aria-label="Close">×</button><div class="vg-body">
+  <small class="vg-k re-k">Who I’m becoming</small><h2 class="re-h">Say <em>more.</em></h2>
+  <p class="re-p">Change it, or keep going. The more clearly you see it, the more real it becomes.</p>
+  <div class="askbox">${field({ name: 're', ph: '', tone: 'lk', tall: true })}<button type="button" class="vg-btn" data-tour="vguide"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"/></svg><span>Make it even bigger with Mystica</span><em>Soon</em></button></div>
+  <div class="btns"><button class="btn" type="button" data-tour="re-close">Back</button><button class="btn primary" type="button" data-tour="re-save">Save</button></div>
+</div></div></div>`; }
 function vgHtml() { return `<div class="qposter vgp" aria-hidden="true"><div class="qp-in"><button class="qp-x" type="button" data-tour="vg-close" aria-label="Close">×</button><div class="vg-body">
-  <small class="vg-k">Coming January 2027</small><h2>Stuck in your own head? <em>Talk it out.</em></h2>
-  <p class="vg-lead">You know something in your life is ready to grow. But when you try to figure it out alone, the same thoughts go round and round. You second-guess yourself, and put it off another day.</p>
+  <small class="vg-k">Coming January 2027</small><h2>Your biggest vision deserves <em>a believer.</em></h2>
+  <p class="vg-lead">Most people never have someone in their corner who truly believes they can do the biggest thing they can imagine. Mystica does.</p>
   <div class="mys-row"><div class="mys" aria-hidden="true"><i class="mys-orb"></i><i class="mys-s s1">✦</i><i class="mys-s s2">✧</i><i class="mys-s s3">✦</i><i class="mys-s s4">✧</i></div>
-  <p><b>Meet Mystica.</b> Part coach, part cosmic best friend, a little bit wild. Just talk, any time, and she listens, asks the questions you can’t ask yourself, and helps you hear what you actually want.</p></div>
-  <ul class="vg-wins"><li><b>Stuck?</b> Get unstuck in one conversation, not months of circling.</li><li><b>Not sure what you want?</b> Find it, in your own words.</li><li><b>Ready to move?</b> Find your next step, without forcing it.</li></ul>
+  <p><b>Meet Mystica,</b> your biggest cheerleader. Bring her your most ambitious visions and wildest ideas. She’ll help you make them bigger, then help you make them real.</p></div>
+  <ul class="vg-wins"><li><b>Stretch the vision.</b> “What if there’s an even bigger version of this?”</li><li><b>Clarify your marketing.</b> Who it’s for, and how to talk about it so they feel it.</li><li><b>Shape the experience.</b> What to build, and how it should feel for the people you serve.</li></ul>
+  <div class="chats"><small class="vg-k">A taste of it</small>
+  <div class="chat"><p class="u">I want to run a pottery workshop in my garage.</p><p class="m">Love it. Picture a year from now, going better than you dared hope. Who’s there?</p><p class="u">Honestly? People flying in for a weekend retreat.</p><p class="m">Then the garage is the first version of that retreat. Let’s design it that way from day one. Who’s your first guest?</p></div>
+  <div class="chat"><p class="u">I’m starting a small newsletter about grief.</p><p class="m">What would it mean to someone who finds it on their hardest night?</p><p class="u">It might be the only thing that helps.</p><p class="m">Then it isn’t small. What if it became the place people find each other?</p></div></div>
+  <p class="vg-cred">Built on Mystic’s 25 years helping businesses of every size figure out what to build and how to talk about it.</p>
   <p class="vg-price">$50 a month when it opens.</p>
   <div class="vg-offer"><b>Founding offer</b><p>Pre-order now and get your whole first year for $50. The Mystic Method course ($500) is included.</p>
   <a class="btn primary" href="${VG_BUY}" target="_blank" rel="noopener" data-tour="vg-buy">Pre-order for $50</a></div>
@@ -1185,7 +1195,7 @@ const SLIDES = [
     <p>Say it as if it’s already true.</p>
     <div class="sugs" data-f="new"></div><div class="askbox">${field({ name: 'new', ph: 'I’m becoming someone who…', tone: 'lk' })}${vgBtn()}</div>${gBtns('Next', 'new')}`,
   () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Your first circle</small><h1>That’s who <em>you’re becoming.</em></h1>
-    <div class="glass pcard first selfcard"><h3 class="t-area">Me</h3><div class="self-old"><i>Who I’ve been</i><span class="r-old"></span></div><div class="self-new"><i>Who I’m becoming</i><span class="r-new"></span></div></div>
+    <div class="glass pcard first selfcard"><h3 class="t-area">Me</h3><button type="button" class="self-old" data-tour="r-edit" data-f="old"><i>Who I’ve been</i><span class="r-old"></span></button><button type="button" class="self-new" data-tour="r-edit" data-f="new"><i>Who I’m becoming</i><span class="r-new"></span></button><p class="r-hint">Tap either one to change it or say more.</p></div>
     <div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button><button class="btn primary" type="button" data-tour="g-save">Keep it</button></div>`,
 ];
 const ADS = SLIDES.length;   // the frames people swipe through; after these comes their first current
@@ -1322,11 +1332,11 @@ let tourClar = '', tourCirc = 0;
 const FPATH = { clear: [0, 1, 2, 8, 9, 10, 11], some: [0, 1, 8, 9, 10, 11], none: [0, 1, 3, 4, 5, 6, 7, 9, 10, 11] };
 const flowPath = () => [ADS];
 const FLOW = [
-  signed => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Your lake</small><h1>Keep <em>who you’re becoming.</em></h1>
+  signed => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Your lake</small><h1>Save what <em>you wrote.</em></h1>
     ${signed ? `<div class="btns"><button class="btn" type="button" data-tour="f-back">Back</button><button class="btn primary" data-tour="f-save">Add it to my lake</button></div>`
-    : `<form id="tourForm" novalidate><p class="f-lede">Save it, and step into your lake. Your other circles will be waiting whenever you’re ready. We’ll email you a link: no password, nothing to download.</p>
+    : `<form id="tourForm" novalidate><p class="f-lede">Enter your email and we’ll send you a link to sign in. No password, nothing to download. Your answers are saved to your account, and your other 4 circles will be ready when you are.</p>
     <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
-    <label class="mini-opt"><input type="checkbox" name="mini"><span>Also send me the free 5-day mini course for getting clear on who I’m becoming in 2027.</span></label>
+    <label class="mini-opt"><input type="checkbox" name="mini"><span>Also send me the free 5-day mini course: one short email a day to get clear on what I want in 2027.</span></label>
     <p class="micnote" id="tourNote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn" type="button" data-tour="f-back">Back</button><button class="btn primary" type="submit">Save and step in</button></div></form>`}`,
 ];
 /* the earlier guided flow (clarity, dream, heroes), kept for when it returns inside the app */
@@ -1451,7 +1461,7 @@ async function plantSelf(f) {
 let tourAt = 0, tourSigned = false, tourCycle = 0;
 function openTour(signed) {
   tourSigned = !!signed; tourAt = 0; tourClar = ''; tourCirc = 1; tourFeel = []; heroShown = []; heroPick = []; qualPick = []; tourInt = ''; tourDream = ''; dCats = []; dPicks = []; dPh = 0;
-  tour.innerHTML = `<div class="tour-hdr"><div class="top"><span class="brand">Mystic <b>Method</b></span>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}</section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}<div class="tour-foot"><button class="grab" type="button" data-tour="poster" aria-label="Something to lift you"><i></i></button><button class="btn primary" type="button" data-tour="feel-next">Next</button></div>${posterHtml()}${vgHtml()}${tourSigned ? '' : `<section class="slide fl sign" data-i="${ADS + FLOW.length}"><div class="bg"><i class="sign-bg"></i></div><small>Sign in</small><h1>Step <em>in.</em></h1>
+  tour.innerHTML = `<div class="tour-hdr"><div class="top"><span class="brand">Mystic <b>Method</b></span>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}</section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}<div class="tour-foot"><button class="grab" type="button" data-tour="poster" aria-label="Something to lift you"><i></i></button><button class="btn primary" type="button" data-tour="feel-next">Next</button></div>${posterHtml()}${reditHtml()}${vgHtml()}${tourSigned ? '' : `<section class="slide fl sign" data-i="${ADS + FLOW.length}"><div class="bg"><i class="sign-bg"></i></div><small>Sign in</small><h1>Step <em>in.</em></h1>
     <form class="signForm" novalidate><p class="f-lede">Enter your email and I’ll send you a link. No password needed.</p>
     <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
     <p class="micnote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn" type="button" data-tour="signback">Back</button><button class="btn primary" type="submit">Send my link</button></div></form></section>`}`;
@@ -1554,8 +1564,20 @@ tour.addEventListener('click', async e => {
     ta.value = parts.length ? parts.join('. ') + '.' : ''; grow(ta); chipFlip(b, at < 0);
     const box = ta.closest('.fbox'); box.classList.add('glow'); setTimeout(() => box.classList.remove('glow'), 700); return; }
   if (t === 'poster') return openPoster();
-  if (t === 'vguide') { const v = $('.vgp', tour); stopMic(); if (document.activeElement) document.activeElement.blur(); v.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => v.classList.add('up')); if (window.mmTrack) mmTrack('voice_guide_open'); return; }
-  if (t === 'vg-close') { const v = $('.vgp', tour); v.classList.remove('up'); v.setAttribute('aria-hidden', 'true'); return; }
+  if (t === 'vguide') { const v = $('.vgp:not(.redit)', tour); stopMic(); if (document.activeElement) document.activeElement.blur(); v.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => v.classList.add('up')); if (window.mmTrack) mmTrack('voice_guide_open'); return; }
+  /* the reveal: tap a line to change it or say more; Mystica can help it grow */
+  if (t === 'r-edit') { const f = b.dataset.f, v = $('.redit', tour), ta = $('[name="re"]', v); v.dataset.f = f;
+    $('.re-k', v).textContent = f === 'old' ? 'Who I’ve been' : 'Who I’m becoming';
+    $('.re-h', v).innerHTML = f === 'old' ? 'Say <em>more.</em>' : 'Make it <em>bigger.</em>';
+    $('.re-p', v).textContent = f === 'old' ? 'Change it, or keep going. Honour the version of you that got you here.' : 'Change it, or keep going. The more clearly you see it, the more real it becomes.';
+    $('.redit .vg-btn', tour).hidden = f === 'old';
+    ta.value = tval(f); ta.placeholder = f === 'old' ? 'I’ve been someone who…' : 'I’m becoming someone who…';
+    v.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => v.classList.add('up')); return; }
+  if (t === 're-close' || t === 're-save') { const v = $('.redit', tour), f = v.dataset.f; stopMic(); if (document.activeElement) document.activeElement.blur();
+    if (t === 're-save') { const nv = $('[name="re"]', v).value.trim(), src = $(`[name="${f}"]`, tour);
+      if (nv && src) { src.value = nv; softText($(f === 'old' ? '.r-old' : '.r-new', tour), one(nv)); } }
+    v.classList.remove('up'); v.setAttribute('aria-hidden', 'true'); return; }
+  if (t === 'vg-close') { const v = $('.vgp:not(.redit)', tour); v.classList.remove('up'); v.setAttribute('aria-hidden', 'true'); return; }
   if (t === 'vg-buy') { if (window.mmTrack) mmTrack('voice_guide_preorder_click'); return; }
   if (t === 'p-next') return paintPoster(true);
   if (t === 'p-close') return closePoster();
@@ -1594,7 +1616,7 @@ tour.addEventListener('submit', async e => {
     if (!/^\S+@\S+\.\S+$/.test(email)) { bx.classList.remove('shake'); void bx.offsetWidth; bx.classList.add('shake'); bx.style.borderColor = 'var(--pink)'; softText(noteEl, 'That email doesn’t look quite right.'); return; }
     const d = new FormData(); d.append('email_address', email); d.append('fields[signup_source]', 'mm_voice_guide_waitlist'); const url = 'https://app.kit.com/forms/10309781/subscriptions';
     fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, body: d }).catch(() => fetch(url, { method: 'POST', mode: 'no-cors', body: d })).catch(() => {});
-    setHtml(f, `<p class="f-sent">You’re on the list. We’ll email ${esc(email)} when Mystica opens.</p>`); return; }
+    setHtml(f, `<p class="f-sent">You’re on the list. We’ll email ${esc(email)} when Mystica arrives.</p>`); return; }
   const note = { set textContent(t) { softText(noteEl, t); } };
   if (!/^\S+@\S+\.\S+$/.test(email)) { const b = f.querySelector('.fbox'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); b.style.borderColor = 'var(--pink)'; note.textContent = 'That email doesn’t look quite right.'; return; }
   const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Sending…';
