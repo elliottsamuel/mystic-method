@@ -1142,3 +1142,16 @@ body{background:var(--bg)}
 /* the remove mark sits dead centre in its circle */
 .hpill button{display:grid;place-items:center;padding:0;line-height:0;flex:none}
 .hpill button svg{display:block;stroke-width:2.4}
+/* “Let’s start with you” opens on a sunlit morning valley, a path heading toward the sunrise */
+.wsheet .wsf .wsl::before{content:"";position:absolute;inset:-30px;background:url(learn/img/story/onward.webp) 50% 0/cover no-repeat;filter:blur(16px) brightness(.9)}
+.wsheet .wsf .wsl i{position:absolute;top:0;bottom:0;left:50px;width:calc(100dvh * 1000 / 1791);background:url(learn/img/story/onward.webp) 0 0/auto 100% no-repeat;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+.wsheet .wsf .wsl::after{z-index:1;background:linear-gradient(180deg,rgba(12,20,36,0) 34%,rgba(12,20,36,.55) 48%,rgba(12,20,36,.92) 62%,#0c1424 82%)}
+.wsheet .wsf .wsl{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 150px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 150px),transparent)}
+/* loader rings: one long, even swell from the wordmark outward, fading in and out so each new ring begins unseen */
+.smoke i{animation:smoke 7.5s cubic-bezier(.33,.1,.4,1) infinite}
+.smoke i:nth-child(2){animation-delay:1.5s}.smoke i:nth-child(3){animation-delay:3s}.smoke i:nth-child(4){animation-delay:4.5s}.smoke i:nth-child(5){animation-delay:6s}
+@keyframes smoke{0%{opacity:0;transform:scale(.8);border-width:8px}
+  20%{opacity:.5}
+  65%{opacity:.25;border-width:4px}
+  100%{opacity:0;transform:scale(2.2);border-width:2px;filter:blur(10px)}}

@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.82';
+const VERSION = 'v0.84';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1258,7 +1258,7 @@ function buildSheet() {
   const old = $('.wsheet', tour); if (old) old.outerHTML = '';
   const W = tourW(), sh = document.createElement('div'); sh.className = 'wsheet'; sh.setAttribute('aria-hidden', 'true');
   sh.innerHTML = $$('.slide:not(.fl):not(.ws)', tour).map((sl, i) => `<div class="slide ws${i % 2 ? '' : ' kb2'}${(sl.querySelector('[style*=w-trees]') ? ' wide' : '')}" style="left:${i * W - SHEET_F}px;width:${W + 2 * SHEET_F}px">${(sl.querySelector('.bg') || {}).outerHTML || ''}</div>`).join('')
-    + `<div class="ws wsf" style="left:${ADS * W - SHEET_F}px;width:${sheetFW() + 2 * SHEET_F}px"><div class="wsl" style="width:${W + 2 * SHEET_F + 160}px">${lakeSvg(1, { view: TOUR_VIEW2 })}</div></div>`;
+    + `<div class="ws wsf" style="left:${ADS * W - SHEET_F}px;width:${sheetFW() + 2 * SHEET_F}px"><div class="wsl" style="width:${W + 2 * SHEET_F + 120}px"><i></i></div></div>`;
   tour.prepend(sh); tour.classList.add('sheeted'); }
 function sheetX(at) {
   const W = tourW(); if (at < ADS) return at * W;
@@ -1385,8 +1385,9 @@ let booted = false;
 async function reveal(work) {
   if (booted) return work && work();
   booted = true;
-  const html = document.documentElement, boot = document.createElement('div');
-  boot.id = 'boot'; const ld = app.querySelector('.loading'); if (ld) boot.appendChild(ld); document.body.appendChild(boot);
+  /* the loader is already on the page in its own layer: never move it, or its rings restart mid-swell */
+  const html = document.documentElement, boot = document.getElementById('boot') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'boot' }));
+  if (!boot.querySelector('.loading')) { const ld = app.querySelector('.loading'); if (ld) boot.appendChild(ld); }
   html.classList.add('booting', 'boot-in'); document.getElementById('hdr').classList.add('calm');
   await assets;
   if (work) await work();
@@ -1396,7 +1397,7 @@ async function reveal(work) {
   setTimeout(() => { boot.remove(); $$('#app > .view').forEach(n => n.classList.remove('view')); html.classList.remove('boot-in'); }, 1900);
 }
 async function start() {
-  if (!app.querySelector('.loading')) app.innerHTML = '<div class="loading"><div class="lring"><i></i><i></i><i></i><i></i><i></i></div><p>Mystic <b>Method</b></p></div>';
+  if (!document.querySelector('.loading')) app.innerHTML = '<div class="loading"><div class="lring"><i></i><i></i><i></i><i></i><i></i></div><p>Mystic <b>Method</b></p></div>';
   if (qs.has('demo')) { store = demoStore(); await reload(); await reveal(() => render()); if (qs.has('tour')) openTour(true); return; }
   client = supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } });
   let started = false;
