@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.201';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.202';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
 const EMBED = (location.search.match(/[?&]embed=(feedback|avatar|story)\b/) || [])[1] || null;
@@ -803,7 +803,7 @@ function locked(k) {
       <span class="tag">5-week group program · Starts January 11</span>
       <h1>Get more back from<br><em>your marketing.</em></h1>
       <p>You’re good at what you do, and you have something meaningful to say. If you post, send emails, run ads or keep a website, you’re already marketing. This is about getting even more out of all of it.</p>
-      <p>Over five weeks, you’ll learn the approach Mystic used to help build a $1 billion startup, the one he’s taught at Stanford, and apply it to your own business.</p>
+      <p>Over five weeks, you’ll get the approach and tactics Mystic used to help build a $1 billion startup, the ones he’s taught at Stanford, applied hands-on to your own business.</p>
       <p>It starts with your Mystic Message: your story, the value you bring and your personality, coming through so clearly that the right people can’t look away. Then you put it to work on five pieces of marketing, one each week, with live feedback:</p>
       <ol class="five"><li>An email</li><li>A social media post</li><li>Your website copy</li><li>A paid ad</li><li>One of your choosing</li></ol>
       <p>You’ll leave with all five, ready to use, and a new way of approaching every piece of marketing after them.</p>
