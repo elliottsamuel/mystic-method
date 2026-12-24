@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.81';
+const VERSION = 'v0.82';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1120,7 +1120,7 @@ function paintHeroes(spin) { const g = $('.heroes', tour); if (!g) return;
       t.classList.remove('swap'); }, 300 + n * 70); });
     setTimeout(() => g.classList.remove('spinning'), 800 + tiles.length * 70); }); }
 function paintPills() { const w = $('.hpills', tour); if (!w) return;
-  w.innerHTML = heroPick.map(k => `<span class="hpill"><img src="img/heroes/${k}.webp" alt=""><b>${heroShort(k)}</b><button type="button" data-tour="unhero" data-k="${k}" aria-label="Remove ${heroBy(k)[1]}">×</button></span>`).join('');
+  w.innerHTML = heroPick.map(k => `<span class="hpill"><img src="img/heroes/${k}.webp" alt=""><b>${heroShort(k)}</b><button type="button" data-tour="unhero" data-k="${k}" aria-label="Remove ${heroBy(k)[1]}">${svgI('<path d="M7 7l10 10M17 7L7 17"/>', 12)}</button></span>`).join('');
   const sl = w.closest('.slide'); if (sl) sl.classList.toggle('picked', heroPick.length > 0);
   heroCount();
   const nx = $('.slide.on [data-tour="f-next"][data-heroes]', tour) || $('[data-heroes]', tour); if (nx) nx.disabled = !heroPick.length; }

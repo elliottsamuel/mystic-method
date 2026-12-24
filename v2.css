@@ -1139,3 +1139,6 @@ body{background:var(--bg)}
 .wsheet .ws.wide .pic-bg::before{background:inherit;background-image:inherit;background-repeat:no-repeat;background-color:transparent;background-size:100% auto;background-position:50% 0;filter:blur(14px) brightness(.85);inset:-20px}
 .wsheet .ws.wide .pic-bg::after{content:"";position:absolute;inset:0;background-image:inherit;background-repeat:no-repeat;background-size:calc(100% - 150px) auto;background-position:50% 0;
   -webkit-mask-image:linear-gradient(90deg,transparent 75px,#000 140px,#000 calc(100% - 140px),transparent calc(100% - 75px));mask-image:linear-gradient(90deg,transparent 75px,#000 140px,#000 calc(100% - 140px),transparent calc(100% - 75px))}
+/* the remove mark sits dead centre in its circle */
+.hpill button{display:grid;place-items:center;padding:0;line-height:0;flex:none}
+.hpill button svg{display:block;stroke-width:2.4}
