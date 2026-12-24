@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.12';
+const VERSION = 'v1.13';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1123,7 +1123,13 @@ const FEELS_UP = ['Excited', 'Hopeful', 'Calm', 'Grateful', 'Inspired'], FEELS_D
 /* one for each circle, in plain words (the circles aren’t named yet): me, my relationships, my work in the world, what I leave behind, why I’m here */
 const OKAY = ['Growing into who I’m becoming', 'The people I love', 'Something I’m creating', 'Making a difference', 'Living my purpose', 'Nothing right now'];
 let tourFeel = [];
-const F_AREA = 2, F_CIRC = 3, F_REVEAL = 7;   // where the steps sit, now that the welcome opens with how you feel
+const F_AREA = 2, F_CIRC = 3, F_REVEAL = 7;
+const CIRC_SHORT = ['Me', 'My relationships', 'My work in the world', 'What I leave behind', 'Why I’m here'];
+const circDia = () => `<div class="cdia"><svg viewBox="0 0 200 200" aria-hidden="true">${[5, 4, 3, 2, 1].map(k => `<circle class="cr" data-ring="${k}" cx="100" cy="100" r="${k * 18}" style="--c:${COL[k]}"/>`).join('')}<text x="100" y="104">1</text></svg>
+  <div class="cchips">${CIRC_SHORT.map((n, i) => `<button type="button" class="cchip" data-tour="circ" data-pos="${i + 1}" style="--c:${COL[i + 1]}"><i>${i + 1}</i>${n}</button>`).join('')}</div>
+  <p class="cnote" hidden></p></div>`;
+function paintCirc(peek) { $$('.cdia [data-ring]', tour).forEach(c => { const k = +c.dataset.ring; c.classList.toggle('on', k === (peek || tourCirc)); c.classList.toggle('in', k < (peek || tourCirc)); });
+  $$('.cchip', tour).forEach(c => c.classList.toggle('on', +c.dataset.pos === (peek || tourCirc))); }   // where the steps sit, now that the welcome opens with how you feel
 const SLIDES = [
   () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>Welcome</small><h1>How do you feel<br><em>right now?</em></h1>
     <p>Tap any that fit. There’s no wrong answer.</p>
@@ -1137,10 +1143,10 @@ const SLIDES = [
     <p>Choose the one that calls to you most.</p>
     <div class="wants">${SELF_AREAS.map(k => { const [n, d, ic] = AREAS[k - 1]; return `<button type="button" class="want clar area" data-tour="area" data-pos="${k}" style="--c:${COL[k]}"><i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><span><b>${n}</b><small>${d}</small></span><b class="go" aria-hidden="true">›</b></button>`; }).join('')}</div>
     <div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button></div>`,
-  () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW2 })}</div><small>The 5 circles</small><h1>Stop growing one part of your life <em>at the cost of the rest.</em></h1>
-    <p><b class="t-area">Me</b> is one of five circles in your life. When you tend one, the others start moving with it.</p>${gBtns('Next')}`,
+  () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW2 })}</div>${circDia()}<small>The 5 circles</small><h1>Stop growing one part of your life <em>at the cost of the rest.</em></h1>
+    <p><b class="t-area">Me</b> is one of 5 circles in your life. When you tend one, the others start moving with it.</p>${gBtns('Next')}`,
   () => `<div class="bg"><div class="river-bg"></div></div><small>Who you’re becoming</small><h1>There’s who you’ve been, <em>and who you’re becoming.</em></h1>
-    <p>The hardest part of changing is letting go of an old version of you. When you can see them as two different people, you can choose, again and again, the one you’re becoming.</p>${gBtns('Let’s look')}`,
+    <p>The hardest part of growth is letting go of who you were. When you can see them as an old version of yourself, you can choose, again and again, who you want to be next.</p>${gBtns('Let’s look')}`,
   pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-today.webp);--y:-70px"></div></div><small><span class="t-area">Me</span> · your old self</small><h1>Who have you <em>been?</em></h1>
     <p>The version of you that’s ready to be left behind. Tap any that ring true, or say it your way.</p>
     <div class="sugs" data-f="old"></div>${field({ name: 'old', ph: 'I’ve been someone who…', tone: 'a' })}${vgBtn()}${gBtns('Next', 'old')}`,
@@ -1454,6 +1460,7 @@ function tourGo(i) {
   const ft = $('.tour-foot', tour); if (ft) { ft.classList.toggle('gone', tourAt > 0); $$('.dots button', ft).forEach((b, k) => b.classList.toggle('on', k === tourAt));
     ft.classList.toggle('last', tourAt === ADS - 1); }
   clearInterval(tourCycle);
+  if (tourAt === F_CIRC) { paintCirc(); const n = $('.cnote', tour); if (n) n.hidden = true; }
   if (tourAt === F_CIRC) $$('#tourLake .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === tourCirc); g.classList.toggle('under', +g.dataset.ring < tourCirc); });
 }
 function closeTour() { clearInterval(tourCycle); document.documentElement.classList.remove('locked'); if (store) render();
@@ -1468,6 +1475,14 @@ tour.addEventListener('click', async e => {
   const b = e.target.closest('[data-tour]'); if (!b) return;
   const t = b.dataset.tour;
   if (t === 'start') { stopMic(); return tourGo(ADS); }
+  if (t === 'circ') { const k = +b.dataset.pos, n = $('.cnote', tour);
+    if (k <= 3) { tourCirc = k; n.hidden = true; paintCirc(); $$('.t-area', tour).forEach(x => x.textContent = AREAS[k - 1][0]);
+      $$('[data-tour="area"]', tour).forEach(x => x.classList.toggle('on', +x.dataset.pos === k));
+      $$('#tourLake .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === k); g.classList.toggle('under', +g.dataset.ring < k); }); return; }
+    /* the two deepest circles grow out of the first three: we start closer to home, and they wait inside */
+    paintCirc(k); n.hidden = false;
+    n.innerHTML = `<b>${esc(AREAS[k - 1][0])}</b> is one of the deepest circles. It grows out of the first three, so we’ll begin closer to home with <b>${esc(AREAS[tourCirc - 1][0])}</b>. It will be waiting for you inside.`;
+    clearTimeout(paintCirc.t); paintCirc.t = setTimeout(() => paintCirc(), 2600); return; }
   if (t === 'area') { tourCirc = +b.dataset.pos; $$('[data-tour="area"]', tour).forEach(x => x.classList.toggle('on', x === b));
     $$('.sugs[data-f]', tour).forEach(w => { w.innerHTML = sugChips(w.dataset.f, tourCirc); });
     ['old', 'new'].forEach(n => { const ta = $(`[name="${n}"]`, tour); if (ta && ta.dataset.area && ta.dataset.area !== String(tourCirc)) { ta.value = ''; grow(ta); } if (ta) ta.dataset.area = tourCirc; });
