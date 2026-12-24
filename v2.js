@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.24';
+const VERSION = 'v1.25';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -633,7 +633,7 @@ function fitOv() {
   if (kb > 120) { kbGuess = kb; try { localStorage.setItem('mm-kb', String(kb | 0)); } catch (e) {} }
   const cur = parseFloat(ov.style.height) || innerHeight;
   if (Math.abs(cur - h) > 14 || kb < 60) ov.style.height = h + 'px';
-  ov.style.top = top + 'px';
+  ov.style.top = (kb < 60 ? 0 : top) + 'px';   // with the keyboard down it sits at the top, whatever Safari last reported
   keepVisible();
 }
 function keepVisible() {
@@ -648,8 +648,12 @@ function fitTour() {
   if (kb > 120) { kbGuess = kb; try { localStorage.setItem('mm-kb', String(kb | 0)); } catch (e) {} }
   const cur = parseFloat(tour.style.height) || innerHeight;
   if (Math.abs(cur - h) > 14 || kb < 60) tour.style.height = h + 'px';
-  tour.style.top = vv.offsetTop + 'px';
+  tour.style.top = (kb < 60 ? 0 : vv.offsetTop) + 'px';
+  if (kb < 60 && scrollY) scrollTo(0, 0);
 }
+/* when a field lets go, the keyboard goes down: Safari doesn’t always say so, so settle back to the top ourselves */
+document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (a && a.matches('textarea,input')) return;
+  if (!tour.hidden) { tour.style.top = '0px'; tour.style.height = ''; } if (!ov.hidden) { ov.style.top = '0px'; ov.style.height = ''; } if (scrollY) scrollTo(0, 0); fitOv(); fitTour(); }, 350));
 if (vv) { vv.addEventListener('resize', () => { fitOv(); fitTour(); }); vv.addEventListener('scroll', () => { fitOv(); fitTour(); }); }
 card.addEventListener('focusin', e => {
   if (!e.target.matches('textarea,input')) return;

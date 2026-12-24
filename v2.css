@@ -1409,3 +1409,6 @@ p,li,.state,.feel{text-wrap:pretty}
 .stack .tot b{font:400 28px/1 var(--serif);color:#ff8fc0}
 .offer .btn{display:flex;width:100%;justify-content:center}
 .offer .of-later{margin-top:10px;background:none;border:0;color:rgba(238,241,247,.6)}
+/* nothing in a step gets squeezed: the writing box keeps its size, and the step scrolls instead */
+.slide>*{flex-shrink:0}
+.askbox textarea{min-height:54px}
