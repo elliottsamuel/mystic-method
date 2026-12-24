@@ -1117,3 +1117,14 @@ body{background:var(--bg)}
   15%{opacity:.55}
   60%{opacity:.3;border-width:4px}
   100%{opacity:0;transform:scale(2.1);border-width:2px;filter:blur(10px)}}
+/* the sheet’s copies drift exactly as the frames did (same slow zoom, same framing) */
+.wsheet .slide.ws .bg>*{animation-name:kb;--ox:50%}
+.wsheet .slide.ws.kb2 .bg>*{animation-name:kb2;--ox:30%}
+/* trees: pulled back so all five stages show */
+.wsheet .ws.wide .pic-bg{background-size:calc(100% - 140px) auto;background-position:50% 0;--y:-40px!important}
+.wsheet .ws.wide .pic-bg{background-size:calc(100% - 220px) auto;
+  -webkit-mask-image:linear-gradient(90deg,transparent 100px,#000 170px,#000 calc(100% - 170px),transparent calc(100% - 100px));mask-image:linear-gradient(90deg,transparent 100px,#000 170px,#000 calc(100% - 170px),transparent calc(100% - 100px))}
+.wsheet .ws.wide .pic-bg{animation:none;scale:1;translate:none;background-size:calc(100% - 196px) auto;
+  -webkit-mask-image:linear-gradient(90deg,transparent 98px,#000 124px,#000 calc(100% - 124px),transparent calc(100% - 98px));mask-image:linear-gradient(90deg,transparent 98px,#000 124px,#000 calc(100% - 124px),transparent calc(100% - 98px))}
+.wsheet .ws.wide .pic-bg{-webkit-mask-image:none;mask-image:none}
+.wsheet .ws.wide .pic-bg::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0c1424 98px,rgba(12,20,36,0) 132px,rgba(12,20,36,0) calc(100% - 132px),#0c1424 calc(100% - 98px))}

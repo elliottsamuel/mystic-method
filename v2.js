@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.78';
+const VERSION = 'v0.80';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1023,7 +1023,7 @@ const SLIDES = [
     <p>We obsess over the doing. But most of it lives beneath: who you’re being, what you believe, the energy you bring.</p>
     ${storyCard()}`,
   () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-today.webp);--y:-70px"></div></div><small>The River</small><h1>Put down<br><em>the endless list.</em></h1>
-    <p>A few aligned actions, the ones that feel right today, carry you further than a hundred tasks you’re forcing.</p>`,
+    <p>A few aligned actions, the ones that feel right today, carry you further than a hundred things you feel you should do.</p>`,
   () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-trees.webp);--y:-150px"></div></div><small>Trees</small><h1>Your best ideas <em>deserve to grow.</em></h1>
     <p>They arrive in the shower, on a walk, mid-meditation, then vanish into a notes app you never open. Plant them here, tend them, and watch the right ones become real.</p>`,
 ];
@@ -1257,7 +1257,7 @@ const SHEET_F = 90, tourW = () => tour.clientWidth || innerWidth, sheetFW = () =
 function buildSheet() {
   const old = $('.wsheet', tour); if (old) old.outerHTML = '';
   const W = tourW(), sh = document.createElement('div'); sh.className = 'wsheet'; sh.setAttribute('aria-hidden', 'true');
-  sh.innerHTML = $$('.slide:not(.fl):not(.ws)', tour).map((sl, i) => `<div class="slide ws" style="left:${i * W - SHEET_F}px;width:${W + 2 * SHEET_F}px">${(sl.querySelector('.bg') || {}).outerHTML || ''}</div>`).join('')
+  sh.innerHTML = $$('.slide:not(.fl):not(.ws)', tour).map((sl, i) => `<div class="slide ws${i % 2 ? '' : ' kb2'}${(sl.querySelector('[style*=w-trees]') ? ' wide' : '')}" style="left:${i * W - SHEET_F}px;width:${W + 2 * SHEET_F}px">${(sl.querySelector('.bg') || {}).outerHTML || ''}</div>`).join('')
     + `<div class="ws wsf" style="left:${ADS * W - SHEET_F}px;width:${sheetFW() + 2 * SHEET_F}px"></div>`;
   tour.prepend(sh); tour.classList.add('sheeted'); }
 function sheetX(at) {
