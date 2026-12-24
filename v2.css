@@ -712,3 +712,6 @@ html.boot-in .fab:not([hidden]){animation-delay:.8s}
 
 /* the header is simply there when the wordmark lifts: sliding it in showed dark gaps beside the notch */
 #hdr.calm:not([hidden]){animation:none}
+/* the menu slips off its nail and drops away down the screen, tipping as it falls, so it never meets the notch (Safari draws that strip itself) */
+#menu.out .menu-sw{animation:menuDrop .5s cubic-bezier(.55,0,.9,.55) both}
+@keyframes menuDrop{0%{transform:rotate(0);opacity:1}25%{transform:rotate(6deg) translateY(10px)}80%{opacity:1}100%{transform:rotate(22deg) translateY(105vh);opacity:0}}
