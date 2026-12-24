@@ -1179,3 +1179,6 @@ body{background:var(--bg)}
 /* the warm avatar maker waits out of sight; when asked, it fades up and its sheet rises */
 .mf.pre{visibility:hidden;pointer-events:none}
 .mf{transition:opacity .35s ease}
+
+/* the Lake takes sideways swipes for stepping between circles; up and down still scroll */
+#hero{touch-action:pan-y}

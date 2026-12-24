@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.89';
+const VERSION = 'v0.90';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -560,6 +560,16 @@ function selectCircle(pos) {
   $$('#hero .ring').forEach(r => { const on = +r.dataset.pos === S.circle; r.classList.toggle('sel', on); r.setAttribute('aria-pressed', on); });
   crossfade($('#lakecap'), `<div class="cap-l">${capHtml()}</div>`); crossfade($('#below'), belowHtml());
 }
+/* on the Lake, swiping across the circles steps between them with the same transition as a tap:
+   right moves toward 5, left toward 1; with none chosen, right starts at 1 and left at 5 */
+(() => { let x0 = null, y0 = 0, swiped = false;
+  document.addEventListener('touchstart', e => { x0 = (S.tab === 'lake' && !S.detail && e.target.closest('#hero')) ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; swiped = false; }, { passive: true });
+  document.addEventListener('touchend', e => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const cur = S.circle, to = cur ? Math.min(5, Math.max(1, cur + (dx > 0 ? 1 : -1))) : (dx > 0 ? 1 : 5);
+    swiped = true; if (to !== cur) selectCircle(to); }, { passive: true });
+  document.addEventListener('click', e => { if (swiped && e.target.closest('#hero')) { e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);   // a swipe that ends on a circle isn’t also a tap
+})();
 function refreshLake() { if (S.tab === 'lake' && !S.detail && $('#lakecap')) { $('#lakecap').innerHTML = `<div class="cap-l">${capHtml()}</div>`; $('#below').innerHTML = belowHtml(); } else render(); }
 /* old and new layers overlap and cross over in one motion: nothing pops in afterwards */
 function crossfade(box, html) {
