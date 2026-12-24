@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.07';
+const VERSION = 'v1.08';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1639,9 +1639,9 @@ async function start() {
   client.auth.onAuthStateChange((_e, s) => setTimeout(() => onSession(s), 0));
 }
 /* arriving from the journey page’s third step: a full-screen word that echoes the card, then the welcome */
-if (qs.get('from') === 'artist') {
+if (['visionary', 'artist'].includes(qs.get('from'))) {
   const o = document.createElement('div'); o.className = 'arrive';
-  o.innerHTML = `<div class="arrive-in"><small>Step three</small><h1>Being the artist you <em>came here to be</em></h1>
+  o.innerHTML = `<div class="arrive-in"><small>Step three</small><h1>Being the visionary you <em>came here to be</em></h1>
     <p>starts with getting clear on what you actually want.</p>
     <div class="btns"><button class="btn" type="button" data-arrive="back">Back</button><button class="btn primary" type="button" data-arrive="go">Begin</button></div></div>`;
   document.body.appendChild(o); requestAnimationFrame(() => o.classList.add('on'));
