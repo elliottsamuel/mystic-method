@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.75';
+const VERSION = 'v0.76';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1015,8 +1015,8 @@ function openStoryFull(ctx) {
 function storyBegin(ctx) { /* back to the frame they were on: the story closes, nothing else moves */ }
 document.addEventListener('click', e => { const k = e.target.closest('.kcard[data-story]'); if (k && tourSwiped) { e.stopPropagation(); e.preventDefault(); tourSwiped = false; return; } if (k) { e.stopPropagation(); openStoryFull(k.dataset.story); } }, true);
 const SLIDES = [
-  () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>The Mystic Method</small><h1>What if getting there didn’t require <em>working harder?</em></h1>
-    <p>Conventional wisdom says if you’re not where you want to be, work harder. The Mystic Method starts with how it would feel to have what you truly want, because that’s available to you right now.</p>`,
+  () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>The Mystic Method</small><h1>What if “getting there” didn’t require <em>working harder?</em></h1>
+    <p>Conventional wisdom says if you’re not where you want to be, you need to work harder. The Mystic Method takes a different approach.</p>`,
   () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>The 5 Circles</small><h1>Stop growing one part of your life <em>at the cost of the rest.</em></h1>
     <p>Hold a clear vision for every part of your life, and watch it all start moving together.</p>`,
   () => `<div class="bg"><div class="river-bg"></div></div><small>The Lake</small><h1>Your best moves flow from <em>who you’re being.</em></h1>
