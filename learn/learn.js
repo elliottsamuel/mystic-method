@@ -14,7 +14,7 @@ const EMBED = (location.search.match(/[?&]embed=(feedback|avatar|story)\b/) || [
 if (EMBED) document.documentElement.classList.add('embed');
 const toApp = msg => { try { parent.postMessage({ mm: true, ...msg }, location.origin); } catch (e) {} };
 const MM_SALES = 'https://mysticmethod.com';
-const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08?prefilled_promo_code=FOUNDERS';
+const MM_BUY = 'https://buy.stripe.com/9B67sLd9n07e8BZ0wp7ok08';
 const MLAM_SALES = 'https://marketlikeamystic.com/';
 const MLAM_BUY = 'https://marketlikeamystic.com/enroll/';
 const CC_BUY = 'https://buy.stripe.com/cNieVd3yNg6c6tRcf77ok09';   // Cosmic Creativity, $25,000 (Stripe plink_1UpUYVEXm8HEVWG3IaYFsac6)
@@ -26,7 +26,7 @@ const STORY_MUSIC = 'audio/evena-sorel.mp3';   // the story’s music: “Evena�
 const PRODUCTS = {
   kumara: { name: 'Align with your desire', sub: '5-day mini course', c: 'var(--leaf)', free: true, beta: true, img: 'kumara-path',
     blurb: 'Five days to get clear on what you want in 2027.' },
-  'mystic-method': { name: 'Mystic Method', sub: '5-day mini course', c: 'var(--clay)', img: 'mm-path-wide', price: 'Pre-order $5',
+  'mystic-method': { name: 'Mystic Method', sub: '5-day course · Version 2', c: 'var(--clay)', img: 'mm-path-wide', price: '$500',
     blurb: 'Five days to a marketing plan you believe in.' },
   mlam: { name: 'Market Like a Mystic', sub: '5-week program', c: 'var(--sun)', img: 'mlam', price: 'Enroll',
     blurb: 'Your Mystic Message, and five pieces of marketing made with it.' },
@@ -803,7 +803,7 @@ function locked(k) {
         <h1>Your marketing plan,<br><em>in five days.</em></h1>
         <p>One short lesson a day, applied to your own business. By day five, you’ll have a simple plan you believe in.</p>
         <ul class="gets"><li>Who you serve best, and what they really want</li><li>An offer shaped around it</li><li>A clear plan for reaching them, that sounds like you</li></ul>
-        <div class="buy"><a class="solid pinkbtn" href="${MM_BUY}" target="_blank" rel="noopener">Pre-order for $5</a><a class="ghost" href="${MM_SALES}" target="_blank" rel="noopener">See what’s inside</a></div>
+        <div class="buy"><a class="solid pinkbtn" href="${MM_BUY}" target="_blank" rel="noopener">Start today · $500</a><a class="ghost" href="${MM_SALES}" target="_blank" rel="noopener">See what’s inside</a></div>
         <p class="fine">Founding price. Goes up to $50 at launch.</p></div></div>`; }
   setTheme('var(--sun)');
   return `<div class="cover fade"><img src="img/mlam.webp" alt=""><div class="in">
