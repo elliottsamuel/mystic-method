@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.71';
+const VERSION = 'v0.72';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -476,13 +476,16 @@ function dropsView() {
     <section class="sec">${body || '<p class="empty-note">No drops yet.</p>'}<button class="dash" style="margin-top:14px" data-act="new-drop">+ A new drop</button></section></div>`;
 }
 
+/* the five stages, painted: seed, sapling, branch, tree and timber in a row on one hill, each named beneath */
+const GROW_X = { seed: 18, sapling: 35, branch: 49, tree: 63, stump: 88 };
+const growArt = () => `<figure class="grow-art"><img src="img/w-trees.webp" alt="A seed, a sapling, a young branching tree, a full tree and a cut log in a row on a hill">${Object.keys(GROWTH).map(g => `<span style="left:${GROW_X[g]}%">${GROWTH[g]}</span>`).join('')}</figure>`;
 function ripplesView() {
   const list = S.ripples.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   return `<div><header class="phead trees-head"><div class="ttl"><h1>Trees</h1><p>Every idea starts as a seed. Plant it here, tend it, and watch the ones that matter grow into trees.</p></div></header>
     <section class="sec"><div class="glass catch" id="catch">${field({ name: 'idea', ph: 'Plant an idea…' })}<div class="btns" style="margin-top:10px"><button class="btn primary" data-act="add-ripple">Plant it</button></div></div>
-    ${list.length ? `<div class="list" style="margin-top:16px">${list.map(r => { const cur = byId(r.current_id);
+    ${list.length ? `${growArt()}<div class="list" style="margin-top:16px">${list.map(r => { const cur = byId(r.current_id);
       return `<button class="rip" data-act="ripple" data-id="${r.id}"><span class="gico">${GICON[r.growth] || GICON.seed}</span><span class="t">${esc(r.text)}<small>${GROWTH[r.growth] || 'Seed'}${cur ? ' · ' + esc(cur.title) : ''}</small></span></button>`; }).join('')}</div>`
-      : `<div class="grow-intro">${Object.keys(GROWTH).map(g => `<span>${GICON[g]}${GROWTH[g]}</span>`).join('<i>›</i>')}</div><p class="empty-note" style="margin-top:10px">Seed, sapling, branch, tree, timber. Each idea grows at its own pace, and timber is one you’ve cut down to build with later.</p>`}</section></div>`;
+      : `${growArt()}<p class="empty-note" style="margin-top:10px">Seed, sapling, branch, tree, timber. Each idea grows at its own pace, and timber is one you’ve cut down to build with later.</p>`}</section></div>`;
 }
 
 function crumbsOf(c) {
