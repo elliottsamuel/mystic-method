@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.48';
+const VERSION = 'v0.50';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -931,17 +931,17 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = fal
 
 /* ---------- welcome tour (new people) ---------- */
 const SLIDES = [
-  () => `<div class="bg">${lakeSvg(null, { all: true, view: TOUR_VIEW })}</div><small>Mystic Method</small><h1>Finally, one calm place for <em>everything</em> you want.</h1>
-    <p>Your dreams, your family, your body, your work, your purpose. All of it held in one beautiful place, so nothing that matters slips away again.</p>`,
-  () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>The Lake</small><h1>5 circles.<br><em>Your whole life.</em></h1>
-    <p>Self, Ohana, Collective, Afterglow and Kumara. Write how each one looks and feels when it’s true, and watch your days begin to arrange themselves around it.</p>`,
-  () => `<div class="bg"><div class="river-bg"></div></div><small>The River</small><h1>Always know <em>where you are</em>, and where you’re going.</h1>
-    <p>Every dream flows from A to B. When you can see both, the next step stops being a mystery and starts feeling obvious, even exciting.</p>
+  () => `<div class="bg">${lakeSvg(null, { all: true, view: TOUR_VIEW })}</div><small>Mystic Method</small><h1>What if getting there didn’t take <em>more effort?</em></h1>
+    <p>Every system you’ve tried lives in your head: more lists, more tracking, more push. This one starts with what you truly want. Get clear, get aligned, and let the next step find you.</p>`,
+  () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW })}</div><small>The Lake</small><h1>Stop growing one part of your life <em>at the cost of the rest.</em></h1>
+    <p>Self, Ohana, Collective, Afterglow, Kumara. Hold a vision for each of your 5 circles, how it looks and how it feels when it’s true, and your whole life starts moving together.</p>`,
+  () => `<div class="bg"><div class="river-bg"></div></div><small>The River</small><h1>Goals push.<br><em>A clear vision pulls.</em></h1>
+    <p>Say honestly where you are. Picture where you’re going, already true. The gap stops feeling like pressure and starts feeling like a current carrying you.</p>
     <div class="mini-ab"><div class="abrow b"><i>B</i><span>My book is out in the world, and readers love it.</span></div><div class="abgap"></div><div class="abrow a"><i>A</i><span>Three chapters written, and a lot of doubt.</span></div></div>`,
-  () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Today</small><h1>Do less.<br><em>Arrive sooner.</em></h1>
-    <p>A few small drops, placed on the right day, carry you further than a hundred to-do lists. Clarify, visualize, feel, follow, enjoy.</p>`,
-  () => `<div class="bg">${lakeSvg(2, { view: TOUR_VIEW })}</div><small>Trees</small><h1>Never lose a <em>brilliant idea</em> again.</h1>
-    <p>Speak it the moment it arrives. Watch it grow from seed to tree, and turn the best ones into something real with a single tap.</p>
+  () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Today</small><h1>Put down<br><em>the endless list.</em></h1>
+    <p>A few aligned actions, the ones that feel right today, carry you further than a hundred tasks you’re forcing. End each day lighter, not behind.</p>`,
+  () => `<div class="bg">${lakeSvg(2, { view: TOUR_VIEW })}</div><small>Trees</small><h1>Your best ideas <em>deserve to grow.</em></h1>
+    <p>They arrive in the shower, on a walk, mid-meditation, then vanish into a notes app you never open. Plant them here, tend them, and watch the right ones become real.</p>
     <div class="growrow">${Object.keys(GROWTH).map(g => `<span>${GICON[g]}${GROWTH[g]}</span>`).join('')}</div>`,
 ];
 const ADS = SLIDES.length;   // the frames people swipe through; after these comes their first current
@@ -986,7 +986,7 @@ async function plantFirst(f) {
 let tourAt = 0, tourSigned = false, tourCycle = 0;
 function openTour(signed) {
   tourSigned = !!signed; tourAt = 0;
-  tour.innerHTML = `<div class="tour-hdr"><div class="top"><span class="brand">Mystic <b>Method</b></span>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}<div class="dots">${SLIDES.map((_, j) => `<button class="${j === i ? 'on' : ''}" data-tour="go" data-i="${j}" aria-label="Frame ${j + 1}"></button>`).join('')}<span class="swipe">${i < ADS - 1 ? 'Swipe to see more' : ''}</span></div><div class="btns tour-go"><button class="btn primary" data-tour="start">Get started</button></div></section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}${tourSigned ? '' : `<section class="slide fl" data-i="${ADS + FLOW.length}"><div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Sign in</small><h1>Step <em>in.</em></h1>
+  tour.innerHTML = `<div class="tour-hdr"><div class="top"><span class="brand">Mystic <b>Method</b></span>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}</section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}<div class="tour-foot"><div class="dots">${SLIDES.map((_, j) => `<button data-tour="go" data-i="${j}" aria-label="Frame ${j + 1}"></button>`).join('')}<span class="swipe">Swipe to see more</span></div><button class="btn primary" data-tour="start">Get started</button></div>${tourSigned ? '' : `<section class="slide fl" data-i="${ADS + FLOW.length}"><div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Sign in</small><h1>Step <em>in.</em></h1>
     <form class="signForm" novalidate><p class="f-lede">Enter your email and I’ll send you a link. No password needed.</p>
     <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
     <p class="micnote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn" type="button" data-tour="go" data-i="0">Back</button><button class="btn primary" type="submit">Send my link</button></div></form></section>`}`;
@@ -1001,6 +1001,8 @@ function tourGo(i) {
   if (tourAt === tourLast()) { const f = tourAnswers(); $('.f-title', tour).textContent = firstTitle(f.want); $('.f-b', tour).textContent = one(f.b); $('.f-a', tour).textContent = one(f.a); }
   if (tourAt === ADS + 1) { const e = $('.slide.fl .echo', tour); if (e) e.textContent = firstTitle(tourAnswers().want) + '.'; }
   $$('.slide', tour).forEach(s => { const k = +s.dataset.i; s.classList.toggle('on', k === tourAt); s.classList.toggle('past', k < tourAt); });
+  const ft = $('.tour-foot', tour); if (ft) { ft.classList.toggle('gone', tourAt >= ADS); $$('.dots button', ft).forEach((b, k) => b.classList.toggle('on', k === tourAt));
+    const sw = $('.swipe', ft); if (sw) sw.classList.toggle('hide', tourAt >= ADS - 1); }
   clearInterval(tourCycle);
   if (tourAt === 1) { let p = 1; tourCycle = setInterval(() => { p = p % 5 + 1; $$('#tourLake .ring-hl').forEach(g => g.classList.toggle('on', +g.dataset.ring === p)); }, 1300); }
 }
