@@ -1111,3 +1111,9 @@ body{background:var(--bg)}
 .sheeted .slide.peek:not(.fl):not(.ws){opacity:1;transform:translateX(var(--px,115vw))}
 .sheeted .slide.drag:not(.fl),.sheeted .slide.peek:not(.fl){transition:none}
 .sheeted .slide:not(.fl):not(.ws)>*:not(.bg){opacity:1!important;transform:none!important;transition:none!important}
+/* the loader’s rings rise straight out of the wordmark: centred on it, starting at its edges, no drift */
+.smoke i{left:-120px;top:-36px;width:240px;height:72px;transform:scale(.8)}
+@keyframes smoke{0%{opacity:0;transform:scale(.8);border-width:8px}
+  15%{opacity:.55}
+  60%{opacity:.3;border-width:4px}
+  100%{opacity:0;transform:scale(2.1);border-width:2px;filter:blur(10px)}}
