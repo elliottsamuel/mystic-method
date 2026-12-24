@@ -1155,3 +1155,19 @@ body{background:var(--bg)}
   20%{opacity:.5}
   65%{opacity:.25;border-width:4px}
   100%{opacity:0;transform:scale(2.2);border-width:2px;filter:blur(10px)}}
+/* the river reaches well under the lake (or the trees) and fades out there itself, so neither painting ever shows an edge */
+.strip-river.fr{-webkit-mask-image:linear-gradient(270deg,transparent,#000 150px);mask-image:linear-gradient(270deg,transparent,#000 150px)}
+.strip-river.fl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 150px);mask-image:linear-gradient(90deg,transparent,#000 150px)}
+/* feather the whole page at the seam, not just its painting, so no layer on it shows an edge */
+.strip-p[data-i="0"] .hero,.strip-p[data-i="4"] .phead{-webkit-mask-image:none;mask-image:none}
+.strip-p[data-i="0"]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 220px);mask-image:linear-gradient(90deg,transparent,#000 220px)}
+.strip-p[data-i="4"]{-webkit-mask-image:linear-gradient(270deg,transparent,#000 220px);mask-image:linear-gradient(270deg,transparent,#000 220px)}
+.strip-river.fr{-webkit-mask-image:linear-gradient(270deg,transparent 40px,#000 200px);mask-image:linear-gradient(270deg,transparent 40px,#000 200px)}
+.strip-river.fl{-webkit-mask-image:linear-gradient(90deg,transparent 40px,#000 200px);mask-image:linear-gradient(90deg,transparent 40px,#000 200px)}
+.strip.to-lake .strip-p[data-i="1"]{-webkit-mask-image:linear-gradient(270deg,transparent,#000 220px);mask-image:linear-gradient(270deg,transparent,#000 220px)}
+.strip.to-trees .strip-p[data-i="3"]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 220px);mask-image:linear-gradient(90deg,transparent,#000 220px)}
+.strip.to-lake .strip-p[data-i="1"]{-webkit-mask-image:linear-gradient(270deg,transparent,#000 var(--mk1,220px));mask-image:linear-gradient(270deg,transparent,#000 var(--mk1,220px))}
+.strip.to-trees .strip-p[data-i="3"]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--mk3,220px));mask-image:linear-gradient(90deg,transparent,#000 var(--mk3,220px))}
+/* leaving, the menu stays on its nail: it swings back out the way it came in, one smooth arc on the same hinge, fading only at the very end */
+#menu.out .menu-sw{animation:menuHingeOut .5s cubic-bezier(.45,0,.75,.4) both}
+@keyframes menuHingeOut{0%{transform:rotate(0);opacity:1}82%{opacity:1}100%{transform:rotate(-100deg);opacity:0}}

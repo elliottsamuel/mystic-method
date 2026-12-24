@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.84';
+const VERSION = 'v0.86';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -327,7 +327,7 @@ function paintNav() {
     x0 = t.clientX; i0 = +pl.style.getPropertyValue('--i') || 0; moved = false; }, { passive: true });
   nav.addEventListener('touchmove', e => { if (x0 == null) return; const dx = e.touches[0].clientX - x0; if (!moved && Math.abs(dx) < 6) return;
     if (!moved) cancelAnimationFrame(lensRide.raf);
-    moved = true; lead(Math.max(-.15, Math.min(4.15, i0 + dx / step()))); }, { passive: true });
+    moved = true; lead(Math.max(0, Math.min(4, i0 + dx / step()))); }, { passive: true });
   /* one canvas: all five pages laid side by side on a single strip that slides with the lens, the same way it goes.
      The River, Today and Drops pages share one flowing river painting that holds still behind them while you move
      between them. Toward the lake or the trees, the river travels with its page like the rest of the sheet, and the
@@ -340,7 +340,10 @@ function paintNav() {
     const views = [lakeView, riverView, todayView, dropsView, ripplesView];
     strip = document.createElement('div'); strip.className = 'strip'; strip.setAttribute('aria-hidden', 'true');
     strip.innerHTML = `<div class="strip-river"></div>` + views.map((v, i) => `<div class="strip-p" data-i="${i}">${i === startTab ? app.innerHTML : v()}</div>`).join('');
-    document.body.appendChild(strip); app.style.visibility = 'hidden';
+    /* the sheet fades in over the page (never pops), and the page hides only once it is covered */
+    strip.style.opacity = '0'; document.body.appendChild(strip); const st = strip;
+    requestAnimationFrame(() => { st.style.transition = 'opacity .16s ease-out'; st.style.opacity = '1'; });
+    clearTimeout(build.t); build.t = setTimeout(() => { if (strip === st) app.style.visibility = 'hidden'; }, 170);
     panels = [...strip.querySelectorAll('.strip-p')]; river = strip.querySelector('.strip-river'); };
   const lead = f => {
     if (!strip) build();
@@ -351,7 +354,8 @@ function paintNav() {
        under the neighbouring painting, whose edge fades over it, so the seam is soft and travels with the sheet */
     const shift = f < 1 ? (f - 1) * W : f > 3 ? (f - 3) * W : 0;
     river.style.transform = `translate3d(${Math.round(shift)}px,0,0)`;
-    river.style.left = (f > 3 ? -FEATHER : 0) + 'px'; river.style.right = (f < 1 ? -FEATHER : 0) + 'px';
+    river.style.left = (f > 3 ? -2 * FEATHER : 0) + 'px'; river.style.right = (f < 1 ? -2 * FEATHER : 0) + 'px';
+    river.classList.toggle('fr', f < 1); river.classList.toggle('fl', f > 3); strip.classList.toggle('to-lake', f < 1); strip.classList.toggle('to-trees', f > 3); strip.style.setProperty('--mk1', Math.round(220 * Math.min(1, Math.max(0, 1 - f) * 4)) + 'px'); strip.style.setProperty('--mk3', Math.round(220 * Math.min(1, Math.max(0, f - 3) * 4)) + 'px');
     strip.style.setProperty('--fl', FEATHER + 'px'); strip.style.setProperty('--ft', FEATHER + 'px');
     /* the river darkens for its text only as its own pages come into view */
     river.style.setProperty('--dark', Math.max(0, Math.min(1, f, 4 - f)).toFixed(3));
@@ -362,7 +366,8 @@ function paintNav() {
     const t = TABS[k][0];
     if (t !== S.tab || S.detail) { S.tab = t; S.detail = null; if (t === 'lake') S.circle = null; navDir = ''; history.replaceState({ tab: t }, '');
       render.inVT = true; try { render(); } finally { render.inVT = false; } }
-    app.style.visibility = ''; strip.remove(); strip = null; panels = []; };
+    clearTimeout(build.t); app.style.visibility = ''; const st = strip; strip = null; panels = [];
+    st.style.transition = 'opacity .18s ease-in'; st.style.opacity = '0'; setTimeout(() => st.remove(), 200); };
   const glide = (from, to, dur, ease) => { cancelAnimationFrame(lensRide.raf); const t0 = performance.now();
     const tick = now => { const u = Math.min(1, (now - t0) / dur); lead(from + (to - from) * ease(u));
       if (u < 1) lensRide.raf = requestAnimationFrame(tick); else finish(to); };
