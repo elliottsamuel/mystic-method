@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.73';
+const VERSION = 'v0.74';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -326,39 +326,54 @@ function paintNav() {
     if (Math.abs(t.clientX - (r.left + r.width / 2)) > 34) return;
     x0 = t.clientX; i0 = +pl.style.getPropertyValue('--i') || 0; moved = false; }, { passive: true });
   nav.addEventListener('touchmove', e => { if (x0 == null) return; const dx = e.touches[0].clientX - x0; if (!moved && Math.abs(dx) < 6) return;
-    if (!moved) { cancelAnimationFrame(lensRide.raf); app.style.transition = 'none'; app.style.willChange = 'transform'; app.classList.add('riding'); }
-    moved = true; const pl = pill(); pl.classList.add('drag'); lead(Math.max(-.15, Math.min(4.15, i0 + dx / step()))); }, { passive: true });
-  /* the page rides along with the lens: it slides the way the lens goes and fades as it leaves; past halfway the next page takes its place, coming in from the side the lens is leaving */
-  const show = k => { const t = TABS[k][0]; if (t === S.tab && !S.detail) return;
-    S.tab = t; S.detail = null; if (t === 'lake') S.circle = null; navDir = ''; history.replaceState({ tab: t }, '');
-    render.inVT = true; try { render(); } finally { render.inVT = false; } };
-  const lead = f => { const k = Math.round(Math.max(0, Math.min(4, f))); show(k);
+    if (!moved) cancelAnimationFrame(lensRide.raf);
+    moved = true; lead(Math.max(-.15, Math.min(4.15, i0 + dx / step()))); }, { passive: true });
+  /* one sheet: all five pages laid side by side on a single strip that slides with the lens, the same way it goes.
+     The River, Today and Drops pages share one flowing river painting that holds still behind them;
+     the lake and the trees dissolve into it across their seams, so the whole bar reads as one drawn sheet */
+  const FEATHER = 140;
+  let strip = null, panels = [], river = null, startTab = 0;
+  const build = () => {
+    startTab = Math.max(0, TABS.findIndex(t => t[0] === S.tab));
+    if (window.scrollY > 0) window.scrollTo(0, 0);
+    const views = [lakeView, riverView, todayView, dropsView, ripplesView];
+    strip = document.createElement('div'); strip.className = 'strip'; strip.setAttribute('aria-hidden', 'true');
+    strip.innerHTML = `<div class="strip-river"></div>` + views.map((v, i) => `<div class="strip-p" data-i="${i}">${i === startTab ? app.innerHTML : v()}</div>`).join('');
+    document.body.appendChild(strip); app.style.visibility = 'hidden';
+    panels = [...strip.querySelectorAll('.strip-p')]; river = strip.querySelector('.strip-river'); };
+  const lead = f => {
+    if (!strip) build();
     const pl = pill(); if (pl) { pl.classList.add('drag'); pl.style.setProperty('--i', f); }
-    const d = f - k; app.style.transform = `translateX(${(d * innerWidth * .5).toFixed(1)}px)`;
-    app.style.setProperty('--d', d.toFixed(4)); app.style.setProperty('--o', Math.max(.12, 1 - Math.abs(d) * 1.5).toFixed(3));
-    /* the river pages share one painting: it stays put and pans across, so moving between them feels like travelling along the river */
-    const g = Math.max(1, Math.min(3, f)), P = [[15, 58], [50, 50], [85, 42]], a = Math.min(1, Math.floor(g - 1)), u = g - 1 - a;
-    app.style.setProperty('--bgx', (P[a][0] + (P[a + 1][0] - P[a][0]) * u).toFixed(2) + '%'); app.style.setProperty('--bgy', (P[a][1] + (P[a + 1][1] - P[a][1]) * u).toFixed(2) + '%'); };
-  const clean = () => { app.classList.remove('riding'); app.style.transform = ''; app.style.transition = ''; app.style.willChange = '';
-    ['--d', '--o', '--bgx', '--bgy'].forEach(v => app.style.removeProperty(v)); };
-  const end = () => { if (x0 == null) return; x0 = null; const pl = pill(); if (!moved) return; pl.classList.remove('drag');
-    const k = Math.round(Math.max(0, Math.min(4, +pl.style.getPropertyValue('--i')))); quiet = Date.now();
-    const from = +pl.style.getPropertyValue('--i'), t0 = performance.now(), dur = 260 + 300 * Math.abs(k - from);
-    const tick = now => { const u = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - u, 3); lead(from + (k - from) * e);
-      if (u < 1) lensRide.raf = requestAnimationFrame(tick); else { pl.classList.remove('drag'); pl.style.setProperty('--i', k); clean(); } };
-    pl.classList.add('drag'); lensRide.raf = requestAnimationFrame(tick); quiet = Date.now(); };
+    const W = innerWidth;
+    panels.forEach((n, i) => { n.style.transform = `translate3d(${Math.round((f - i) * W)}px,0,0)`; });
+    /* the river shows where its three pages are, reaching a little under the lake and the trees for the dissolve */
+    /* the dissolve only opens once the sheet is moving, so nothing shifts the moment you pick up the lens */
+    const fl = FEATHER * Math.max(0, Math.min(1, f / .3)), ft = FEATHER * Math.max(0, Math.min(1, (4 - f) / .3));
+    strip.style.setProperty('--fl', fl.toFixed(1) + 'px'); strip.style.setProperty('--ft', ft.toFixed(1) + 'px');
+    const L = (f - 3) * W - ft, R = f * W + fl;
+    river.style.clipPath = `inset(0 ${Math.max(0, W - R).toFixed(1)}px 0 ${Math.max(0, L).toFixed(1)}px)`;
+    const g = Math.max(1, Math.min(3, f)), P = [15, 50, 85], a = Math.min(1, Math.floor(g - 1)), u = g - 1 - a;
+    river.style.backgroundPositionX = (P[a] + (P[a + 1] - P[a]) * u).toFixed(2) + '%'; };
+  const finish = k => { const pl = pill(); pl.classList.remove('drag'); pl.style.setProperty('--i', k); quiet = Date.now();
+    if (!strip) return;
+    const t = TABS[k][0];
+    if (t !== S.tab || S.detail) { S.tab = t; S.detail = null; if (t === 'lake') S.circle = null; navDir = ''; history.replaceState({ tab: t }, '');
+      render.inVT = true; try { render(); } finally { render.inVT = false; } }
+    app.style.visibility = ''; strip.remove(); strip = null; panels = []; };
+  const glide = (from, to, dur, ease) => { cancelAnimationFrame(lensRide.raf); const t0 = performance.now();
+    const tick = now => { const u = Math.min(1, (now - t0) / dur); lead(from + (to - from) * ease(u));
+      if (u < 1) lensRide.raf = requestAnimationFrame(tick); else finish(to); };
+    lensRide.raf = requestAnimationFrame(tick); };
+  const end = () => { if (x0 == null) return; x0 = null; if (!moved) return; quiet = Date.now();
+    const pl = pill(), from = +pl.style.getPropertyValue('--i'), k = Math.round(Math.max(0, Math.min(4, from)));
+    glide(from, k, 260 + 320 * Math.abs(k - from), u => 1 - Math.pow(1 - u, 3)); };
   nav.addEventListener('touchend', end, { passive: true }); nav.addEventListener('touchcancel', end, { passive: true });
-  /* a tap rides the same way: the lens glides to the tab and the pages pass by beneath it, one fading into the next */
   /* the flowing river is fetched once the app is idle, so it’s ready before the first ride */
   setTimeout(() => { const im = new Image(); im.src = 'img/river-flow.webp'; }, 4000);
+  /* a tap rides the same way: the lens glides to the tab and the sheet slides beneath it */
   window.lensRide = to => { const pl = pill(); if (!pl || pl.classList.contains('off') || x0 != null || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
     const from = +pl.style.getPropertyValue('--i') || 0; if (Math.round(from) === to) return false;
-    cancelAnimationFrame(lensRide.raf); app.style.transition = 'none'; app.style.willChange = 'transform'; app.classList.add('riding');
-    const t0 = performance.now(), dur = 420 + 160 * Math.abs(to - from);
-    const tick = now => { const u = Math.min(1, (now - t0) / dur), e = u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
-      lead(from + (to - from) * e);
-      if (u < 1) lensRide.raf = requestAnimationFrame(tick); else { pill().classList.remove('drag'); pill().style.setProperty('--i', to); clean(); quiet = Date.now(); } };
-    lensRide.raf = requestAnimationFrame(tick); return true; };
+    glide(from, to, 480 + 180 * Math.abs(to - from), u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2); return true; };
   /* the tap that ends a roll is not a tap on a tab */
   nav.addEventListener('click', e => { if (e.isTrusted && Date.now() - quiet < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();

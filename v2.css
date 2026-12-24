@@ -1015,3 +1015,19 @@ body{background:var(--bg)}
 /* while riding, the river painting comes alive: twelve frames of flowing water, played on a loop */
 #app.riding .phead:not(.trees-head):not(.tall){background-image:url(img/river-flow.webp),url(img/river.webp);background-size:auto 1200%,auto 118%;animation:riverFlow 1.5s steps(12,jump-none) infinite}
 @keyframes riverFlow{from{background-position-y:0%,var(--bgy)}to{background-position-y:100%,var(--bgy)}}
+
+/* the sheet the lens slides: five pages side by side, under the header and the tab bar */
+.strip{position:fixed;inset:0;z-index:20;overflow:hidden;background:var(--bg);pointer-events:none;contain:strict}
+.strip-p{position:absolute;top:0;left:0;width:100vw;height:100%;overflow:hidden;will-change:transform}
+.strip-river{position:absolute;top:0;left:0;right:0;height:250px;background:url(img/river-flow.webp) 50% 0/auto 1200%,url(img/river.webp) 50% 50%/cover;animation:riverFlow2 1.5s steps(12,jump-none) infinite}
+@keyframes riverFlow2{from{background-position-y:0%,50%}to{background-position-y:100%,50%}}
+.strip-p:is([data-i="1"],[data-i="2"],[data-i="3"]) .phead{background:none}
+.strip-p .view,.strip-p .page-in{animation:none}
+/* the lake fades into the river along its edge that meets it; the trees do the same on theirs */
+.strip-p[data-i="0"] .hero{-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fl,0px));mask-image:linear-gradient(90deg,transparent,#000 var(--fl,0px))}
+.strip-p[data-i="4"] .phead{-webkit-mask-image:linear-gradient(270deg,transparent,#000 var(--ft,0px));mask-image:linear-gradient(270deg,transparent,#000 var(--ft,0px))}
+.strip-p{isolation:isolate}
+.strip-p .hero{background:var(--bg)}
+.strip *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.strip .lakecap .state{background:none!important;border-color:transparent!important;box-shadow:none!important}
+.strip-river::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,20,36,.55),rgba(12,20,36,.05) 35%,rgba(12,20,36,.6) 75%,var(--bg))}
