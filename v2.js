@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v0.87';
+const VERSION = 'v0.88';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -358,7 +358,7 @@ function paintNav() {
     river.classList.toggle('fr', f < 1); river.classList.toggle('fl', f > 3); strip.classList.toggle('to-lake', f < 1); strip.classList.toggle('to-trees', f > 3); strip.style.setProperty('--mk0', Math.round(220 * Math.min(1, Math.max(0, f) * 4)) + 'px'); strip.style.setProperty('--mk4', Math.round(220 * Math.min(1, Math.max(0, 4 - f) * 4)) + 'px'); strip.style.setProperty('--mk1', Math.round(220 * Math.min(1, Math.max(0, 1 - f) * 4)) + 'px'); strip.style.setProperty('--mk3', Math.round(220 * Math.min(1, Math.max(0, f - 3) * 4)) + 'px');
     strip.style.setProperty('--fl', FEATHER + 'px'); strip.style.setProperty('--ft', FEATHER + 'px');
     /* the river darkens for its text only as its own pages come into view */
-    river.style.setProperty('--dark', Math.max(0, Math.min(1, f, 4 - f)).toFixed(3));
+    river.style.setProperty('--dark', Math.max(0, Math.min(1, f)).toFixed(3));   // toward the trees it keeps its shade: the trees page covers it
     const g = Math.max(1, Math.min(3, f)), P = [15, 50, 85], a = Math.min(1, Math.floor(g - 1)), u = g - 1 - a;
     river.style.backgroundPositionX = (P[a] + (P[a + 1] - P[a]) * u).toFixed(2) + '%';
     const Y = [58, 50, 42]; river.style.setProperty('--bgy', (Y[a] + (Y[a + 1] - Y[a]) * u).toFixed(2) + '%'); };
@@ -893,10 +893,11 @@ function openMenu() {
 }
 function closeMenu(now) {
   const m = $('#menu'); if (!m) return;
-  const me = $('.me'); if (me) { me.classList.remove('hide'); me.setAttribute('aria-expanded', 'false'); }
+  /* the avatar stays hidden until the menu has swung all the way off its nail, so there is only ever one pin */
+  const me = $('.me'); if (me) me.setAttribute('aria-expanded', 'false');
   m.classList.remove('in'); m.classList.add('out'); dimBars(false);
-  if (now) { m.parentNode.removeChild(m); return; }
-  setTimeout(() => m.parentNode && m.parentNode.removeChild(m), 520);
+  if (now) { if (me) me.classList.remove('hide'); m.parentNode.removeChild(m); return; }
+  setTimeout(() => { if (me) me.classList.remove('hide'); m.parentNode && m.parentNode.removeChild(m); }, 500);
 }
 
 /* ---------- taps ---------- */
