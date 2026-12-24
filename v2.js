@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.06';
+const VERSION = 'v1.07';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1637,6 +1637,17 @@ async function start() {
     if ((session.user.user_metadata || {}).mm_first) client.auth.updateUser({ data: { mm_first: null } }).catch(() => {});   // their words live only in their own rows
   };
   client.auth.onAuthStateChange((_e, s) => setTimeout(() => onSession(s), 0));
+}
+/* arriving from the journey page’s third step: a full-screen word that echoes the card, then the welcome */
+if (qs.get('from') === 'artist') {
+  const o = document.createElement('div'); o.className = 'arrive';
+  o.innerHTML = `<div class="arrive-in"><small>Step three</small><h1>Being the artist you <em>came here to be</em></h1>
+    <p>starts with getting clear on what you actually want.</p>
+    <div class="btns"><button class="btn" type="button" data-arrive="back">Back</button><button class="btn primary" type="button" data-arrive="go">Begin</button></div></div>`;
+  document.body.appendChild(o); requestAnimationFrame(() => o.classList.add('on'));
+  o.addEventListener('click', e => { const b = e.target.closest('[data-arrive]'); if (!b) return;
+    if (b.dataset.arrive === 'back') { if (history.length > 1) history.back(); else location.href = 'https://midlife-mystic.com/'; return; }
+    o.classList.remove('on'); setTimeout(() => o.remove(), 700); });
 }
 start();
 })();
