@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.71';
+const VERSION = '0.72';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -44,6 +44,8 @@ const QH = [DOOR,
   { k: 'working', kick: 'Where you are', h: 'What’s working beautifully <em>already?</em>', ph: 'What’s working is…' },
   { k: 'more', kick: 'What’s next', h: 'What are you excited to do <em>more</em> of?', chips: ['Reach more of the right people', 'Share my story more fully', 'Make my marketing feel like me', 'Create something bigger'], ph: 'I’m excited to…' },
   { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would you be in <em>5 months?</em>', ph: 'In five months…' },
+  { k: 'meaning', kick: 'Why it matters', h: 'What would it mean to you to <em>have this?</em>', ph: 'It would mean…' },
+  { k: 'future', kick: 'The future you', h: 'Describe the you who’s already <em>living it.</em>', ph: 'I’m…' },
 ];
 const QN = [DOOR,
   { k: 'kind', kick: 'Your idea', h: 'What’s the idea that won’t stop <em>calling you?</em>',
@@ -55,6 +57,8 @@ const QN = [DOOR,
   { k: 'offer', kick: 'What you’ll give them', h: 'What will your idea give <em>{n}?</em>', ph: 'It gives {n}…' },
   { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['Just an idea, still in my head', 'I’ve sketched it out', 'I’ve started building it', 'It’s out there, and ready to grow'], ph: 'Where it’s at…' },
   { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would you be with this in <em>5 months?</em>', ph: 'In five months…' },
+  { k: 'meaning', kick: 'Why it matters', h: 'What would it mean to you to <em>have this?</em>', ph: 'It would mean…' },
+  { k: 'future', kick: 'The future you', h: 'Describe the you who’s already <em>living it.</em>', ph: 'I’m…' },
 ];
 let Q = QN; const syncQ = () => { Q = S.a.door === 'have' ? QH : QN; };
 const STEPS = QN.length;
@@ -77,7 +81,7 @@ const NAMES = ['Maya', 'Rosa', 'Dev', 'Grace', 'Marcus', 'Lena', 'Sam', 'Priya',
     x.globalAlpha = 1; requestAnimationFrame(loop); };
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(loop);
 })();
-const CP = [[4, 20], [17, 9], [31, 22], [44, 10], [58, 22], [71, 10], [85, 22], [98, 10], [112, 16]];
+const CP = [[4, 20], [14.8, 9], [25.6, 22], [36.4, 10], [47.2, 22], [58, 10], [68.8, 22], [79.6, 10], [90.4, 22], [101.2, 10], [112, 16]];
 const dots = i => `<svg class="cons" viewBox="0 0 118 30" aria-label="Question ${i + 1} of ${Q.length}">${CP.slice(1).map((p, j) => `<line x1="${CP[j][0]}" y1="${CP[j][1]}" x2="${p[0]}" y2="${p[1]}" class="${j < i ? 'lit' : ''}"/>`).join('')}${CP.map((p, j) => `<circle cx="${p[0]}" cy="${p[1]}" r="${j === i ? 4.2 : 3}" class="${j === i ? 'on' : j < i ? 'done' : ''}"/>`).join('')}</svg>`;
 const mins = () => S.won ? `<span class="mins${S.left < 60 ? ' low' : ''}" aria-live="polite" style="--p:${Math.max(0, Math.min(1, S.left / ((S.cap || S.left) || 1)))}">${S.left > 0 ? mmss(S.left) : 'Time’s up'}</span>` : '';
 const top = right => `<header class="top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a><span class="topr">${right || ''}${mins()}</span></header>`;
@@ -551,6 +555,8 @@ const VOICE = {   // whose voice each answer is in, so the options read right
   goal: 'in their own voice, bold and concrete, as if it already happened',
   working: 'in their own voice, naming something specific that already works in their business or practice, never implying anything is failing',
   more: 'in their own voice, starting with a verb, excited',
+  meaning: 'in their own voice, what having it would mean to them and how it would feel, deeper than money or success, starting with “It would mean…” or “I’d feel…”',
+  future: 'in their own voice and the present tense, as the person who already has it: who they are now, how their days feel, starting with “I…”, warm and a little vivid',
 };
 const optKey = q => q.k + '|' + Q.slice(0, Q.indexOf(q)).map(x => S.a[x.k] || '').join('|');
 const opts = q => q.chips || (S.opts && S.opts[optKey(q)]);
@@ -603,6 +609,7 @@ const RV = s => [
   { tag: 'The line between you', say: s.bridge, you: 'Oh. Wow.' },
   { tag: 'A first glimpse of your message', say: s.message, you: 'That’s me' },
   { tag: 'Your very next step', say: s.step, you: 'I can do that' },
+  { tag: 'The you who’s already there', say: s.future, you: 'That’s who I am' },
   { tag: '', say: s.cheer, you: 'Thank you, Mystica' },
 ].filter(p => p.say);
 function reveal() {
@@ -626,6 +633,7 @@ const snapCard = s => `<article class="snap">
     </div>
     <p class="bridge"><span>the line between you</span>${esc(curly(s.bridge))}</p>
     <div class="next"><i class="tape"></i><h3>your next step</h3><p>${esc(curly(s.step))}</p></div>
+    ${s.future ? `<p class="bridge future"><span>the you who’s already there</span>${esc(curly(s.future))}</p>` : ''}
     <p class="cheer">${esc(curly(s.cheer))} <span>— Mystica</span></p></article>`;
 
 function snapshot() {

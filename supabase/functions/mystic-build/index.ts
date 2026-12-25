@@ -46,6 +46,7 @@ Reply with JSON only:
  "them": {"now": "the person they imagined, by name, and what they’re living with now, one short sentence", "want": "what that person wants most, one short sentence"},
  "bridge": "one or two sentences connecting what they want to build with what those people want: the emotional heart of it",
  "step": "their very next step, the SCALE way: a moment of emotional connection with the person they imagined, not a task. Invite them to picture that person, by name, in a specific moment once what they’re building is working for them, and to notice how it feels, for that person and for themselves. Something they can do right now in about a minute, eyes closed if they like. One sentence, under 25 words, starting with a verb, warm and inviting. No writing, lists, research, planning or homework, and never ask them to find or contact real people. Use only what they shared: don’t assume their job or role (for example, don’t call it teaching unless they did)",
+ "future": "the version of them who already has this, from what they said it would mean and who they’d be: one or two sentences to them in the second person and present tense (“You…”), vivid, warm and true to their words, the high point of the snapshot",
  "message": "only if the notes above ask for it: a first glimpse of their Mystic Message, one or two sentences; otherwise leave it out",
  "cheer": "one short, specific, honest line of encouragement"}`,
   path: `They paid to keep going. Write their step-by-step build path for this idea, from where they are now to where they want to go: 6 steps, in order, each small enough to start this week, using AI tools where they truly help (for example: talk to 5 people from the audience; sketch the core screen; build a clickable prototype with an AI app builder; get 10 people using it; listen and refine; ask the first people to pay). Fit each step to their idea and their audience.
@@ -87,7 +88,7 @@ Deno.serve(async req => {
 
   const have = a.door === "have";
   const known = [
-    [have ? "What they’ve already built" : "Their idea", a.idea], ["Where they are with it", a.now], ["What’s already working", a.working], ["What they’re excited to do more of", a.more], ["Where they want it to go", a.goal],
+    [have ? "What they’ve already built" : "Their idea", a.idea], ["Where they are with it", a.now], ["What’s already working", a.working], ["What they’re excited to do more of", a.more], ["Where they want it to go", a.goal], ["What having it would mean to them", a.meaning], ["The version of them already living it", a.future],
     [have ? "One person they love serving (someone they’ve served or would love more of; a first name only)" : "The person they imagined building it for (made up, standing for the people they’ll serve)", a.pname], ["What life is like for that person now", a.who], ["What those people want most", a.want], ["What the idea will give them", a.offer],
   ].filter(([, v]) => clip(v)).map(([k, v]) => `${k}: “${clip(v)}”`).join("\n");
   const extra = [
