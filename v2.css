@@ -1548,3 +1548,8 @@ button.brand:active{transform:scale(.96)}
 .dfile{display:flex;align-items:center;gap:12px;margin:-6px 0 16px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.05);color:inherit;text-decoration:none}
 .dfile b{display:block;font-weight:500}.dfile small{display:block;color:var(--faint);font-size:12.5px}
 .field .opt{text-transform:none;letter-spacing:0;font-size:12px;color:var(--faint);margin-left:6px}
+/* drops without a current: at the top, asking for one */
+.loose{margin:0 0 8px;padding:4px 14px 14px;border-radius:22px;border:1px dashed rgba(224,69,143,.55);background:rgba(224,69,143,.06)}
+.loose .sec-sub{margin-top:-6px;text-wrap:pretty}
+.loose .dash{margin-top:12px;border-color:rgba(224,69,143,.6);color:#ff8fc0}
+.nocur{font-weight:500;color:#ff8fc0}

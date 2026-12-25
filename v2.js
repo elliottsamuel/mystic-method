@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.55';
+const VERSION = 'v1.56';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -268,7 +268,7 @@ const impFirst = list => [...list].sort((a, b) => (isImp(b) ? 1 : 0) - (isImp(a)
 const dropLink = d => d.url ? `<a class="dlink" href="${esc(d.url)}" target="_blank" rel="noopener" aria-label="Open ${esc(linkIcon(d.url)[0])}" data-ev="drop_link">${linkIcon(d.url)[1]}</a>` : '';
 function dropRow(d, { showCurrent = true } = {}) {
   const cur = byId(d.current_id), done = doneOn(d);
-  const bits = [showCurrent && cur ? esc(cur.title) : '', d.step ? STEPS[d.step - 1] : '', d.scheduled_on && !d.repeats && d.scheduled_on !== today() ? fmtDate(d.scheduled_on) : ''].filter(Boolean).join(' · ');
+  const bits = [showCurrent ? (cur ? esc(cur.title) : '<b class="nocur">No current yet · tap to assign</b>') : '', d.step ? STEPS[d.step - 1] : '', d.scheduled_on && !d.repeats && d.scheduled_on !== today() ? fmtDate(d.scheduled_on) : ''].filter(Boolean).join(' · ');
   return `<div class="drow${done ? ' done' : ''}${isImp(d) ? ' imp' : ''}"><button class="tick${done ? ' on' : ''}" data-act="tick" data-id="${d.id}" aria-label="${done ? 'Not done yet' : 'Done'}"></button>
     <button class="t" data-act="drop" data-id="${d.id}"><span>${isImp(d) ? '<i class="impstar" aria-label="Important">★</i>' : ''}${esc(d.title)}</span>${bits ? `<small>${bits}</small>` : ''}</button>${dropLink(d)}</div>`;
 }
@@ -534,8 +534,13 @@ function todayView() {
 function dropsView() {
   const open = S.drops.filter(d => isOpen(d) && !(d.repeats && doneOn(d)));
   const lane = (n, list) => list.length ? `<h2 class="h2">${n}<span class="stepbadge">${list.length}</span></h2><div class="list">${list.map(d => dropRow(d)).join('')}</div>` : '';
-  const rest = open.filter(d => !isImp(d));
-  const body = lane('Important', open.filter(isImp)) + STEPS.map((s, i) => lane(s, rest.filter(d => d.step === i + 1))).join('') + lane('Not placed yet', rest.filter(d => !d.step));
+  /* drops that move no current yet sit at the very top, asking to be given one */
+  const loose = impFirst(open.filter(d => !d.current_id)), placed = open.filter(d => d.current_id), rest = placed.filter(d => !isImp(d));
+  const looseLane = loose.length ? `<div class="loose"><h2 class="h2">No current yet<span class="stepbadge">${loose.length}</span></h2>
+    <p class="sec-sub">Every drop flows best inside a current. Tap one to give it a current, or create a new current for it.</p>
+    <div class="list">${loose.map(d => dropRow(d)).join('')}</div>
+    <button class="dash" data-act="new-current">+ Create a current</button></div>` : '';
+  const body = looseLane + lane('Important', placed.filter(isImp)) + STEPS.map((s, i) => lane(s, rest.filter(d => d.step === i + 1))).join('') + lane('Not placed yet', rest.filter(d => !d.step));
   return `<div><header class="phead" style="background-position:85% 42%"><div class="ttl"><h1>Drops</h1><p>Every action, by where it is in the flow.</p></div></header>
     <section class="sec">${body || '<p class="empty-note">No drops yet.</p>'}<button class="dash" style="margin-top:14px" data-act="new-drop">+ A new drop</button></section></div>`;
 }
