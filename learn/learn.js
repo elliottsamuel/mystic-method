@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.206';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.207';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
 const EMBED = (location.search.match(/[?&]embed=(feedback|avatar|story)\b/) || [])[1] || null;
@@ -279,6 +279,7 @@ function home() {
     <div class="hpair"><button class="start-card" data-act="product" data-p="kumara"><img src="img/kumara-path.webp" alt="">
       <span class="sc-tx"><small>Free 5-day mini course</small><b>Align with your desire</b></span><i class="arr">→</i></button>
     ${kumCard()}</div></section>
+    ${stratCard()}
     <section class="hsec"><small class="ft-tag">Updates</small>
     <button class="upd-card" data-act="updates"><small>Latest update · ${fmtDay(UPDATES[0].d)}</small><b>${UPDATES[0].t}</b><span>${UPDATES[0].b.replace(/<[^>]+>/g, ' ').trim().split(/(?<=\.)\s/)[0]}</span><i class="arr">→</i></button></section>
     <div class="fcard"><small class="ft-tag">Explore the Meadow</small>
@@ -804,6 +805,49 @@ function updates() {
 }
 
 /* a product they don’t have yet: what it is, why it matters, and the way in */
+/* Your marketing strategy: what Mystica and they got clear on in their 25 minutes, in the five steps of the Mystic Method.
+   Written by Mystica from their own words (mystica_strategies, read by their email). Draft words for Mystic to change. */
+const MM_STEPS = ['Clarify your destination', 'Visualize the path', 'Feel the transformation', 'Follow your strategy', 'Be yourself'];
+const MYSTICA = '../build/';
+const stratOf = () => (S.strats || []).find(r => r.strategy)?.strategy || null;
+const sessOpen = () => (S.strats || []).find(r => r.session && r.session.left > 0 && r.session.paidId) || null;
+function stratCard() {
+  const st = stratOf(), so = sessOpen(); if (!st && !so) return '';
+  const min = so ? Math.max(1, Math.round(so.session.left / 60)) : 0;
+  return `<section class="hsec"><small class="ft-tag">Yours</small>
+    ${st ? `<button class="start-card strat-card" data-act="product" data-p="strategy"><span class="sc-tx"><small>Your marketing strategy · Part 1</small><b>${esc(st.title || 'Clarify your destination')}</b></span><i class="arr">→</i></button>` : ''}
+    ${so ? `<a class="start-card strat-card go-on" href="${MYSTICA}?resume=1"><span class="sc-tx"><small>Paused · ${min} minute${min === 1 ? '' : 's'} left</small><b>Continue with Mystica</b></span><i class="arr">→</i></a>` : ''}</section>`;
+}
+function strategyPage() {
+  setTheme('#FF4F9A');
+  const st = stratOf(), so = sessOpen(), min = so ? Math.max(1, Math.round(so.session.left / 60)) : 0;
+  const back = `<button class="ghost strat-back" data-act="product" data-p="home">← Back to the Meadow</button>`;
+  if (!st) return `<div class="strat fade">${back}<div class="sg-head"><span class="tag">Your marketing strategy</span><h1>Nothing here <em>yet.</em></h1>
+    <p>When you talk with Mystica, she’ll write up what you got clear on together, and it will wait for you here.</p>
+    <a class="solid pinkbtn" href="${MYSTICA}${so ? '?resume=1' : ''}">${so ? `Continue with Mystica · ${min} min left` : 'Talk with Mystica'}</a></div></div>`;
+  const f = (k, v) => v ? `<div class="sg-f"><small>${k}</small><p>${esc(v)}</p></div>` : '';
+  const y = st.you || {}, t = st.them || {}, who = t.name || 'The person you serve';
+  const lockd = i => `<div class="sg-step lock"><span class="sg-n">${i + 1}</span><div><b>${MM_STEPS[i]}</b><p>Mystica can take you through this next.</p></div></div>`;
+  return `<div class="strat fade">${back}
+    <div class="sg-head"><span class="tag">Your marketing strategy · Part 1</span>
+      <h1>${esc(st.title || 'Where you’re going')}</h1>${st.line ? `<p class="sg-line">${esc(st.line)}</p>` : ''}
+      <p class="fine">Written by Mystica from what you shared${st.made ? ', ' + new Date(st.made).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : ''}.</p></div>
+    <div class="sg-step open"><span class="sg-n">1</span><div><b>${MM_STEPS[0]}</b>
+      <div class="sg-side"><h3>You</h3>${f('Where you are', y.now)}${f('Where you’re going', y.want)}${f('Why it matters', y.why)}${f('How it will feel', y.feel)}</div>
+      <div class="sg-side"><h3>${esc(who)}</h3>${f('Where they are', t.now)}${f('Where they want to be', t.want)}${f('Why it matters to them', t.why)}${f('How it will feel for them', t.feel)}</div>
+      ${st.through ? `<div class="sg-side"><h3>A way through</h3><p>${esc(st.through)}</p></div>` : ''}
+      ${st.remember ? `<blockquote class="sg-rem">${esc(st.remember)}</blockquote>` : ''}</div></div>
+    ${st.ways?.length ? `<div class="sg-step open"><span class="sg-n">2</span><div><b>${MM_STEPS[1]}</b><p class="sg-sub">Possibilities you dreamed up, if anything were possible:</p>
+      <div class="sg-ways">${st.ways.map(w => `<span>${esc(w)}</span>`).join('')}</div>${st.next ? `<p class="sg-next">${esc(st.next)}</p>` : ''}</div></div>`
+      : `<div class="sg-step lock"><span class="sg-n">2</span><div><b>${MM_STEPS[1]}</b><p>${esc(st.next || 'Mystica can take you through this next.')}</p></div></div>`}
+    ${[2, 3, 4].map(lockd).join('')}
+    <div class="sg-more">${so ? `<a class="solid pinkbtn" href="${MYSTICA}?resume=1">Continue with Mystica · ${min} min left</a>` : ''}
+      <h2>Keep going with <em>Mystica.</em></h2>
+      <p>Time with Mystica is $100 an hour. Doors open in January for a whole year with her, 5 hours every month, for $500, with a limited number of spots.</p>
+      ${S.yearSpot ? '<p class="sg-ok">Your spot is saved. Mystic will let you know the moment doors open.</p>' : `<button class="solid ${so ? 'ghosty' : 'pinkbtn'}" data-act="year-spot">Save my spot</button>`}
+      <a class="ghost sg-sub2" href="https://midlifemystic.substack.com/" target="_blank" rel="noopener">Not yet? Follow along free on Substack ↗</a></div>
+  </div>`;
+}
 function locked(k) {
   if (k === 'mystic-method') { setTheme('var(--clay)');
     return `<div class="cover fade"><img src="img/mm-path-wide.webp" alt=""><div class="in">
@@ -980,8 +1024,8 @@ function render() {
   cancelAnimationFrame(meadowRaf);
   if (!S.user) { app.innerHTML = auth(); meadowLife(); return; }
   const p = S.product;
-  if (PRODUCTS[p]?.hidden && !has(p)) { S.product = 'home'; return render(); }   // a hidden product nobody switched on: there’s nothing to see
-  const body = p === 'admin' && isAdmin() ? admin() : p === 'love' ? lovePage() : p === 'home' ? home() : p === 'kumara' ? kumara() : p === 'cosmic' ? cosmicPage() : !has(p) ? locked(p) : p === 'mystic-method' ? course() : mlam();
+  if (p !== 'strategy' && PRODUCTS[p]?.hidden && !has(p)) { S.product = 'home'; return render(); }   // a hidden product nobody switched on: there’s nothing to see
+  const body = p === 'admin' && isAdmin() ? admin() : p === 'love' ? lovePage() : p === 'home' ? home() : p === 'strategy' ? strategyPage() : p === 'kumara' ? kumara() : p === 'cosmic' ? cosmicPage() : !has(p) ? locked(p) : p === 'mystic-method' ? course() : mlam();
   app.innerHTML = (S.as ? `<div class="asbar"><span>Viewing as ${esc(S.as)}</span><button data-act="view-exit">Back to admin</button></div>` : '') + top() + body;
   app.querySelectorAll('textarea').forEach(fit);
   if (p === 'home') { meadowLife(); kpPaint(); }
@@ -1043,6 +1087,8 @@ document.addEventListener('click', async e => {
     return; }
   if (act === 'intro') return intro();
   if (act === 'feedback') { menu(false); return feedback(); }
+  if (act === 'year-spot') { el.disabled = true; fetch(SB_URL + '/functions/v1/mystic-build', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY }, body: JSON.stringify({ mode: 'interest', what: 'mystica', email: S.user?.email, fields: { traffic_source: 'meadow' } }) })
+      .then(r => { if (!r.ok) throw 0; S.yearSpot = true; render(); }, () => { el.disabled = false; }).catch(() => { el.disabled = false; }); return; }
   if (act === 'updates') { menu(false); return updates(); }
   if (act === 'intro-done') return watched();
   if (act === 'intro-reset') { delete S.km.intro; store.saveProgress('kumara', S.km).catch(x => console.error(x)); dlg.close(); return render(); }
@@ -1224,15 +1270,16 @@ async function enter(user) {
   if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
   if (!app.querySelector('.boot')) app.innerHTML = BOOT;  // the dusk loading screen from index.html, kept until the Meadow draws
   try { await store.claim?.().catch(e => console.error(e));
-    [S.role, S.owns, S.mm, S.km, S.avatar] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara'), store.avatar().catch(() => null)]); }
+    [S.role, S.owns, S.mm, S.km, S.avatar] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara'), store.avatar().catch(() => null)]);
+    if (!DEMO && client) S.strats = (await client.from('mystica_strategies').select('visit,strategy,session,updated_at').order('updated_at', { ascending: false }).limit(10).then(r => r.data, () => null)) || []; }
   catch (e) { console.error(e); app.innerHTML = '<p class="loading">Couldn’t open your library. Please refresh.</p>'; return; }
   try { let w = null; try { w = localStorage.getItem('mm-want-pending'); } catch (e) {} w = w || S.user?.user_metadata?.want_2027 || null; if (w) { if (!S.km.want) { S.km.want = w;
       await store.saveProgress('kumara', S.km); } localStorage.removeItem('mm-want-pending'); } } catch (e) { console.error(e); showCheck('save failed: ' + (e.message || e)); }   /* never over an answer already in their account */
   showCheck('signed in');
   let p = location.hash.slice(1);
-  try { const f = (location.search.match(/[?&]for=([^&]+)/) || [])[1] || localStorage.getItem('mm-gate-for'); if (!PRODUCTS[p] && PRODUCTS[f] && f !== 'kumara') p = f; localStorage.removeItem('mm-gate-for'); } catch (e) {}   // they came for something: open it
-  if (location.search) history.replaceState(null, '', location.pathname + (PRODUCTS[p] ? '#' + p : ''));
-  S.product = PRODUCTS[p] || (p === 'admin' && isAdmin()) ? p : 'home';
+  try { const f = (location.search.match(/[?&]for=([^&]+)/) || [])[1] || localStorage.getItem('mm-gate-for'); if (!PRODUCTS[p] && (PRODUCTS[f] || f === 'strategy') && f !== 'kumara') p = f; localStorage.removeItem('mm-gate-for'); } catch (e) {}   // they came for something: open it
+  if (location.search) history.replaceState(null, '', location.pathname + (PRODUCTS[p] || p === 'strategy' ? '#' + p : ''));
+  S.product = PRODUCTS[p] || (p === 'admin' && isAdmin()) || p === 'strategy' ? p : 'home';
   if (EMBED) return openEmbed();
   render(); if (PRODUCTS[S.product]?.beta && !betaSeen()) betaNote(); else preview();
   try { if (sessionStorage.getItem('mm-as') && isAdmin()) viewAs(true); } catch (e) {}
