@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.70';
+const VERSION = 'v1.71';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -626,6 +626,16 @@ const CF_WANT = {
   5: [['To know why I’m here', 'I want to know why I’m here.'], ['To live my calling every day', 'I want to live my calling every day.'], ['To feel guided', 'I want to feel guided.'], ['To use my gifts fully', 'I want to use my gifts fully.'], ['Peace that I’m on my path', 'I want to know I’m on my path.']] };
 const CF_WHY = [['More time with my family', 'More time with my family.'], ['Freedom', 'Freedom to choose how I live.'], ['Peace of mind', 'Peace of mind.'], ['To feel fully alive', 'To feel fully alive.'], ['To give more', 'To give more to the people I love.'], ['Adventure', 'Adventure, and room to explore.']];
 const CF_WHY_Q = ['Why do you want that?', 'And what would that make possible?', 'And what would that open up for the people you love?'];
+/* what Mystica brings to each page when they go deeper: her question, three answers to tap, and the form her words take there */
+const CF_DEEP = [null,
+  { key: 'old', f: 'old', label: 'Who you’ve been', prompt: 'Tell me about the old you. What were you carrying back then?', opts: ['I was carrying a lot', 'I was just getting by', 'I didn’t know another way'], form: 'past tense, starting with “I used to”' },
+  { key: 'want', f: 'want', label: 'What you want', prompt: 'What would having this mean to you, deep down?', opts: ['I’d finally feel free', 'I’d know I’m enough', 'I could breathe again'], form: 'starting with “I want”' },
+  { key: 'why', f: 'why', label: 'Why it matters', prompt: 'Let’s go under the why. When did you first start wanting this?', opts: ['When I was a kid', 'After something hard', 'I’ve always wanted it'], form: 'one short reason, in their words' },
+  { key: 'scene', f: 'scene', label: 'Step into it', prompt: 'Let’s step into that moment together. What can you see, hear and feel?', opts: ['I can hear them laughing', 'I feel calm', 'I feel proud of myself'], form: 'present tense, a moment that’s already happening' },
+  { key: 'new', f: 'new', label: 'Who you are now', prompt: 'How does it feel to be this person, right now?', opts: ['Light', 'Strong', 'Like myself, finally'], form: 'present tense, starting with “I am” or “I’m”' },
+  { key: 'block', f: 'truth', label: 'What’s in the way', prompt: 'That voice had to come from somewhere. Would you be open to looking at where you first learned it? We can go gently.', opts: ['Yes, gently', 'Maybe from my childhood', 'Not today'], form: 'what the them who already has it would say to that voice' },
+  { key: 'step', f: 'step', label: 'One step', prompt: 'What would make this step feel easy, even joyful?', opts: ['Doing it with someone', 'Starting small', 'Making it fun'], form: 'one small action this week' },
+  { key: 'reveal', f: '', label: 'Who you’re becoming', prompt: 'Look at all of this together. What do you notice about yourself?', opts: ['I’ve come a long way', 'I’m stronger than I knew', 'I’m ready'], form: '' }];
 const CF_BLOCK = ['I don’t deserve it', 'Wanting this is selfish', 'I’ll be too much', 'It isn’t safe to have it', 'I have to earn it first', 'It’s too late for me'];
 function circleFlow(pos) {
   if (!pos || $('.cflow')) return;
@@ -663,8 +673,11 @@ function circleFlow(pos) {
       <div class="glass pcard first selfcard cf-card"></div>
       <div class="btns"><button class="btn" type="button" data-cf="back">Back</button><button class="btn primary" type="button" data-cf="save">I’m ready</button></div>`];
   const LAST = STEPS.length - 1, WHY = 3;
+  /* at the foot of every page, an invitation to go deeper with Mystica; she travels the whole journey with them */
+  const deepBar = () => window.MysticaMoment ? `<button type="button" class="cf-deep" data-cf="deep"><i class="cf-orb" aria-hidden="true"></i><span><b>Go deeper</b><small>Talk anything through with Mystica</small></span><b class="go" aria-hidden="true">›</b></button>` : '';
   const box = document.createElement('div'); box.className = 'tour cflow'; box.style.setProperty('--cc', c);
-  box.innerHTML = STEPS.map((h, i) => `<section class="slide${i ? '' : ' on'}" data-i="${i}">${h}</section>`).join('');
+  box.innerHTML = STEPS.map((h, i) => `<section class="slide${i ? '' : ' on'}" data-i="${i}">${h}${i ? deepBar() : ''}</section>`).join('');
+  const thread = {};
   document.body.appendChild(box); document.documentElement.classList.add('locked'); nav.hidden = true; fab.hidden = true;
   $$('textarea', box).forEach(grow); track('circle_flow_open', { circle: pos });
   let at = 0; const whys = [], blocks = [];
@@ -692,6 +705,13 @@ function circleFlow(pos) {
     if (t === 'say') { const ta = $(`[name="${b.dataset.f}"]`, box), line = b.dataset.s, on = !b.classList.contains('on'); b.classList.toggle('on', on);
       const parts = ta.value.split(/(?<=[.!?])\s+/).map(x => x.trim()).filter(Boolean).filter(x => x.replace(/[.!?]$/, '') !== line.replace(/[.!?]$/, ''));
       if (on) parts.push(/[.!?]$/.test(line) ? line : line + '.'); ta.value = parts.join(' '); grow(ta); track('circle_flow_chip', { circle: pos, f: b.dataset.f }); return; }
+    if (t === 'deep') { const stp = CF_DEEP[at] || CF_DEEP[1];
+      track('circle_flow_deep', { circle: pos, step: stp.key, resumed: !!(thread.msgs && thread.msgs.length) });
+      return MysticaMoment.open({ mode: 'deep', thread, step: stp, buy: VG_BUY, ctx: { pos },
+        getCtx: () => ({ pos, area: AREAS[pos - 1][0] + ': ' + AREAS[pos - 1][1], step: { q: $('.slide.on h1', box) ? $('.slide.on h1', box).textContent : '', form: stp.form },
+          answers: { 'who they’ve been': val('old'), 'what they want': val('want'), 'why it matters': whys.concat(val('why') ? [val('why')] : []), 'the moment lived as if it’s done': val('scene'),
+            'who they are, living it': val('new'), 'what doesn’t believe it yet': blocks, 'what they know now': val('truth'), 'their first step': val('step') } }),
+        onUse: text => { if (!stp.f) return; const ta = $(`[name="${stp.f}"]`, box); if (!ta) return; ta.value = text; grow(ta); ta.closest('.field') && ta.closest('.field').classList.add('glow'); } }); }
     if (t === 'pick') { const on = !b.classList.contains('on'); b.classList.toggle('on', on); const i = blocks.indexOf(b.dataset.s);
       if (on && i < 0) blocks.push(b.dataset.s); if (!on && i >= 0) blocks.splice(i, 1); track('circle_flow_block', { circle: pos }); return; }
     if (t === 'next') {

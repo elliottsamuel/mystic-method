@@ -51,10 +51,17 @@
 
   let el = null, st = null, rec = null, vv = window.visualViewport;
 
+  const DEEP_NEXT = ['Thank you for trusting me with that. What feels most important about it?',
+    'That took a lot to get through. What does it tell you about who you are?',
+    'If the you who already has this life were sitting with you now, what would they say?',
+    'Where do you feel that in your body right now?'];
+
   function open(opts) {
     close(true);
     const k = +opts.ctx.pos || 1, heavy = (opts.ctx.feelings || []).filter(f => HEAVY.includes(f));
-    st = { ...opts, k, msgs: [], userTurns: 0, ai: true, answers: [] };
+    const th = opts.mode === 'deep' && opts.thread ? opts.thread : null;
+    if (th && !th.msgs) Object.assign(th, { msgs: [], turns: 0, step: null, ai: true });
+    st = { ...opts, k, th, msgs: th ? th.msgs : [], userTurns: th ? th.turns : 0, ai: th ? th.ai : true, answers: [] };
     /* a short hello: one line that meets them where they are, and a gentler word if they're feeling low */
     const greet = opts.mode === 'bigger' ? 'Let’s see how big this can get. Two minutes?'
       : opts.mode === 'old' ? 'Who we’ve been can be tender. Want to talk it through? Two minutes.'
@@ -99,6 +106,7 @@
     fit(); vv && vv.addEventListener('resize', fit); vv && vv.addEventListener('scroll', fit);
     requestAnimationFrame(() => requestAnimationFrame(() => el && el.classList.add('up')));
     track('mystica_moment_open', { mode: st.mode, circle: k });
+    if (th) return deepBegin();
     const hi = 'Hi, I’m Mystica.' + (opts.mode === 'old' ? ' Who we’ve been can be tender.' : opts.mode === 'bigger' ? ' Let’s see how big this can get.' : ' Let’s dream a little.') + soft;
     setTimeout(() => el && say(hi), 450);
     setTimeout(() => el && begin(false), 1300);
@@ -128,11 +136,25 @@
     if (a === 'talk' || a === 'type') { begin(a === 'talk'); return; }
     if (a === 'mic') return rec ? stopMic() : startMic();
     if (a === 'use') { const t = el.querySelector('.mm-d').textContent.trim(); if (!t) return;
-      st.onUse && st.onUse(t); st.used = true; markMet(); track('mystica_moment_use', { mode: st.mode, turns: st.userTurns, ai: st.ai }); el.dataset.s = 'done'; stopMic(); return; }
+      st.onUse && st.onUse(t); st.used = true; markMet(); track('mystica_moment_use', { mode: st.mode, turns: st.userTurns, ai: st.ai });
+      if (st.th) return close(); el.dataset.s = 'done'; stopMic(); return; }
     if (a === 'notquite') { el.querySelector('.mm-draft').hidden = true; say(st.ai ? 'Tell me what’s missing, in a few words.' : 'Tell me a little more, in your own words.'); el.querySelector('textarea').placeholder = 'What’s missing?'; return; }
     if (a === 'pick') { b.classList.toggle('on'); const on = [...el.querySelectorAll('.mm-picks .on')].map(x => x.dataset.t); el.querySelector('.mm-d').textContent = on.join(' '); return; }
     if (a === 'opt') { const ta = el.querySelector('textarea'); ta.value = b.textContent; track('mystica_moment_opt', { mode: st.mode }); return send(); }
     if (a === 'more') track('mystica_moment_more', { mode: st.mode });
+  }
+
+  /* as a companion: the conversation so far comes back, and when they’ve moved to a new page she meets them there */
+  function deepBegin() {
+    const th = st.th, log = el.querySelector('.mc-log'), stp = st.step || {};
+    th.msgs.forEach(m => { const p = document.createElement('p'); p.className = (m.role === 'assistant' ? 'm' : 'u') + ' in'; p.textContent = m.text; log.appendChild(p); });
+    log.scrollTop = log.scrollHeight;
+    const fresh = !th.msgs.length, moved = th.step !== stp.key;
+    th.step = stp.key;
+    if (fresh) setTimeout(() => el && say('Hi, I’m Mystica. I’m right here the whole way. Go as deep as you like, about anything on any page.'), 450);
+    if (fresh || moved) setTimeout(() => { if (!el) return; if (!fresh) bubble('sep', stp.label || 'A new page'); say(stp.prompt || 'What’s coming up for you here?'); opts3(stp.opts); }, fresh ? 1300 : 350);
+    else setTimeout(() => el && opts3(stp.opts), 300);
+    track('mystica_moment_begin', { mode: 'deep', step: stp.key, resumed: !fresh });
   }
 
   function begin(talk) {
@@ -159,20 +181,24 @@
   async function send() {
     const ta = el.querySelector('textarea'), text = ta.value.trim(); if (!text || el.classList.contains('thinking')) return;
     stopMic(); opts3(null); ta.value = ''; grow(ta); ta.placeholder = SR ? 'Tap the mic and talk, or type' : 'Type here';
-    bubble('u', text); st.msgs.push({ role: 'user', text }); st.answers.push(text); st.userTurns++;
+    bubble('u', text); st.msgs.push({ role: 'user', text }); st.answers.push(text); st.userTurns++; if (st.th) st.th.turns = st.userTurns;
     el.querySelector('.mm-draft').hidden = true;
     const dots = bubble('m dots', ''); dots.innerHTML = '<i></i><i></i><i></i>'; el.classList.add('thinking');
     let r = null;
     if (st.ai) {
       try {
-        const res = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: st.mode, ctx: st.ctx, messages: st.msgs }) });
+        const ctx = st.th && st.getCtx ? st.getCtx() : st.ctx;
+        const res = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: st.mode, ctx, messages: st.msgs }) });
         r = await res.json().catch(() => ({}));
         if (!res.ok || !r.say) { st.ai = false; r = null; }
       } catch (e) { st.ai = false; }
+      if (st.th) st.th.ai = st.ai;
     }
     await new Promise(z => setTimeout(z, r ? 200 : 900));
     if (!el) return; dots.parentNode && dots.parentNode.removeChild(dots); el.classList.remove('thinking');
     if (r) { say(r.say); if (r.draft) offer(r.draft); else opts3(r.options); return; }
+    /* as a companion without the AI: she keeps listening, with gentle questions that go one layer down */
+    if (st.th) { const q = DEEP_NEXT[(st.th.turns - 1) % DEEP_NEXT.length]; say(q); return; }
     /* her written path: two questions, then their own lines to choose from */
     const n = st.answers.length;
     if (n <= 2 && NEXT[st.mode][n - 1]) { say(NEXT[st.mode][n - 1]); opts3(NEXT_OPTS[st.mode][n - 1]); return; }

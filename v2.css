@@ -1635,3 +1635,13 @@ html.self-was #hero>svg{filter:saturate(.55) brightness(.8)}
 .cf-row.new i{color:#ff8fc0}.cf-row.old i{color:#ffd27a}.cf-row.old span{color:rgba(255,226,170,.86)}
 .cf-row.step{padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}.cf-row.step i{color:var(--cc)}
 .cflow .slide{justify-content:flex-start}.cflow .slide>.bg+*{margin-top:auto}
+/* go deeper: Mystica at the foot of every page of the circle journey */
+.cf-deep{display:flex;align-items:center;gap:12px;width:100%;margin:16px 0 0;padding:11px 14px 11px 11px;border-radius:18px;border:1px solid rgba(255,143,192,.35);background:linear-gradient(120deg,rgba(224,69,143,.16),rgba(120,90,255,.12));color:#fff;text-align:left;cursor:pointer;font:inherit}
+.cf-deep span{flex:1;min-width:0}.cf-deep b{display:block;font:500 15.5px/1.2 var(--sans)}.cf-deep small{display:block;margin-top:2px;font:400 13px/1.3 var(--sans);color:rgba(238,241,247,.7)}
+.cf-deep .go{flex:none;font-size:22px;color:#ff8fc0}
+.cf-orb{flex:none;width:34px;height:34px;border-radius:50%;background:conic-gradient(from 200deg,#ff8fc4,#ffd27a,#7fe0c8,#8fc8ff,#b79bff,#ff8fc4);box-shadow:0 0 16px rgba(255,143,196,.55);animation:cfOrb 6s linear infinite}
+@keyframes cfOrb{to{rotate:360deg}}
+.cflow .slide>.cf-deep{opacity:1}
+.cflow .field.glow{box-shadow:0 0 0 2px var(--cc),0 0 24px -4px var(--cc);transition:box-shadow .6s}
+.mm-moment .mc-log p.sep{align-self:center;background:none!important;border:0!important;font:500 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:rgba(238,241,247,.5);padding:10px 0 2px}
+.slide .cf-deep small{text-transform:none!important;letter-spacing:0!important;font:400 13px/1.3 var(--sans)!important;color:rgba(238,241,247,.7)!important;margin:2px 0 0!important}

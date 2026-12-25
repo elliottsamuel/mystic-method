@@ -10,6 +10,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const MODEL = "claude-haiku-5-5";
 const TURNS = 7;              // their messages in one moment
+const TURNS_DEEP = 40;        // as a companion she travels a whole journey with them
 const PER_VISITOR = 40;       // replies a day for one visitor
 const ALL_VISITORS = 4000;    // replies a day for everyone together
 
@@ -45,6 +46,9 @@ Options: with each question, give three short answers they could tap if they’d
 Reply with JSON only, no other text: {"say": "what you say to them", "draft": null or "the draft", "options": ["…", "…", "…"] or null}. Put a draft only at step 3 or later, and when you do, "say" introduces it briefly and asks if it rings true.`;
 
 const RULES: Record<string, string> = {
+  deep: `This moment is different from a short welcome: you are their companion through a whole journey, and they chose to go deeper. Ignore the three-step pacing above. Follow them wherever they go, one question at a time, and stay with what matters most to them.
+What you’re here to help them see: how amazing they are. When they describe something hard they got through, reflect how hard it truly was, especially if it happened when they were a child, and what it says about their strength, their heart and who they are now. Help them notice things they hadn’t seen before. Before you explore childhood, ask if they’re open to it, and go only as far as they want; if they say not today, honour it warmly. Go gently: never push for painful detail, never diagnose or label, and if they seem overwhelmed, slow down and help them feel safe and present (their breath, their feet on the ground, where they are now).
+The page they’re on and what they’ve written so far are below. Offer a draft only when they ask for help putting it into words, or when what they said clearly answers the page, and write it in the form the page asks for.`,
   old: `This moment: they’re naming who they’ve been in this part of their life, the version of them that got them here. Hold it with respect, not judgement: that version helped them. The draft is in the past tense and starts with “I used to” (for example: “I used to run on empty, taking care of everyone but me.”).`,
   new: `This moment: they’re naming who they’re becoming in this part of their life. Help them feel it as already true. The draft is in the present tense, as if it’s already true, starting with “I’m” or “I” (for example: “I’m at home in my body and I trust myself.”).`,
   bigger: `This moment: they already wrote who they’re becoming. Help them see an even bigger version of it. Picture it a year from now going better than they dared hope, and ask what an even bigger version would look like. The draft keeps their words and stretches them, in the present tense, as if it’s already true.`,
@@ -66,14 +70,14 @@ Deno.serve(async req => {
   if (!Deno.env.get("ANTHROPIC_API_KEY")) return out({ error: "not_ready" }, 503);
 
   const body = await req.json().catch(() => ({}));
-  const mode = ["old", "new", "bigger"].includes(body.mode) ? body.mode : "new";
+  const mode = ["old", "new", "bigger", "deep"].includes(body.mode) ? body.mode : "new";
   const ctx = body.ctx || {};
-  const msgs = (Array.isArray(body.messages) ? body.messages : []).slice(-16)
+  const msgs = (Array.isArray(body.messages) ? body.messages : []).slice(mode === "deep" ? -30 : -16)
     .map((m: { role: string; text: string }) => ({ role: m.role === "assistant" ? "assistant" : "user", content: clip(m.text) }))
     .filter((m: { content: string }) => m.content);
   while (msgs.length && msgs[0].role !== "user") msgs.shift();
   if (!msgs.length || msgs[msgs.length - 1].role !== "user") return out({ error: "nothing to answer" }, 400);
-  if (msgs.filter((m: { role: string }) => m.role === "user").length > TURNS) return out({ error: "moment_done" }, 429);
+  if (msgs.filter((m: { role: string }) => m.role === "user").length > (mode === "deep" ? TURNS_DEEP : TURNS)) return out({ error: "moment_done" }, 429);
 
   // a daily count per visitor (a hash of their address, never the address) and for everyone
   const day = new Date().toISOString().slice(0, 10);
@@ -89,11 +93,14 @@ Deno.serve(async req => {
     list(ctx.picked).length ? `Suggestions they tapped on this step: ${list(ctx.picked).join("; ")}.` : "",
     clip(ctx.current, 400) ? `What they’ve written so far: “${clip(ctx.current, 400)}”.` : "",
     ctx.old ? `Who they said they’ve been: “${clip(ctx.old, 300)}”.` : "",
+    ctx.step && clip(ctx.step.q, 160) ? `The page they’re on now asks: “${clip(ctx.step.q, 160)}”${clip(ctx.step.form, 200) ? ` (a draft for it: ${clip(ctx.step.form, 200)})` : ""}.` : "",
+    ...Object.entries(ctx.answers && typeof ctx.answers === "object" ? ctx.answers : {}).slice(0, 10)
+      .map(([k, v]) => clip(Array.isArray(v) ? v.join("; ") : v, 400) ? `What they wrote for “${clip(k, 40)}”: “${clip(Array.isArray(v) ? v.join("; ") : v, 400)}”.` : ""),
   ].filter(Boolean).join("\n");
   const system = BASE.replace("DRAFT_RULE", RULES[mode]) + `\n\nWhat you know about them from the welcome (use it lightly, don’t recite it):\n${about}`;
 
   try {
-    const r = await new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") }).messages.create({ model: MODEL, max_tokens: 400, system, messages: msgs });
+    const r = await new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") }).messages.create({ model: MODEL, max_tokens: 900, thinking: { type: "disabled" }, system, messages: msgs })   // short replies: no thinking, so the whole budget goes to her words;
     const text = r.content.map(c => (c.type === "text" ? c.text : "")).join("").trim();
     let say = text, draft: string | null = null, options: string[] | null = null;
     try { const j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); say = clip(j.say, 600); draft = j.draft ? clip(j.draft, 300) : null;
