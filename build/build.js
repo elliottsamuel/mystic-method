@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.58';
+const VERSION = '0.59';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -214,7 +214,7 @@ function game() {
   app.innerHTML = `<section class="lake">
     <canvas id="pond" aria-hidden="true"></canvas>
     <div class="lake-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a><button class="ix-back lk-back" type="button" data-a="ix-again">${BACK}Back</button></div>
-    <div class="lake-words"><h1>Land it in the <em>middle.</em></h1><p class="lk-rule">Hit the center ring to win <b>${MINUTES} minutes</b> with me.</p></div>
+    <div class="lake-words"><h1>Land it in the <em>middle.</em></h1><p class="lk-rule"><img class="lk-face" src="/img/mystica-face.webp" alt="Mystica" width="34" height="34"><span>Hit the center ring to win <b>${MINUTES} minutes</b> with me.</span></p></div>
     <div class="lk-stars" aria-label="Stars left"></div><div class="lk-wind" aria-hidden="true"><span>Wind</span><i></i></div><div class="lk-mid" aria-hidden="true">Win ${MINUTES} minutes with Mystica</div><svg class="sk-logo sk-splash" viewBox="0 0 320 130" role="img" aria-label="Starskip"><defs><linearGradient id="skg" x1="0" x2="1"><stop offset="0" stop-color="#f4ec4b"/><stop offset=".5" stop-color="#f15fa8"/><stop offset="1" stop-color="#ed248e"/></linearGradient></defs><path d="M282 14 l6 13 14 2 -10 10 2.5 14 -12.5 -7 -12.5 7 2.5 -14 -10 -10 14 -2z" fill="#f4ec4b" stroke="#0b0820" stroke-width="3" stroke-linejoin="round"/><text x="156" y="96" text-anchor="middle" class="sk-word">STARSKIP</text></svg>
     <div class="hint" aria-live="polite"></div>
     <button class="sr" type="button" data-a="throw">Throw the star</button>
