@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="robots" content="noindex">
+<title>[STAGING] Kumara · the story in progress</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="learn.css?v=1798190394">
+<style>
+  html,body{margin:0;height:100%;background:#16111B;color:#F4EDE3;font-family:var(--body)}
+  .stg{min-height:100%;display:grid;place-items:center;text-align:center;padding:40px 28px;box-sizing:border-box;
+    background:linear-gradient(rgba(22,17,27,.55),rgba(22,17,27,.92)),url(../../learn/img/story/onward.webp) center/cover}
+  .stg small{display:block;font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:#ffe3a3;margin-bottom:14px}
+  .stg h1{margin:0 0 10px;font:400 clamp(3rem,16vw,5rem)/1 'Mrs Saint Delafield',cursive}
+  .stg p{margin:0 auto 30px;max-width:22em;color:#BCB1C0;line-height:1.5;text-wrap:pretty}
+  .stg .go{display:grid;gap:12px;width:min(320px,100%);margin:0 auto}
+  .stg button{height:54px;border-radius:999px;font:500 17px/1 var(--body);cursor:pointer}
+  .stg .river{border:0;background:#e0458f;color:#fff;box-shadow:0 12px 28px -12px rgba(224,69,143,.9)}
+  .stg .all{border:1.5px solid rgba(244,237,227,.35);background:transparent;color:#F4EDE3}
+  .stg .ver{margin-top:28px;font-size:.7rem;color:rgba(244,237,227,.4)}
+</style></head>
+<body><div class="stg"><div>
+  <small>Staging · story in progress</small>
+  <h1>Kumara</h1>
+  <p>River now has its own sequence, near the end. Turn your sound on.</p>
+  <div class="go"><button class="river" type="button" data-at="229.4">Skip to River</button><button class="all" type="button" data-at="0">Play from the start</button></div>
+  <div class="ver">kumara @ d314a9e · Dec 25, 09:19 UTC</div>
+</div></div>
+<script type="module">
+const MIX = 'kumara-story-mix-river.mp3?v=1798190394';
+document.querySelectorAll('[data-at]').forEach(b => b.onclick = () => {
+  const at = +b.dataset.at, music = window.__music = new Audio(MIX); let gain = null;
+  try { const AC = window.AudioContext || window.webkitAudioContext, c = new AC(); gain = c.createGain(); gain.gain.value = 0;
+    c.createMediaElementSource(music).connect(gain); gain.connect(c.destination); c.resume().catch(() => {}); } catch (e) { gain = null; music.volume = 0; }
+  music.play().catch(() => {});
+  const open = () => { if (at) music.currentTime = at;
+    import('./story.js?v=1798190394').then(m => window.__story = m.openStory({ autoplay: true, music, gain, mixed: true, start: at, img: '../../learn/img/story/', beginLabel: 'Back to the start',
+      onBegin: () => {}, onDone: () => '' })); };
+  if (music.readyState >= 1) open(); else music.addEventListener('loadedmetadata', open, { once: true });
+});
+</script>
+</body></html>
