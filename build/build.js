@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.81';
+const VERSION = '0.82';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -699,7 +699,7 @@ let clock = 0, lastAct = Date.now(), busy = false;
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 /* the 25 minutes: step 1 until their destination is vivid, then step 2 as play (ways it could happen if anything were possible).
    Along the way: a quick “is this helping?”, and once they’re dreaming up ways, the year with Mystica. (Draft words for Mystic to change.) */
-const SUBSTACK = window.BUILD_SUBSTACK || '';
+const SUBSTACK = window.BUILD_SUBSTACK || '', YEAR = window.BUILD_YEAR || '';
 /* their Mystic Meadow account: the same sign-in as the Meadow (same site, same saved session). Their strategy and paused minutes live there. */
 const sbc = window.supabase ? window.supabase.createClient(SB, SB_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } }) : null;
 async function keepTo(kind, email) {
@@ -740,10 +740,12 @@ function offerSheet() {
     <p class="yo-was">From January, time with me will be <b>$500 a month</b>.</p>
     <p class="pc-price"><b>$500</b><small>for the whole year</small></p>
     <ul class="pc-list"><li><b>5 hours with me every month</b>, for a year</li><li><b>A live call with Mystic every month</b>: bring your questions, workshop ideas and work through challenges in your&nbsp;business</li><li>I remember your work, your people and your path</li><li>Includes <b>the Mystic Method</b>, the program for building a marketing strategy for your&nbsp;business</li></ul>
-    <p class="yo-beta">I’m in beta until December 31, built on the latest AI models and getting better every week. <b>Voice is coming soon</b>, powered by Hume, so you’ll be able to talk with me live. Save your spot before the year ends to lock in the beta&nbsp;price.</p>
-    ${S.mys === 'yes' ? '<p class="int-ok">Your spot is saved at the beta price. Mystic will let you know the moment doors open in January.</p>'
-      : `${S.email ? '' : '<label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>'}
-         <button class="btn go" type="button" data-a="year-spot">Save my spot · nothing to pay today ${ARROW}</button>`}
+    <p class="yo-beta">I’m in beta until December 31, built on the latest AI models and getting better every week. <b>Voice is coming soon</b>, powered by Hume, so you’ll be able to talk with me live. The beta price ends with the&nbsp;year.</p>
+    ${S.year ? '<p class="int-ok">You’re in. Welcome to your year with me.</p>' : `${YEAR ? `<button class="btn go" type="button" data-a="year-buy">Get my year · $500 ${ARROW}</button>` : ''}
+      <p class="yo-or">Not ready yet?</p>
+      ${S.mys === 'yes' ? '<p class="int-ok">Thank you. Mystic will send you more about it.</p>'
+        : `${S.email ? '' : '<label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>'}
+           <button class="btn back" type="button" data-a="year-spot">Send me more info</button>`}`}
     ${SUBSTACK ? `<a class="btn year" href="${SUBSTACK}" target="_blank" rel="noopener" data-ev="substack">Not yet? Follow along free on Substack</a>` : ''}
     <button class="btn back" type="button" data-a="sheet-close">${BACK}Back to Mystica</button></div></div>`;
 }
@@ -888,6 +890,7 @@ app.addEventListener('click', e => {
         : `<p class="int-ok">${k === 'report' ? 'It’s ready. Check your email for your link into the Meadow, where your strategy is waiting.' : 'Saved. Check your email for your link, and come back to me whenever you’re ready.'}</p>`; },
       () => { b.disabled = false; b.textContent = 'Try again'; n.textContent = 'That didn’t go through. Please try again.'; n.classList.add('on'); });
     return; }
+  if (a === 'year-buy') { ev('year_tap'); if (!YEAR) return; if (!window.open(YEAR, '_blank')) location.href = YEAR; return; }
   if (a === 'year-spot') { const inp = app.querySelector('.year-offer input'), v = (inp?.value || S.email || '').trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { const n = app.querySelector('.year-offer .note'); if (n) { n.textContent = 'That email doesn’t look quite right.'; n.classList.add('on'); } return; }
     S.email = v; S.mys = 'yes'; ev('year_spot'); interest(v, 'mystica'); keep(); render(); app.querySelector('.tk-sheet.yr').hidden = false; return; }
@@ -907,10 +910,20 @@ if (sbc) sbc.auth.getSession().then(async ({ data }) => { const u = data?.sessio
   if (r?.session?.left > 0 && r.session.paidId && (want || !S.paidId)) { Object.assign(S, r.session, { paid: true, acct: u.email, savedAt: Date.parse(r.updated_at) }); S.vid = r.visit; ev('resumed'); }
   keep(); render(); runClock(); }).catch(() => {});
 setTimeout(() => checkQty(), 1500);
+/* back from the $500 checkout: a year with Mystica. Their first 5 hours start now; Mystic follows up himself (Stripe tags them in Kit) */
+function yearThanks() { const d = document.createElement('div'); d.className = 'tk-sheet'; d.innerHTML = `<div class="tk-in year-offer"><span class="kick">A year with Mystica</span><h2>You’re <em>in.</em></h2>
+  <p class="yo-was">Thank you. Your first 5 hours with me start now, and Mystic will be in touch personally about your monthly live&nbsp;calls.</p>
+  <button class="btn go" type="button">${S.snap ? 'Talk with Mystica' : 'Start with Mystica'} ${ARROW}</button></div>`; document.body.appendChild(d);
+  d.querySelector('button').onclick = () => { d.remove(); render(); runClock(); }; }
+if (qs.get('year')) { const y = qs.get('year'); if (S.year !== y) { S.year = y; ev('year_paid', { sid: y.slice(0, 80), live: y.startsWith('cs_live_') });
+    if (S.snap) { S.left = Math.max(0, S.left) + 300 * 60; S.cap = (S.cap || 0) + 300 * 60; S.paid = true; S.paidId = S.paidId || y; S.qtyDone = true; S.endStep = null; S.tb = S.tbGo = 'paid'; } }
+  history.replaceState(null, '', location.pathname); keep();
+  if (window.opener) { try { window.close(); } catch (_) {} }
+  setTimeout(yearThanks, 600); }
 if (qs.get('paid') && S.snap) { if (S.paidId !== qs.get('paid')) { S.paidId = qs.get('paid'); S.left += PAID_MINUTES * 60; S.cap = S.left; S.tb = null; ev('paid', { sid: S.paidId.slice(0, 80), live: S.paidId.startsWith('cs_live_') }); } S.paid = true; history.replaceState(null, '', location.pathname); keep(); if (window.opener) { try { window.close(); } catch (_) {} } }
 /* paid in the other tab: this tab picks it up and carries on with her, song and all; the checkout tab closes itself */
 addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; let n; try { n = JSON.parse(e.newValue); } catch (_) { return; }
-  if (n.paidId && n.paidId !== S.paidId) { Object.assign(S, n); render(); window.focus(); checkQty(); } });
+  if ((n.paidId && n.paidId !== S.paidId) || (n.year && n.year !== S.year)) { const yr = n.year && n.year !== S.year; Object.assign(S, n); render(); window.focus(); checkQty(); if (yr) yearThanks(); } });
 
 if (qs.has('reset')) { localStorage.removeItem(KEY); location.replace(location.pathname); }
 else render();

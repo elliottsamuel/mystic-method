@@ -937,3 +937,5 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .price-card .btn.back{width:100%;margin-top:12px}
 .talk .fb-name{display:none}
 .talk .fb.end:has(.fb-chk input:checked) .fb-name{display:block}
+.yo-or{margin:18px 0 0;text-align:center;font-size:15px;color:var(--soft)}
+.year-offer .yo-or+.field{margin-top:8px}
