@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.59';
+const VERSION = '0.64';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -26,18 +26,33 @@ async function ask(mode, extra = {}) {
 const ev = (name, props = {}) => { try { fetch(`${SB}/rest/v1/app_events`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ event: 'build_' + name, props, version: VERSION, device: /Mobi/.test(navigator.userAgent) ? 'phone' : 'desktop' }) }).catch(() => {}); } catch (e) {} };
 
 /* ---------- the questions (SCALE: you, then them) ---------- */
-const Q = [
+/* the first door: something they already do, or something new (draft words: Mystic shapes these) */
+const DOOR = { k: 'door', kick: 'Where you’re starting', h: 'What’s calling you <em>today?</em>',
+  tiles: [['Doing more with what I’ve built', 'sprout'], ['Something new I’m dreaming up', 'brush']] };
+/* already accomplished, excited to do more: the Market like a Mystic person */
+const QH = [DOOR,
+  { k: 'kind', kick: 'Your work', h: 'What have you <em>built?</em>', tiles: [['A business I run', 'sprout'], ['A creative practice', 'brush'], ['A service people love', 'heart'], ['A product or a brand', 'tool']] },
+  { k: 'idea', kick: 'Your work', h: 'Tell me a little about <em>it.</em>', ph: 'My work is…', need: 'Tell me a little about it, even one line.' },
+  { k: 'pname', kick: 'Who you serve', h: 'Picture one person you love <em>serving.</em>', persona: true, need: 'Give them a name. Any name you like.' },
+  { k: 'who', kick: 'Who you serve', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
+  { k: 'want', kick: 'Where they’re going', h: 'What does {n} want <em>most?</em>', ph: '{n} wants…' },
+  { k: 'working', kick: 'Where you are', h: 'What’s working beautifully <em>already?</em>', ph: 'What’s working is…' },
+  { k: 'more', kick: 'What’s next', h: 'What are you excited to do <em>more</em> of?', chips: ['Reach more of the right people', 'Share my story more fully', 'Make my marketing feel like me', 'Create something bigger'], ph: 'I’m excited to…' },
+  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would you be in <em>5 months?</em>', ph: 'In five months…' },
+];
+const QN = [DOOR,
   { k: 'kind', kick: 'Your idea', h: 'What’s the idea that won’t stop <em>calling you?</em>',
-    tiles: [['An app or a tool', 'tool'], ['A business', 'sprout'], ['A creative project', 'brush'], ['Something for my people', 'heart']] },
+    tiles: [['An app or a tool', 'tool'], ['A business', 'sprout'], ['A creative project', 'brush'], ['A\u00a0movement', 'heart']] },
   { k: 'idea', kick: 'Your idea', h: 'Which is closest to <em>yours?</em>', ph: 'My idea is…', need: 'Tell me a little about it, even one line.' },
   { k: 'pname', kick: 'Who it’s for', h: 'Let’s dream up one person you’d love to build this <em>for.</em>', persona: true, need: 'Give them a name. Any name you like.' },
   { k: 'who', kick: 'Who it’s for', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
   { k: 'want', kick: 'Where they’re going', h: 'What does {n} want <em>most?</em>', ph: '{n} wants…' },
   { k: 'offer', kick: 'What you’ll give them', h: 'What will your idea give <em>{n}?</em>', ph: 'It gives {n}…' },
-  { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['Just an idea, still in my head', 'I’ve sketched it out', 'I’ve started building it', 'It’s out there, but stuck'], ph: 'Where it’s at…' },
+  { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['Just an idea, still in my head', 'I’ve sketched it out', 'I’ve started building it', 'It’s out there, and ready to grow'], ph: 'Where it’s at…' },
   { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would you be with this in <em>5 months?</em>', ph: 'In five months…' },
 ];
-const STEPS = Q.length;
+let Q = QN; const syncQ = () => { Q = S.a.door === 'have' ? QH : QN; };
+const STEPS = QN.length;
 /* the imagined person’s name, dropped into the questions about them */
 const nm = t => String(t || '').replace(/\{n\}/g, esc(S.a.pname || 'them'));
 /* their face: the Meadow’s avatar maker, shared files (/learn/avatar-kit.js and /learn/avatar.js) */
@@ -57,7 +72,7 @@ const NAMES = ['Maya', 'Rosa', 'Dev', 'Grace', 'Marcus', 'Lena', 'Sam', 'Priya',
     x.globalAlpha = 1; requestAnimationFrame(loop); };
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(loop);
 })();
-const CP = [[4, 20], [19, 9], [34, 22], [49, 10], [64, 22], [79, 10], [94, 22], [112, 12]];
+const CP = [[4, 20], [17, 9], [31, 22], [44, 10], [58, 22], [71, 10], [85, 22], [98, 10], [112, 16]];
 const dots = i => `<svg class="cons" viewBox="0 0 118 30" aria-label="Question ${i + 1} of ${Q.length}">${CP.slice(1).map((p, j) => `<line x1="${CP[j][0]}" y1="${CP[j][1]}" x2="${p[0]}" y2="${p[1]}" class="${j < i ? 'lit' : ''}"/>`).join('')}${CP.map((p, j) => `<circle cx="${p[0]}" cy="${p[1]}" r="${j === i ? 4.2 : 3}" class="${j === i ? 'on' : j < i ? 'done' : ''}"/>`).join('')}</svg>`;
 const mins = () => S.won ? `<span class="mins${S.left < 60 ? ' low' : ''}" aria-live="polite" style="--p:${Math.max(0, Math.min(1, S.left / ((S.cap || S.left) || 1)))}">${S.left > 0 ? mmss(S.left) : 'Time’s up'}</span>` : '';
 const top = right => `<header class="top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a><span class="topr">${right || ''}${mins()}</span></header>`;
@@ -110,7 +125,7 @@ function fitInk() { requestAnimationFrame(() => app.querySelectorAll('.ix-bub:no
 /* each tail sits under her mouth: its flat side lines up with the corner of her mouth */
 function tails() { app.querySelectorAll('.ix-bub[data-mouth]').forEach(el => { const r = el.getBoundingClientRect(); if (!r.width) return; const x = +el.dataset.mouth * innerWidth - r.left; el.style.setProperty('--tl', Math.max(14, Math.min(r.width - 46, x)) + 'px'); }); }
 function render() {
-  keep(); window.scrollTo(0, 0);
+  syncQ(); keep(); requestAnimationFrame(() => { const st = app.querySelector('.step'); if (st) document.documentElement.style.setProperty('--step-top', Math.round(st.getBoundingClientRect().top + scrollY) + 'px'); }); window.scrollTo(0, 0);
   const onCall = S.won && S.seen && !S.paid && (S.at <= STEPS || !S.rvDone); document.body.classList.toggle('oncall', onCall);
   const v = CALL.querySelector('video'); if (onCall) v.play().catch(() => {}); else v.pause();
   if (!S.won && !S.intro) intro();
@@ -214,8 +229,8 @@ function game() {
   app.innerHTML = `<section class="lake">
     <canvas id="pond" aria-hidden="true"></canvas>
     <div class="lake-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a><button class="ix-back lk-back" type="button" data-a="ix-again">${BACK}Back</button></div>
-    <div class="lake-words"><h1>Land it in the <em>middle.</em></h1><p class="lk-rule"><img class="lk-face" src="/img/mystica-face.webp" alt="Mystica" width="34" height="34"><span>Hit the center ring to win <b>${MINUTES} minutes</b> with me.</span></p></div>
-    <div class="lk-stars" aria-label="Stars left"></div><div class="lk-wind" aria-hidden="true"><span>Wind</span><i></i></div><div class="lk-mid" aria-hidden="true">Win ${MINUTES} minutes with Mystica</div><svg class="sk-logo sk-splash" viewBox="0 0 320 130" role="img" aria-label="Starskip"><defs><linearGradient id="skg" x1="0" x2="1"><stop offset="0" stop-color="#f4ec4b"/><stop offset=".5" stop-color="#f15fa8"/><stop offset="1" stop-color="#ed248e"/></linearGradient></defs><path d="M282 14 l6 13 14 2 -10 10 2.5 14 -12.5 -7 -12.5 7 2.5 -14 -10 -10 14 -2z" fill="#f4ec4b" stroke="#0b0820" stroke-width="3" stroke-linejoin="round"/><text x="156" y="96" text-anchor="middle" class="sk-word">STARSKIP</text></svg>
+    <div class="lake-words"><p class="lk-play">Play</p><svg class="sk-logo sk-head" viewBox="0 0 320 130" role="img" aria-label="Starskip"><defs><linearGradient id="skg" x1="0" x2="1"><stop offset="0" stop-color="#f4ec4b"/><stop offset=".5" stop-color="#f15fa8"/><stop offset="1" stop-color="#ed248e"/></linearGradient></defs><path d="M282 14 l6 13 14 2 -10 10 2.5 14 -12.5 -7 -12.5 7 2.5 -14 -10 -10 14 -2z" fill="#f4ec4b" stroke="#0b0820" stroke-width="3" stroke-linejoin="round"/><text x="156" y="96" text-anchor="middle" class="sk-word">STARSKIP</text></svg></div>
+    <div class="lk-stars" aria-label="Stars left" hidden></div><div class="lk-tries" aria-hidden="true">3 tries</div><div class="lk-wind" aria-hidden="true"><span>Wind</span><i></i></div><p class="lk-rule"><img class="lk-face" src="/img/mystica-face.webp" alt="Mystica" width="34" height="34"><span>Hit the center ring to win <b>${MINUTES} minutes</b> with me.</span></p><div class="lk-mid" aria-hidden="true">Win ${MINUTES} minutes with Mystica</div>
     <div class="hint" aria-live="polite"></div>
     <button class="sr" type="button" data-a="throw">Throw the star</button>
   </section>`;
@@ -230,7 +245,7 @@ function game() {
     TX0 = (RING[0] * sc + ox) / innerWidth; TY0 = (RING[1] * sc + oy) / innerHeight; RX = RX_IMG * sc / innerWidth; RY = RY_IMG * sc / innerHeight;
     HZ = Math.min(.4, TY0 - .08); TZ = ((HY - HZ) / (TY0 - HZ) - 1) / .9; K = .5 * Math.min(1, innerHeight / innerWidth / 1.7) * 1.2; TX = (TX0 - .5) / (ss(TZ) * K); };
   const mid = app.querySelector('.lk-mid'), starsEl = app.querySelector('.lk-stars'), windEl = app.querySelector('.lk-wind');
-  const place = () => { mid.style.left = TX0 * 100 + '%'; mid.style.top = (TY0 * 100) + '%'; };
+  const place = () => { mid.style.left = windEl.style.left = TX0 * 100 + '%'; mid.style.top = windEl.style.top = (TY0 * 100) + '%'; };
   let left3 = 3; const paintStars = () => { starsEl.innerHTML = [0, 1, 2].map(i => `<i class="${i < left3 ? 'on' : ''}">★</i>`).join(''); };
   size(); place(); paintStars(); addEventListener('resize', () => { size(); place(); });
   const DECAY = .6, rings = [], drops = [], marks = [];
@@ -333,9 +348,27 @@ function game() {
         x.save(); x.translate(fxp, fyp); x.rotate((u - .5) * 2); x.fillStyle = '#ff9a5a'; x.beginPath(); x.ellipse(0, 0, 13 * dpr, 6 * dpr, 0, 0, 6.3); x.fill(); x.beginPath(); x.moveTo(-11 * dpr, 0); x.lineTo(-20 * dpr, -7 * dpr); x.lineTo(-20 * dpr, 7 * dpr); x.fill(); x.restore(); } }
     }
   }
+  /* where it lands: that ring lights up; the middle bursts into a celebration */
+  const RINGS = [1, 2.1, 3.25, 4.4], glows = [], booms = [];
+  function glowRing(ex, ey, ok) { const d = Math.hypot((ex - TX0) / RX, (ey - TY0) / RY), k = ok ? 0 : RINGS.findIndex(r => d <= r); if (k < 0) return;
+    const t = performance.now(); glows.push({ k, t, ok });
+    if (ok) { for (let i = 0; i < 3; i++) booms.push({ t: t + i * 220, ring: true }); for (let i = 0; i < 46; i++) { const a = Math.random() * 6.3, v = .25 + Math.random() * .75; booms.push({ t, a, v, c: ['#f4ec4b', '#ed248e', '#fff6e8', '#ff8cc6'][i % 4], r: 2 + Math.random() * 4 }); } } }
+  function drawGlows(tm) { const W2 = c.width, H2 = c.height, cx = TX0 * W2, cy = TY0 * H2;
+    for (const g of glows) { const age = (tm - g.t) / 1000, life = g.ok ? 1.8 : 1.3; if (age > life || age < 0) continue; const a = (1 - age / life) ** 1.2, R = RINGS[g.k], r0 = g.k ? RINGS[g.k - 1] : 0;
+      x.save(); x.translate(cx, cy); x.scale(1, RY / RX); x.globalCompositeOperation = 'lighter';
+      const gr = x.createRadialGradient(0, 0, r0 * RX * W2, 0, 0, R * RX * W2); gr.addColorStop(0, `rgba(244,236,75,${(g.ok ? .55 : .14) * a})`); gr.addColorStop(1, `rgba(237,36,142,${(g.ok ? .35 : .22) * a})`);
+      x.fillStyle = gr; x.beginPath(); x.arc(0, 0, R * RX * W2, 0, 6.3); if (r0) x.arc(0, 0, r0 * RX * W2, 0, 6.3, true); x.fill('evenodd');
+      x.lineWidth = (g.ok ? 5 : 3.5) * dpr / (RY / RX) ** .5; x.strokeStyle = g.ok ? `rgba(255,246,180,${a})` : `rgba(255,170,215,${.9 * a})`; x.shadowColor = g.ok ? '#f4ec4b' : '#ed248e'; x.shadowBlur = 18 * dpr;
+      x.beginPath(); x.arc(0, 0, R * RX * W2, 0, 6.3); x.stroke(); x.restore(); }
+    for (const b of booms) { const age = (tm - b.t) / 1000; if (age < 0 || age > 1.6) continue;
+      if (b.ring) { const rr = (1 + age * 7) * RX * W2; x.save(); x.globalCompositeOperation = 'lighter'; x.strokeStyle = `rgba(255,236,140,${.8 * (1 - age / 1.6)})`; x.lineWidth = 4 * dpr * (1 - age / 1.6) + 1; x.beginPath(); x.ellipse(cx, cy, rr, rr * RY / RX, 0, 0, 6.3); x.stroke(); x.restore(); continue; }
+      const px = cx + Math.cos(b.a) * b.v * age * 260 * dpr, py = cy + Math.sin(b.a) * b.v * age * 200 * dpr - (1 - (1 - age) ** 2) * 160 * dpr + age * age * 140 * dpr;
+      x.globalAlpha = Math.max(0, 1 - age / 1.6); x.fillStyle = b.c; x.save(); x.translate(px, py); x.rotate(age * 6 + b.a); x.beginPath();
+      for (let i = 0; i < 10; i++) { const rr = (i % 2 ? .45 : 1) * b.r * dpr * 1.6, aa = -Math.PI / 2 + i * Math.PI / 5; i ? x.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr) : x.moveTo(Math.cos(aa) * rr, Math.sin(aa) * rr); }
+      x.fill(); x.restore(); x.globalAlpha = 1; } }
   function frame(tm) {
     const W2 = c.width, H2 = c.height; x.clearRect(0, 0, W2, H2);
-    drawTarget(tm); tells(tm);
+    drawTarget(tm); tells(tm); drawGlows(tm);
     for (const m of marks) { x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.arc(m[0] * W2, m[1] * H2, 2.5 * dpr, 0, 6.3); x.fill(); }
     for (const r of rings) { const age = (tm - r.t) / 1000; if (age > 1.1) continue; const rr = (5 + 42 * age) * r.s * dpr;
       x.strokeStyle = `rgba(255,240,250,${.32 * (1 - age / 1.1) ** 1.5})`; x.lineWidth = 1.1 * dpr; x.beginPath(); x.ellipse(r.x * W2, r.y * H2, rr, rr * .27, 0, 0, 6.3); x.stroke(); }
@@ -375,17 +408,17 @@ function game() {
   const zOf = ey => ((HY - HZ) / Math.max(.001, ey - HZ) - 1) / .9;
   const inMiddle = (ex, ey) => ((ex - TX0) / RX) ** 2 + ((zOf(ey) - TZ) / .4) ** 2 <= 1;
   function landed(ex, ey) {
-    const ok = inMiddle(ex, ey); tries++; ev('throw', { try: tries, ok, phase });
+    const ok = inMiddle(ex, ey); glowRing(ex, ey, ok); tries++; ev('throw', { try: tries, ok, phase });
     const off = zOf(ey) < TZ - .4 ? 'A little short.' : zOf(ey) > TZ + .4 ? 'A little far.' : ex > TX0 ? 'Just right of it.' : 'Just left of it.';
     if (phase === 'train') {
       if (!ok) { say(`${off} <span>Try again: the dots show where it’ll land.</span>`); setTimeout(() => { st = 'ready'; }, 700); return; }
-      say('<b>That’s it!</b> <span>Now for real. No dots this time.</span>', 'gold'); phase = 'frog'; pickNext(); setTimeout(() => { st = 'ready'; }, 900); return;
+      say('<b>That’s it!</b> <span>Now for real. No dots this time.</span>', 'gold'); phase = 'frog'; setTimeout(showStars, 700); setTimeout(() => lake.classList.add('playing'), 1400); pickNext(); setTimeout(() => { st = 'ready'; }, 900); return;
     }
-    if (ok) { lake.classList.add('winning'); say('<b>Right in the middle!</b>', 'gold big'); mid.classList.add('hit'); if (navigator.vibrate) navigator.vibrate([20, 60, 30]);
+    if (ok) { lake.classList.add('winning', 'flash'); setTimeout(() => lake.classList.remove('flash'), 700); say('<b>Right in the middle!</b>', 'gold big'); mid.classList.add('hit'); if (navigator.vibrate) navigator.vibrate([20, 60, 30]);
       S.won = true; S.skips = 5; S.left = MINUTES * 60; S.cap = S.left; keep(); ev('won', { tries }); setTimeout(badge, 1900); return; }
     left3--; { const lost = starsEl.children[left3]; if (lost) { const r = lost.getBoundingClientRect(), f = document.createElement('i'); f.className = 'lk-fly'; f.textContent = '★'; f.style.left = r.left + 'px'; f.style.top = r.top + 'px'; document.body.append(f);   // the lost star flies off, so it’s clear
-        f.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(-6px,14px) scale(1.8)', opacity: 1, offset: .25 }, { transform: 'translate(40px,-90px) scale(.4) rotate(220deg)', opacity: 0 }], { duration: 1100, easing: 'cubic-bezier(.3,.7,.4,1)' }).onfinish = () => f.remove(); } }
-    paintStars(); if (left3 <= 0) { setTimeout(over, 1500); }
+        f.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(-10px,-12px) scale(2.2)', opacity: 1, offset: .2 }, { transform: 'translate(10px,40px) scale(2) rotate(90deg)', opacity: 1, offset: .45 }, { transform: 'translate(60px,240px) scale(1.2) rotate(320deg)', opacity: 0 }], { duration: 1400, easing: 'cubic-bezier(.45,0,.8,.6)' }).onfinish = () => f.remove(); } }
+    paintStars(); if (left3 <= 0) { st = 'over'; say(`${off} <span>That was your last star.</span>`); setTimeout(over, 1500); return; }
     if (phase === 'frog') { say('<b>Ha. A frog.</b> <span>Life throws things in your path. Allow for the unexpected.</span>'); phase = 'wind'; }
     else { say(`The wind took it. ${off} <span>Aim into it.</span>`); windStr = Math.max(.3, windStr - .15); }   // fair, not impossible: it eases each miss
     pickNext(); setTimeout(() => { st = 'ready'; if (phase === 'wind' && tries === 2) setTimeout(() => say('<span>Feel the wind.</span>'), 1600); }, 700);
@@ -401,6 +434,9 @@ function game() {
         [0, 1, 2].forEach(k => setTimeout(() => { left3 = k + 1; paintStars(); const st2 = starsEl.children[k]; st2?.animate([{ transform: 'scale(.2) rotate(-60deg)' }, { transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, k * 260));
         setTimeout(() => { st = 'ready'; say('<b>3 more stars.</b> <span>Feel the wind.</span>'); }, 900); }, 380); }, 1100); };
   }
+  function showStars() { starsEl.hidden = false; left3 = 0; paintStars();
+    [0, 1, 2].forEach(k => setTimeout(() => { left3 = k + 1; paintStars(); starsEl.children[k]?.animate([{ transform: 'scale(.2) rotate(-60deg)' }, { transform: 'scale(1.6)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, k * 220));
+    const tr = app.querySelector('.lk-tries'); setTimeout(() => tr.classList.add('on'), 700); setTimeout(() => tr.classList.remove('on'), 3600); }
   const lake = app.querySelector('.lake');
   lake.addEventListener('pointerdown', e => { if (st !== 'ready' || e.target.closest('a,button,.won,.lose')) return; e.preventDefault();
     drag = { x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 }; st = 'drag'; app.querySelector('.lake-words').classList.add('away');
@@ -445,7 +481,7 @@ function persona(i) {
   const q = Q[i];
   app.innerHTML = top(dots(i)) + `<section class="step persona">
     <button class="q-back" type="button" data-a="back">${BACK}Back</button><h2 class="q-h">${q.h}</h2>
-    <p class="q-sub">Make them up. A name and a face, and they’ll start to feel real.</p>
+    <p class="q-sub">${S.a.door === 'have' ? 'Someone you’ve served, or the kind you’d love more of. A name and a face, just for you.' : 'Make them up. A name and a face, and they’ll start to feel real.'}</p>
     <p class="pf-k">Give them a name</p>
     <div class="pf-nrow"><label class="field pf-name"><input type="text" maxlength="40" placeholder="Their name" autocomplete="off" enterkeyhint="done" aria-label="Their name" value="${esc(S.a.pname || '')}"></label>
       <button class="pf-b pf-pick" type="button" data-a="pf-namepick">Pick one</button></div>
@@ -468,7 +504,7 @@ function question(i) {
   if (q.persona) return persona(i);
   app.innerHTML = top(dots(i)) + `<section class="step${own ? '' : ' nofoot'}">
     <button class="q-back" type="button" data-a="back">${BACK}Back</button><h2 class="q-h">${nm(q.h)}</h2>
-    ${q.tiles ? `<div class="tiles">${q.tiles.map(([t, ic], j) => `<button type="button" class="tile${t === v ? ' on' : ''}" data-pick="${esc(t)}" style="--d:${j * 70}ms"><i class="tic">${ICON[ic]}</i><b>${t}</b></button>`).join('')}</div>`
+    ${q.tiles ? `<div class="tiles">${q.tiles.map(([t, ic], j) => `<button type="button" class="tile${t === v || (q.k === 'door' && (v === 'have') === t.startsWith('Doing more') && v) ? ' on' : ''}" data-pick="${esc(t)}" style="--d:${j * 70}ms"><i class="tic">${ICON[ic]}</i><b>${t}</b></button>`).join('')}</div>`
       : `<div class="picks" aria-live="polite">${opts(q) ? picks(q, v) : '<span class="pick-wait" aria-label="Mystica is thinking"><i></i><i></i><i></i></span>'}</div>`}
     <div class="mine"${own ? '' : ' hidden'}>
       ${canTalk ? `<button class="mic" type="button" data-a="mic">${MIC}<span>Say it</span></button>` : ''}
@@ -491,7 +527,9 @@ const VOICE = {   // whose voice each answer is in, so the options read right
   who: 'describing the imagined person by name: their life and what they’re living with right now, starting with their name',
   want: 'in the imagined person’s own voice, starting “I want…”',
   offer: 'as the builder, naming what the idea gives that person, starting with a noun or “A way to…”, never in the customer’s first person',
-  goal: 'in the builder’s own voice, bold and concrete, as if it already happened',
+  goal: 'in their own voice, bold and concrete, as if it already happened',
+  working: 'in their own voice, naming something specific that already works in their business or practice, never implying anything is failing',
+  more: 'in their own voice, starting with a verb, excited',
 };
 const optKey = q => q.k + '|' + Q.slice(0, Q.indexOf(q)).map(x => S.a[x.k] || '').join('|');
 const opts = q => q.chips || (S.opts && S.opts[optKey(q)]);
@@ -499,7 +537,7 @@ const picks = (q, v) => opts(q).map((o, j) => `<button type="button" class="pick
 async function loadOpts(i) {
   const q = Q[i], key = optKey(q);
   try {
-    const { options } = await ask('nudge', { q: q.k === 'idea' ? `What kind of ${S.a.kind?.toLowerCase()} is it? (offer four vivid, specific, honestly different ideas of that kind that a person in midlife might be quietly dreaming of building, each starting with what it does, under 10 words, with a little whimsy)` : nm(q.h).replace(/<[^>]+>/g, '') + ' (offer four' + (VOICE[q.k] ? '; ' + VOICE[q.k] : '') + ')' });
+    const { options } = await ask('nudge', { q: q.k === 'idea' && S.a.door === 'have' ? `Describe the work they’ve already built (they called it “${S.a.kind || 'my work'}”; offer four specific, honestly different ways an accomplished, creative person might describe one that’s already doing well, in their own voice, each under 10 words)` : q.k === 'idea' ? `What kind of ${S.a.kind?.toLowerCase()} is it? (offer four vivid, specific, honestly different ideas of that kind that a person in midlife might be quietly dreaming of building, each starting with what it does, under 10 words, with a little whimsy)` : nm(q.h).replace(/<[^>]+>/g, '') + ' (offer four' + (VOICE[q.k] ? '; ' + VOICE[q.k] : '') + ')' });
     S.opts = S.opts || {}; S.opts[key] = (options || []).slice(0, 4).map(curly); keep();
   } catch (e) { S.own = q.k; }
   if (S.at - 1 === i) { question(i); typeOn(); }
@@ -521,7 +559,11 @@ function readQ(i) {
   else if (ta && S.own === q.k) S.a[q.k] = ta.value.trim();
   return S.a[q.k] || '';
 }
-function advance(i) { document.activeElement?.blur(); ev('answered', { q: Q[i].k }); if (rec) rec.stop(); S.own = null; S.at++; if (S.at > STEPS) S.snap = null; else { const nq = Q[S.at - 1]; if (!nq.tiles && !opts(nq)) loadOpts(S.at - 1); } setTimeout(render, 420); }
+function advance(i) { syncQ(); document.activeElement?.blur(); ev('answered', { q: Q[i].k }); if (rec) rec.stop(); S.own = null; S.at++; if (S.at > STEPS) S.snap = null; else { const nq = Q[S.at - 1];
+    if (!nq.tiles && !nq.persona && !opts(nq)) {   // stay here, gently waiting, until her answers are ready: the next screen arrives whole
+      app.querySelector('.step')?.classList.add('waiting'); loadOpts(S.at - 1); const at = S.at;
+      setTimeout(() => { if (S.at === at && app.querySelector('.step.waiting')) render(); }, 9000); return; } }
+  setTimeout(render, 420); }
 
 function making() {
   app.innerHTML = top() + `<section class="rv"><div class="ix-say"><p class="ix-bub nofit"><span class="making"><span class="mk-t">Give me a moment. I’m putting it all together…</span></span><span class="thinking"><i></i><i></i><i></i></span></p></div></section>`;
@@ -538,6 +580,7 @@ const RV = s => [
   { tag: S.a.pname ? `Meet ${esc(S.a.pname)}` : 'Who it’s for', say: s.them?.now, you: 'I know them', face: true },
   { tag: 'What they want most', say: s.them?.want, you: 'That’s it exactly' },
   { tag: 'The line between you', say: s.bridge, you: 'Oh. Wow.' },
+  { tag: 'A first glimpse of your message', say: s.message, you: 'That’s me' },
   { tag: 'Your very next step', say: s.step, you: 'I can do that' },
   { tag: '', say: s.cheer, you: 'Thank you, Mystica' },
 ].filter(p => p.say);
@@ -594,22 +637,23 @@ async function saveSnap(e) {
 /* ---------- after the email: who’s behind Mystica, and Market like a Mystic (draft: Mystic shapes these words) ---------- */
 function meet() {
   app.innerHTML = top() + `<section class="step meet">
-    <div class="me"><img src="/img/mystic-painted.jpg" alt="Mystic" width="96" height="96"><div><span class="kick">Who’s behind Mystica</span><p class="who">I’m Mystic. Former Tesla designer, Stanford lecturer, named inventor on over 100 patents. I built Mystica because I want more people to learn what took me years.</p></div></div>
+    <div class="me"><img src="/img/mystic-painted.jpg" alt="Mystic" width="96" height="96"><div><span class="kick">Who’s behind Mystica</span><p class="who">I’m Mystic. I used this approach to help build a $1 billion startup, and I’ve taught it at Stanford. I built Mystica because I want more people to learn what took me years.</p></div></div>
     <article class="mlam">
       <span class="tag">Market like a Mystic · 5 weeks · starts January 11</span>
       <h2>Find your <em>Mystic Message,</em> and make five real pieces of marketing with it.</h2>
       <ul><li>Every member starts with a <b>one-on-one call with me</b>, and a plan made for you</li><li>Weekly live workshops: bring your real work and we shape it together</li><li>Every surface of your business, seen from a new perspective</li></ul>
       <p class="price">$5,000 <small>· the group program</small></p>
     </article>
-    <p class="lede">Curious? Tap below and I’ll be in touch about a short call. No commitment.</p>
-  </section>` + `<nav class="foot"><button class="btn back" type="button" data-a="meet-no">${BACK}Back to Mystica</button><button class="btn go" type="button" data-a="meet-yes">I’d like a call ${ARROW}</button></nav>`;
+    <p class="lede">Curious? Tap below and I’ll be in touch. No commitment.</p>
+  </section>` + `<nav class="foot"><button class="btn back" type="button" data-a="meet-no">${BACK}Back to Mystica</button><button class="btn go" type="button" data-a="meet-yes">I’m interested ${ARROW}</button></nav>`;
   ev('meet_seen');
 }
+/* they’d like to hear more: opt them in on Kit with the MLAM call interest tag */
+const interest = email => fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'interest', email }) }).then(r => r.ok).catch(() => false);
 function meetAnswer(yes) {
-  if (yes && S.email) { const d = new FormData(); d.append('email_address', S.email); d.append('fields[signup_source]', 'mm_build'); d.append('fields[mlam_interest]', 'call');
-    const url = 'https://app.kit.com/forms/10309781/subscriptions'; fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, body: d }).catch(() => fetch(url, { method: 'POST', mode: 'no-cors', body: d })).catch(() => {}); }
+  if (yes && S.email) interest(S.email);
   ev(yes ? 'meet_yes' : 'meet_no'); S.meet = yes ? 'yes' : 'no'; render();
-  if (yes) setTimeout(() => { const c = app.querySelector('.chat'); if (c) c.insertAdjacentHTML('afterbegin', '<p class="m her">Lovely. Mystic will be in touch about a call. Now, which step shall we start on?</p>'); }, 50);
+  if (yes) setTimeout(() => { const c = app.querySelector('.chat'); if (c) c.insertAdjacentHTML('afterbegin', (S.left <= 0 ? '<p class="m her">Lovely. Mystic will be in touch soon.</p>' : '<p class="m her">Lovely. Mystic will be in touch. Now, which step shall we start on?</p>')); }, 50);
 }
 
 /* ---------- paid: five minutes with Mystica ---------- */
@@ -618,12 +662,16 @@ const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2
 function paid() {
   const out = S.left <= 0;
   app.innerHTML = top() + `<section class="step">
-    <span class="kick">Your build path</span><h2>${esc(curly(S.snap?.title || 'Your idea'))}</h2>
+    <span class="kick">${S.a.door === 'have' ? 'Your path to more' : 'Your build path'}</span><h2>${esc(curly(S.snap?.title || 'Your idea'))}</h2>
     <div class="path">${S.path ? S.path.map(p => `<article><h3>${esc(curly(p.name))}</h3><p>${esc(curly(p.why))}</p><p class="do">${esc(curly(p.do))}</p>${out ? '' : `<button class="ask" type="button" data-ask="${esc(curly(p.name))}">Start this with Mystica</button>`}</article>`).join('')
       : say('Mapping your path from where you are to where you want to go…')}</div>
     <span class="kick">Mystica</span>
     <div class="chat">${S.chat.map(m => `<p class="m ${m.role === 'assistant' ? 'her' : 'me'}">${esc(m.text)}</p>`).join('') || `<p class="m her">Your path is ready. Which step do you want to start on?</p>`}</div>
-    ${out ? `<div class="out"><span class="kick">Time’s up, for now</span><h2>Keep going with <em>Mystica?</em></h2>
+    ${out && S.a.door === 'have' ? `<div class="out"><span class="kick">Time’s up, for now</span><h2>Ready to do <em>more?</em></h2>
+        <p>Market like a Mystic is where we find your Mystic Message together and build five pieces of marketing on it, with a full year of Mystica beside you.</p>
+        ${S.meet === 'yes' ? '<p class="int-ok">Lovely. Mystic will be in touch soon.</p>' : `<button class="btn go" type="button" data-a="meet-yes">I’m interested ${ARROW}</button>`}
+        <button class="btn year" type="button" data-a="pay">Ten more minutes · $5</button></div>`
+      : out ? `<div class="out"><span class="kick">Time’s up, for now</span><h2>Keep going with <em>Mystica?</em></h2>
         <p>Ten more minutes is $5. Or have her beside you all year: Market like a Mystic comes with a full year of Mystica, for everything you build next.</p>
         <button class="btn go" type="button" data-a="pay">Ten minutes · $5 ${ARROW}</button>
         <a class="btn year" href="${MLAM}">A year with Mystica</a></div>`
@@ -658,7 +706,7 @@ async function send(text) {
 /* ---------- taps ---------- */
 app.addEventListener('click', e => {
   const ixs = e.target.closest('.ix'); if (ixs && Date.now() - ixSwiped < 400) return; if (ixs && !e.target.closest('a,button,svg') && !IX[S.ip || 0].ask && !IX[S.ip || 0].play) { app.querySelector('[data-a=ix-next]')?.click(); return; }
-  const pk = e.target.closest('[data-pick]'); if (pk) { app.querySelectorAll('.pick,.tile').forEach(x => x.classList.toggle('on', x === pk)); react(); S.a[Q[S.at - 1].k] = pk.dataset.pick; flyStar(pk); return advance(S.at - 1); }
+  const pk = e.target.closest('[data-pick]'); if (pk) { app.querySelectorAll('.pick,.tile').forEach(x => x.classList.toggle('on', x === pk)); react(); { const k = Q[S.at - 1].k; S.a[k] = k === 'door' ? (pk.dataset.pick.startsWith('Doing more') ? 'have' : 'new') : pk.dataset.pick; } flyStar(pk); return advance(S.at - 1); }
   const c = e.target.closest('[data-chip]'); if (c) { const on = !c.classList.contains('on'); app.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.toggle('on', on); return; }
   const idea = e.target.closest('[data-idea]'); if (idea) { const ta = app.querySelector('textarea'); ta.value = idea.dataset.idea; const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; }
   const opt = e.target.closest('[data-opt]'); if (opt) return send(opt.dataset.opt);
@@ -678,7 +726,12 @@ app.addEventListener('click', e => {
   if (a === 'ix-yes' || a === 'ix-maybe') { S.dream = a === 'ix-yes' ? 'yes' : 'maybe'; ev('intro_' + S.dream); return ixGo(1); }
   if (a === 'ix-play') { ixFrom = -1; S.intro = true; ev('intro_play'); return render(); }
   if (a === 'ix-again') { ixFrom = -1; S.intro = false; S.ip = IX.length - 1; return render(); }
-  if (a === 'meet-yes') return meetAnswer(true);
+  if (a === 'meet-yes') { if (!S.email) { const o = app.querySelector('.out') || app.querySelector('.meet'); const f = o && o.querySelector('.int-f');
+      if (o && !f) { o.insertAdjacentHTML('beforeend', `<div class="int-f"><label class="field"><input type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="Your email" aria-label="Your email"></label><button class="btn go" type="button" data-a="int-send">Count me in ${ARROW}</button><p class="note"></p></div>`); o.querySelector('.int-f input').focus(); }
+      return; } return meetAnswer(true); }
+  if (a === 'int-send') { const inp = app.querySelector('.int-f input'), v = (inp?.value || '').trim(), n = app.querySelector('.int-f .note');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { n.textContent = 'That email doesn’t look quite right.'; n.classList.add('on'); return; }
+    S.email = v; keep(); return meetAnswer(true); }
   if (a === 'meet-no') return meetAnswer(false);
   if (a === 'throw') return game.go && game.go();
   if (a === 'retry') return game.retry && game.retry();
