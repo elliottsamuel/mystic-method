@@ -56,6 +56,15 @@ Deno.serve(async req => {
   const event = JSON.parse(body);
   if (event.type !== "checkout.session.completed") return new Response("ignored");
   const s = event.data.object, tag = TAGS[s.payment_link], email = s.customer_details?.email;
+  /* 25 minutes with Mystica ($5 each, they choose how many): record how many they bought, so Mystica can give them all their minutes (by checkout session, no personal details) */
+  if (s.payment_link === "plink_1UqgkNEXm8HEVWG3gNdJCD3K") {
+    const q = Math.max(1, Math.round((s.amount_subtotal ?? 500) / 500));
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/mystica_purchases`, { method: "POST",
+      headers: { "Content-Type": "application/json", apikey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}`, Prefer: "resolution=merge-duplicates" },
+      body: JSON.stringify({ sid: s.id, quantity: q, amount: s.amount_total }) });
+    if (!r.ok) { console.error(await r.text()); return new Response("failed", { status: 500 }); }
+    return new Response("recorded");
+  }
   if (!tag || !email) return new Response("not ours");
   const first = (s.customer_details?.name || "").trim().split(/\s+/)[0] || undefined;
   try {

@@ -926,3 +926,14 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .year-offer .yo-was{margin:4px 0 0;color:var(--soft);font-size:16px}
 .year-offer .btn{width:100%;margin-top:12px}
 .year-offer .field{margin-top:14px}
+.talk .fb.end{text-align:left}
+.talk .fb.end>p:first-child{text-align:center}
+.talk .fb-chk{display:flex;gap:9px;align-items:center;margin:2px 0 10px;font:400 14px/1.3 var(--sans);color:rgba(254,241,248,.85)}
+.talk .fb-chk input{width:20px;height:20px;accent-color:var(--pink)}
+.talk .fb-gift{margin:0 0 10px!important;text-align:center;font-size:14px!important;color:#ffd0e6!important}
+.talk .fb .note{margin:0 0 8px;font-size:14px;color:#ffd0e6}
+.yo-beta{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:rgba(237,36,142,.12);border:1px solid rgba(237,36,142,.35);font-size:15px;line-height:1.45;color:var(--soft);text-wrap:pretty}
+.pc-q{margin:10px 0 0;text-align:center;font-size:14px;color:var(--soft)}
+.price-card .btn.back{width:100%;margin-top:12px}
+.talk .fb-name{display:none}
+.talk .fb.end:has(.fb-chk input:checked) .fb-name{display:block}

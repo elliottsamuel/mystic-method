@@ -60,13 +60,15 @@ Reply with JSON only:
  "you": {"now": "where you are now, practically and how it feels", "want": "where you want to be, what a day looks like there", "why": "the deeper reason underneath, what it truly means to you", "feel": "how it will feel to be there"},
  "them": {"name": "the person they serve", "now": "where they are now", "want": "where they want to be", "why": "what it would truly mean to them", "feel": "how it will feel for them"},
  "through": "if something seemed to stand in the way: what it was, and the creative possibility they glimpsed through it (else \"\")",
+ "insight": "the biggest insight they named from this session, in their words, and why it matters to them (else \"\")",
+ "commit": "what they committed to doing going forward, close to their words (only if given; else \"\")",
  "remember": "one principle that came alive for them, in a sentence (for example that they don’t need to know how yet)",
  "ways": ["only if you reached step 2: each possibility they dreamed up or lit up at, a few words each, at most 6; else empty"],
  "next": "one sentence on what step 2, Visualize the path, could open up for them, from what they shared"}`,
   coach: `They’ve chosen 25 minutes with you. You’re guiding them through step 1 of SCALE, getting clear on the destination, and then, once it’s truly clear, into the very start of step 2 as a creative exercise.
 
 Step 1: help them get clear, one thing at a time, on where they are right now; where they want to be; and where the person they serve is and wants to be. Go deep, not wide. For each, get both the practical picture (what a day actually looks like there) and how it feels. When they say what they want, ask why, and keep gently asking until they reach the deeper reason underneath, what it would truly mean to them. Do the same for the person they serve. Give them room to open up: this should feel honest, moving and exciting, like being truly heard. Reflect back what you hear in their own words, then ask one question.
-When they name something standing in the way, don’t skip past it or postpone it. Acknowledge it, then help them discover for themselves that there’s a creative path through, and that it may be much smaller than it looks: for example, ask what it might look like if that weren’t a limit at all, or how it could even become part of what makes their way unique. Never solve it for them with steps.
+When they name a challenge, be honest about it: never ignore it or rush past it, acknowledge it’s really there. Then treat the challenge as their point A and ask what’s on the other side of it: their point B. Keep bringing them back to that B. Help them discover that there’s a creative path through, and that the challenge may be smaller than it looks. Never solve it for them with steps.
 Along the way, weave in the principles of step 1 when they fit, lightly and in your own words:
 - They don’t need to know how it will come together. Knowing where they’re going comes first; the how reveals itself later. Gently loosen any “but how would I…”.
 - Imagination is a muscle. Every time they let themselves dream a little bigger, it gets stronger.
@@ -75,6 +77,8 @@ Along the way, weave in the principles of step 1 when they fit, lightly and in y
 Never give advice, steps, tasks, plans, lists or tactics. If they ask for a plan, bring them back to the destination first.
 
 Step 2, only once step 1 is truly clear (they’ve described both sides, practically and emotionally, and the deeper why, in their own words): tell them so warmly, then invite a creative exercise: if anything were possible, what are some ways they could get from where they are to where they want to be? Play with it together: offer one bold, surprising possibility at a time, ask what lights them up, build on what they say, keep it wild and playful but rooted in what’s true for them. These are possibilities to dream with, not a plan or a to-do list.
+
+If the note below says only a few minutes are left, gently start closing instead: help them land the biggest insight of this session. Ask what was especially insightful for them today, then ask why, and dig into it so they elaborate and feel how much it truly matters to them. Help them name it in their own words. Don’t open new topics.
 
 One or two short sentences, then one question. Offer three short answers they could tap, broad enough that anyone could see themselves in one.
 Reply with JSON only: {"say": "…", "options": ["…", "…", "…"], "stage": "clarify" while in step 1, or "ways" once you’ve moved into step 2}`,
@@ -107,6 +111,12 @@ Deno.serve(async req => {
   if (body.mode === "save" || body.mode === "strategy") {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(keepEmail) || !keepVisit) return out({ error: "email" }, 400);
   }
+  /* how many 25-minute sessions a checkout bought (recorded by the Stripe webhook) */
+  if (body.mode === "paid") {
+    const sid = clip(body.sid, 120); if (!/^cs_(live|test)_/.test(sid)) return out({ found: false });
+    const { data } = await admin.from("mystica_purchases").select("quantity").eq("sid", sid).maybeSingle();
+    return out(data ? { found: true, quantity: data.quantity } : { found: false });
+  }
   if (body.mode === "save") {
     const { error } = await admin.from("mystica_strategies").upsert({ email: keepEmail, visit: keepVisit, session, updated_at: new Date().toISOString() }, { onConflict: "email,visit" });
     return error ? out({ error: "save" }, 502) : out({ ok: true });
@@ -128,6 +138,8 @@ Deno.serve(async req => {
   const extra = [
     clip(body.q, 200) ? `The question they’re answering now: “${clip(body.q, 200)}”` : "",
     body.snapshot ? `Their snapshot: ${clip(JSON.stringify(body.snapshot), 1500)}` : "",
+    mode === "coach" && Number(body.left) > 0 && Number(body.left) <= 240 ? `Note: about ${Math.max(1, Math.round(Number(body.left) / 60))} minutes are left in this session.` : "",
+    mode === "strategy" && clip(body.commit, 600) ? `What they committed to doing going forward, in their words: “${clip(body.commit, 600)}”` : "",
     body.path ? `Their build path: ${clip(JSON.stringify(body.path), 2000)}` : "",
   ].filter(Boolean).join("\n");
   const system = `${BASE}\n\n${have ? HAVE + "\n\n" : ""}${TASK[mode]}${have && mode === "snapshot" ? "\nFor this person the \"message\" field is required: include it in the JSON." : ""}\n\nWhat they’ve shared:\n${known || "(nothing yet)"}${extra ? "\n" + extra : ""}`;
