@@ -539,3 +539,51 @@ body.oncall .minsl,.minsl{display:none}
 .lake-top{left:0;right:0;padding:0 22px;align-items:center}
 .lake-top .lk-back{align-self:flex-start}
 body.oncall .top>.brand{top:calc(var(--safe-t) + 14px)}
+
+/* someone else in the panel talks: a small shouted balloon up in the picture */
+.ix-side{position:absolute;z-index:3;right:18px;top:calc(var(--safe-t) + 170px);max-width:58%;margin:0;padding:12px 16px;background:#fff;color:#1a1033;
+  font:400 clamp(19px,5.4vw,23px)/1.05 'Bangers',var(--sans);letter-spacing:.04em;text-align:center;border:3px solid #0b0820;border-radius:50% 46% 52% 44%/48% 54% 46% 52%;
+  box-shadow:4px 4px 0 #0b0820;transform:rotate(4deg);animation:sideIn .5s cubic-bezier(.3,1.7,.5,1) both}
+.ix-side::after{content:"";position:absolute;left:26%;bottom:-18px;width:20px;height:22px;background:#fff;border-left:3px solid #0b0820;border-bottom:3px solid #0b0820;transform:skewY(-38deg) rotate(-8deg)}
+@keyframes sideIn{from{opacity:0;transform:rotate(-6deg) scale(.4)}}
+.ix.leave .ix-side,.ix.leaveb .ix-side{animation:capOut .2s ease-in both}
+/* once the timer is up there, the logo moves over to the left to make room */
+.top:has(.mins){justify-content:space-between}
+.top:has(.mins)>.brand{position:static;transform:none}
+
+/* ---------- inked: one group of shapes, each kind its own shape, lines drawn by hand ---------- */
+.ix-say .ix-bub,.ix-say .ix-cap,.ix-say .ix-side,.ix-rep{background:none!important;border:0!important;box-shadow:none!important;isolation:isolate;position:relative}
+.ix-say .ix-bub::before,.ix-say .ix-cap::before,.ix-say .ix-side::before,.ix-rep::before{content:"";display:block;position:absolute;inset:0;z-index:-1;border:3px solid #0b0820;border-radius:inherit;
+  filter:url(#ink);box-shadow:4px 4px 0 #0b0820;opacity:1!important;mix-blend-mode:normal!important;background-blend-mode:soft-light}
+.ix-say .ix-bub{padding:19px 25px 20px;border-radius:46% 44% 48% 42%/50% 46% 54% 48%;text-wrap:balance;box-sizing:border-box}
+.ix-say .ix-bub::before{background:url(/img/newsprint.png) 0 0/180px,#fdf7e8}
+.ix-say .ix-bub::after{left:auto;right:22%;margin:0;top:-19px;width:24px;height:23px;background:#fdf7e8;border:3px solid #0b0820;border-bottom:0;border-right:0;transform:skewX(30deg) rotate(4deg);filter:url(#ink);z-index:0;clip-path:none}
+.ix-say .ix-cap{position:relative;left:auto;top:auto;align-self:flex-start;max-width:78%;margin:0 0 -12px 6px;z-index:2;padding:9px 14px 8px;border-radius:2px;text-wrap:balance;box-sizing:border-box;transform:rotate(-1.5deg)}
+.ix-say .ix-cap::before{background:url(/img/newsprint.png) 0 0/180px,#f6d44a}
+.rv .ix-say .ix-cap{top:auto}
+.ix-say .ix-side{position:relative;right:auto;top:auto;align-self:flex-end;max-width:72%;margin:-16px -4px 0 0;z-index:2;padding:12px 18px;border-radius:50%;box-sizing:border-box;transform:rotate(3deg)}
+.ix-say .ix-side::before{background:url(/img/newsprint.png) 0 0/180px,#fff}
+.ix-say .ix-side::after{left:auto;right:16%;bottom:auto;top:-15px;width:18px;height:20px;border:0;border-left:3px solid #0b0820;border-top:3px solid #0b0820;transform:skewX(-28deg) rotate(-6deg);background:#fff;filter:url(#ink)}
+.ix-rep{border-radius:24px 24px 5px 24px}
+.ix-rep::before{background:url(/img/newsprint.png) 0 0/180px,linear-gradient(135deg,#ff6fb2,#ff3d94 60%,#e0307e)}
+.ix-rep.soft::before{background:url(/img/newsprint.png) 0 0/180px,rgba(20,12,48,.85)}
+.ix-you{margin-top:22px}
+
+/* your replies: pink printed on comic paper, flat ink with a halftone screen, no gloss */
+.ix-rep::before{background:radial-gradient(rgba(150,10,70,.28) 1px,transparent 1.5px) 0 0/4px 4px,url(/img/newsprint.png) 0 0/180px,#f2479a;background-blend-mode:normal,multiply,normal}
+.ix-rep.soft::before{background:radial-gradient(rgba(0,0,0,.25) 1px,transparent 1.5px) 0 0/4px 4px,url(/img/newsprint.png) 0 0/180px,#2b1d4f;background-blend-mode:normal,multiply,normal}
+.ix-rep{color:#fff;text-shadow:1.5px 1.5px 0 rgba(11,8,32,.55)}
+.ix-say .ix-bub::before{background:url(/img/newsprint.png) 0 0/180px,#f8efd8;background-blend-mode:multiply,normal;opacity:1}
+.ix-say .ix-bub::before{background:radial-gradient(rgba(120,90,40,.08) 1px,transparent 1.5px) 0 0/4px 4px,linear-gradient(rgba(248,239,216,.82),rgba(248,239,216,.82)),url(/img/newsprint.png) 0 0/180px,#f8efd8;background-blend-mode:normal}
+.ix-say .ix-bub::after,.ix-say .ix-side::after{background:#f8efd8}
+.ix-say .ix-side::before{background:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.85)),url(/img/newsprint.png) 0 0/180px,#fff}
+.ix-say .ix-side::after{background:#fff}
+.ix-say .ix-cap::before{background:linear-gradient(rgba(246,212,74,.8),rgba(246,212,74,.8)),url(/img/newsprint.png) 0 0/180px,#f6d44a}
+
+.ix-say{perspective:700px}
+.ix-rep::before{background:radial-gradient(rgba(140,0,60,.22) 1px,transparent 1.5px) 0 0/4px 4px,linear-gradient(rgba(255,79,160,.88),rgba(255,79,160,.88)),url(/img/newsprint.png) 0 0/180px,#ff4fa0;background-blend-mode:normal}
+.ix-rep.soft::before{background:radial-gradient(rgba(0,0,0,.25) 1px,transparent 1.5px) 0 0/4px 4px,linear-gradient(rgba(43,29,79,.88),rgba(43,29,79,.88)),url(/img/newsprint.png) 0 0/180px,#2b1d4f;background-blend-mode:normal}
+
+/* the version drops out from right under the avatar */
+.secret{right:auto!important;bottom:auto!important;transform:translate(-50%,-8px) scale(.8)!important;opacity:0;transition:opacity .25s,transform .3s cubic-bezier(.3,1.5,.5,1)!important}
+.secret.on{transform:translate(-50%,0) scale(1)!important;opacity:1}

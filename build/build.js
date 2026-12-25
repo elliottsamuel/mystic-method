@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.29';
+const VERSION = '0.33';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -76,6 +76,8 @@ function react() {
   document.body.append(z); setTimeout(() => z.remove(), 1300); if (navigator.vibrate) navigator.vibrate(6);
 }
 if (location.hostname === 'localhost') setTimeout(() => { window.__S = S; window.__render = render; });
+function fitInk() { requestAnimationFrame(() => app.querySelectorAll('.ix-bub,.ix-cap,.ix-side').forEach(el => { el.style.width = ''; const w0 = el.offsetWidth, h0 = el.offsetHeight; let lo = 60, hi = w0;
+  while (hi - lo > 2) { const m = (lo + hi) >> 1; el.style.width = m + 'px'; if (el.offsetHeight > h0) lo = m; else hi = m; } el.style.width = hi + 'px'; })); }
 function render() {
   keep(); window.scrollTo(0, 0);
   const onCall = S.won && S.seen && !S.paid && (S.at <= STEPS || !S.rvDone); document.body.classList.toggle('oncall', onCall);
@@ -91,7 +93,7 @@ function render() {
   else snapshot();
   const key = onCall ? 'call' : S.paid && !S.meet?.startsWith?.('ask') ? 'paid' : null;
   if (key && S.tb !== key && S.left > 0) { S.tb = key; keep(); timeBadge(); }
-  typeOn(); runClock();
+  typeOn(); runClock(); fitInk();
 }
 /* the time you have, called out as a badge in the middle; you start it yourself, then it settles into the timer */
 function timeBadge() {
@@ -122,15 +124,16 @@ const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 const IX = [
   { img: 'hello', say: 'Hi. I’m <b>Mystica.</b>', sub: 'I’ve been hoping you’d find your way here.', you: 'Me? Why?' },
   { img: 'secret', say: 'Because of who you might be.', sub: 'Let me tell you a secret.', you: 'What is it?' },
-  { img: 'stars', cap: 'A long time ago…', say: 'Some of the stars got curious about Earth.', you: 'Then what happened?', more: 'So they came down to see it up close.', you2: 'And then?' },
-  { img: 'ordinary', cap: 'There was just one problem…', say: 'But they shined too bright for Earth.', you: 'What did they do?', more: 'So they dimmed their light to fit in. Jobs. Bills. Laundry.', you2: 'Sounds familiar…' },
-  { img: 'forgot', cap: 'Years went by.', say: 'They got so good at it that most of them forgot who they really are.', you: 'Did they ever remember?' },
-  { img: 'dream', cap: 'But energy can’t be destroyed.', say: 'It shows up as a dream that keeps calling you.', you: 'Wait. I know that feeling.' },
+  { img: 'stars', cap: 'A long time ago…', say: 'Some of the stars got curious about Earth.', you: 'Then what happened?', more: 'They came down to see it up close.', you2: 'And then?' },
+  { img: 'squint', cap: 'There was just one problem…', say: 'On Earth, people squinted at them.', you: 'What did they say?', side: 'Too much! Too bright! Tone it down!', you2: 'Oh no. What did they do?' },
+  { img: 'ordinary', say: 'So they dimmed their light to fit in. Jobs. Bills. Laundry.', you: 'Sounds familiar…' },
+  { img: 'forgot', cap: 'Over time…', say: 'some of them forgot who they really were.', you: 'Did they ever remember?' },
+  { img: 'dream', say: 'Many around the world are receiving transmissions as we speak.', you: 'Transmissions?', more: 'They show up as a dream that keeps calling you.', you2: 'Wait. I know that feeling.' },
   { img: 'you', cap: 'Between us…', say: 'I came to Earth to find the ones who are starting to remember. <b>Like you.</b>', you: 'Me?' },
   { img: 'you', ask: true, say: 'Is there a dream you’ve been carrying?' },
   { img: 'hello', play: true },
 ];
-const FX = ['iris', 'pop', 'wipe', 'flip', 'slam', 'glitch', 'spin', 'pop', 'iris', 'wipe'];
+const FX = ['iris', 'pop', 'wipe', 'slam', 'flip', 'glitch', 'spin', 'pop', 'iris', 'wipe', 'pop'];
 function intro() {
   const i = Math.min(S.ip || 0, IX.length - 1), p = IX[i], pv = IX[ixFrom] && ixFrom !== i ? IX[ixFrom].img : null;
   app.innerHTML = `<section class="ix${p.play ? ' play' : ''}${pv ? ` fx-${ixDir < 0 ? 'back' : FX[i]}` : ''}" data-i="${i}">
@@ -146,8 +149,8 @@ function intro() {
         <p class="ix-rule">Land your star in the middle of the lake and you win <b>${NUM[MINUTES]} minutes with me.</b></p>
         <p class="ix-hope">I think you’ll be good at this.</p>
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep go" type="button" data-a="ix-play">Let’s play ${ARROW}</button></span></div></div>`
-    : `${p.cap ? `<p class="ix-cap">${p.cap}</p>` : ''}<div class="ix-say${p.ask ? ' ask' : ''}"><p class="ix-bub">${p.say}${p.more && S.ib ? ` <span class="more">${p.more}</span>` : ''}${p.sub ? `<small>${p.sub}</small>` : ''}</p>
-        <div class="ix-you">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : '<span></span>'}<span class="ix-reps">${p.ask ? `<button class="ix-rep soft" type="button" data-a="ix-maybe">I’m not sure</button><button class="ix-rep" type="button" data-a="ix-yes">Yes, there is</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${p.more && S.ib ? p.you2 : p.you}</button>`}</span></div></div>`}
+    : `<div class="ix-say${p.ask ? ' ask' : ''}">${p.cap ? `<p class="ix-cap">${p.cap}</p>` : ''}<p class="ix-bub">${p.more && S.ib ? p.more : p.say}${p.sub ? `<small>${p.sub}</small>` : ''}</p>${p.side && S.ib ? `<p class="ix-side">${p.side}</p>` : ''}
+        <div class="ix-you">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : '<span></span>'}<span class="ix-reps">${p.ask ? `<button class="ix-rep soft" type="button" data-a="ix-maybe">I’m not sure</button><button class="ix-rep" type="button" data-a="ix-yes">Yes, there is</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${(p.more || p.side) && S.ib ? p.you2 : p.you}</button>`}</span></div></div>`}
   </section>`;
   const nx = IX[i + 1]; if (nx) { const im = new Image(); im.src = `/img/comic/${nx.img}.webp`; }
   if (i === 0) ev('intro_seen');
@@ -446,7 +449,7 @@ const RV = s => [
 function reveal() {
   const P = RV(S.snap), i = Math.min(S.rv || 0, P.length - 1), p = P[i];
   app.innerHTML = top() + `<section class="rv">
-    ${p.tag ? `<p class="ix-cap">${p.tag}</p>` : ''}<div class="ix-say"><p class="ix-bub">${esc(curly(p.say))}${p.sub ? `<small>${esc(curly(p.sub))}</small>` : ''}</p>
+    <div class="ix-say">${p.tag ? `<p class="ix-cap">${p.tag}</p>` : ''}<p class="ix-bub">${esc(curly(p.say))}${p.sub ? `<small>${esc(curly(p.sub))}</small>` : ''}</p>
       <div class="ix-you"><button class="ix-back" type="button" data-a="rv-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep" type="button" data-a="rv-next">${p.you}</button></span></div></div></section>`;
   if (i === 0) ev('reveal_start');
 }
@@ -572,8 +575,7 @@ app.addEventListener('click', e => {
   if (a === 'rv-next') { react(); return rvGo(1); }
   if (a === 'rv-back') return rvGo(-1);
   if (a === 'ix-next') { const p = IX[S.ip || 0];
-    if (p.more && !S.ib) { S.ib = 1; keep(); const bub = app.querySelector('.ix-say .ix-bub'); bub.insertAdjacentHTML('beforeend', ` <span class="more">${p.more}</span>`);
-      bub.animate([{ transform: 'scale(.97)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+    if ((p.more || p.side) && !S.ib) { S.ib = 1; keep(); const bub = app.querySelector('.ix-say .ix-bub'); if (p.more) { bub.animate([{ transform: 'none', opacity: 1 }, { transform: 'rotateX(80deg) scale(.9)', opacity: 0 }], { duration: 200, easing: 'ease-in' }).onfinish = () => { bub.innerHTML = p.more; fitInk(); bub.animate([{ transform: 'rotateX(-80deg) scale(.9)', opacity: 0 }, { transform: 'rotateX(8deg) scale(1.04)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1.2)' }); }; } else bub.insertAdjacentHTML('afterend', `<p class="ix-side">${p.side}</p>`); fitInk();
       b.style.opacity = 0; setTimeout(() => { b.textContent = p.you2; b.style.opacity = ''; b.animate([{ opacity: 0, transform: 'translateX(20px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, 500); return; }
     return ixGo(1); }
   if (a === 'ix-back') return ixGo(-1);
@@ -610,7 +612,7 @@ else render();
 (() => {
   const dr = document.createElement('div'); dr.className = 'secret'; dr.setAttribute('aria-hidden', 'true'); dr.textContent = 'v' + VERSION; document.body.append(dr);
   let y0 = null, x0 = 0, swiped = false, t = 0, onBrand = false;
-  const open = on => { dr.classList.toggle('on', on); dr.setAttribute('aria-hidden', String(!on)); clearTimeout(t); if (on) { ev('secret'); t = setTimeout(() => open(false), 4000); } };
+  const open = on => { const av = document.querySelector('.brand .lg-av')?.getBoundingClientRect(); if (on && av) { dr.style.left = (av.left + av.width / 2) + 'px'; dr.style.top = (av.bottom + 6) + 'px'; } dr.classList.toggle('on', on); dr.setAttribute('aria-hidden', String(!on)); clearTimeout(t); if (on) { ev('secret'); t = setTimeout(() => open(false), 4000); } };
   document.addEventListener('pointerdown', e => { y0 = e.clientY; x0 = e.clientX; swiped = false; onBrand = !!e.target.closest('.brand');
     if (e.target.closest('.brand')) e.target.closest('.brand').addEventListener('dragstart', d => d.preventDefault(), { once: true }); }, true);
   document.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0, flat = Math.abs(e.clientX - x0) < 60;
