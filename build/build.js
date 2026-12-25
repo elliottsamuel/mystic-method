@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.78';
+const VERSION = '0.79';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -764,6 +764,7 @@ app.addEventListener('click', e => {
   const idea = e.target.closest('[data-idea]'); if (idea) { const ta = app.querySelector('textarea'); ta.value = idea.dataset.idea; const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; }
   const fb = e.target.closest('[data-fb]'); if (fb) { const [k, v] = fb.dataset.fb.split(':'); ev('helpful', { at: k, v }); fbSave(k, v);
     const box = fb.closest('.fb');
+    if (k === 'end' && v === 'not') { S.fbEnd = 'not'; keep(); box.innerHTML = S.paidId && !S.more ? `<p>I’m sorry it wasn’t what you hoped. Would you like another 25 minutes with me, on the house?</p><div class="fb-b"><button type="button" data-a="fb-more-no">No, thanks</button><button type="button" class="on" data-a="fb-more">Yes, let’s try again</button></div>` : `<p>Would you like a refund?</p><div class="fb-b"><button type="button" data-a="fb-refund-no">No</button><button type="button" class="on" data-a="fb-refund">Yes, please</button></div>`; return; }
     if (v === 'not' || v === 'somewhat') { box.innerHTML = `<p>${v === 'not' ? 'What would help more?' : 'What would make it more helpful?'}</p><label class="field"><textarea rows="2" maxlength="1000" aria-label="Your feedback" placeholder="Anything at all"></textarea></label><div class="fb-b"><button type="button" data-a="fb-skip">Skip</button><button type="button" class="on" data-a="fb-send" data-k="${k}" data-v="${v}">Send</button></div>`; box.querySelector('textarea').focus(); }
     else { S[k === 'end' ? 'fbEnd' : 'fbMid'] = v; keep(); box.outerHTML = '<p class="fb-ok">Thank you.</p>'; }
     return; }
@@ -816,7 +817,12 @@ app.addEventListener('click', e => {
   }
   if (a === 'retry') return making();
   if (a === 'pay') { ev('pay_tap'); if (!PAY) return; if (!window.open(PAY, '_blank')) location.href = PAY; return; }   // a new tab, so her song keeps playing here
-  if (a === 'fb-send' || a === 'fb-skip') { const box = b.closest('.fb'), t = box.querySelector('textarea')?.value.trim(); if (a === 'fb-send' && t) fbSave(b.dataset.k + '_words', b.dataset.v, t);
+  if (a === 'fb-more') { S.more = true; S.left += PAID_MINUTES * 60; S.cap = (S.cap || 0) + PAID_MINUTES * 60; ev('more_time'); fbSave('more_time', 'yes'); keep(); render(); runClock(); return; }
+  if (a === 'fb-more-no') { ev('more_time_no'); fbSave('more_time', 'no'); b.closest('.fb').innerHTML = `<p>Would you like a refund?</p><div class="fb-b"><button type="button" data-a="fb-refund-no">No</button><button type="button" class="on" data-a="fb-refund">Yes, please</button></div>`; return; }
+  if (a === 'fb-refund' || a === 'fb-refund-no') { const y = a === 'fb-refund'; ev(y ? 'refund_ask' : 'refund_no'); fbSave('refund', y ? 'yes' : 'no', y ? S.paidId || null : null);
+    const box = b.closest('.fb'); if (!y) { box.innerHTML = `<p>Thank you for being honest. What would have made it more helpful?</p><label class="field"><textarea rows="2" maxlength="1000" aria-label="Your feedback" placeholder="Anything at all"></textarea></label><div class="fb-b"><button type="button" data-a="fb-skip" data-k="end">Skip</button><button type="button" class="on" data-a="fb-send" data-k="end" data-v="not">Send</button></div>`; return; }
+    box.innerHTML = `<p>Of course. Mystic will refund your $5 within a few days.${S.email ? '' : ' Where should he send word?'}</p>${S.email ? '' : '<label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label>'}<p>What would have made it more helpful?</p><label class="field"><textarea rows="2" maxlength="1000" aria-label="Your feedback" placeholder="Anything at all"></textarea></label><div class="fb-b"><button type="button" class="on" data-a="fb-send" data-k="end" data-v="refund">Send</button></div>`; return; }
+  if (a === 'fb-send' || a === 'fb-skip') { const em = b.closest('.fb')?.querySelector('input[type=email]')?.value.trim(); if (em && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { S.email = em; fbSave('refund_email', 'yes', em); } const box = b.closest('.fb'), t = box.querySelector('textarea')?.value.trim(); if (a === 'fb-send' && t) fbSave(b.dataset.k + '_words', b.dataset.v, t);
     const k = (b.dataset.k || box.querySelector('[data-k]')?.dataset.k) === 'end' ? 'fbEnd' : 'fbMid'; S[k] = 'given'; keep(); box.outerHTML = '<p class="fb-ok">Thank you. That helps Mystic make me better.</p>'; return; }
   if (a === 'sheet-open') { ev('year_offer_seen', { stage: S.stage || 'clarify' }); app.querySelector('.tk-sheet').hidden = false; return; }
   if (a === 'sheet-close') { app.querySelector('.tk-sheet').hidden = true; return; }
