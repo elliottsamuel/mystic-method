@@ -61,14 +61,15 @@ Deno.serve(async req => {
   if (req.method !== "POST") return out({ error: "POST only" }, 405);
   if (!Deno.env.get("ANTHROPIC_API_KEY")) return out({ error: "not_ready" }, 503);
   const body = await req.json().catch(() => ({}));
-  /* interest in Market like a Mystic: opt them in on Kit with a tag; Mystic follows up himself */
+  /* interest in Market like a Mystic (or the Mystica membership): opt them in on Kit with a tag; Mystic follows up himself */
   if (body.mode === "interest") {
     const email = clip(body.email, 200).toLowerCase(), key = Deno.env.get("KIT_API_KEY");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return out({ error: "email" }, 400);
     if (!key) return out({ error: "not_ready" }, 503);
     const kit = (path: string, payload: unknown) => fetch(`https://api.kit.com/v4${path}`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "X-Kit-Api-Key": key }, body: JSON.stringify(payload) });
     const r1 = await kit("/subscribers", { email_address: email, fields: { signup_source: "mm_build" } });
-    const r2 = await kit("/tags/27856290/subscribers", { email_address: email });   // MLAM call interest
+    const tag = body.what === "mystica" ? 27856808 : 27856290;   // Mystica membership interest, or MLAM call interest
+    const r2 = await kit(`/tags/${tag}/subscribers`, { email_address: email });
     return r1.ok && r2.ok ? out({ ok: true }) : out({ error: "kit" }, 502);
   }
   const mode = Object.keys(TASK).includes(body.mode) ? body.mode : "nudge";

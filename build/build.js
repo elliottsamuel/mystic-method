@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.66';
+const VERSION = '0.67';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -176,17 +176,30 @@ const IX = [
   { img: 'forgot', mouth: .8, cap: 'Over time…', say: 'Some of them forgot who they really were.', you: 'Did they ever remember?' },
   { img: 'dream', mouth: .8, say: 'Many around the world are receiving transmissions as we speak.', you: 'Transmissions?', more: 'Like a forgotten dream that keeps calling you.', you2: 'Wait. I know that feeling.' },
   { img: 'you', mouth: .52, say: 'I came to Earth to find the ones who are starting to remember. <b>Like you.</b>', you: 'Me?' },
-  { img: 'you', mouth: .52, ask: true, say: 'Is there a dream that’s been calling you?' },
+  { img: 'you', mouth: .52, door: true, say: 'So tell me. What’s calling you <b>today?</b>' },
+  { img: 'hello', pitch: true },
   { img: 'hello', mouth: .57, play: true },
 ];
+/* what she can do with you, by door (draft words: Mystic shapes these) */
+const WAYS = { have: ['Find the message only you can share', 'Make marketing that feels like you', 'Map your path to more'],
+  new: ['Give your dream its first shape', 'Find the people it’s for', 'Take your very next step'] };
 const FX = ['iris', 'pop', 'wipe', 'slam', 'flip', 'glitch', 'spin', 'pop', 'iris', 'wipe', 'pop'];
 function intro() {
   const i = Math.min(S.ip || 0, IX.length - 1), p = IX[i], pv = IX[ixFrom] && ixFrom !== i ? IX[ixFrom].img : null;
   app.innerHTML = `<section class="ix${p.play ? ' play' : ''}${pv ? ` fx-${ixDir < 0 ? 'back' : FX[i]}` : ''}" data-i="${i}">
     ${pv ? `<div class="ix-prev"><img src="/img/comic/${pv}.webp" alt="" draggable="false"></div>` : ''}<div class="ix-art"><img src="/img/comic/${p.img}.webp" alt="" draggable="false"></div><i class="ix-dots"></i>
     <div class="lake-top ix-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a></div>
-    ${p.play ? `<div class="ix-say play"><p class="ix-bub" data-mouth=".57">${S.dream === 'maybe' ? 'That’s how remembering starts.' : '<b>Great news!</b>'}<small>Here are 3 stars. Let’s play a little game.</small><span class="ix-stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span></p>
+    ${p.play ? `<div class="ix-say play"><p class="ix-bub" data-mouth=".57"><b>Play to earn free minutes.</b><small>Here are 3 stars. Hit the center ring and your first ${MINUTES} minutes with me are free.</small><span class="ix-stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span></p>
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep go" type="button" data-a="ix-play">Let’s play ${ARROW}</button></span></div></div>`
+    : p.pitch ? `<div class="ix-say pitch"><div class="pitch-card"><p class="pc-k">Meet Mystica</p>
+        <h2 class="pc-h">A creative mastermind, created by the <em>Midlife Mystic.</em></h2>
+        <p class="pc-p">Your interdimensional personal assistant. I&nbsp;know all about marketing in ways that are uniquely yours, and bringing more creativity to your&nbsp;work.</p>
+        <p class="pc-k2">Ways to work with me</p><ul class="pc-ways">${WAYS[S.a.door === 'have' ? 'have' : 'new'].map((w, j) => `<li style="--d:${300 + j * 140}ms">${w}</li>`).join('')}</ul>
+        <p class="pc-cred"><img src="/img/mystic-painted.jpg" alt="" width="40" height="40"><span>Mystic used this approach to help build a $1 billion startup, and has taught it at Stanford.</span></p></div>
+        <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep" type="button" data-a="ix-next">Take me for a spin ${ARROW}</button></span></div></div>`
+    : p.door ? `<div class="ix-say ask door"><p class="ix-bub" data-mouth="${p.mouth}">${p.say}</p>
+        <div class="ix-doors">${DOOR.tiles.map(([t], j) => `<button class="ix-rep${(S.a.door === 'have') === !j && S.a.door ? ' on' : ''}" type="button" data-a="ix-door" data-door="${j ? 'new' : 'have'}">${t}</button>`).join('')}</div>
+        <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span></span></div></div>`
     : `<div class="ix-say${p.ask ? ' ask' : ''}">${p.cap ? `<p class="ix-cap">${p.cap}</p>` : ''}<p class="ix-bub"${p.mouth ? ` data-mouth="${p.mouth}"` : ''}>${p.more && S.ib ? p.more : p.say}${p.sub && !(p.more && S.ib) ? `<small>${p.sub}</small>` : ''}</p>${p.side && S.ib ? shouts(p.side, true) : ''}
         <div class="ix-you">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : '<span></span>'}<span class="ix-reps">${p.song && S.ib ? `<button class="ix-rep soft" type="button" data-a="song-no">Not now</button><button class="ix-rep" type="button" data-a="song-yes">Yes, play it ♪</button>` : p.ask ? `<button class="ix-rep soft" type="button" data-a="ix-maybe">I’m not sure</button><button class="ix-rep" type="button" data-a="ix-yes">Yes, there is</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${(p.more || p.side) && S.ib ? p.you2 : p.you}</button>`}</span></div></div>`}
   </section>`;
@@ -216,7 +229,7 @@ function ixGo(d) { if (d < 0 && S.ib) return ixBeat(0); const n = Math.max(0, Ma
   app.addEventListener('pointerdown', e => { if (!e.target.closest('.ix') || e.target.closest('a,button,.brand')) return; x0 = e.clientX; y0 = e.clientY; art = app.querySelector('.ix-art'); say = app.querySelector('.ix-say,.ix-title'); [art, say].forEach(el => el && (el.style.transition = 'none')); });
   app.addEventListener('pointermove', e => { if (x0 === null || !art) return; const dx = e.clientX - x0; if (Math.abs(dx) > 6) { art.style.transform = `translateX(${dx * .25}px) scale(1.03) rotate(${dx * .008}deg)`; if (say) say.style.transform = `perspective(900px) translateX(${dx * .7}px) rotateY(${dx * .04}deg)`; } });
   const up = e => { if (x0 === null) return; const dx = e.clientX - x0, dy = e.clientY - y0, p = IX[S.ip || 0]; x0 = null; [art, say].forEach(el => { if (el) { el.style.transition = 'transform .35s cubic-bezier(.3,1.5,.5,1)'; el.style.transform = ''; } });
-    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { ixSwiped = Date.now(); if (dx < 0 && !p.ask && !p.play) ixGo(1); else if (dx > 0) ixGo(-1); } };
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { ixSwiped = Date.now(); if (dx < 0 && !p.ask && !p.play && !p.door && !p.pitch) ixGo(1); else if (dx > 0) ixGo(-1); } };
   app.addEventListener('pointerup', up); app.addEventListener('pointercancel', () => { x0 = null; if (art) art.style.transform = ''; });
 })();
 
@@ -612,6 +625,13 @@ const snapCard = s => `<article class="snap">
 function snapshot() {
   app.innerHTML = top() + `<section class="step">
     <details class="snapfold"><summary>See it all on one page</summary>${snapCard(S.snap)}</details>
+    <article class="price-card"><span class="kick">Mystica, every day</span>
+      <h2>Like working with <em>me?</em></h2>
+      <p class="pc-price"><b>$500</b><small>a month</small></p>
+      <p class="pc-what">Your own creative mastermind, for your message, your marketing and every next step. I remember your work, your people and your path.</p>
+      ${S.mys === 'yes' ? '<p class="int-ok">You’re on the list. Mystic will be in touch.</p>' : `<button class="btn year" type="button" data-a="mys-want">Request early access</button>`}
+      <p class="pc-also">Or start with <a href="https://mysticmethod.com/">the Mystic Method</a>: $500, yours&nbsp;for&nbsp;life.</p>
+    </article>
     ${S.email ? `<button class="btn go wide" type="button" data-a="tomys">Back to Mystica ${ARROW}</button>` : `<form class="offer save" novalidate>
       <svg class="glass" viewBox="0 0 40 60" aria-hidden="true"><path class="frame" d="M6 4h28M6 56h28M9 4c0 14 22 18 22 26S9 42 9 56M31 4c0 14-22 18-22 26s22 12 22 26"/><path class="sandT" d="M12 12h16c-2 6-6 9-8 12-2-3-6-6-8-12z"/><path class="sandB" d="M11 54h18c-2-6-6-8-9-10-3 2-7 4-9 10z"/><line class="drip" x1="20" y1="28" x2="20" y2="46"/></svg>
       <span class="kick">Want ${MINUTES} more minutes?</span>
@@ -651,7 +671,7 @@ function meet() {
   ev('meet_seen');
 }
 /* they’d like to hear more: opt them in on Kit with the MLAM call interest tag */
-const interest = email => fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'interest', email }) }).then(r => r.ok).catch(() => false);
+const interest = (email, what) => fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'interest', email, what }) }).then(r => r.ok).catch(() => false);
 function meetAnswer(yes) {
   if (yes && S.email) interest(S.email);
   ev(yes ? 'meet_yes' : 'meet_no'); S.meet = yes ? 'yes' : 'no'; render();
@@ -707,7 +727,7 @@ async function send(text) {
 
 /* ---------- taps ---------- */
 app.addEventListener('click', e => {
-  const ixs = e.target.closest('.ix'); if (ixs && Date.now() - ixSwiped < 400) return; if (ixs && !e.target.closest('a,button,svg') && !IX[S.ip || 0].ask && !IX[S.ip || 0].play) { app.querySelector('[data-a=ix-next]')?.click(); return; }
+  const ixs = e.target.closest('.ix'); if (ixs && Date.now() - ixSwiped < 400) return; if (ixs && !e.target.closest('a,button,svg') && !IX[S.ip || 0].ask && !IX[S.ip || 0].play && !IX[S.ip || 0].door && !IX[S.ip || 0].pitch) { app.querySelector('[data-a=ix-next]')?.click(); return; }
   const pk = e.target.closest('[data-pick]'); if (pk) { app.querySelectorAll('.pick,.tile').forEach(x => x.classList.toggle('on', x === pk)); react(); { const k = Q[S.at - 1].k; S.a[k] = k === 'door' ? (pk.dataset.pick.startsWith('Doing more') ? 'have' : 'new') : pk.dataset.pick; } flyStar(pk); return advance(S.at - 1); }
   const c = e.target.closest('[data-chip]'); if (c) { const on = !c.classList.contains('on'); app.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.toggle('on', on); return; }
   const idea = e.target.closest('[data-idea]'); if (idea) { const ta = app.querySelector('textarea'); ta.value = idea.dataset.idea; const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; }
@@ -725,6 +745,7 @@ app.addEventListener('click', e => {
   if (a === 'song-yes' || a === 'song-no') { S.snd = a === 'song-yes' ? 'on' : 'off'; if (S.snd === 'on') S.sndYes = true; keep(); if (S.snd === 'on') song.play(); song.paint(); ev('song_' + S.snd); return ixGo(1); }
   if (a === 'snd') { if (song.on()) { S.snd = 'off'; song.stop(); } else { S.snd = 'on'; song.play(); } keep(); song.paint(); ev('song_toggle_' + S.snd); return; }
   if (a === 'ix-back') return ixGo(-1);
+  if (a === 'ix-door') { S.a.door = b.dataset.door; S.dream = 'yes'; syncQ(); keep(); ev('door', { door: S.a.door }); return ixGo(1); }
   if (a === 'ix-yes' || a === 'ix-maybe') { S.dream = a === 'ix-yes' ? 'yes' : 'maybe'; ev('intro_' + S.dream); return ixGo(1); }
   if (a === 'ix-play') { ixFrom = -1; S.intro = true; ev('intro_play'); return render(); }
   if (a === 'ix-again') { ixFrom = -1; S.intro = false; S.ip = IX.length - 1; return render(); }
@@ -735,11 +756,16 @@ app.addEventListener('click', e => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { n.textContent = 'That email doesn’t look quite right.'; n.classList.add('on'); return; }
     S.email = v; keep(); return meetAnswer(true); }
   if (a === 'meet-no') return meetAnswer(false);
+  if (a === 'mys-want') { ev('mystica_want'); if (S.email) { interest(S.email, 'mystica'); S.mys = 'yes'; keep(); return render(); }
+    const o = app.querySelector('.price-card'); if (o && !o.querySelector('.int-f')) { b.remove(); o.querySelector('.pc-also').insertAdjacentHTML('beforebegin', `<div class="int-f"><label class="field"><input type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="Your email" aria-label="Your email"></label><button class="btn year" type="button" data-a="mys-send">Request early access</button><p class="note"></p></div>`); } return; }
+  if (a === 'mys-send') { const inp = app.querySelector('.price-card .int-f input'), v = (inp?.value || '').trim(), n = app.querySelector('.price-card .int-f .note');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { const f = app.querySelector('.price-card .field'); f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); n.textContent = 'That email doesn’t look quite right.'; n.classList.add('on'); return; }
+    document.activeElement?.blur(); interest(v, 'mystica'); S.mys = 'yes'; keep(); ev('mystica_request'); return render(); }
   if (a === 'throw') return game.go && game.go();
   if (a === 'retry') return game.retry && game.retry();
   if (a === 'keep') return game.keep && game.keep();
   if (a === 'again') { S.won = false; S.left = 0; return render(); }
-  if (a === 'spend') { S.seen = true; S.at = 1; ev('spend'); return render(); }
+  if (a === 'spend') { S.seen = true; S.at = S.a.door ? 2 : 1; ev('spend'); return render(); }
   if (a === 'mic') return listen();
   if (a === 'pf-shuffle') { pfLoad().then(({ k }) => { S.pface = k.shuffle(); pfPaint(); pfCtl?.set(S.pface); const f = app.querySelector('.pf-face'); f?.animate([{ transform: 'scale(.85) rotate(-6deg)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }); ev('persona_shuffle'); return; }
   if (a === 'pf-edit') { const kit = app.querySelector('.pf-kit'), open = kit.hidden; kit.hidden = !open; b.setAttribute('aria-expanded', open); b.textContent = open ? 'Done' : 'Change the look';
