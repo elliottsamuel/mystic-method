@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.51';
+const VERSION = '0.53';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -30,13 +30,20 @@ const Q = [
   { k: 'kind', kick: 'Your idea', h: 'What’s the idea that won’t stop <em>calling you?</em>',
     tiles: [['An app or a tool', 'tool'], ['A business', 'sprout'], ['A creative project', 'brush'], ['Something for my people', 'heart']] },
   { k: 'idea', kick: 'Your idea', h: 'Which is closest to <em>yours?</em>', ph: 'My idea is…', need: 'Tell me a little about it, even one line.' },
-  { k: 'who', kick: 'Who it’s for', h: 'Who is it <em>for?</em>', ph: 'People who…' },
-  { k: 'want', kick: 'Where they’re going', h: 'What do they want <em>most?</em>', ph: 'They want…' },
-  { k: 'offer', kick: 'What you’ll give them', h: 'What will your idea give <em>them?</em>', ph: 'It gives them…' },
+  { k: 'pname', kick: 'Who it’s for', h: 'Let’s dream up one person you’d love to build this <em>for.</em>', persona: true, need: 'Give them a name. Any name you like.' },
+  { k: 'who', kick: 'Who it’s for', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
+  { k: 'want', kick: 'Where they’re going', h: 'What does {n} want <em>most?</em>', ph: '{n} wants…' },
+  { k: 'offer', kick: 'What you’ll give them', h: 'What will your idea give <em>{n}?</em>', ph: 'It gives {n}…' },
   { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['Just an idea, still in my head', 'I’ve sketched it out', 'I’ve started building it', 'It’s out there, but stuck'], ph: 'Where it’s at…' },
   { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would you be with this in <em>5 months?</em>', ph: 'In five months…' },
 ];
 const STEPS = Q.length;
+/* the imagined person’s name, dropped into the questions about them */
+const nm = t => String(t || '').replace(/\{n\}/g, esc(S.a.pname || 'them'));
+/* their face: the Meadow’s avatar maker, shared files (/learn/avatar-kit.js and /learn/avatar.js) */
+let pfMods = null; const pfLoad = () => pfMods || (pfMods = Promise.all([import('/learn/avatar-kit.js?v=5'), import('/learn/avatar.js?v=2')]).then(([k, m]) => ({ k, m })));
+const pfDraw = (k, m, x) => m.avatarSvg(k.face(x));
+const NAMES = ['Maya', 'Rosa', 'Dev', 'Grace', 'Marcus', 'Lena', 'Sam', 'Priya', 'Joe', 'Inés', 'Kofi', 'Ruth', 'Theo', 'Ana', 'Hiro', 'Nora', 'Leo', 'June'];
 /* the night sky behind everything: slow twinkling, now and then a shooting star */
 (() => { const c = document.getElementById('sky'), x = c.getContext('2d'); let st = [], sh = null, w, h; const dpr = Math.min(2, devicePixelRatio || 1);
   const size = () => { w = c.width = innerWidth * dpr; h = c.height = innerHeight * dpr; st = Array.from({ length: Math.round(innerWidth * innerHeight / 2600) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: (Math.random() ** 3 * 1.6 + .3) * dpr, p: Math.random() * 6.3, s: .4 + Math.random() * 1.4, pk: Math.random() < .08 })); };
@@ -49,7 +56,7 @@ const STEPS = Q.length;
     x.globalAlpha = 1; requestAnimationFrame(loop); };
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(loop);
 })();
-const CP = [[6, 20], [28, 8], [48, 22], [70, 10], [92, 22], [112, 12]];
+const CP = [[4, 20], [19, 9], [34, 22], [49, 10], [64, 22], [79, 10], [94, 22], [112, 12]];
 const dots = i => `<svg class="cons" viewBox="0 0 118 30" aria-label="Question ${i + 1} of ${Q.length}">${CP.slice(1).map((p, j) => `<line x1="${CP[j][0]}" y1="${CP[j][1]}" x2="${p[0]}" y2="${p[1]}" class="${j < i ? 'lit' : ''}"/>`).join('')}${CP.map((p, j) => `<circle cx="${p[0]}" cy="${p[1]}" r="${j === i ? 4.2 : 3}" class="${j === i ? 'on' : j < i ? 'done' : ''}"/>`).join('')}</svg>`;
 const mins = () => S.won ? `<span class="mins${S.left < 60 ? ' low' : ''}" aria-live="polite" style="--p:${Math.max(0, Math.min(1, S.left / ((S.cap || S.left) || 1)))}">${S.left > 0 ? mmss(S.left) : 'Time’s up'}</span>` : '';
 const top = right => `<header class="top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a><span class="topr">${right || ''}${mins()}</span></header>`;
@@ -87,7 +94,7 @@ const song = (() => { let au = null, want = 0, raf = 0, playing = false;
     play() { const a = el(); want = level(); a.play().then(() => { playing = true; fade(want); api.paint(); }).catch(() => { playing = false; api.paint(); }); },
     stop() { playing = false; fade(0, () => el().pause()); api.paint(); },
     duck() { if (playing && Math.abs(level() - want) > .01) { want = level(); fade(want); } },
-    paint() { let m = document.querySelector('.mini'); document.body.classList.toggle('has-mini', !!S.snd); if (!S.snd) { if (m) m.remove(); return; }
+    paint() { let m = document.querySelector('.mini'); const show = S.snd === 'on' || !!S.sndYes; document.body.classList.toggle('has-mini', show); if (!show) { if (m) m.remove(); return; }
       if (!m) { m = document.createElement('div'); m.className = 'mini'; m.innerHTML = `<button class="mini-pp" type="button" aria-label="Play"><svg class="mi-play" viewBox="0 0 20 20"><path d="M6 4l11 6-11 6z"/></svg><svg class="mi-pause" viewBox="0 0 20 20"><rect x="5" y="4" width="3.6" height="12" rx="1"/><rect x="11.4" y="4" width="3.6" height="12" rx="1"/></svg></button><span class="mini-t"><b>Mystica</b> · Transmissions</span><span class="mini-eq"><i></i><i></i><i></i><i></i></span><i class="mini-bar"><i></i></i>`;
         document.body.append(m); m.querySelector('.mini-pp').onclick = () => { if (playing) { S.snd = 'off'; api.stop(); } else { S.snd = 'on'; api.play(); } keep(); ev('song_toggle_' + S.snd); };
         const bar = m.querySelector('.mini-bar i'), tick = () => { const a = el(); if (a.duration) bar.style.width = (a.currentTime / a.duration * 100) + '%'; requestAnimationFrame(tick); }; tick(); }
@@ -96,8 +103,11 @@ const song = (() => { let au = null, want = 0, raf = 0, playing = false;
   addEventListener('pointerdown', () => { if (S.snd === 'on' && !playing && !api.tried) { api.tried = true; api.play(); } }, { capture: true });
   return api; })();
 
-function fitInk() { requestAnimationFrame(() => app.querySelectorAll('.ix-bub:not(.nofit),.ix-cap,.ix-side').forEach(el => { el.style.transition = 'none'; el.style.width = ''; const w0 = el.offsetWidth, h0 = el.offsetHeight; let lo = 60, hi = w0;
-  while (hi - lo > 2) { const m = (lo + hi) >> 1; el.style.width = m + 'px'; if (el.offsetHeight > h0 || el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) lo = m; else hi = m; } el.style.width = hi + 'px'; void el.offsetWidth; el.style.transition = ''; })); }
+function fitInk() { requestAnimationFrame(() => app.querySelectorAll('.ix-bub:not(.nofit),.ix-side').forEach(el => { el.style.transition = 'none'; el.style.width = ''; const w0 = el.offsetWidth, h0 = el.offsetHeight; let lo = 60, hi = w0;
+  while (hi - lo > 2) { const m = (lo + hi) >> 1; el.style.width = m + 'px'; if (el.offsetHeight > h0 || el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) lo = m; else hi = m; } el.style.width = hi + 'px'; void el.offsetWidth; el.style.transition = ''; }));
+  requestAnimationFrame(tails); }
+/* each tail sits under her mouth: its flat side lines up with the corner of her mouth */
+function tails() { app.querySelectorAll('.ix-bub[data-mouth]').forEach(el => { const r = el.getBoundingClientRect(); if (!r.width) return; const x = +el.dataset.mouth * innerWidth - r.left; el.style.setProperty('--tl', Math.max(14, Math.min(r.width - 46, x)) + 'px'); }); }
 function render() {
   keep(); window.scrollTo(0, 0);
   const onCall = S.won && S.seen && !S.paid && (S.at <= STEPS || !S.rvDone); document.body.classList.toggle('oncall', onCall);
@@ -142,16 +152,16 @@ const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 /* ---------- first: Mystica tells you a story, comic-book style (draft words: Mystic shapes these) ---------- */
 const IX = [
-  { img: 'hello', say: 'Hi. I’m <b>Mystica.</b>', sub: 'I’ve been hoping you’d find your way here.', you: 'Me? Why?' },
-  { img: 'secret', say: 'Because of who you might be.', sub: 'Let me tell you a secret.', you: 'What is it?', more: 'While I tell you, do you want to hear my song?', song: true },
-  { img: 'stars', cap: 'A long time ago…', say: 'Some distant stars got curious about Earth.', you: 'Then what happened?', more: 'They came down to see it up close.', you2: 'And then?' },
-  { img: 'squint', cap: 'They ran into a problem…', say: 'To regular earthlings, their light was blinding.', you: 'What did they say?', side: 'Too much! Too bright! Tone it down!', you2: 'Oh no. What did they do?' },
-  { img: 'ordinary', say: 'They dimmed their light to fit in.', you: 'How?', more: 'Did what humans do. Jobs. Bills. Laundry.', you2: 'Sounds familiar…' },
-  { img: 'forgot', cap: 'Over time…', say: 'some of them forgot who they really were.', you: 'Did they ever remember?' },
-  { img: 'dream', say: 'Many around the world are receiving transmissions as we speak.', you: 'Transmissions?', more: 'Like a forgotten dream that keeps calling you.', you2: 'Wait. I know that feeling.' },
-  { img: 'you', say: 'I came to Earth to find the ones who are starting to remember. <b>Like you.</b>', you: 'Me?' },
-  { img: 'you', ask: true, say: 'Is there a dream that’s been calling you?' },
-  { img: 'hello', play: true },
+  { img: 'hello', mouth: .47, say: 'Hi. I’m <b>Mystica.</b>', sub: 'I was hoping you’d find your way here.', you: 'Me? Why?' },
+  { img: 'secret', mouth: .41, say: 'Because of who you might be.', sub: 'Let me tell you a secret.', you: 'What is it?', more: 'While I tell you, do you want to hear my song?', song: true },
+  { img: 'stars', mouth: .7, cap: 'A long time ago…', say: 'Some distant stars got curious about Earth.', you: 'Then what happened?', more: 'They came down to see it up close.', you2: 'And then?' },
+  { img: 'squint', mouth: .7, cap: 'They ran into a problem…', say: 'To regular earthlings, their light was blinding.', you: 'What did they say?', side: ['Too much!', 'Too bright!', 'Tone it down!'], you2: 'Oh no. What did they do?' },
+  { img: 'ordinary', mouth: .7, say: 'They dimmed their light to fit in.', you: 'How?', more: 'Did what humans do. Jobs. Bills. Laundry.', you2: 'Sounds familiar…' },
+  { img: 'forgot', mouth: .7, cap: 'Over time…', say: 'Some of them forgot who they really were.', you: 'Did they ever remember?' },
+  { img: 'dream', mouth: .7, say: 'Many around the world are receiving transmissions as we speak.', you: 'Transmissions?', more: 'Like a forgotten dream that keeps calling you.', you2: 'Wait. I know that feeling.' },
+  { img: 'you', mouth: .455, say: 'I came to Earth to find the ones who are starting to remember. <b>Like you.</b>', you: 'Me?' },
+  { img: 'you', mouth: .455, ask: true, say: 'Is there a dream that’s been calling you?' },
+  { img: 'hello', mouth: .47, play: true },
 ];
 const FX = ['iris', 'pop', 'wipe', 'slam', 'flip', 'glitch', 'spin', 'pop', 'iris', 'wipe', 'pop'];
 function intro() {
@@ -162,9 +172,9 @@ function intro() {
     ${p.play ? `<svg class="sk-logo" viewBox="0 0 320 130" role="img" aria-label="Starskip"><defs><linearGradient id="skg" x1="0" x2="1"><stop offset="0" stop-color="#f4ec4b"/><stop offset=".5" stop-color="#f15fa8"/><stop offset="1" stop-color="#ed248e"/></linearGradient></defs>
           <path d="M282 14 l6 13 14 2 -10 10 2.5 14 -12.5 -7 -12.5 7 2.5 -14 -10 -10 14 -2z" fill="#f4ec4b" stroke="#0b0820" stroke-width="3" stroke-linejoin="round"/>
           <text x="156" y="96" text-anchor="middle" class="sk-word">STARSKIP</text></svg>
-      <div class="ix-say play"><p class="ix-bub">${S.dream === 'maybe' ? 'That’s how remembering starts.' : '<b>Great news!</b>'}<small>Here are 3 stars. Let’s play a little game.</small></p>
+      <div class="ix-say play"><p class="ix-bub" data-mouth=".47">${S.dream === 'maybe' ? 'That’s how remembering starts.' : '<b>Great news!</b>'}<small>Here are 3 stars. Let’s play a little game.</small></p>
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep go" type="button" data-a="ix-play">Let’s play ${ARROW}</button></span></div></div>`
-    : `<div class="ix-say${p.ask ? ' ask' : ''}">${p.cap ? `<p class="ix-cap">${p.cap}</p>` : ''}<p class="ix-bub">${p.more && S.ib ? p.more : p.say}${p.sub ? `<small>${p.sub}</small>` : ''}</p>${p.side && S.ib ? `<p class="ix-side">${p.side}</p>` : ''}
+    : `<div class="ix-say${p.ask ? ' ask' : ''}">${p.cap ? `<p class="ix-cap">${p.cap}</p>` : ''}<p class="ix-bub"${p.mouth ? ` data-mouth="${p.mouth}"` : ''}>${p.more && S.ib ? p.more : p.say}${p.sub && !(p.more && S.ib) ? `<small>${p.sub}</small>` : ''}</p>${p.side && S.ib ? shouts(p.side, true) : ''}
         <div class="ix-you">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : '<span></span>'}<span class="ix-reps">${p.song && S.ib ? `<button class="ix-rep soft" type="button" data-a="song-no">Not now</button><button class="ix-rep" type="button" data-a="song-yes">Yes, play it ♪</button>` : p.ask ? `<button class="ix-rep soft" type="button" data-a="ix-maybe">I’m not sure</button><button class="ix-rep" type="button" data-a="ix-yes">Yes, there is</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${(p.more || p.side) && S.ib ? p.you2 : p.you}</button>`}</span></div></div>`}
   </section>`;
   const nx = IX[i + 1]; if (nx) { const im = new Image(); im.src = `/img/comic/${nx.img}.webp`; }
@@ -174,14 +184,16 @@ let ixFrom = -1, ixDir = 1, ixSwiped = 0;
 let ixBusy = false;
 IX.forEach(p => { const im = new Image(); im.src = `/img/comic/${p.img}.webp`; });
 /* a page's second beat, forward or back, happens in place: the balloon flips to the other words */
+/* the crowd shouts back: three separate shouts, each its own lettering, popping in one after another */
+const shouts = (list, still) => `<div class="ix-shouts${still ? ' still' : ''}" aria-live="polite">${list.map((t, i) => `<p class="ix-sh sh${i + 1}" style="--d:${still ? 0 : 120 + i * 420}ms">${t}</p>`).join('')}</div>`;
 function ixBeat(on) { const p = IX[S.ip || 0], bub = app.querySelector('.ix-say .ix-bub'), b = app.querySelector('[data-a=ix-next]'), dir = on ? 1 : -1; S.ib = on ? 1 : 0; keep();
   if (p.more && bub) bub.animate([{ transform: 'none', opacity: 1 }, { transform: `rotateX(${80 * dir}deg) scale(.9)`, opacity: 0 }], { duration: 190, easing: 'ease-in' }).onfinish = () => {
     bub.innerHTML = on ? p.more : p.say + (p.sub ? `<small>${p.sub}</small>` : ''); fitInk();
     bub.animate([{ transform: `rotateX(${-80 * dir}deg) scale(.9)`, opacity: 0 }, { transform: `rotateX(${8 * dir}deg) scale(1.03)`, opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1.2)' }); };
-  if (p.side) { if (on) { bub.insertAdjacentHTML('afterend', `<p class="ix-side">${p.side}</p>`); fitInk(); } else { const sd = app.querySelector('.ix-side'); if (sd) sd.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.5) rotate(-8deg)' }], { duration: 220, easing: 'ease-in' }).onfinish = () => sd.remove(); } }
+  if (p.side) { if (on) bub.insertAdjacentHTML('afterend', shouts(p.side)); else { const sd = app.querySelector('.ix-shouts'); if (sd) sd.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.9)' }], { duration: 220, easing: 'ease-in' }).onfinish = () => sd.remove(); } }
   const reps = app.querySelector('.ix-reps');
   if (p.song && reps) { reps.style.opacity = 0; setTimeout(() => { reps.innerHTML = on ? `<button class="ix-rep soft" type="button" data-a="song-no">Not now</button><button class="ix-rep" type="button" data-a="song-yes">Yes, play it ♪</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${p.you}</button>`;
-    reps.style.opacity = ''; [...reps.children].forEach((x, i) => x.animate([{ opacity: 0, transform: 'translateX(20px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 80, easing: 'cubic-bezier(.3,1.6,.5,1)', fill: 'backwards' })); }, 380); return; }
+    reps.style.opacity = ''; [...reps.children].forEach((x, i) => (x.style.animation = 'none', x.animate([{ opacity: 0, transform: 'translateX(20px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 80, easing: 'cubic-bezier(.3,1.6,.5,1)', fill: 'backwards' }))); }, 380); return; }
   if (b) { b.style.opacity = 0; setTimeout(() => { b.textContent = on ? p.you2 : p.you; b.style.opacity = ''; b.animate([{ opacity: 0, transform: `translateX(${20 * dir}px) scale(.8)` }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, 380); } }
 function ixGo(d) { if (d < 0 && S.ib) return ixBeat(0); const n = Math.max(0, Math.min(IX.length - 1, (S.ip || 0) + d)); if (n === (S.ip || 0) || ixBusy) return; ixBusy = true; S.ib = 0;
   const sec = app.querySelector('.ix'); if (sec) sec.classList.add(d > 0 ? 'leave' : 'leaveb');
@@ -416,15 +428,36 @@ function badge(still) {
   </div>`);
   const h = lake.querySelector('.hint'); if (h) h.className = 'hint'; if (navigator.vibrate) navigator.vibrate([20, 40, 30]);
 }
+function persona(i) {
+  const q = Q[i];
+  app.innerHTML = top(dots(i)) + `<section class="step persona">
+    <h2 class="q-h">${q.h}</h2>
+    <p class="q-sub">Make them up. Give them a face and a name, and they’ll start to feel real.</p>
+    <div class="pf"><div class="pf-face" aria-hidden="true">${S.pfSvg || ''}</div>
+      <div class="pf-btns"><button class="pf-b" type="button" data-a="pf-shuffle"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg>Surprise me</button>
+        <button class="pf-b" type="button" data-a="pf-edit" aria-expanded="false">Change the look</button></div></div>
+    <div class="pf-kit" hidden></div>
+    <label class="field pf-name"><input type="text" maxlength="40" placeholder="Their name" autocomplete="off" enterkeyhint="done" aria-label="Their name" value="${esc(S.a.pname || '')}"></label>
+    <button class="other" type="button" data-a="pf-namepick">Pick a name for me</button>
+    <p class="note"></p>
+  </section>` + foot('next');
+  const inp = app.querySelector('.pf-name input');
+  inp.addEventListener('input', () => { S.a.pname = inp.value.trim(); app.querySelector('.field').classList.remove('bad'); app.querySelector('.note').classList.remove('on'); keep(); });
+  app.querySelectorAll('.pf-b,.other,.btn').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+  pfLoad().then(({ k, m }) => { if (!S.pface) S.pface = k.shuffle(); pfPaint(); }).catch(() => { app.querySelector('.pf')?.remove(); });
+}
+function pfPaint() { pfLoad().then(({ k, m }) => { S.pfSvg = pfDraw(k, m, S.pface); keep(); const f = app.querySelector('.pf-face'); if (f) f.innerHTML = S.pfSvg; }); }
+let pfCtl = null;
 function question(i) {
   const q = Q[i], v = S.a[q.k] || '', own = S.own === q.k;
+  if (q.persona) return persona(i);
   app.innerHTML = top(dots(i)) + `<section class="step">
-    <h2 class="q-h">${q.h}</h2>
+    <h2 class="q-h">${nm(q.h)}</h2>
     ${q.tiles ? `<div class="tiles">${q.tiles.map(([t, ic], j) => `<button type="button" class="tile${t === v ? ' on' : ''}" data-pick="${esc(t)}" style="--d:${j * 70}ms"><i class="tic">${ICON[ic]}</i><b>${t}</b></button>`).join('')}</div>`
       : `<div class="picks" aria-live="polite">${opts(q) ? picks(q, v) : '<p class="thinking" aria-label="Mystica is thinking"><i></i><i></i><i></i></p>'}</div>`}
     <div class="mine"${own ? '' : ' hidden'}>
       ${canTalk ? `<button class="mic" type="button" data-a="mic">${MIC}<span>Say it</span></button>` : ''}
-      <label class="field"><textarea rows="3" maxlength="600" placeholder="${esc(canTalk ? 'or type it here' : q.ph)}" aria-label="${esc(q.kick)}">${esc(own ? v : '')}</textarea></label>
+      <label class="field"><textarea rows="3" maxlength="600" placeholder="${canTalk ? 'or type it here' : nm(q.ph)}" aria-label="${esc(q.kick)}">${esc(own ? v : '')}</textarea></label>
       <p class="note"></p></div>
     ${own || q.tiles ? '' : `<button class="other" type="button" data-a="own">Something else? Say it your way</button>`}
   </section>` + foot(own ? 'next' : null);
@@ -440,9 +473,9 @@ const ICON = {
   heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/><path d="M12 3v1.5M5 5l1 1M19 5l-1 1"/></svg>',
 };
 const VOICE = {   // whose voice each answer is in, so the options read right
-  who: 'name a specific kind of person, starting “People who…” or naming them',
-  want: 'in the voice of the person it’s for, starting “I want…”',
-  offer: 'as the builder, naming what the idea gives those people, starting with a noun or “A way to…”, never in the customer’s first person',
+  who: 'describing the imagined person by name: their life and what they’re living with right now, starting with their name',
+  want: 'in the imagined person’s own voice, starting “I want…”',
+  offer: 'as the builder, naming what the idea gives that person, starting with a noun or “A way to…”, never in the customer’s first person',
   goal: 'in the builder’s own voice, bold and concrete, as if it already happened',
 };
 const optKey = q => q.k + '|' + Q.slice(0, Q.indexOf(q)).map(x => S.a[x.k] || '').join('|');
@@ -451,7 +484,7 @@ const picks = (q, v) => opts(q).map((o, j) => `<button type="button" class="pick
 async function loadOpts(i) {
   const q = Q[i], key = optKey(q);
   try {
-    const { options } = await ask('nudge', { q: q.k === 'idea' ? `What kind of ${S.a.kind?.toLowerCase()} is it? (offer four vivid, specific, honestly different ideas of that kind that a person in midlife might be quietly dreaming of building, each starting with what it does, under 10 words, with a little whimsy)` : q.h.replace(/<[^>]+>/g, '') + ' (offer four' + (VOICE[q.k] ? '; ' + VOICE[q.k] : '') + ')' });
+    const { options } = await ask('nudge', { q: q.k === 'idea' ? `What kind of ${S.a.kind?.toLowerCase()} is it? (offer four vivid, specific, honestly different ideas of that kind that a person in midlife might be quietly dreaming of building, each starting with what it does, under 10 words, with a little whimsy)` : nm(q.h).replace(/<[^>]+>/g, '') + ' (offer four' + (VOICE[q.k] ? '; ' + VOICE[q.k] : '') + ')' });
     S.opts = S.opts || {}; S.opts[key] = (options || []).slice(0, 4).map(curly); keep();
   } catch (e) { S.own = q.k; }
   if (S.at - 1 === i) { question(i); typeOn(); }
@@ -469,7 +502,8 @@ function listen() {
 }
 function readQ(i) {
   const q = Q[i], ta = app.querySelector('textarea');
-  if (ta && S.own === q.k) S.a[q.k] = ta.value.trim();
+  if (q.persona) { const n = app.querySelector('.pf-name input'); if (n) S.a.pname = n.value.trim(); }
+  else if (ta && S.own === q.k) S.a[q.k] = ta.value.trim();
   return S.a[q.k] || '';
 }
 function advance(i) { document.activeElement?.blur(); ev('answered', { q: Q[i].k }); if (rec) rec.stop(); S.own = null; S.at++; if (S.at > STEPS) S.snap = null; else { const nq = Q[S.at - 1]; if (!nq.tiles && !opts(nq)) loadOpts(S.at - 1); } setTimeout(render, 420); }
@@ -486,7 +520,7 @@ const RV = s => [
   { tag: 'Here’s what I’m hearing', say: s.title, sub: s.line, you: 'Yes, that’s it' },
   { tag: 'Where you are', say: s.you?.now, you: 'That’s true' },
   { tag: 'Where you’re going', say: s.you?.next, you: 'Yes. I want that' },
-  { tag: 'Who it’s for', say: s.them?.now, you: 'I know them' },
+  { tag: S.a.pname ? `Meet ${esc(S.a.pname)}` : 'Who it’s for', say: s.them?.now, you: 'I know them', face: true },
   { tag: 'What they want most', say: s.them?.want, you: 'That’s it exactly' },
   { tag: 'The line between you', say: s.bridge, you: 'Oh. Wow.' },
   { tag: 'Your very next step', say: s.step, you: 'I can do that' },
@@ -495,7 +529,7 @@ const RV = s => [
 function reveal() {
   const P = RV(S.snap), i = Math.min(S.rv || 0, P.length - 1), p = P[i];
   app.innerHTML = top() + `<section class="rv">
-    <div class="ix-say">${p.tag ? `<p class="ix-cap">${p.tag}</p>` : ''}<p class="ix-bub">${esc(curly(p.say))}${p.sub ? `<small>${esc(curly(p.sub))}</small>` : ''}</p>
+    <div class="ix-say">${p.face && S.pfSvg ? `<div class="rv-face" aria-hidden="true">${S.pfSvg}</div>` : ''}${p.tag ? `<p class="ix-cap">${p.tag}</p>` : ''}<p class="ix-bub" data-mouth=".46">${esc(curly(p.say))}${p.sub ? `<small>${esc(curly(p.sub))}</small>` : ''}</p>
       <div class="ix-you"><button class="ix-back" type="button" data-a="rv-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep" type="button" data-a="rv-next">${p.you}</button></span></div></div></section>`;
   if (i === 0) ev('reveal_start');
 }
@@ -509,7 +543,7 @@ const snapCard = s => `<article class="snap">
       <svg viewBox="0 0 320 150" aria-hidden="true"><path class="bridge-line" d="M52 92 C 120 10, 200 10, 268 92"/><circle class="pulse" r="5"><animateMotion dur="3.2s" repeatCount="indefinite" path="M52 92 C 120 10, 200 10, 268 92"/></circle>
         <circle cx="52" cy="92" r="16" class="you"/><circle cx="268" cy="92" r="16" class="them"/></svg>
       <section class="pt you"><h3>You</h3><p>${esc(curly(s.you?.now))}</p><p class="to">→ ${esc(curly(s.you?.next))}</p></section>
-      <section class="pt them"><h3>Them</h3><p>${esc(curly(s.them?.now))}</p><p class="to">→ ${esc(curly(s.them?.want))}</p></section>
+      <section class="pt them"><h3>${S.pfSvg ? `<span class="pt-face" aria-hidden="true">${S.pfSvg}</span>` : ''}${S.a.pname ? esc(S.a.pname) : 'Them'}</h3><p>${esc(curly(s.them?.now))}</p><p class="to">→ ${esc(curly(s.them?.want))}</p></section>
     </div>
     <p class="bridge"><span>the line between you</span>${esc(curly(s.bridge))}</p>
     <div class="next"><i class="tape"></i><h3>your next step</h3><p>${esc(curly(s.step))}</p></div>
@@ -623,7 +657,7 @@ app.addEventListener('click', e => {
   if (a === 'ix-next') { const p = IX[S.ip || 0];
     if ((p.more || p.side) && !S.ib) return ixBeat(1);
     return ixGo(1); }
-  if (a === 'song-yes' || a === 'song-no') { S.snd = a === 'song-yes' ? 'on' : 'off'; keep(); if (S.snd === 'on') song.play(); song.paint(); ev('song_' + S.snd); return ixGo(1); }
+  if (a === 'song-yes' || a === 'song-no') { S.snd = a === 'song-yes' ? 'on' : 'off'; if (S.snd === 'on') S.sndYes = true; keep(); if (S.snd === 'on') song.play(); song.paint(); ev('song_' + S.snd); return ixGo(1); }
   if (a === 'snd') { if (song.on()) { S.snd = 'off'; song.stop(); } else { S.snd = 'on'; song.play(); } keep(); song.paint(); ev('song_toggle_' + S.snd); return; }
   if (a === 'ix-back') return ixGo(-1);
   if (a === 'ix-yes' || a === 'ix-maybe') { S.dream = a === 'ix-yes' ? 'yes' : 'maybe'; ev('intro_' + S.dream); return ixGo(1); }
@@ -637,6 +671,11 @@ app.addEventListener('click', e => {
   if (a === 'again') { S.won = false; S.left = 0; return render(); }
   if (a === 'spend') { S.seen = true; S.at = 1; ev('spend'); return render(); }
   if (a === 'mic') return listen();
+  if (a === 'pf-shuffle') { pfLoad().then(({ k }) => { S.pface = k.shuffle(); pfPaint(); pfCtl?.set(S.pface); const f = app.querySelector('.pf-face'); f?.animate([{ transform: 'scale(.85) rotate(-6deg)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }); ev('persona_shuffle'); return; }
+  if (a === 'pf-edit') { const kit = app.querySelector('.pf-kit'), open = kit.hidden; kit.hidden = !open; b.setAttribute('aria-expanded', open); b.textContent = open ? 'Done' : 'Change the look';
+    if (open && !kit.childElementCount) pfLoad().then(({ k, m }) => { pfCtl = k.mountChoices(kit, { draw: f => m.avatarSvg(f), start: S.pface, onChange: x => { S.pface = x; pfPaint(); } }); });
+    if (open) ev('persona_edit'); return; }
+  if (a === 'pf-namepick') { const inp = app.querySelector('.pf-name input'); const pool = NAMES.filter(n => n !== inp.value); inp.value = pool[Math.floor(Math.random() * pool.length)]; inp.dispatchEvent(new Event('input')); const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; }
   if (a === 'own') { S.own = Q[S.at - 1].k; question(S.at - 1); typeOn(); return; }
   if (a === 'next') {
     const i = S.at - 1, v = readQ(i);
@@ -655,6 +694,18 @@ const qs = new URLSearchParams(location.search);
 if (qs.get('paid') && S.snap) { if (S.paidId !== qs.get('paid')) { S.paidId = qs.get('paid'); S.left += PAID_MINUTES * 60; S.cap = S.left; S.tb = null; ev('paid'); } S.paid = true; history.replaceState(null, '', location.pathname); }
 if (qs.has('reset')) { localStorage.removeItem(KEY); location.replace(location.pathname); }
 else render();
+/* tapping the logo asks first, in a small card under it, so nobody loses their place */
+(() => {
+  const m = document.createElement('div'); m.className = 'brandmenu'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Midlife Mystic'); m.hidden = true;
+  m.innerHTML = `<p>Learn more about <b>Midlife Mystic?</b></p><a class="bm-go" href="https://midlife-mystic.com/" target="_blank" rel="noopener">Take me there</a><button class="bm-x" type="button">Close</button>`;
+  document.body.append(m);
+  const open = on => { const av = document.querySelector('.brand .lg-av')?.getBoundingClientRect(); if (on && av) { m.style.left = (av.left + av.width / 2) + 'px'; m.style.top = (av.bottom + 8) + 'px'; } m.hidden = !on; if (on) { const w = m.offsetWidth, x = parseFloat(m.style.left) || innerWidth / 2; m.style.left = Math.max(w / 2 + 12, Math.min(innerWidth - w / 2 - 12, x)) + 'px'; m.classList.remove('on'); void m.offsetWidth; m.classList.add('on'); ev('brand_menu'); } };
+  document.addEventListener('click', e => { const br = e.target.closest('.brand');
+    if (br) { e.preventDefault(); open(m.hidden); return; }
+    if (e.target.closest('.bm-x')) { open(false); return; }
+    if (e.target.closest('.bm-go')) { ev('brand_go'); setTimeout(() => open(false), 200); return; }
+    if (!m.hidden && !e.target.closest('.brandmenu')) open(false); });
+})();
 /* a secret: swipe down on the logo and a tiny version number slides out; swipe up, tap anywhere, or wait, and it tucks away */
 (() => {
   const dr = document.createElement('div'); dr.className = 'secret'; dr.setAttribute('aria-hidden', 'true'); const STAGING = /\/stage\//.test(location.pathname) || location.hostname === 'localhost';   // the Start over button is only on staging

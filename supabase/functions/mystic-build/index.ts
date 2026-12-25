@@ -40,9 +40,9 @@ Reply with JSON only:
 {"title": "a short name for their idea, 2–5 words (theirs if they gave one)",
  "line": "their idea in one clear sentence",
  "you": {"now": "where they are with it, one short sentence", "next": "where they want it to go, one short sentence"},
- "them": {"now": "who it’s for and what that person is living with now, one short sentence", "want": "what that person wants most, one short sentence"},
+ "them": {"now": "the person they imagined, by name, and what they’re living with now, one short sentence", "want": "what that person wants most, one short sentence"},
  "bridge": "one or two sentences connecting what they want to build with what those people want: the emotional heart of it",
- "step": "their very next step: one concrete thing they can do in the next 48 hours, in one or two sentences, starting with a verb",
+ "step": "their very next step: one concrete thing they can do on their own in the next 48 hours, in one or two sentences, starting with a verb. Never ask them to list, find, name or contact real people; if it helps, build on the person they imagined, by name",
  "cheer": "one short, specific, honest line of encouragement"}`,
   path: `They paid to keep going. Write their step-by-step build path for this idea, from where they are now to where they want to go: 6 steps, in order, each small enough to start this week, using AI tools where they truly help (for example: talk to 5 people from the audience; sketch the core screen; build a clickable prototype with an AI app builder; get 10 people using it; listen and refine; ask the first people to pay). Fit each step to their idea and their audience.
 Reply with JSON only: {"steps": [{"name": "2–5 words", "why": "one sentence: why this step matters for them", "do": "one or two sentences: exactly what to do first"}]}`,
@@ -68,7 +68,7 @@ Deno.serve(async req => {
 
   const known = [
     ["Their idea", a.idea], ["Where they are with it", a.now], ["Where they want it to go", a.goal],
-    ["Who it’s for", a.who], ["What those people want most", a.want], ["What the idea will give them", a.offer],
+    ["The person they imagined building it for (made up, standing for the people they’ll serve)", a.pname], ["What life is like for that person now", a.who], ["What those people want most", a.want], ["What the idea will give them", a.offer],
   ].filter(([, v]) => clip(v)).map(([k, v]) => `${k}: “${clip(v)}”`).join("\n");
   const extra = [
     clip(body.q, 200) ? `The question they’re answering now: “${clip(body.q, 200)}”` : "",
