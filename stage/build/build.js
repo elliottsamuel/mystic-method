@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.45';
+const VERSION = '0.46';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -76,8 +76,8 @@ function react() {
   document.body.append(z); setTimeout(() => z.remove(), 1300); if (navigator.vibrate) navigator.vibrate(6);
 }
 if (location.hostname === 'localhost') setTimeout(() => { window.__S = S; window.__render = render; });
-function fitInk() { requestAnimationFrame(() => app.querySelectorAll('.ix-bub,.ix-cap,.ix-side').forEach(el => { el.style.width = ''; const w0 = el.offsetWidth, h0 = el.offsetHeight; let lo = 60, hi = w0;
-  while (hi - lo > 2) { const m = (lo + hi) >> 1; el.style.width = m + 'px'; if (el.offsetHeight > h0) lo = m; else hi = m; } el.style.width = hi + 'px'; })); }
+function fitInk() { requestAnimationFrame(() => app.querySelectorAll('.ix-bub,.ix-cap,.ix-side').forEach(el => { el.style.transition = 'none'; el.style.width = ''; const w0 = el.offsetWidth, h0 = el.offsetHeight; let lo = 60, hi = w0;
+  while (hi - lo > 2) { const m = (lo + hi) >> 1; el.style.width = m + 'px'; if (el.offsetHeight > h0) lo = m; else hi = m; } el.style.width = hi + 'px'; void el.offsetWidth; el.style.transition = ''; })); }
 function render() {
   keep(); window.scrollTo(0, 0);
   const onCall = S.won && S.seen && !S.paid && (S.at <= STEPS || !S.rvDone); document.body.classList.toggle('oncall', onCall);
