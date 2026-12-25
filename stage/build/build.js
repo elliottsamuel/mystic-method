@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.44';
+const VERSION = '0.45';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -139,8 +139,8 @@ function intro() {
   app.innerHTML = `<section class="ix${p.play ? ' play' : ''}${pv ? ` fx-${ixDir < 0 ? 'back' : FX[i]}` : ''}" data-i="${i}">
     ${pv ? `<div class="ix-prev"><img src="/img/comic/${pv}.webp" alt="" draggable="false"></div>` : ''}<div class="ix-art"><img src="/img/comic/${p.img}.webp" alt="" draggable="false"></div><i class="ix-dots"></i>
     <div class="lake-top ix-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a></div>
-    ${p.play ? `<svg class="sk-logo" viewBox="0 0 320 130" role="img" aria-label="Starskip"><defs><linearGradient id="skg" x1="0" x2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset=".5" stop-color="#ff86c0"/><stop offset="1" stop-color="#ff4fa0"/></linearGradient></defs>
-          <path d="M282 14 l6 13 14 2 -10 10 2.5 14 -12.5 -7 -12.5 7 2.5 -14 -10 -10 14 -2z" fill="#ffd27a" stroke="#0b0820" stroke-width="3" stroke-linejoin="round"/>
+    ${p.play ? `<svg class="sk-logo" viewBox="0 0 320 130" role="img" aria-label="Starskip"><defs><linearGradient id="skg" x1="0" x2="1"><stop offset="0" stop-color="#f4ec4b"/><stop offset=".5" stop-color="#f15fa8"/><stop offset="1" stop-color="#ed248e"/></linearGradient></defs>
+          <path d="M282 14 l6 13 14 2 -10 10 2.5 14 -12.5 -7 -12.5 7 2.5 -14 -10 -10 14 -2z" fill="#f4ec4b" stroke="#0b0820" stroke-width="3" stroke-linejoin="round"/>
           <text x="156" y="96" text-anchor="middle" class="sk-word">STARSKIP</text></svg>
       <div class="ix-say play"><p class="ix-bub">${S.dream === 'maybe' ? 'That’s how remembering starts. ' : 'Then I want to hear all about it. '}But first, a little game.</p>
         <p class="ix-cap rule">Land your star in the middle of the lake and win <b>${NUM[MINUTES]} minutes</b> with me.</p>
@@ -224,14 +224,14 @@ function game() {
   };
   function drawTarget(tm) {
     const W2 = c.width, H2 = c.height, cx = TX0 * W2, cy = TY0 * H2, rx = RX * W2, ry = RY * H2, pu = .5 + .5 * Math.sin(tm / 380);
-    const g = x.createRadialGradient(cx, cy, 0, cx, cy, rx); g.addColorStop(0, `rgba(255,210,122,${.3 + .2 * pu})`); g.addColorStop(1, 'rgba(255,210,122,0)');
+    const g = x.createRadialGradient(cx, cy, 0, cx, cy, rx); g.addColorStop(0, `rgba(244,236,75,${.3 + .2 * pu})`); g.addColorStop(1, 'rgba(244,236,75,0)');
     x.save(); x.translate(cx, cy); x.scale(1, ry / rx); x.fillStyle = g; x.beginPath(); x.arc(0, 0, rx, 0, 6.3); x.fill(); x.restore();
     x.strokeStyle = `rgba(255,226,160,${.55 + .35 * pu})`; x.lineWidth = 2 * dpr; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 6.3); x.stroke();
   }
   // the star you throw: five gold points, glowing, spinning in flight, with a shadow on the water
   const stone = (px, py, sc, rot, lift, glow) => { const W2 = c.width, H2 = c.height, r = 15 * sc * dpr, X = px * W2, Y = py * H2, y2 = Y - lift * H2;
     x.fillStyle = `rgba(255,140,200,${.28 - Math.min(.2, lift * 2)})`; x.beginPath(); x.ellipse(X, Y + r * .9, r * (1 - lift), r * .28 * (1 - lift), 0, 0, 6.3); x.fill();
-    const gl = .55 + (glow || 0), h = x.createRadialGradient(X, y2, 0, X, y2, r * 3.6); h.addColorStop(0, `rgba(255,220,140,${.5 * gl})`); h.addColorStop(.45, `rgba(255,79,160,${.18 * gl})`); h.addColorStop(1, 'rgba(255,79,160,0)');
+    const gl = .55 + (glow || 0), h = x.createRadialGradient(X, y2, 0, X, y2, r * 3.6); h.addColorStop(0, `rgba(244,236,75,${.5 * gl})`); h.addColorStop(.45, `rgba(237,36,142,${.18 * gl})`); h.addColorStop(1, 'rgba(237,36,142,0)');
     x.fillStyle = h; x.beginPath(); x.arc(X, y2, r * 3.6, 0, 6.3); x.fill();
     star3d(X, y2, r, rot, lift); };
   /* a faceted gold star in 3D: upright and turning gently while you aim, tipped forward and spinning like a thrown star in flight */
@@ -247,7 +247,7 @@ function game() {
     const L = [-.45, -.6, .66], shade = f => { const [a, b, c2] = f, u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c2[0] - a[0], c2[1] - a[1], c2[2] - a[2]];
       const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], m = Math.hypot(...n) || 1; return { nz: n[2] / m, d: (n[0] * L[0] + n[1] * L[1] + n[2] * L[2]) / m, z: (a[2] + b[2] + c2[2]) / 3 }; };
     const list = faces.map(f => ({ f, ...shade(f) })).filter(o => o.nz > 0).sort((p, q) => p.z - q.z);
-    x.save(); x.translate(X, Y); x.shadowColor = 'rgba(255,200,110,.8)'; x.shadowBlur = r * .7;
+    x.save(); x.translate(X, Y); x.shadowColor = 'rgba(244,236,75,.8)'; x.shadowBlur = r * .7;
     x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p[0] * r, p[1] * r) : x.moveTo(p[0] * r, p[1] * r)); x.closePath(); x.fillStyle = '#f0a040'; x.fill(); x.shadowBlur = 0;
     for (const o of list) { const k = Math.max(0, Math.min(1, .5 + .5 * o.d)); x.beginPath(); o.f.forEach((p, i) => i ? x.lineTo(p[0] * r, p[1] * r) : x.moveTo(p[0] * r, p[1] * r)); x.closePath();
       x.fillStyle = `rgb(${Math.round(225 + 30 * k)},${Math.round(120 + 125 * k)},${Math.round(40 + 160 * k * k)})`; x.fill(); x.lineWidth = Math.max(.6, r * .035); x.strokeStyle = 'rgba(120,50,10,.55)'; x.stroke(); }
@@ -315,9 +315,9 @@ function game() {
       const p = plan(drag.dx, drag.dy), k = p.L, px = home[0] + drag.dx / innerWidth * .6, py = home[1] + Math.min(.09, Math.max(0, drag.dy / innerHeight * .4));
       x.strokeStyle = `rgba(255,255,255,${.35 + .4 * k})`; x.lineWidth = (1 + 2 * k) * dpr; x.beginPath(); x.moveTo((home[0] - .07) * W2, home[1] * H2); x.lineTo(px * W2, py * H2); x.lineTo((home[0] + .07) * W2, home[1] * H2); x.stroke();
       if (tutor()) {   // learning throws: see where it will land
-        const hs = hops(p, null); hs.forEach(([z0, x0, z1, x1], i) => { x.fillStyle = 'rgba(255,210,122,.8)'; for (let j = 1; j <= 6; j++) { const f = j / 6, z = z0 + (z1 - z0) * f, wx = x0 + (x1 - x0) * f; x.beginPath(); x.arc(sx(wx, z) * W2, (sy(z) - Math.sin(f * Math.PI) * .03 * ss(z) * (1 - i * .2)) * H2, 1.8 * dpr, 0, 6.3); x.fill(); } });
+        const hs = hops(p, null); hs.forEach(([z0, x0, z1, x1], i) => { x.fillStyle = 'rgba(244,236,75,.8)'; for (let j = 1; j <= 6; j++) { const f = j / 6, z = z0 + (z1 - z0) * f, wx = x0 + (x1 - x0) * f; x.beginPath(); x.arc(sx(wx, z) * W2, (sy(z) - Math.sin(f * Math.PI) * .03 * ss(z) * (1 - i * .2)) * H2, 1.8 * dpr, 0, 6.3); x.fill(); } });
         const end = hs[hs.length - 1] || [0, 0, 0, 0], ex = sx(end[3], end[2]), ey = sy(end[2]), ok = inMiddle(ex, ey);
-        x.strokeStyle = ok ? '#ffd27a' : 'rgba(255,255,255,.8)'; x.lineWidth = 2 * dpr; x.beginPath(); x.ellipse(ex * W2, ey * H2, 10 * dpr, 3.5 * dpr, 0, 0, 6.3); x.stroke();
+        x.strokeStyle = ok ? '#f4ec4b' : 'rgba(255,255,255,.8)'; x.lineWidth = 2 * dpr; x.beginPath(); x.ellipse(ex * W2, ey * H2, 10 * dpr, 3.5 * dpr, 0, 0, 6.3); x.stroke();
         say(ok ? '<b>Let go!</b>' : zOf(ey) < TZ - .4 ? 'pull back <b>further</b>' : zOf(ey) > TZ + .4 ? '<b>ease off</b> a little' : ex > TX0 ? 'slide a little <b>right</b>' : 'slide a little <b>left</b>', ok ? 'gold' : '');
       }
       stone(px, py, 1.5, 0, 0, tutor() ? 0 : .2 * k);
@@ -374,13 +374,13 @@ function badge(still) {
   const rays = Array.from({ length: 24 }, (_, k) => `<path d="M100 100 L${100 + 98 * Math.cos((k - .18) * Math.PI / 12)} ${100 + 98 * Math.sin((k - .18) * Math.PI / 12)} L${100 + 98 * Math.cos((k + .18) * Math.PI / 12)} ${100 + 98 * Math.sin((k + .18) * Math.PI / 12)}z"/>`).join('');
   const seal = Array.from({ length: 32 }, (_, k) => { const a2 = k * Math.PI / 16, r = k % 2 ? 62 : 70; return `${100 + r * Math.cos(a2)},${100 + r * Math.sin(a2)}`; }).join(' ');
   lake.insertAdjacentHTML('beforeend', `<div class="won${still ? ' still' : ''}" role="dialog" aria-label="You won ${NUM[MINUTES]} minutes with Mystica">
-    <p class="won-top">Congratulations!</p><div class="won-badge"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="wg" cx=".4" cy=".35"><stop offset="0" stop-color="#fff3c4"/><stop offset=".55" stop-color="#ffcd6e"/><stop offset="1" stop-color="#f08a3c"/></radialGradient>
+    <p class="won-top">Congratulations!</p><div class="won-badge"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="wg" cx=".4" cy=".35"><stop offset="0" stop-color="#fef1f8"/><stop offset=".55" stop-color="#f4ec4b"/><stop offset="1" stop-color="#f08a3c"/></radialGradient>
         <radialGradient id="wv" cx=".4" cy=".35"><stop offset="0" stop-color="#5a2590"/><stop offset="1" stop-color="#22104a"/></radialGradient></defs>
-        <g class="won-rays" fill="rgba(255,205,110,.35)">${rays}</g>
+        <g class="won-rays" fill="rgba(244,236,75,.35)">${rays}</g>
         <polygon points="${seal}" fill="url(#wg)" stroke="#0b0820" stroke-width="3.5" stroke-linejoin="round"/>
         <clipPath id="wc"><circle cx="100" cy="100" r="52"/></clipPath><image href="/img/mystica-face.webp" x="48" y="48" width="104" height="104" clip-path="url(#wc)" preserveAspectRatio="xMidYMid slice"/>
         <circle cx="100" cy="100" r="52" fill="none" stroke="#0b0820" stroke-width="3.5"/>
-        <g class="w-rib"><path d="M28 140 L172 140 L164 156 L172 172 L28 172 L36 156z" fill="#ff3d94" stroke="#0b0820" stroke-width="3" stroke-linejoin="round"/><text x="100" y="164" class="w-n">${MINUTES} MINUTES</text></g></svg></div>
+        <g class="w-rib"><path d="M28 140 L172 140 L164 156 L172 172 L28 172 L36 156z" fill="#ed248e" stroke="#0b0820" stroke-width="3" stroke-linejoin="round"/><text x="100" y="164" class="w-n">${MINUTES} MINUTES</text></g></svg></div>
     <p class="won-with">You won ${NUM[MINUTES]} minutes with <b>Mystica.</b></p>
     <p class="won-sub">Right in the middle!</p>
     <div class="won-btns"><button class="ix-back" type="button" data-a="again">${BACK}Play again</button><button class="btn go" type="button" data-a="spend">Get started ${ARROW}</button></div>
