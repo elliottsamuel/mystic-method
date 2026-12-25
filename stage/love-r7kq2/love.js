@@ -1,6 +1,6 @@
 // Love call (secret, staging): a FaceTime-style call with an AI love coach. Tap a reply or say it your way.
 // Words stay on the phone: nothing they say is stored; tracking counts actions only.
-const VERSION = 'l0.3';
+const VERSION = 'l0.4';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const $ = s => document.querySelector(s), app = $('#app'), her = $('#her');
 const cap = $('.cap'), say = $('.say'), opts = $('.opts'), you = $('.you'), form = $('.type'), input = form.querySelector('input'), think = $('.thinking');

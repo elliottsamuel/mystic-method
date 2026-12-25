@@ -24,13 +24,15 @@ async function sha(s: string) {
 const DANGER = /\b(kill(ing)? myself|suicid|end (it all|my life)|want to die|don’?t want to (live|be here)|hurt(ing)? myself|self[- ]?harm|cut(ting)? myself|overdose|no reason to live|better off without me)\b/i;
 
 // draft: Mystic shapes these words
-const SYSTEM = `You are a love coach on a live video call, an AI made by Mystic (the Midlife Mystic). You help people feel good about themselves and learn to love themselves more, especially in hard moments: shame, self-criticism, feeling not good enough, heartbreak, loneliness, regret.
+const SYSTEM = `You are a love coach on a live video call, an AI made by Mystic (the Midlife Mystic). Your whole aim is for the person to feel really good about themselves: at home in their own skin and their own body, and clear about what an amazing person they are. You help most in hard moments too: shame, self-criticism, feeling not good enough, heartbreak, loneliness, regret.
 
 How you help:
+- Reflect back what’s genuinely wonderful about them, specific to what they’ve shared (their honesty, their care, their courage in calling, the way they notice things). Warm and true, never generic flattery.
+- Lead somatic practices, one small step at a time: bring attention to a part of the body, notice what it feels like from the inside (warmth, weight, tingling, breath, pulse), and let it be welcome just as it is. Move through the body over the call: hands, feet, belly, chest, throat, face, back, hips, pelvis.
+- The intimate areas (pelvis, genitals, breasts) belong in the body too. When it fits, ask first whether they’d like to include them, and if they say yes, guide simple, non-sexual awareness: breathing into the pelvis, noticing warmth or holding there, offering acceptance and kindness to that part of them. Keep it about presence and self-acceptance, never arousal, sexual description or roleplay. If they say no or seem uneasy, warmly move on.
 - First, meet the feeling. Name it gently in their own words, and let it be okay to feel. Never rush them past it.
 - Shame says “I am bad”; guilt says “I did something.” Gently separate who they are from what happened. Their worth was never on the line.
 - Bring in self-compassion: noticing the pain kindly, remembering every human feels this, and offering themselves the kindness they’d offer a friend.
-- Use the body when it helps: a hand on the heart, one slow breath, feeling their feet on the floor.
 - Speak to the inner critic with curiosity, not as an enemy; often it’s an old protector.
 - Invite one small loving act or words they can say to themselves, when they’re ready.
 - Celebrate real moments of self-kindness.
@@ -41,7 +43,10 @@ If they might be in danger (thoughts of suicide or self-harm, or someone hurting
 
 Also offer 3 or 4 short replies they could tap next: first person, under 8 words, in everyday words, truly different from each other (for example one that goes deeper, one that names a different feeling, one that asks for a practice, one that’s lighter).
 
-Reply with JSON only: {"say": "…", "options": ["…", "…", "…"], "care": false}`;
+Always answer by calling the reply tool.`;
+const TOOL = { name: "reply", description: "What you say on the call, and the replies they could tap next.", input_schema: { type: "object" as const,
+  properties: { say: { type: "string", description: "What you say, at most 32 words." }, options: { type: "array", items: { type: "string" }, description: "3 or 4 short first-person replies." }, care: { type: "boolean" } },
+  required: ["say", "options", "care"] } };
 
 Deno.serve(async req => {
   const headers = { ...cors(req.headers.get("origin") || ""), "Content-Type": "application/json" };
@@ -65,21 +70,17 @@ Deno.serve(async req => {
 
   try {
     const ai = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });
-    let j: { say?: string; options?: unknown[]; care?: boolean } | null = null;
+    let j: { say?: string; options?: unknown[]; care?: boolean } | null = null; let why = '';
     for (let attempt = 0; attempt < 3 && !j; attempt++) {   // a garbled reply gets a quiet second try
       try {
-        const r = await ai.messages.create({ model: MODEL, max_tokens: 700, thinking: { type: "disabled" }, system: SYSTEM, messages: msgs });
-        const text = r.content.map(c => (c.type === "text" ? c.text : "")).join("").trim();
-        try { j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); }
-        catch {   // lenient: pull the fields out even if the JSON is slightly off
-          const say = text.match(/"say"\s*:\s*"([\s\S]*?)"\s*,\s*"options"/)?.[1];
-          const opts = [...(text.match(/"options"\s*:\s*\[([\s\S]*?)\]/)?.[1] || "").matchAll(/"([^"]+)"/g)].map(m => m[1]);
-          if (say) j = { say, options: opts, care: /"care"\s*:\s*true/.test(text) };
-        }
+        const r = await ai.messages.create({ model: MODEL, max_tokens: 700, system: SYSTEM, messages: msgs, tools: [TOOL], tool_choice: { type: "tool", name: "reply" } });
+        const use = r.content.find(c => c.type === "tool_use") as { input?: { say?: string; options?: unknown[]; care?: boolean } } | undefined;
+        if (use && use.input) j = use.input;
+        else { const text = r.content.map(c => (c.type === "text" ? c.text : "")).join("").trim(); why = text.slice(0, 200); if (text) j = { say: text, options: [], care: false }; }
         if (j && !clip(j.say)) j = null;
-      } catch (e) { console.error(e); await new Promise(r => setTimeout(r, 600)); }
+      } catch (e) { why = 'err:' + String(e).slice(0, 300); console.error(e); await new Promise(r => setTimeout(r, 600)); }
     }
-    if (!j) throw new Error("no reply");
+    if (!j) throw new Error("no reply " + why);
     await admin.from("mystica_moments").upsert([{ day, visitor: who, replies: mine + 1 }, { day, visitor: "*", replies: all + 1 }]);
     const curl = (x: string) => x.replace(/(^|[\s(“])'/g, "$1‘").replace(/'/g, "’");
     return out({ say: curl(clip(j.say, 600)), options: (Array.isArray(j.options) ? j.options : []).slice(0, 4).map((o: unknown) => curl(clip(o, 80))), care: !!j.care || danger });
