@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.37';
+const VERSION = '0.38';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -125,7 +125,7 @@ const IX = [
   { img: 'hello', say: 'Hi. I’m <b>Mystica.</b>', sub: 'I’ve been hoping you’d find your way here.', you: 'Me? Why?' },
   { img: 'secret', say: 'Because of who you might be.', sub: 'Let me tell you a secret.', you: 'What is it?' },
   { img: 'stars', cap: 'A long time ago…', say: 'Some of the stars got curious about Earth.', you: 'Then what happened?', more: 'They came down to see it up close.', you2: 'And then?' },
-  { img: 'squint', cap: 'There was just one problem…', say: 'On Earth, people squinted at them.', you: 'What did they say?', side: 'Too much! Too bright! Tone it down!', you2: 'Oh no. What did they do?' },
+  { img: 'squint', cap: 'There was just one problem…', say: 'They shined too bright for Earth.', you: 'What did they say?', side: 'Too much! Too bright! Tone it down!', you2: 'Oh no. What did they do?' },
   { img: 'ordinary', say: 'So they dimmed their light to fit in. Jobs. Bills. Laundry.', you: 'Sounds familiar…' },
   { img: 'forgot', cap: 'Over time…', say: 'some of them forgot who they really were.', you: 'Did they ever remember?' },
   { img: 'dream', say: 'Many around the world are receiving transmissions as we speak.', you: 'Transmissions?', more: 'They show up as a dream that keeps calling you.', you2: 'Wait. I know that feeling.' },
