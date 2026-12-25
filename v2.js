@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.71';
+const VERSION = 'v1.72';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1405,7 +1405,7 @@ function chipFlip(b, on) {
 const gBtns = (next, need) => `<div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button><button class="btn primary" type="button" data-tour="g-next"${need ? ` data-need="${need}"` : ''}>${next}</button></div>`;
 const FEELS_UP = ['Excited', 'Hopeful', 'Calm', 'Grateful', 'Inspired'], FEELS_DOWN = ['Nervous', 'Tired', 'Stuck', 'Overwhelmed', 'Sad'];
 /* one for each circle, in plain words (the circles aren’t named yet): me, my relationships, my work in the world, what I leave behind, why I’m here */
-const OKAY = ['Growing into who I’m becoming', 'The people I love', 'Something I’m creating', 'Making a difference', 'Living my purpose', 'Nothing right now'];
+const OKAY = ['Growing into who I’m becoming', 'The people I love', 'Something I’m creating', 'Making a difference', 'Living my purpose', 'Not sure'];
 let tourFeel = [];
 const F_AREA = 2, F_CIRC = 3, F_REVEAL = 6;
 const AREA_IN = ['In my own life', 'In my relationships', 'In my work in the world'];
@@ -1419,12 +1419,11 @@ function paintCirc(peek) { const k = peek || tourCirc || 1; softText($('.cbadge'
 const SLIDES = [
   () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>Welcome</small><h1>How do you feel<br><em>right now?</em></h1>
     <p>Tap any that fit. There’s no wrong answer.</p>
-    <div class="sugs feels">${[...FEELS_UP, ...FEELS_DOWN].map(f => `<button type="button" class="qchip" data-tour="feel" data-v="${f}"><i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>${f}</button>`).join('')}</div>
+    <div class="sugs feels">${[...FEELS_UP, ...FEELS_DOWN, 'Not sure'].map(f => `<button type="button" class="qchip" data-tour="feel" data-v="${f}"><i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>${f}</button>`).join('')}</div>
 `,
   () => `<div class="bg"><div class="river-bg"></div></div><small class="ok-k">Thank you</small><h1 class="ok-h">That’s worth <em>noticing.</em></h1>
     <p class="ok-p">Alongside it, is there anything, even small, that feels good right now?</p>
-    <div class="sugs okays">${OKAY.map(f => `<button type="button" class="qchip" data-tour="okay" data-v="${f}"><i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>${f}</button>`).join('')}</div>
-    <div class="ok-care" hidden><b>Are you okay?</b><p>Thank you for being honest. You don’t have to carry this alone. If things feel heavy, please reach out to someone you trust. If you’re in crisis, contact your local emergency number, or in the US call or text <a href="tel:988">988</a> any time.</p></div>${gBtns('Next')}`,
+    <div class="sugs okays">${OKAY.map(f => `<button type="button" class="qchip" data-tour="okay" data-v="${f}"><i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>${f}</button>`).join('')}</div>${gBtns('Next')}`,
   () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>Where to begin</small><h1>Where are you most drawn <em>to grow right now?</em></h1>
     <p>Choose the one that calls to you most.</p>
     <div class="wants">${SELF_AREAS.map(k => { const [n, d, ic] = AREAS[k - 1]; return `<button type="button" class="want clar area" data-tour="area" data-pos="${k}" style="--c:${COL[k]}"><i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><span><b>${n}</b><small>${d}</small></span><b class="go" aria-hidden="true">›</b></button>`; }).join('')}</div>
@@ -1795,14 +1794,14 @@ tour.addEventListener('click', async e => {
     stopMic(); if (document.activeElement) document.activeElement.blur(); return tourGo(tourAt + 1); }
   if (t === 'g-save') return tourGo(ADS);
   if (t === 'feel' || t === 'okay') { chipFlip(b, !b.classList.contains('on')); if (t === 'feel') tourFeel = $$('[data-tour="feel"].on', tour).map(x => x.dataset.v);
-    if (t === 'okay') { const none = b.dataset.v === 'Nothing right now';   // nothing feels good: check in with care, and offer support
-      $$('[data-tour="okay"].on', tour).forEach(x => { if (x !== b && (none || x.dataset.v === 'Nothing right now')) x.classList.toggle('on', false); });
-      softShow($('.ok-care', tour), !!$('[data-tour="okay"][data-v="Nothing right now"].on', tour)); }
+    /* ‘Not sure’ stands alone: choosing it clears the others, and choosing another clears it */
+    if (t === 'feel' || t === 'okay') { const ns = b.dataset.v === 'Not sure';
+      $$(`[data-tour="${t}"].on`, tour).forEach(x => { if (x !== b && (ns || x.dataset.v === 'Not sure')) x.classList.toggle('on', false); });
+      if (t === 'feel') tourFeel = $$('[data-tour="feel"].on', tour).map(x => x.dataset.v); }
     return; }
   if (t === 'feel-next') { if (!tourFeel.length) { const w = $('.feels', tour); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); return; }
-    const up = tourFeel.some(f => FEELS_UP.includes(f)), down = tourFeel.some(f => FEELS_DOWN.includes(f));
     /* the reply follows how many they chose (five levels), and whether the feelings lean light or heavy */
-    const n = tourFeel.length, light = tourFeel.filter(f => FEELS_UP.includes(f)).length > tourFeel.filter(f => FEELS_DOWN.includes(f)).length;   // an even mix gets the gentler reply
+    const named = tourFeel.filter(f => f !== 'Not sure'), n = named.length, light = tourFeel.filter(f => FEELS_UP.includes(f)).length > tourFeel.filter(f => FEELS_DOWN.includes(f)).length;   // an even mix gets the gentler reply
     const lvl = n === 1 ? 0 : n <= 3 ? 1 : n <= 5 ? 2 : n <= 8 ? 3 : 4;
     /* every reply turns toward what’s ahead: what they’re excited and hopeful about */
     const REPLY = [
@@ -1816,8 +1815,10 @@ tour.addEventListener('click', async e => {
        ['Thank you', 'That’s a lot <em>to hold.</em>', 'Thank you for letting yourself notice it all. You don’t have to sort it out first. When you look ahead, what are you hopeful about?']],
       [['Thank you', 'All of it, <em>all at once.</em>', 'That’s honest, and more human than you might think. Even with everything, the light is winning. What’s got you excited about what’s ahead?'],
        ['Thank you', 'All of it, <em>all at once.</em>', 'That’s honest, and more human than you might think. Every feeling belongs here. When you look ahead, what are you hopeful about?']]];
-    const [k, h, q] = REPLY[lvl][light ? 0 : 1];
-    const nil = $('[data-tour="okay"][data-v="Nothing right now"]', tour); nil.hidden = light; if (light) { nil.classList.toggle('on', false); $('.ok-care', tour).hidden = true; }
+    /* they only chose ‘Not sure’: meet that, gently */
+    let [k, h, q] = n ? REPLY[lvl][light ? 0 : 1] : ['Not sure', 'Not knowing is <em>a feeling too.</em>', 'It often means something is shifting underneath. You don’t need a name for it to begin. Is there anything, even small, that feels good right now?'];
+    /* answer what they actually chose: their feelings, named back to them (up to four) */
+    if (n) k = n <= 4 ? named.join(' · ') : named.slice(0, 3).join(' · ') + ` · and ${n - 3} more`;
     $('.ok-k', tour).textContent = k; $('.ok-h', tour).innerHTML = h; $('.ok-p', tour).textContent = q; return tourGo(1); }
   /* a suggestion goes into their words, or comes back out; they can write around it */
   if (t === 'sug') { const ta = $(`[name="${b.dataset.f}"]`, tour), ph = SUG_SAY[b.dataset.s] || b.dataset.s;   // short on the chip; in the field, who they’ve been in the past tense and who they’re becoming as already true if (!ta) return;
