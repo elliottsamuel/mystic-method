@@ -1,0 +1,178 @@
+/* Mystica moments: a short, guided conversation wherever “Or talk it through” appears in the welcome.
+   Like a first date, it moves at the pace trust allows:
+     1. hello: she already knows a little (the circle, how they feel), says why she’s here, and asks permission;
+     2. an easy, concrete first question (a normal weekday; a morning a year from now);
+     3. she mirrors their exact words and asks one step deeper;
+     4. the heart: what it feels like, what it costs, what it would mean;
+     5. their words back: a sentence or two built from what they said, to keep or change.
+   Then a thank-you, and only then a quiet note that there’s more of her. Talking is invited first (people open up
+   more when they speak); typing is always there. Nothing they say is stored.
+   Without the AI (no key yet, or a hiccup) the same moment still works: her questions are written here, and at the end
+   they pick the lines of their own that ring truest. */
+(() => {
+  const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystica-moment';
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const HEAVY = ['Nervous', 'Tired', 'Stuck', 'Overwhelmed', 'Sad'];
+  const AREA_WORD = { 1: 'in your own life', 2: 'with the people in your life', 3: 'in your work in the world' };
+
+  /* the opening and her written questions, for each moment and each circle */
+  const FIRST = {
+    old: { 1: 'Let’s start easy. What does a normal weekday look like for you lately?',
+           2: 'Let’s start easy. Who do you spend most of your time with these days, and how do you usually show up with them?',
+           3: 'Let’s start easy. What does a normal week of work look like for you right now?' },
+    new: { 1: 'Let’s dream a little. Picture a morning a year from now when you feel completely like yourself. What’s the first thing you notice?',
+           2: 'Let’s dream a little. Picture a year from now with the people who matter most. What’s different about how you are together?',
+           3: 'Let’s dream a little. Picture your work a year from now, going better than you dared hope. What are you doing, and who is it for?' },
+  };
+  const NEXT = {
+    old: ['Thank you for telling me. In the middle of all that, what usually comes first for you, and what gets left out?',
+          'That version of you got you here. If you could thank them for one thing, what would it be?'],
+    new: ['I love that. What would you be doing differently on a normal day, if that were already true?',
+          'And how does it feel, being that person? Say it as if it’s already true.'],
+    bigger: ['I can feel it. What would make it even bigger than that?',
+             'And if that came true, who else would feel the difference?'],
+  };
+
+  let el = null, st = null, rec = null, vv = window.visualViewport;
+
+  function open(opts) {
+    close(true);
+    const k = +opts.ctx.pos || 1, heavy = (opts.ctx.feelings || []).filter(f => HEAVY.includes(f));
+    st = { ...opts, k, msgs: [], userTurns: 0, ai: true, answers: [] };
+    const greet = opts.mode === 'bigger'
+      ? `I love what you wrote: “${esc(opts.ctx.current || '')}” Let’s see how big it can get.`
+      : opts.mode === 'old'
+        ? `You’re looking at who you’ve been ${AREA_WORD[k] || AREA_WORD[1]}. That can be tender, and it’s worth honoring. Want to think it through out loud with me?`
+        : `You’re naming who you’re becoming ${AREA_WORD[k] || AREA_WORD[1]}. Want to dream it out loud with me for a minute?`;
+    const soft = heavy.length ? ` You said you’re feeling ${heavy[0].toLowerCase()} today, so we’ll go gently.` : '';
+    el = document.createElement('div'); el.className = 'mm-moment'; el.dataset.s = 'hello';
+    el.innerHTML = `<div class="mc-bg"></div>
+      <div class="mc-top"><button class="mc-back" type="button" data-mm="close">Back</button><span class="mm-safe">Nothing you say is saved</span></div>
+      <section class="mm-hello">
+        <div class="mc-orb"><i class="mc-ring r3"></i><i class="mc-ring r2"></i><i class="mc-ring"></i><i class="mc-core"></i></div>
+        <div class="mm-copy"><small>Mystica</small><h2>Hi, I’m <em>Mystica.</em></h2><p>${greet}${soft}</p>
+          <p class="mm-time">It takes about two minutes.</p>
+          ${SR ? `<button class="btn primary mm-go" type="button" data-mm="talk">${MIC}<span>Talk with me</span></button><button class="mm-alt" type="button" data-mm="type">I’d rather type</button>`
+               : `<button class="btn primary mm-go" type="button" data-mm="type"><span>Let’s begin</span></button>`}</div>
+      </section>
+      <section class="mm-talk">
+        <div class="mc-head"><div class="mc-orb sm"><i class="mc-core"></i></div><b>Mystica</b></div>
+        <div class="mc-log" aria-live="polite"></div>
+        <div class="mm-draft" hidden><small>Your words</small><p class="mm-d"></p>
+          <div class="mm-picks" hidden></div>
+          <button class="btn primary" type="button" data-mm="use">Use these words</button><button class="mm-alt" type="button" data-mm="notquite">Not quite</button></div>
+        <form class="mc-compose" novalidate>
+          ${SR ? `<button class="mm-mic" type="button" data-mm="mic" aria-label="Talk">${MIC}</button>` : ''}
+          <div class="mc-field"><textarea name="say" rows="1" placeholder="${SR ? 'Tap the mic and talk, or type' : 'Type here'}"></textarea></div>
+          <button class="mc-send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+        </form>
+        <p class="mm-listen">Listening… tap the mic when you’re done.</p>
+      </section>
+      <section class="mm-done"><div class="mc-orb sm"><i class="mc-core"></i></div><h2>That took <em>heart.</em></h2>
+        <p>Your words are waiting for you. I’m here whenever you want to do this for the other 4 circles, or dream bigger about what you’re building.</p>
+        <button class="btn primary" type="button" data-mm="close">Back to your words</button>
+        <a class="mm-more" href="${esc(opts.buy || '#')}" target="_blank" rel="noopener" data-mm="more">Mystica opens fully in January. Founding members get their first year for $50.</a></section>`;
+    document.body.appendChild(el);
+    el.addEventListener('click', onClick);
+    el.querySelector('form').addEventListener('submit', e => { e.preventDefault(); send(); });
+    const ta = el.querySelector('textarea');
+    ta.addEventListener('input', () => grow(ta));
+    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); send(); } });
+    /* buttons beside the field keep the keyboard where it is */
+    el.querySelectorAll('.mc-send, .mm-mic').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+    document.documentElement.classList.add('mys-open');
+    fit(); vv && vv.addEventListener('resize', fit); vv && vv.addEventListener('scroll', fit);
+    requestAnimationFrame(() => requestAnimationFrame(() => el && el.classList.add('up')));
+    track('mystica_moment_open', { mode: st.mode, circle: k });
+  }
+
+  const MIC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  const track = (e, p) => { if (window.mmTrack) mmTrack(e, p || {}); };
+  const grow = ta => { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; };
+  function fit() { if (!el) return; if (vv) { el.style.top = vv.offsetTop + 'px'; el.style.height = vv.height + 'px'; } }
+
+  function close(now) {
+    stopMic();
+    if (!el) return; const x = el; el = null;
+    document.documentElement.classList.remove('mys-open');
+    vv && vv.removeEventListener('resize', fit); vv && vv.removeEventListener('scroll', fit);
+    if (now) { x.parentNode && x.parentNode.removeChild(x); return; }
+    x.classList.remove('up'); setTimeout(() => x.parentNode && x.parentNode.removeChild(x), 450);
+  }
+
+  function onClick(e) {
+    const b = e.target.closest('[data-mm]'); if (!b) return; const a = b.dataset.mm;
+    if (a === 'close') { track('mystica_moment_close', { mode: st.mode, turns: st.userTurns, stage: el.dataset.s }); return close(); }
+    if (a === 'talk' || a === 'type') { begin(a === 'talk'); return; }
+    if (a === 'mic') return rec ? stopMic() : startMic();
+    if (a === 'use') { const t = el.querySelector('.mm-d').textContent.trim(); if (!t) return;
+      st.onUse && st.onUse(t); track('mystica_moment_use', { mode: st.mode, turns: st.userTurns, ai: st.ai }); el.dataset.s = 'done'; stopMic(); return; }
+    if (a === 'notquite') { el.querySelector('.mm-draft').hidden = true; say(st.ai ? 'Tell me what’s missing, in a few words.' : 'Tell me a little more, in your own words.'); el.querySelector('textarea').placeholder = 'What’s missing?'; return; }
+    if (a === 'pick') { b.classList.toggle('on'); const on = [...el.querySelectorAll('.mm-picks .on')].map(x => x.dataset.t); el.querySelector('.mm-d').textContent = on.join(' '); return; }
+    if (a === 'more') track('mystica_moment_more', { mode: st.mode });
+  }
+
+  function begin(talk) {
+    el.dataset.s = 'talk';
+    const first = st.mode === 'bigger' ? 'Picture it completely true a year from now. What does a normal day look like?' : FIRST[st.mode][st.k] || FIRST[st.mode][1];
+    setTimeout(() => say(first), 350);
+    if (talk) setTimeout(startMic, 900);   // the tap on “Talk with me” is the permission; the browser asks once
+    track('mystica_moment_begin', { mode: st.mode, talk });
+  }
+
+  function bubble(cls, text) {
+    const log = el.querySelector('.mc-log'), p = document.createElement('p'); p.className = cls; p.textContent = text;
+    log.appendChild(p); requestAnimationFrame(() => p.classList.add('in')); log.scrollTop = log.scrollHeight; return p;
+  }
+  function say(text) { st.msgs.push({ role: 'assistant', text }); return bubble('m', text); }
+
+  async function send() {
+    const ta = el.querySelector('textarea'), text = ta.value.trim(); if (!text || el.classList.contains('thinking')) return;
+    stopMic(); ta.value = ''; grow(ta); ta.placeholder = SR ? 'Tap the mic and talk, or type' : 'Type here';
+    bubble('u', text); st.msgs.push({ role: 'user', text }); st.answers.push(text); st.userTurns++;
+    el.querySelector('.mm-draft').hidden = true;
+    const dots = bubble('m dots', ''); dots.innerHTML = '<i></i><i></i><i></i>'; el.classList.add('thinking');
+    let r = null;
+    if (st.ai) {
+      try {
+        const res = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: st.mode, ctx: st.ctx, messages: st.msgs }) });
+        r = await res.json().catch(() => ({}));
+        if (!res.ok || !r.say) { st.ai = false; r = null; }
+      } catch (e) { st.ai = false; }
+    }
+    await new Promise(z => setTimeout(z, r ? 200 : 900));
+    if (!el) return; dots.parentNode && dots.parentNode.removeChild(dots); el.classList.remove('thinking');
+    if (r) { say(r.say); if (r.draft) offer(r.draft); return; }
+    /* her written path: two questions, then their own lines to choose from */
+    const n = st.answers.length;
+    if (n <= 2 && NEXT[st.mode][n - 1]) { say(NEXT[st.mode][n - 1]); return; }
+    say('Thank you. Here’s what you told me. Tap the lines that ring truest, and they become your words.');
+    offer(null);
+  }
+
+  function offer(draft) {
+    const box = el.querySelector('.mm-draft'), d = box.querySelector('.mm-d'), picks = box.querySelector('.mm-picks');
+    if (draft) { d.textContent = draft; picks.hidden = true; }
+    else {
+      const lines = st.answers.join(' ').split(/(?<=[.!?])\s+/).map(x => x.trim()).filter(x => x.length > 2).slice(0, 8);
+      picks.innerHTML = lines.map(t => `<button type="button" class="qchip" data-mm="pick" data-t="${esc(t)}">${esc(t)}</button>`).join('');
+      picks.hidden = false; d.textContent = '';
+    }
+    box.hidden = false; requestAnimationFrame(() => { const log = el.querySelector('.mc-log'); log.scrollTop = log.scrollHeight; });
+  }
+
+  function startMic() {
+    if (!SR || rec || !el) return; const ta = el.querySelector('textarea'), base = ta.value ? ta.value.trim() + ' ' : '';
+    try {
+      rec = new SR(); rec.lang = navigator.language || 'en-US'; rec.interimResults = true; rec.continuous = true;
+      rec.onresult = e => { let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; ta.value = base + t.trim(); grow(ta); };
+      rec.onend = () => { rec = null; el && el.classList.remove('listening'); };
+      rec.onerror = () => { rec = null; el && el.classList.remove('listening'); };
+      rec.start(); el.classList.add('listening'); track('mystica_moment_mic', { mode: st.mode });
+    } catch (e) { rec = null; }
+  }
+  function stopMic() { if (rec) { try { rec.stop(); } catch (e) {} rec = null; } el && el.classList.remove('listening'); }
+
+  window.MysticaMoment = { open, close };
+})();

@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.48';
+const VERSION = 'v1.50';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1137,6 +1137,9 @@ const SELF_SUG = {
   3: { old: ['Believing my impact is small', 'Playing small', 'Waiting for permission', 'Busy but not fulfilled', 'Hiding my real gifts'],
        new: ['Making a bigger impact than I imagined', 'Trusting that my work matters', 'Sharing my gifts boldly', 'Leading from who I am', 'Paid well for my gifts'] } };
 const SUG_SAY = {
+  'Running on empty': 'I used to run on empty', 'Putting myself last': 'I used to put myself last', 'Waiting to feel ready': 'I used to wait to feel ready', 'Hard on myself': 'I used to be hard on myself', 'Living in my head': 'I used to live in my head',
+  'Keeping the peace at my own cost': 'I used to keep the peace at my own cost', 'Saying yes when I mean no': 'I used to say yes when I meant no', 'Holding back what I feel': 'I used to hold back what I felt', 'Shrinking around certain people': 'I used to shrink around certain people', 'Trying to earn approval': 'I used to try to earn approval',
+  'Believing my impact is small': 'I used to believe my impact was small', 'Playing small': 'I used to play small', 'Waiting for permission': 'I used to wait for permission', 'Busy but not fulfilled': 'I used to be busy but not fulfilled', 'Hiding my real gifts': 'I used to hide my real gifts',
   'At home in my body': 'I’m at home in my body', 'Trusting myself': 'I trust myself', 'Rested and clear': 'I’m rested and clear', 'Kind to myself': 'I’m kind to myself', 'Doing what lights me up': 'I’m doing what lights me up',
   'Honest and close': 'I’m honest and close', 'Valued for who I am': 'I’m valued for who I am', 'Saying what I mean': 'I say what I mean', 'Respected and trusted': 'I’m respected and trusted', 'Surrounded by the right people': 'I’m surrounded by the right people',
   'Making a bigger impact than I imagined': 'I’m making a bigger impact than I imagined', 'Trusting that my work matters': 'I trust that my work matters', 'Sharing my gifts boldly': 'I share my gifts boldly', 'Leading from who I am': 'I lead from who I am', 'Paid well for my gifts': 'I’m paid well for my gifts' };
@@ -1221,8 +1224,8 @@ const SLIDES = [
   () => `<div class="bg"><div class="river-bg"></div></div><small>Who you’re becoming</small><h1>Who have you been, <em>and who are you becoming?</em></h1>
     <p>One of the hardest parts of growth can be letting go of who we used to be.</p>${gBtns('I know!')}`,
   pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-today.webp);--y:-70px"></div></div><small>Your old self</small><h1>Who have you <em>been?</em></h1>
-    <p>They helped you get to where you are today. Tap any that ring true, or say it your way.</p>
-    <div class="sugs" data-f="old"></div><div class="askbox">${field({ name: 'old', ph: 'I’ve been someone who…', tone: 'a' })}${vgBtn()}</div>${gBtns('Next', 'old')}`,
+    <p>How did the old you show up? Tap any that ring true, or say it your way.</p>
+    <div class="sugs" data-f="old"></div><div class="askbox">${field({ name: 'old', ph: 'I used to…', tone: 'a' })}${vgBtn()}</div>${gBtns('Next', 'old')}`,
   pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-trees.webp);--y:-150px"></div></div><small>Your new self</small><h1>Who are you <em>becoming?</em></h1>
     <p>Say it as if it’s already true.</p>
     <div class="sugs" data-f="new"></div><div class="askbox">${field({ name: 'new', ph: 'I’m becoming someone who…', tone: 'lk' })}${vgBtn()}</div>${gBtns('Next', 'new')}`,
@@ -1609,7 +1612,7 @@ tour.addEventListener('click', async e => {
     const nil = $('[data-tour="okay"][data-v="Nothing right now"]', tour); nil.hidden = light; if (light) { nil.classList.toggle('on', false); $('.ok-care', tour).hidden = true; }
     $('.ok-k', tour).textContent = k; $('.ok-h', tour).innerHTML = h; $('.ok-p', tour).textContent = q; return tourGo(1); }
   /* a suggestion goes into their words, or comes back out; they can write around it */
-  if (t === 'sug') { const ta = $(`[name="${b.dataset.f}"]`, tour), ph = (b.dataset.f === 'new' && SUG_SAY[b.dataset.s]) || b.dataset.s; if (!ta) return;
+  if (t === 'sug') { const ta = $(`[name="${b.dataset.f}"]`, tour), ph = SUG_SAY[b.dataset.s] || b.dataset.s;   // short on the chip; in the field, who they’ve been in the past tense and who they’re becoming as already true if (!ta) return;
     const parts = ta.value.split(/\.\s*/).map(x => x.trim()).filter(Boolean), at = parts.findIndex(x => x.toLowerCase() === ph.toLowerCase());
     if (at >= 0) parts.splice(at, 1); else parts.push(ph);
     ta.value = parts.length ? parts.join('. ') + '.' : ''; grow(ta); chipFlip(b, at < 0);
@@ -1620,6 +1623,16 @@ tour.addEventListener('click', async e => {
     $$('.vgp.up', tour).forEach(v => { v.classList.toggle('up', false); v.setAttribute('aria-hidden', 'true'); });
     window.Mystica && Mystica.open({ preview: MYSTICA === 'preview', token: async () => { const { data } = await client.auth.getSession(); return data.session && data.session.access_token; },
       onSave: () => { toast('Save your answers first, then Mystica is ready for you.'); tourGo(ADS); } }); return; }
+  /* “Or talk it through”: a Mystica moment shaped by this step and by what they’ve chosen so far */
+  if (t === 'vguide' && window.MysticaMoment) { stopMic(); if (document.activeElement) document.activeElement.blur();
+    const re = b.closest('.redit'), f = re ? re.dataset.f : ($('textarea[name=old]', b.closest('.slide') || tour) && b.closest('.slide') && $('textarea[name=old]', b.closest('.slide')) ? 'old' : 'new');
+    const ta = re ? $('[name=re]', re) : $(`[name="${f}"]`, tour), k = tourCirc || 1;
+    MysticaMoment.open({ mode: re && f === 'new' ? 'bigger' : f, buy: VG_BUY,
+      ctx: { pos: k, area: AREAS[k - 1][0], feelings: tourFeel, hopes: $$('[data-tour="okay"].on', tour).map(x => x.dataset.v),
+        picked: $$(`.slide.on [data-tour="sug"].on`, tour).map(x => x.dataset.s), current: ta ? ta.value.trim() : '', old: f === 'new' ? tval('old') : '' },
+      onUse: text => { if (!ta) return; ta.value = text; grow(ta); ta.dispatchEvent(new Event('input', { bubbles: true }));
+        const box = ta.closest('.fbox'); if (box) { box.classList.add('glow'); setTimeout(() => box.classList.remove('glow'), 900); } } });
+    return; }
   if (t === 'vguide') { const v = $('.vgp:not(.redit)', tour); v.dataset.ctx = !b.closest('.redit') && b.closest('.slide') && $('textarea[name=old]', b.closest('.slide')) ? 'old' : 'new'; const sc = $('.vg-body', v); if (sc) sc.scrollTop = 0; stopMic(); if (document.activeElement) document.activeElement.blur(); v.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => v.classList.add('up')); if (window.mmTrack) mmTrack('voice_guide_open'); return; }
   /* the reveal: tap a line to change it or say more; Mystica can help it grow */
   if (t === 'r-edit') { const f = b.dataset.f, v = $('.redit', tour), ta = $('[name="re"]', v); v.dataset.f = f;
