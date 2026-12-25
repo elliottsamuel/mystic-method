@@ -106,11 +106,6 @@
     fit(); vv && vv.addEventListener('resize', fit); vv && vv.addEventListener('scroll', fit);
     requestAnimationFrame(() => requestAnimationFrame(() => el && el.classList.add('up')));
     track('mystica_moment_open', { mode: st.mode, circle: k });
-    /* the very first time they open her: a proper hello, with her and what she’s for, before the conversation */
-    if (th && opts.mode === 'talk' && !th.msgs.length) { el.dataset.s = 'hello'; el.classList.add('first');
-      el.querySelector('.mm-copy h2').innerHTML = 'Hi, I’m <em>Mystica.</em>';
-      el.querySelector('.mm-copy p').textContent = 'I’m here on every screen, whenever you want to talk something through: how you’re feeling, what’s working, where you want to go. Talking is easiest, and typing works too.';
-      return; }
     if (th) return deepBegin();
     const hi = 'Hi, I’m Mystica.' + (opts.mode === 'old' ? ' Who we’ve been can be tender.' : opts.mode === 'bigger' ? ' Let’s see how big this can get.' : ' Let’s dream a little.') + soft;
     setTimeout(() => el && say(hi), 450);
@@ -159,8 +154,8 @@
     log.scrollTop = log.scrollHeight;
     const fresh = !th.msgs.length, moved = th.step !== stp.key;
     th.step = stp.key;
-    if (fresh) setTimeout(() => el && say(st.mode === 'talk' ? (st.hello || 'I’m so glad you’re here. This is your space: no right answers, and we can talk about anything.') : 'Hi, I’m Mystica. I’m right here the whole way. Go as deep as you like, about anything on any page.'), 450);
-    if (fresh || moved) setTimeout(() => { if (!el) return; if (!fresh) bubble('sep', stp.label || 'A new page'); say(stp.prompt || 'What’s coming up for you here?'); opts3(stp.opts); }, fresh ? 1300 : 350);
+    if (fresh) setTimeout(() => el && say(st.mode === 'talk' ? 'Hi, I’m Mystica.' : 'Hi, I’m Mystica. I’m right here the whole way. Go as deep as you like, about anything on any page.'), 450);
+    if (fresh || moved) setTimeout(() => { if (!el) return; if (!fresh) bubble('sep', stp.label || 'A new page'); say(stp.prompt || 'What’s coming up for you here?'); opts3(stp.opts); }, fresh ? 900 : 350);
     else setTimeout(() => el && opts3(stp.opts), 300);
     track('mystica_moment_begin', { mode: 'deep', step: stp.key, resumed: !fresh });
   }
@@ -192,7 +187,7 @@
     if (!el || !st.th || st.mode !== 'talk' || st.signed || st.th.saveAsked || st.userTurns < 2 || !st.onSave) return;
     st.th.saveAsked = true; changed();
     const log = el.querySelector('.mc-log'), c = document.createElement('div'); c.className = 'mm-save in';
-    c.innerHTML = `<b>Want to keep our conversation?</b><p>Leave your email and I’ll send you a link. No password, and I’ll remember everything next time.</p>
+    c.innerHTML = `<b>Keep our conversation?</b>
       <form novalidate><div class="mc-field"><input type="email" name="em" inputmode="email" autocomplete="email" placeholder="you@email.com" aria-label="Your email"></div><button class="btn primary" type="submit">Keep it</button></form>
       <button class="mm-alt" type="button" data-mm="nosave">Not now</button><p class="mm-save-n" hidden></p>`;
     log.appendChild(c); log.scrollTop = log.scrollHeight;
@@ -202,7 +197,7 @@
       if (!/^\S+@\S+\.\S+$/.test(v)) { const f = i.closest('.mc-field'); f.classList.remove('nudge'); void f.offsetWidth; f.classList.add('nudge'); n.hidden = false; n.textContent = 'That email doesn’t look quite right.'; return; }
       b.disabled = true; b.textContent = 'Sending…'; const r = await st.onSave(v).catch(er => ({ error: er && er.message }));
       if (r && r.error) { b.disabled = false; b.textContent = 'Keep it'; n.hidden = false; n.textContent = 'Couldn’t send it. ' + r.error; return; }
-      track('mystica_talk_saved', {}); c.innerHTML = `<b>It’s on its way.</b><p>Open the link on this phone and our conversation will be right here.</p>`; });
+      track('mystica_talk_saved', {}); c.innerHTML = `<b>Check your email.</b><p>Tap the link, and I’ll be right here.</p>`; });
     track('mystica_talk_save_ask', {});
   }
 
