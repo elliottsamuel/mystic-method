@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = 'b0.8';
+const VERSION = 'b0.9';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -93,9 +93,10 @@ function game() {
     <canvas id="pond" aria-hidden="true"></canvas>
     <div class="lake-top"><a class="brand" href="https://midlife-mystic.com/">Midlife <b>Mystic</b></a></div>
     <div class="lake-words"><h1>Skip a stone across the <em>lake.</em></h1>
-      <ol class="how"><li><b>Hold</b> the stone</li><li><b>Slide</b> to aim</li><li><b>Let go</b> when it glows gold</li></ol></div>
+      <ol class="how"></ol></div>
     <div class="score" aria-live="polite"></div>
-    <div class="tapstone" aria-hidden="true"><span>hold me</span></div>
+    <div class="tapstone" aria-hidden="true"><span>press &amp; hold</span></div>
+    <p class="ver lakever">${VERSION}</p>
     <button class="sr" type="button" data-a="throw">Skip the stone</button>
   </section>` + `<nav class="foot"><a class="btn back" href="https://midlife-mystic.com/">${BACK}Back</a></nav>`;
   const c = app.querySelector('#pond'), x = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
@@ -103,7 +104,7 @@ function game() {
   const size = () => { c.width = innerWidth * dpr; c.height = innerHeight * dpr; }; size();
   const BASE = [[.5, .71], [.43, .63], [.55, .57], [.47, .505], [.53, .465]], HOME = [.5, .8], GOLD = [.74, .93], HOP = .42;
   const rings = [];
-  let st = 'ready', hold0 = 0, x0 = 0, aim = 0, pow = 0, t0 = 0, n = 0, k = 5, path = BASE, wasGold = false;
+  let shake = 0, st = 'ready', hold0 = 0, x0 = 0, aim = 0, pow = 0, t0 = 0, n = 0, k = 5, path = BASE, wasGold = false;
   const power = tm => .5 - .5 * Math.cos((tm - hold0) / 1000 * Math.PI / .75);   // swells and eases back, over and over, while held
   const lineFor = a => BASE.map(([px, py], i) => [px + a * (i + 1) * .9 * (1 - i * .08), py]);
   const stoneAt = t => {
@@ -121,7 +122,12 @@ function game() {
     x.clearRect(0, 0, c.width, c.height); const W2 = c.width, H2 = c.height;
     for (const r of rings) { const age = (tm - r.t) / 1000; if (age > 2.2) continue; const rr = (12 + 120 * age) * r.s * dpr;
       x.strokeStyle = `rgba(255,240,250,${.8 * (1 - age / 2.2)})`; x.lineWidth = 2 * dpr; x.beginPath(); x.ellipse(r.x * W2, r.y * H2, rr, rr * .28, 0, 0, 6.3); x.stroke(); }
-    if (st === 'ready') stone(HOME[0], HOME[1] + .006 * Math.sin(tm / 300), 1.5, .5 + .3 * Math.sin(tm / 400));
+    if (st === 'ready') {
+      const cx = HOME[0] * W2, cy = HOME[1] * H2, R = 46 * dpr, d = ((tm / 1000) % 2.2) / 1.6;   // a ghost ring fills on its own: holding does this
+      x.lineWidth = 5 * dpr; x.lineCap = 'round'; x.strokeStyle = 'rgba(255,255,255,.16)'; x.beginPath(); x.arc(cx, cy, R, 0, 6.3); x.stroke();
+      if (d < 1) { x.strokeStyle = `rgba(255,210,122,${.7 * (1 - d * .4)})`; x.beginPath(); x.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.min(1, d) * 6.283); x.stroke(); }
+      stone(HOME[0], HOME[1] + .006 * Math.sin(tm / 300) - (shake > tm ? .012 * Math.abs(Math.sin((shake - tm) / 40)) : 0), 1.5, .5 + .3 * Math.sin(tm / 400));
+    }
     if (st === 'hold') {
       pow = power(tm); const gold = pow >= GOLD[0] && pow <= GOLD[1], L = lineFor(aim);
       if (gold && !wasGold && navigator.vibrate) navigator.vibrate(8); wasGold = gold;
@@ -155,13 +161,15 @@ function game() {
     app.querySelector('.lake-words').classList.remove('away');
     app.querySelector('.foot').innerHTML = `<a class="btn back" href="https://midlife-mystic.com/">${BACK}Back</a><button class="btn ghost" type="button" data-a="keep">Keep ${k}</button><button class="btn go" type="button" data-a="retry">Throw again</button>`;
     game.keep = () => { S.won = true; S.skips = k; S.left = k * 60; ev('won', { skips: k }); render(); };
-    game.retry = () => { st = 'ready'; n = 0; app.querySelector('.score').innerHTML = ''; app.querySelector('.tapstone').classList.remove('gone'); lbl.textContent = 'hold me';
+    game.retry = () => { st = 'ready'; n = 0; app.querySelector('.score').innerHTML = ''; app.querySelector('.tapstone').classList.remove('gone'); lbl.textContent = 'press & hold';
       app.querySelector('.foot').innerHTML = `<a class="btn back" href="https://midlife-mystic.com/">${BACK}Back</a>`; };
   }
   const press = e => { if (st !== 'ready' || e.target.closest('a,button')) return; e.preventDefault(); st = 'hold'; hold0 = performance.now(); x0 = e.clientX; aim = 0; wasGold = false;
     app.querySelector('.lake-words').classList.add('away'); try { e.target.setPointerCapture(e.pointerId); } catch (_) {} };
   const move = e => { if (st === 'hold') aim = Math.max(-.1, Math.min(.1, (e.clientX - x0) / innerWidth * .5)); };
   const release = () => { if (st !== 'hold') return;
+    if (performance.now() - hold0 < 350) { st = 'ready'; shake = performance.now() + 500; lbl.textContent = 'hold it down…'; lbl.classList.add('nudge'); setTimeout(() => lbl.classList.remove('nudge'), 500);
+      if (navigator.vibrate) navigator.vibrate([10, 40, 10]); app.querySelector('.lake-words').classList.remove('away'); return; }
     const p = power(performance.now()), gold = p >= GOLD[0] && p <= GOLD[1];
     k = gold ? 5 : p > .55 || Math.abs(p - GOLD[0]) < .1 || Math.abs(p - GOLD[1]) < .06 ? 4 : 3;
     game.tries = (game.tries || 0) + 1; path = lineFor(aim); st = 'fly'; t0 = performance.now(); n = 0;
