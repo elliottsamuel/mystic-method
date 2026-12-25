@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.66';
+const VERSION = 'v1.68';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -393,7 +393,7 @@ function navStep() { const b = nav.querySelectorAll('button'); return b.length >
   const finish = k => { const pl = pill(); pl.classList.remove('drag'); pl.style.setProperty('--i', k); quiet = Date.now();
     if (!strip) return;
     const t = TABS[k][0];
-    if (t !== S.tab || S.detail) { S.tab = t; S.detail = null; if (t === 'lake') S.circle = null; navDir = ''; history.replaceState({ tab: t }, '');
+    if (t !== S.tab || S.detail) { S.tab = t; S.detail = null; if (t === 'lake') S.circle = null;   // lakeView picks the default circle navDir = ''; history.replaceState({ tab: t }, '');
       render.inVT = true; try { render(); } finally { render.inVT = false; } }
     clearTimeout(build.t); app.style.visibility = ''; const st = strip; strip = null; panels = [];
     st.style.transition = 'opacity .32s ease'; st.style.opacity = '0'; setTimeout(() => st.remove(), 340); };
@@ -416,7 +416,14 @@ function navStep() { const b = nav.querySelectorAll('button'); return b.length >
 })();
 const viewKey = () => S.detail ? 'c:' + S.detail : 't:' + S.tab;
 
+/* the lake always opens on a circle: 1 if they’ve named it, otherwise the first one they have */
+/* how each circle is asked about in plain words, since the names (Afterglow, Kumara) are new to them */
+const CIRC_ASK = ['in your own life', 'in your relationships', 'in your work in the world', 'in regards to your legacy', 'in regards to your purpose'];
+/* what each everyday area is called in the app */
+const CIRC_KNOWN = ['your own life is known as', 'your relationships are known as', 'your work in the world is known as', 'your legacy is known as your', 'your purpose is known as'];
+const defCircle = () => named(1) ? 1 : ([2, 3, 4, 5].find(named) || 1);
 function lakeView() {
+  if (!S.circle) S.circle = defCircle();
   const sel = S.circle;
   return `<div><section class="hero" id="hero">${lakeSvg(sel)}
 
@@ -440,7 +447,7 @@ function capHtml() {
   const tog = old ? `<span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[sel]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I’m becoming</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I’ve been</button></span>` : '';
   return `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>${tog}${main
     ? `<button class="state${showOld ? ' was' : ''}" data-act="vision">${stateInner(main, sub)}</button>`
-    : `<button class="invite" data-act="vision" style="border-color:${COL[sel]}88"><span class="plus">+</span><b>Who are you becoming in ${esc(cname(sel))}?</b><span>Name who you’ve been, and who you’re becoming.</span></button>`}`;
+    : `<button class="invite" data-act="cflow" data-pos="${sel}" style="border-color:${COL[sel]}88"><span class="plus">+</span><b>Who are you becoming ${CIRC_ASK[sel - 1]}?</b><span>Tap to begin. It takes about a minute.</span></button>`}`;
 }
 const stateInner = (main, sub) => `${wordWrap(esc(main))}${ICON.pen}${sub ? `<span class="feel">${wordWrap(esc(sub))}</span>` : ''}`;
 /* switching between who they’ve been and who they’re becoming: the thumb slides, and the words swap one by one.
@@ -451,14 +458,15 @@ function swapSelf(v) {
   const old = (c.old_self || '').trim(), nw = (c.vision_lake || '').trim(), vr = (c.vision_river || c.vision || '').trim(), showOld = v === 'old' && !!old;
   tog.dataset.v = showOld ? 'old' : 'new';
   $$('button', tog).forEach(b => { const on = b.dataset.v === tog.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  st.classList.toggle('was', showOld); document.documentElement.classList.toggle('self-was', showOld);
-  wordSwap(st, stateInner(showOld ? old : (nw || vr), showOld ? '' : (nw && vr ? vr : '')), showOld ? -1 : 1, '');
+  document.documentElement.classList.toggle('self-was', showOld);
+  /* the words change style only once the old ones have faded, so the switch reads as one movement */
+  wordSwap(st, stateInner(showOld ? old : (nw || vr), showOld ? '' : (nw && vr ? vr : '')), showOld ? -1 : 1, '', () => st.classList.toggle('was', showOld));
 }
 const named = p => { const c = circle(p) || {}; return !!((c.vision_lake || '').trim() || (c.old_self || '').trim() || (c.vision_river || c.vision || '').trim()); };
 function nudgeHtml() {
   const done = [1, 2, 3, 4, 5].filter(named); if (!done.length || done.length === 5) return '';
   const next = [1, 2, 3, 4, 5].find(p => !named(p));
-  return `<button class="nudge" data-act="nudge" data-pos="${next}" style="--c:${COL[next]}"><i>${next}</i><span>Next: who are you becoming in <b>${esc(cname(next))}</b>?</span><b class="go" aria-hidden="true">›</b></button>`;
+  return `<button class="nudge" data-act="nudge" data-pos="${next}" style="--c:${COL[next]}"><i>${next}</i><span>Next: who are you becoming <b>${CIRC_ASK[next - 1]}</b>?</span><b class="go" aria-hidden="true">›</b></button>`;
 }
 function belowHtml() {
   const sel = S.circle;
@@ -608,10 +616,54 @@ function currentView(c) {
     </section></div>`;
 }
 
+/* ---------- one circle’s own little welcome: what lives here, who you’ve been, who you’re becoming, then it’s planted ---------- */
+function circleFlow(pos) {
+  if (!pos || $('.cflow')) return;
+  const ci = circle(pos); if (!ci) return visionSheet(pos);
+  const nm = esc(cname(pos)), c = COL[pos];
+  const chips = k => (SELF_SUG[pos] || SELF_SUG[1])[k].map(t => `<button type="button" class="qchip sug" data-cf="sug" data-f="${k}" data-s="${esc(t)}"><i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>${esc(t)}</button>`).join('');
+  const btns = (next, need) => `<div class="btns"><button class="btn" type="button" data-cf="back">Back</button><button class="btn primary" type="button" data-cf="next"${need ? ` data-need="${need}"` : ''}>${next}</button></div>`;
+  const box = document.createElement('div'); box.className = 'tour cflow'; box.style.setProperty('--cc', c);
+  box.innerHTML = `
+    <section class="slide on" data-i="0"><div class="bg">${lakeSvg(pos, { view: TOUR_VIEW2 })}</div><small class="cf-k"><i></i>Circle ${pos} · ${nm}</small><h1>Who are you becoming <em>${CIRC_ASK[pos - 1]}?</em></h1>
+      <p>Let’s look at who you’ve been here, and who you’re becoming.</p>${btns('Let’s begin')}</section>
+    <section class="slide" data-i="1"><div class="bg"><div class="pic-bg" style="background-image:url(img/w-today.webp);--y:-70px"></div></div><small class="cf-k"><i></i>${nm} · Your old self</small><h1>Who have you <em>been?</em></h1>
+      <p>How did the old you show up here?</p><div class="sugs">${chips('old')}</div>${field({ name: 'old', ph: 'I used to…', tone: 'a', mic: false })}${btns('Next', 'old')}</section>
+    <section class="slide" data-i="2"><div class="bg"><div class="pic-bg" style="background-image:url(img/w-trees.webp);--y:-150px"></div></div><small class="cf-k"><i></i>${nm} · Your new self</small><h1>Who are you <em>becoming?</em></h1>
+      <p>Say it as if it’s already true.</p><div class="sugs">${chips('new')}</div>${field({ name: 'new', ph: 'I’m becoming someone who…', tone: 'lk', mic: false })}${btns('Next', 'new')}</section>
+    <section class="slide" data-i="3"><div class="bg">${lakeSvg(pos, { view: TOUR_VIEW })}</div><h1>This is who you’re becoming <em>${CIRC_ASK[pos - 1]}.</em></h1>
+      <p class="cf-known">In the Mystic Method app, ${CIRC_KNOWN[pos - 1]} <b>${nm}</b>.</p>
+      <div class="glass pcard first selfcard"><div class="self-old"><i>Who I’ve been</i><span class="r-old"></span></div><div class="self-new"><i>Who I’m becoming</i><span class="r-new"></span></div></div>
+      <div class="btns"><button class="btn" type="button" data-cf="back">Back</button><button class="btn primary" type="button" data-cf="save">I’m ready</button></div></section>`;
+  document.body.appendChild(box); document.documentElement.classList.add('locked'); nav.hidden = true; fab.hidden = true;
+  $$('textarea', box).forEach(grow); track('circle_flow_open', { circle: pos });
+  let at = 0;
+  const val = n => ($(`[name="${n}"]`, box) || {}).value || '';
+  const go = i => { at = i; $$('.slide', box).forEach(sl => { const k = +sl.dataset.i; sl.classList.toggle('on', k === at); sl.classList.toggle('past', k < at); });
+    if (at === 3) { $('.r-old', box).textContent = one(val('old')); $('.r-new', box).textContent = one(val('new')); } track('circle_flow_step', { circle: pos, step: at }); };
+  const close = () => { box.classList.add('out'); document.documentElement.classList.remove('locked'); nav.hidden = false; fab.hidden = S.tab === 'lake' && !S.detail; setTimeout(() => box.remove(), 600); };
+  requestAnimationFrame(() => box.classList.add('in'));
+  box.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') grow(e.target); });
+  box.addEventListener('click', async e => {
+    const b = e.target.closest('[data-cf]'); if (!b) return; const t = b.dataset.cf;
+    if (t === 'back') return at ? go(at - 1) : (track('circle_flow_close', { circle: pos, step: 0 }), close());
+    if (t === 'sug') { const ta = $(`[name="${b.dataset.f}"]`, box), say = SUG_SAY[b.dataset.s] || b.dataset.s, on = !b.classList.contains('on'); b.classList.toggle('on', on);
+      const parts = ta.value.split(/(?<=\.)\s+/).map(x => x.trim()).filter(Boolean).filter(x => x.replace(/\.$/, '') !== say);
+      if (on) parts.push(say + '.'); ta.value = parts.join(' '); grow(ta); track('circle_flow_chip', { circle: pos, f: b.dataset.f }); return; }
+    if (t === 'next') { if (b.dataset.need && !val(b.dataset.need).trim()) { const ta = $(`[name="${b.dataset.need}"]`, box); ta.focus(); ta.closest('.field') && ta.closest('.field').classList.add('nudge'); setTimeout(() => ta.closest('.field') && ta.closest('.field').classList.remove('nudge'), 900); return; }
+      return go(at + 1); }
+    if (t === 'save') { b.disabled = true; const up = { updated_at: nowIso() };
+      if (val('old').trim()) up.old_self = one(val('old')); if (val('new').trim()) up.vision_lake = one(val('new'));
+      try { await patch('circles', ci, up); } catch (er) { b.disabled = false; return; }
+      track('circle_flow_saved', { circle: pos }); close();
+      S.circle = null; selectCircle(pos); }
+  });
+}
+
 /* ---------- circle selection: one smooth change, nothing re-rendered above ---------- */
 let capTimer = 0;
 function selectCircle(pos) {
-  S.circle = S.circle === pos ? null : pos; S.selfView = 'new'; document.documentElement.classList.remove('self-was');
+  if (S.circle === pos) return; S.circle = pos; S.selfView = 'new'; document.documentElement.classList.remove('self-was');
   $$('#hero .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === S.circle); g.classList.toggle('under', !!S.circle && +g.dataset.ring < S.circle); }); moveBadge(S.circle);
   $$('#hero .ring').forEach(r => { const on = +r.dataset.pos === S.circle; r.classList.toggle('sel', on); r.setAttribute('aria-pressed', on); });
   crossfade($('#lakecap'), `<div class="cap-l">${capHtml()}</div>`); crossfade($('#below'), belowHtml());
@@ -1015,13 +1067,14 @@ document.addEventListener('click', async e => {
     }
     case 'growth': $$('.gopt', card).forEach(x => x.classList.toggle('on', x === el)); return;
     case 'tab': { const ti = k => TABS.findIndex(t => t[0] === k), from = ti(S.tab), to = ti(el.dataset.tab); if (!S.detail && to !== from && window.lensRide && lensRide(to)) return; if (!S.detail && to !== from) navDir = to > from ? 'right' : 'left'; } S.tab = el.dataset.tab; S.detail = null; if (S.tab === 'lake') S.circle = null; history.replaceState({ tab: S.tab }, ''); return render();
-    case 'circle': return selectCircle(+el.dataset.pos);
+    case 'circle': { const pos = +el.dataset.pos; if (!named(pos)) { selectCircle(pos); return setTimeout(() => circleFlow(pos), 380); } return selectCircle(pos); }
     case 'go-circle': S.tab = 'lake'; S.circle = +el.dataset.pos; S.detail = null; history.pushState({ tab: 'lake' }, ''); return render();
     case 'open': closeSheet(true); return openCurrent(id);
     case 'back': if (history.state && history.state.detail) return history.back(); S.detail = null; return render();
     case 'vision': return visionSheet(+el.dataset.pos || S.circle);
     case 'selfview': if (S.selfView === el.dataset.v) return; S.selfView = el.dataset.v; return swapSelf(el.dataset.v);
-    case 'nudge': { const pos = +el.dataset.pos; selectCircle(pos); return setTimeout(() => visionSheet(pos), 450); }
+    case 'nudge': { const pos = +el.dataset.pos; selectCircle(pos); return setTimeout(() => circleFlow(pos), 450); }
+    case 'cflow': return circleFlow(+el.dataset.pos || S.circle);
     case 'journey': return journeySheet();
     case 'feelings': return feelingsSheet(S.circle);
     case 'ab': return abSheet(byId(id));
@@ -1162,15 +1215,15 @@ function wordWrap(h) {
       c.replaceWith(f); } else walk(c); });
   walk(t.content); const d = document.createElement('div'); d.appendChild(t.content); return d.innerHTML;
 }
-function wordSwap(el, h, dir, col) {
+function wordSwap(el, h, dir, col, onSwap) {
   if (!el) return; const html = wordWrap(h); el.style.setProperty('--cc', col);
-  if (CALM()) { el.innerHTML = html; return; }
+  if (CALM()) { if (onSwap) onSwap(); el.innerHTML = html; return; }
   clearTimeout(el._ws); (el._wa || []).forEach(a => a.cancel());
   const old = [...el.querySelectorAll('.w')];
   el._wa = old.map((w, i) => w.animate([{ opacity: 1, filter: 'blur(0)', transform: 'none' }, { opacity: 0, filter: 'blur(6px)', transform: `translateY(${-dir * 12}px) scale(.96)` }],
     { duration: 220, delay: i * 14, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }));
   el._ws = setTimeout(() => {
-    el.classList.remove('sweep'); glide(glideScope(el), () => (el.innerHTML = html)); el.offsetWidth; el.classList.add('sweep');
+    el.classList.remove('sweep'); if (onSwap) onSwap(); glide(glideScope(el), () => (el.innerHTML = html)); el.offsetWidth; el.classList.add('sweep');
     el._wa = [...el.querySelectorAll('.w')].map((w, i) => w.animate([{ opacity: 0, filter: 'blur(8px)', transform: `translateY(${dir * 16}px) rotateX(${dir * 50}deg)` }, { opacity: 1, filter: 'blur(0)', transform: 'none' }],
       { duration: 560, delay: i * 38, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }));
   }, old.length ? 220 + old.length * 14 : 0);
@@ -1213,8 +1266,16 @@ const SELF_SUG = {
   2: { old: ['Keeping the peace at my own cost', 'Saying yes when I mean no', 'Holding back what I feel', 'Shrinking around certain people', 'Trying to earn approval'],
        new: ['Honest and close', 'Valued for who I am', 'Saying what I mean', 'Respected and trusted', 'Surrounded by the right people'] },
   3: { old: ['Believing my impact is small', 'Playing small', 'Waiting for permission', 'Busy but not fulfilled', 'Hiding my real gifts'],
-       new: ['Having a bigger impact than I imagined', 'Trusting that my work matters', 'Sharing my gifts boldly', 'Leading from who I am', 'Paid well for my gifts'] } };
+       new: ['Having a bigger impact than I imagined', 'Trusting that my work matters', 'Sharing my gifts boldly', 'Leading from who I am', 'Paid well for my gifts'] },
+  4: { old: ['Never thinking about what I’d leave', 'Living for the next thing', 'Leaving love unsaid', 'Putting off what matters most', 'Worried I won’t matter'],
+       new: ['Living what I want to be remembered for', 'Saying the love out loud', 'Building something that lasts', 'A light for the people after me', 'At peace with my story'] },
+  5: { old: ['Unsure why I’m here', 'Living someone else’s plan', 'Ignoring the quiet calling', 'Drifting', 'Waiting for a sign'],
+       new: ['Living my purpose', 'Following the calling', 'Doing what I was born to do', 'Guided from within', 'Knowing why I’m here'] } };
 const SUG_SAY = {
+  'Never thinking about what I’d leave': 'I used to never think about what I’d leave behind', 'Living for the next thing': 'I used to live for the next thing', 'Leaving love unsaid': 'I used to leave love unsaid', 'Putting off what matters most': 'I used to put off what matters most', 'Worried I won’t matter': 'I used to worry I wouldn’t matter',
+  'Living what I want to be remembered for': 'I’m living what I want to be remembered for', 'Saying the love out loud': 'I say the love out loud', 'Building something that lasts': 'I’m building something that lasts', 'A light for the people after me': 'I’m a light for the people who come after me', 'At peace with my story': 'I’m at peace with my story',
+  'Unsure why I’m here': 'I used to be unsure why I was here', 'Living someone else’s plan': 'I used to live someone else’s plan', 'Ignoring the quiet calling': 'I used to ignore the quiet calling', 'Drifting': 'I used to drift', 'Waiting for a sign': 'I used to wait for a sign',
+  'Living my purpose': 'I’m living my purpose', 'Following the calling': 'I follow the calling', 'Doing what I was born to do': 'I’m doing what I was born to do', 'Guided from within': 'I’m guided from within', 'Knowing why I’m here': 'I know why I’m here',
   'Running on empty': 'I used to run on empty', 'Putting myself last': 'I used to put myself last', 'Waiting to feel ready': 'I used to wait to feel ready', 'Hard on myself': 'I used to be hard on myself', 'Living in my head': 'I used to live in my head',
   'Keeping the peace at my own cost': 'I used to keep the peace at my own cost', 'Saying yes when I mean no': 'I used to say yes when I meant no', 'Holding back what I feel': 'I used to hold back what I felt', 'Shrinking around certain people': 'I used to shrink around certain people', 'Trying to earn approval': 'I used to try to earn approval',
   'Believing my impact is small': 'I used to believe my impact was small', 'Playing small': 'I used to play small', 'Waiting for permission': 'I used to wait for permission', 'Busy but not fulfilled': 'I used to be busy but not fulfilled', 'Hiding my real gifts': 'I used to hide my real gifts',
