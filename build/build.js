@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.76';
+const VERSION = '0.77';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -787,7 +787,7 @@ app.addEventListener('click', e => {
     flyStar(app.querySelector('.field')); return advance(i);
   }
   if (a === 'retry') return making();
-  if (a === 'pay') { ev('pay_tap'); if (!PAY) return; location.href = PAY; return; }
+  if (a === 'pay') { ev('pay_tap'); if (!PAY) return; if (!window.open(PAY, '_blank')) location.href = PAY; return; }   // a new tab, so her song keeps playing here
   if (a === 'mys-spot') { ev('mystica_want'); if (S.email) interest(S.email, 'mystica'); S.mys = 'yes'; keep(); return render(); }
   if (a === 'send') { const ta = app.querySelector('.ask-row textarea'); const t = ta.value.trim(); ta.value = ''; return send(t); }
   if (a === 'tosnap') { S.paid = false; S.at = STEPS + 1; return render(); }
@@ -796,7 +796,11 @@ app.addEventListener('click', e => {
 
 /* back from Stripe: ?paid=<checkout session> unlocks the five minutes (a server check comes before this goes live) */
 const qs = new URLSearchParams(location.search);
-if (qs.get('paid') && S.snap) { if (S.paidId !== qs.get('paid')) { S.paidId = qs.get('paid'); S.left += PAID_MINUTES * 60; S.cap = S.left; S.tb = null; ev('paid', { sid: S.paidId.slice(0, 80), live: S.paidId.startsWith('cs_live_') }); } S.paid = true; history.replaceState(null, '', location.pathname); }
+if (qs.get('paid') && S.snap) { if (S.paidId !== qs.get('paid')) { S.paidId = qs.get('paid'); S.left += PAID_MINUTES * 60; S.cap = S.left; S.tb = null; ev('paid', { sid: S.paidId.slice(0, 80), live: S.paidId.startsWith('cs_live_') }); } S.paid = true; history.replaceState(null, '', location.pathname); keep(); if (window.opener) { try { window.close(); } catch (_) {} } }
+/* paid in the other tab: this tab picks it up and carries on with her, song and all; the checkout tab closes itself */
+addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; let n; try { n = JSON.parse(e.newValue); } catch (_) { return; }
+  if (n.paidId && n.paidId !== S.paidId) { Object.assign(S, n); render(); window.focus(); } });
+
 if (qs.has('reset')) { localStorage.removeItem(KEY); location.replace(location.pathname); }
 else render();
 /* tapping the logo asks first, in a small card under it, so nobody loses their place */
