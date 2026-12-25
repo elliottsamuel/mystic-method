@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.73';
+const VERSION = '0.74';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -639,11 +639,11 @@ const snapCard = s => `<article class="snap">
 function snapshot() {
   app.innerHTML = top() + `<section class="step">
     <details class="snapfold"><summary>See it all on one page</summary>${snapCard(S.snap)}</details>
-    <article class="price-card"><span class="kick">Early access · for a limited time</span>
+    <article class="price-card"><span class="kick">Opening in January · limited spots</span>
       <h2>Like working with <em>me?</em></h2>
       <p class="pc-price"><b>$500</b><small>a month</small></p>
       <ul class="pc-list"><li><b>5 hours a month</b> with me, for your message, your marketing and every next step</li><li>I remember your work, your people and your path</li><li>Includes <b>the Mystic Method</b>, the program for building a marketing strategy for your&nbsp;business</li></ul>
-      ${S.mys === 'yes' ? '<p class="int-ok">You’re on the list. Mystic will be in touch.</p>' : `<button class="btn year" type="button" data-a="mys-want">Request early access</button>`}
+      ${S.mys === 'yes' ? '<p class="int-ok">You’re on the list for opening day. Mystic will let you know first.</p>' : `<button class="btn year" type="button" data-a="mys-want">Save me a spot</button>`}
     </article>
     ${S.email ? `<button class="btn go wide" type="button" data-a="tomys">Back to Mystica ${ARROW}</button>` : `<form class="offer save" novalidate>
       <svg class="glass" viewBox="0 0 40 60" aria-hidden="true"><path class="frame" d="M6 4h28M6 56h28M9 4c0 14 22 18 22 26S9 42 9 56M31 4c0 14-22 18-22 26s22 12 22 26"/><path class="sandT" d="M12 12h16c-2 6-6 9-8 12-2-3-6-6-8-12z"/><path class="sandB" d="M11 54h18c-2-6-6-8-9-10-3 2-7 4-9 10z"/><line class="drip" x1="20" y1="28" x2="20" y2="46"/></svg>
@@ -694,31 +694,24 @@ function meetAnswer(yes) {
 let clock = 0, lastAct = Date.now(), busy = false;
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function paid() {
-  const out = S.left <= 0, have = S.a.door === 'have', last = [...S.chat].reverse().find(m => m.role === 'assistant');
+  const out = S.left <= 0, last = [...S.chat].reverse().find(m => m.role === 'assistant');
   const rep = (attrs, t, soft) => `<button class="ix-rep${soft ? ' soft' : ''}" type="button" ${attrs}>${esc(curly(t))}</button>`;
-  let cap = 'Mystica', bub, reps = '', input = !out && S.path;
+  let cap = 'Mystica', bub = null, reps = '';
   if (out) {
-    cap = 'Time’s up, for now';
-    bub = have ? 'Ready to do more? In Market like a Mystic we find your Mystic Message together and build five pieces of marketing on it, with a full year of me beside you.'
-               : 'Want to keep going? Ten more minutes is $5. Or have me beside you all year: Market like a Mystic comes with a full year of me, for everything you build next.';
-    reps = (have ? (S.meet === 'yes' ? '' : rep('data-a="meet-yes"', 'I’m interested')) : `<a class="ix-rep" href="${MLAM}">A year with Mystica</a>`) + rep('data-a="pay"', 'Ten more minutes · $5', true);
-    if (have && S.meet === 'yes') cap = 'Mystic will be in touch';
-  } else if (!S.path || busy) bub = null;
-  else if (last) { bub = last.text; reps = (S.topts || []).slice(0, 3).map(o => rep(`data-opt="${esc(curly(o))}"`, o, true)).join(''); }
-  else { cap = have ? 'Your path to more' : 'Your build path'; bub = `${S.meet === 'yes' ? 'Lovely. Mystic will be in touch. ' : ''}Your path is ready: ${S.path.length} steps, from where you are to where you want to go. The first is “${S.path[0]?.name || ''}.” Shall we start there?`;
-    reps = (S.path[0] ? rep(`data-ask="${esc(curly(S.path[0].name))}"`, 'Yes, let’s start there') : '') + rep('data-a="path-open"', `Show me all ${S.path.length} steps`, true); }
+    cap = 'That’s our time, for now';
+    bub = 'I loved getting clear on this with you. I’m opening my doors in January, with a limited number of spots. Want me to save you one?';
+    reps = S.mys === 'yes' ? '' : rep('data-a="mys-spot"', 'Save me a spot');
+    if (S.mys === 'yes') bub = 'You’re on the list for opening day. Mystic will let you know first.';
+  } else if (last && !busy) { bub = last.text; reps = (S.topts || []).slice(0, 3).map(o => rep(`data-opt="${esc(curly(o))}"`, o, true)).join(''); }
   app.innerHTML = top() + `<section class="rv talk"><div class="ix-say${out ? '' : ' ask'}">
       <p class="ix-cap">${cap}</p>
-      <p class="ix-bub" data-mouth=".52">${bub ? esc(curly(bub)) : `<span class="making">${!S.path ? 'Mapping your path from where you are to where you want to go…' : 'Thinking…'}</span><span class="thinking"><i></i><i></i><i></i></span>`}</p>
+      <p class="ix-bub" data-mouth=".52">${bub ? esc(curly(bub)) : `<span class="thinking"><i></i><i></i><i></i></span>`}</p>
       ${reps ? `<div class="tk-reps">${reps}</div>` : ''}
-      ${input ? `<div class="ask-row"><label class="field"><textarea rows="1" maxlength="800" placeholder="Or tell me in your own words" aria-label="Talk to Mystica"></textarea></label><button class="send" type="button" data-a="send" aria-label="Send">${ARROW}</button></div>` : ''}
-      <div class="ix-you"><button class="ix-back" type="button" data-a="tosnap">${BACK}My snapshot</button>${S.path ? `<button class="ix-back tk-path" type="button" data-a="path-open">My path</button>` : ''}</div>
-    </div></section>
-    <div class="tk-sheet" hidden><div class="tk-in"><span class="kick">${have ? 'Your path to more' : 'Your build path'}</span><h2>${esc(curly(S.snap?.title || 'Your idea'))}</h2>
-      <div class="path">${(S.path || []).map(p => `<article><h3>${esc(curly(p.name))}</h3><p>${esc(curly(p.why))}</p><p class="do">${esc(curly(p.do))}</p>${out ? '' : `<button class="ask" type="button" data-ask="${esc(curly(p.name))}">Start this with Mystica</button>`}</article>`).join('')}</div>
-      <button class="btn go" type="button" data-a="path-close">${BACK}Back to Mystica</button><p class="ver">${VERSION}</p></div></div>`;
+      ${!out ? `<div class="ask-row"><label class="field"><textarea rows="1" maxlength="800" placeholder="Or tell me in your own words" aria-label="Talk to Mystica"></textarea></label><button class="send" type="button" data-a="send" aria-label="Send">${ARROW}</button></div>` : ''}
+      <div class="ix-you"><button class="ix-back" type="button" data-a="tosnap">${BACK}My snapshot</button><span class="ver">${VERSION}</span></div>
+    </div></section>`;
   app.querySelectorAll('.send,.ix-rep').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
-  if (!S.path && !paid.asking) { paid.asking = true; ask('path', { snapshot: S.snap }).then(j => { S.path = j.steps || []; ev('path'); }).catch(() => { S.path = []; }).finally(() => { paid.asking = false; render(); }); }
+  if (!out && !last && !busy) send('I’m back. Let’s keep getting clear.', true);
 }
 /* the minutes run while they’re answering or talking with Mystica (never while she’s writing their snapshot) */
 function runClock() { clearInterval(clock); if (S.won && S.seen && S.left > 0 && (S.paid || S.at <= STEPS || !S.rvDone) && S.tb && S.tbGo === S.tb) clock = setInterval(tickClock, 1000); }
@@ -730,10 +723,10 @@ function tickClock() {
   if (S.left <= 0 && !busy) { clearInterval(clock); ev('minutes_out', { paid: !!S.paidId }); if (S.paid) render(); }
 }
 ['pointerdown', 'keydown', 'scroll'].forEach(e => addEventListener(e, () => lastAct = Date.now(), { passive: true }));
-async function send(text) {
+async function send(text, quiet) {
   if (!text || busy || S.left <= 0) return;
-  busy = true; S.chat.push({ role: 'user', text }); S.topts = []; app.querySelector('.tk-sheet')?.setAttribute('hidden', ''); render();
-  try { const j = await ask('coach', { snapshot: S.snap, path: S.path, messages: S.chat }); S.chat.push({ role: 'assistant', text: curly(j.say) }); S.topts = (j.options || []).map(curly); }
+  busy = true; S.chat.push({ role: 'user', text }); S.topts = []; if (!quiet) render(); else setTimeout(render);
+  try { const j = await ask('coach', { snapshot: S.snap, messages: S.chat }); S.chat.push({ role: 'assistant', text: curly(j.say) }); S.topts = (j.options || []).map(curly); }
   catch (e) { S.chat.pop(); S.chat.push({ role: 'assistant', text: 'I lost the thread for a second. Try again?' }); }
   busy = false; render();
 }
@@ -793,9 +786,7 @@ app.addEventListener('click', e => {
     flyStar(app.querySelector('.field')); return advance(i);
   }
   if (a === 'retry') return making();
-  if (a === 'pay') { ev('pay_tap'); if (!PAY) { alert('The $5 link isn’t set up yet.'); return; } location.href = PAY; return; }
-  if (a === 'path-open') { app.querySelector('.tk-sheet').hidden = false; return; }
-  if (a === 'path-close') { app.querySelector('.tk-sheet').hidden = true; return; }
+  if (a === 'mys-spot') { ev('mystica_want'); if (S.email) interest(S.email, 'mystica'); S.mys = 'yes'; keep(); return render(); }
   if (a === 'send') { const ta = app.querySelector('.ask-row textarea'); const t = ta.value.trim(); ta.value = ''; return send(t); }
   if (a === 'tosnap') { S.paid = false; S.at = STEPS + 1; return render(); }
   if (a === 'tomys') { S.paid = true; return render(); }
