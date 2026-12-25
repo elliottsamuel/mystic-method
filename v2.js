@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.50';
+const VERSION = 'v1.52';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -289,7 +289,7 @@ const descendants = id => { const out = new Set([id]); let grew = true; while (g
 /* ---------- views ---------- */
 let navDir = '';
 const hdr = document.getElementById('hdr');
-const HDR = () => `<div class="top"><span class="brand">Mystic <b>Method</b></span><span class="you"><button class="beta" data-act="feedback" aria-label="Beta: send feedback">Beta</button><button class="me" data-act="me" aria-label="Menu" aria-expanded="false">${meFace()}</button></span></div>`;
+const HDR = () => `<div class="top"><button type="button" class="brand" data-brand aria-haspopup="dialog" aria-expanded="false">Mystic <b>Method</b></button><span class="you"><button class="beta" data-act="feedback" aria-label="Beta: send feedback">Beta</button><button class="me" data-act="me" aria-label="Menu" aria-expanded="false">${meFace()}</button></span></div>`;
 /* a real magnifying glass: brass rim, a walnut handle, and glass that catches the light */
 const MAG = `<svg viewBox="0 0 96 96" width="84" height="84" overflow="visible"><defs>
   <linearGradient id="mgRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b5a44"/><stop offset=".5" stop-color="#2a221a"/><stop offset="1" stop-color="#4a3c2c"/></linearGradient>
@@ -1046,7 +1046,32 @@ document.addEventListener('click', async e => {
   }
 });
 fab.addEventListener('click', addSheet);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); closeMenu(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); closeMenu(); brandOff(); } });
+/* tapping the logo: a small window unfolds from it with what Midlife Mystic is about, in Mystic’s own words
+   (from midlife-mystic.com), a way to learn more and a way to close */
+const ABOUT_URL = 'https://midlife-mystic.com/about/';
+function brandOn(btn) {
+  if ($('.bpop')) return brandOff();
+  const r = btn.getBoundingClientRect(), w = Math.min(340, innerWidth - 32), left = Math.max(16, Math.min(r.left, innerWidth - w - 16));
+  const box = document.createElement('div'); box.className = 'bpop'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'About Midlife Mystic');
+  box.style.cssText = `top:${Math.round(r.bottom + 12)}px;left:${Math.round(left)}px;width:${w}px;--tip:${Math.round(r.left - left + Math.min(28, r.width / 2))}px`;
+  box.innerHTML = `<div class="bp-art" aria-hidden="true"><i class="bp-r r1"></i><i class="bp-r r2"></i><i class="bp-r r3"></i><i class="bp-sp s1">✦</i><i class="bp-sp s2">✧</i><i class="bp-sp s3">✦</i><i class="bp-sp s4">✧</i><svg class="bp-stamp" viewBox="0 0 100 100"><defs><path id="bpc" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0"/></defs><text><textPath href="#bpc" textLength="234" lengthAdjust="spacing">every river finds its way home ✦ </textPath></text><circle cx="50" cy="50" r="5"/></svg></div>
+    <div class="bp-in"><small>from The Midlife Mystic</small><h3>Become who you <em class="bp-sq">already are.<svg viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9 C 30 2, 50 13, 80 7 S 140 2, 197 8"/></svg></em></h3>
+    <p>The journey you’re on, at its highest level, is a journey of becoming who you really and already are.</p>
+    <p class="bp-q"><i class="bp-tape" aria-hidden="true"></i>Your river is your story, everything you’ve lived through. Your lake is who you really are, your eternal home. And your work is an expression of that.<span>~ Mystic</span></p>
+    <div class="bp-btns"><a class="btn primary" href="${ABOUT_URL}" target="_blank" rel="noopener" data-bp="more">Learn more</a><button class="btn" type="button" data-bp="close">Close</button></div></div>`;
+  document.body.appendChild(box); btn.setAttribute('aria-expanded', 'true'); brandOn.btn = btn;
+  requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('in')));
+  if (window.mmTrack) mmTrack('brand_about_open');
+}
+function brandOff() { const box = $('.bpop'); if (!box) return; if (brandOn.btn) brandOn.btn.setAttribute('aria-expanded', 'false');
+  box.classList.remove('in'); box.classList.add('out'); setTimeout(() => box.parentNode && box.parentNode.removeChild(box), 320); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-brand]'); if (b) { e.stopPropagation(); return brandOn(b); }
+  const x = e.target.closest('[data-bp]'); if (x) { if (x.dataset.bp === 'more' && window.mmTrack) mmTrack('brand_about_more'); return brandOff(); }
+  if ($('.bpop') && !e.target.closest('.bpop')) brandOff();
+}, true);
+addEventListener('resize', brandOff);
 /* the + steps aside while the lake’s rings are on screen */
 /* the header stays on every page: it slips away as you scroll down, and comes back the moment you scroll up */
 let lastY = 0;
@@ -1496,7 +1521,7 @@ async function plantSelf(f) {
 let tourAt = 0, tourSigned = false, tourCycle = 0;
 function openTour(signed) {
   tourSigned = !!signed; tourAt = 0; tourClar = ''; tourCirc = 1; tourFeel = []; heroShown = []; heroPick = []; qualPick = []; tourInt = ''; tourDream = ''; dCats = []; dPicks = []; dPh = 0;
-  tour.innerHTML = `<div class="tour-hdr"><div class="top"><span class="brand">Mystic <b>Method</b></span>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}</section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}<div class="tour-foot"><button class="grab" type="button" data-tour="poster" aria-label="Something to lift you"><i></i></button><button class="btn primary" type="button" data-tour="feel-next">Next</button></div>${posterHtml()}${reditHtml()}${vgHtml()}${offerHtml()}${tourSigned ? '' : `<section class="slide fl sign" data-i="${ADS + FLOW.length}"><div class="bg"><i class="sign-bg"></i></div><small>Sign in</small><h1>Step <em>in.</em></h1>
+  tour.innerHTML = `<div class="tour-hdr"><div class="top"><button type="button" class="brand" data-brand aria-haspopup="dialog" aria-expanded="false">Mystic <b>Method</b></button>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}</section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}<div class="tour-foot"><button class="grab" type="button" data-tour="poster" aria-label="Something to lift you"><i></i></button><button class="btn primary" type="button" data-tour="feel-next">Next</button></div>${posterHtml()}${reditHtml()}${vgHtml()}${offerHtml()}${tourSigned ? '' : `<section class="slide fl sign" data-i="${ADS + FLOW.length}"><div class="bg"><i class="sign-bg"></i></div><small>Sign in</small><h1>Step <em>in.</em></h1>
     <form class="signForm" novalidate><p class="f-lede">Enter your email and I’ll send you a link. No password needed.</p>
     <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
     <p class="micnote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn" type="button" data-tour="signback">Back</button><button class="btn primary" type="submit">Send my link</button></div></form></section>`}`;
