@@ -18,12 +18,12 @@
 
   /* the opening and her written questions, for each moment and each circle */
   const FIRST = {
-    old: { 1: 'Let’s start easy. What does a normal weekday look like for you lately?',
-           2: 'Let’s start easy. Who do you spend most of your time with these days, and how do you usually show up with them?',
-           3: 'Let’s start easy. What does a normal week of work look like for you right now?' },
-    new: { 1: 'Let’s dream a little. Picture a morning a year from now when you feel completely like yourself. What’s the first thing you notice?',
-           2: 'Let’s dream a little. Picture a year from now with the people who matter most. What’s different about how you are together?',
-           3: 'Let’s dream a little. Picture your work a year from now, going better than you dared hope. What are you doing, and who is it for?' },
+    old: { 1: 'What does a normal weekday look like for you lately?',
+           2: 'Who do you spend most of your time with these days, and how do you usually show up with them?',
+           3: 'What does a normal week of work look like for you right now?' },
+    new: { 1: 'Picture a morning a year from now when you feel completely like yourself. What’s the first thing you notice?',
+           2: 'Picture a year from now with the people who matter most. What’s different about how you are together?',
+           3: 'Picture your work a year from now, going better than you dared hope. What are you doing, and who is it for?' },
   };
   const NEXT = {
     old: ['Thank you for telling me. In the middle of all that, what usually comes first for you, and what gets left out?',
@@ -45,7 +45,7 @@
       : opts.mode === 'old' ? 'Who we’ve been can be tender. Want to talk it through? Two minutes.'
       : 'Want to dream it out loud with me? Two minutes.';
     const soft = heavy.length ? ' We’ll go gently.' : '';
-    el = document.createElement('div'); el.className = 'mm-moment'; el.dataset.s = 'hello';
+    el = document.createElement('div'); el.className = 'mm-moment'; el.dataset.s = 'talk';   // straight into the conversation: her hello is the first message
     el.innerHTML = `<div class="mc-bg"></div>
       <div class="mc-top"><button class="mc-back" type="button" data-mm="close">Back</button><span class="mm-safe">Nothing you say is saved</span></div>
       <section class="mm-hello">
@@ -83,6 +83,9 @@
     fit(); vv && vv.addEventListener('resize', fit); vv && vv.addEventListener('scroll', fit);
     requestAnimationFrame(() => requestAnimationFrame(() => el && el.classList.add('up')));
     track('mystica_moment_open', { mode: st.mode, circle: k });
+    const hi = 'Hi, I’m Mystica.' + (opts.mode === 'old' ? ' Who we’ve been can be tender.' : opts.mode === 'bigger' ? ' Let’s see how big this can get.' : ' Let’s dream a little.') + soft;
+    setTimeout(() => el && say(hi), 450);
+    setTimeout(() => el && begin(false), 1300);
   }
 
   const MIC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
@@ -112,9 +115,8 @@
   }
 
   function begin(talk) {
-    el.dataset.s = 'talk';
     const first = st.mode === 'bigger' ? 'Picture it completely true a year from now. What does a normal day look like?' : FIRST[st.mode][st.k] || FIRST[st.mode][1];
-    setTimeout(() => say(first), 350);
+    say(first);
     if (talk) setTimeout(startMic, 900);   // the tap on “Talk with me” is the permission; the browser asks once
     track('mystica_moment_begin', { mode: st.mode, talk });
   }
@@ -167,7 +169,7 @@
       rec.onresult = e => { let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; ta.value = base + t.trim(); grow(ta); };
       rec.onend = () => { rec = null; el && el.classList.remove('listening'); };
       rec.onerror = () => { rec = null; el && el.classList.remove('listening'); };
-      rec.start(); el.classList.add('listening'); track('mystica_moment_mic', { mode: st.mode });
+      rec.start(); el.classList.add('listening'); el.classList.add('spoke'); track('mystica_moment_mic', { mode: st.mode });
     } catch (e) { rec = null; }
   }
   function stopMic() { if (rec) { try { rec.stop(); } catch (e) {} rec = null; } el && el.classList.remove('listening'); }
