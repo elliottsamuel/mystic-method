@@ -1432,3 +1432,7 @@ p,li,.state,.feel{text-wrap:pretty}
   .strip-p>*:not(.hero){max-width:560px;margin-left:auto;margin-right:auto}
   .strip-p .hero{max-width:560px;margin-left:auto;margin-right:auto}
 }
+/* headlines stay readable over the brightest paintings (the gold “been?” over sunlit clouds) */
+.tour .slide h1{text-shadow:0 2px 22px rgba(8,10,22,.55),0 1px 3px rgba(8,10,22,.35)}
+.tour .slide h1 em{text-shadow:0 2px 22px rgba(8,10,22,.75),0 1px 4px rgba(8,10,22,.6)}
+.tour .slide h1 em{text-shadow:0 0 26px rgba(8,10,22,.9),0 2px 8px rgba(8,10,22,.7),0 1px 2px rgba(8,10,22,.5)}
