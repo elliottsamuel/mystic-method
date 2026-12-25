@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.53';
+const VERSION = 'v1.54';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -262,11 +262,15 @@ function row(c, { sub = true } = {}) {
   const b = head(c, 'b');
   return `<button class="row" data-act="open" data-id="${c.id}" style="--c:${firstCol(c)}"><span class="dot"></span><span class="t">${esc(c.title)}${sub && b ? `<small>${esc(b)}</small>` : ''}</span>${c.target_date ? `<span class="n when">${fmtDate(c.target_date)}</span>` : c.priority ? `<span class="n">#${c.priority}</span>` : ''}<span class="chev">›</span></button>`;
 }
+/* important drops (priority 1) come first wherever drops are listed; a drop can carry a linked file that opens in one tap */
+const isImp = d => d.priority === 1;
+const impFirst = list => [...list].sort((a, b) => (isImp(b) ? 1 : 0) - (isImp(a) ? 1 : 0));
+const dropLink = d => d.url ? `<a class="dlink" href="${esc(d.url)}" target="_blank" rel="noopener" aria-label="Open ${esc(linkIcon(d.url)[0])}" data-ev="drop_link">${linkIcon(d.url)[1]}</a>` : '';
 function dropRow(d, { showCurrent = true } = {}) {
   const cur = byId(d.current_id), done = doneOn(d);
   const bits = [showCurrent && cur ? esc(cur.title) : '', d.step ? STEPS[d.step - 1] : '', d.scheduled_on && !d.repeats && d.scheduled_on !== today() ? fmtDate(d.scheduled_on) : ''].filter(Boolean).join(' · ');
-  return `<div class="drow${done ? ' done' : ''}"><button class="tick${done ? ' on' : ''}" data-act="tick" data-id="${d.id}" aria-label="${done ? 'Not done yet' : 'Done'}"></button>
-    <button class="t" data-act="drop" data-id="${d.id}"><span>${esc(d.title)}</span>${bits ? `<small>${bits}</small>` : ''}</button></div>`;
+  return `<div class="drow${done ? ' done' : ''}${isImp(d) ? ' imp' : ''}"><button class="tick${done ? ' on' : ''}" data-act="tick" data-id="${d.id}" aria-label="${done ? 'Not done yet' : 'Done'}"></button>
+    <button class="t" data-act="drop" data-id="${d.id}"><span>${isImp(d) ? '<i class="impstar" aria-label="Important">★</i>' : ''}${esc(d.title)}</span>${bits ? `<small>${bits}</small>` : ''}</button>${dropLink(d)}</div>`;
 }
 function field({ name, label, value = '', ph = '', tone = '', input = false, type = 'text', mic = true, mode = '', tall = false }) {
   return `<label class="field">${label ? `<span>${label}</span>` : ''}<div class="fbox ${tone}${tall ? ' tall' : ''}">${input
@@ -519,7 +523,7 @@ function todayView() {
   const dayName = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
   return `<div><header class="phead" style="background-position:50% 50%"><div class="ttl"><h1>Today</h1><p>${dayName}</p></div></header>
     <section class="sec">
-    ${now.filter(d => !doneOn(d)).length ? `<div class="list">${now.filter(d => !doneOn(d)).map(d => dropRow(d)).join('')}</div>` : `<p class="empty-note">Nothing placed on today yet.</p>`}
+    ${now.filter(d => !doneOn(d)).length ? `<div class="list">${impFirst(now.filter(d => !doneOn(d))).map(d => dropRow(d)).join('')}</div>` : `<p class="empty-note">Nothing placed on today yet.</p>`}
     <button class="dash" style="margin-top:12px" data-act="place-today">+ Bring a drop into today</button>
     ${waiting.length ? `<h2 class="h2">Still waiting<span class="stepbadge">${waiting.length}</span></h2><p class="sec-sub" style="margin-top:-6px">From earlier days. Tap one to bring it into today, or set it down.</p><div class="list">${waiting.map(d => dropRow(d)).join('')}</div>` : ''}
     ${doneToday.length ? `<h2 class="h2">Done today</h2><div class="list">${doneToday.map(d => dropRow(d)).join('')}</div>` : ''}
@@ -530,7 +534,8 @@ function todayView() {
 function dropsView() {
   const open = S.drops.filter(d => isOpen(d) && !(d.repeats && doneOn(d)));
   const lane = (n, list) => list.length ? `<h2 class="h2">${n}<span class="stepbadge">${list.length}</span></h2><div class="list">${list.map(d => dropRow(d)).join('')}</div>` : '';
-  const body = STEPS.map((s, i) => lane(s, open.filter(d => d.step === i + 1))).join('') + lane('Not placed yet', open.filter(d => !d.step));
+  const rest = open.filter(d => !isImp(d));
+  const body = lane('Important', open.filter(isImp)) + STEPS.map((s, i) => lane(s, rest.filter(d => d.step === i + 1))).join('') + lane('Not placed yet', rest.filter(d => !d.step));
   return `<div><header class="phead" style="background-position:85% 42%"><div class="ttl"><h1>Drops</h1><p>Every action, by where it is in the flow.</p></div></header>
     <section class="sec">${body || '<p class="empty-note">No drops yet.</p>'}<button class="dash" style="margin-top:14px" data-act="new-drop">+ A new drop</button></section></div>`;
 }
@@ -563,7 +568,7 @@ function currentView(c) {
   const facts = [...(c.circles || []).map(p => `<span class="fact"><span class="dot" style="--c:${COL[p]}"></span>${esc(cname(p))}</span>`),
     c.priority ? `<span class="fact">#${c.priority} in the current</span>` : '', c.target_date ? `<span class="fact when">By ${fmtDate(c.target_date)}</span>` : '',
     c.status === 'complete' ? '<span class="fact">Arrived</span>' : ''].filter(Boolean).join('');
-  const lane = (label, list, step) => `<div class="step${list.length ? ' has' : ''}"><b>${label}</b>${list.map(d => `<button class="drop${doneOn(d) ? ' done' : ''}" data-act="drop" data-id="${d.id}">${esc(d.title)}</button>`).join('')}<button class="plus" data-act="new-drop" data-current="${c.id}" data-step="${step}">+ Add</button></div>`;
+  const lane = (label, list, step) => `<div class="step${list.length ? ' has' : ''}"><b>${label}</b>${impFirst(list).map(d => `<button class="drop${doneOn(d) ? ' done' : ''}${isImp(d) ? ' imp' : ''}" data-act="drop" data-id="${d.id}">${isImp(d) ? '<i class="impstar" aria-label="Important">★</i>' : ''}${esc(d.title)}</button>`).join('')}<button class="plus" data-act="new-drop" data-current="${c.id}" data-step="${step}">+ Add</button></div>`;
   return `<div><header class="phead tall"><div class="bar"><button class="pill back" data-act="back">‹ Back</button><button class="pill" data-act="edit" data-id="${c.id}">Edit</button></div>
     <div class="ttl">${crumbsOf(c)}<h1 class="cur-h1">${esc(c.title)}</h1></div></header>
     <section class="sec"><div class="glass abig">
@@ -818,12 +823,17 @@ function dropSheet(d, preset = {}) {
     <label class="field"><span>Current</span><div class="fbox"><select name="cur"><option value="">Choose a current</option>${currentOptions(cur.current_id).replace('<option value="">Not within another current</option>', '')}</select></div></label>
     <div class="field"><span>Where is it in the flow?</span>${stepChips(cur.step)}</div>
     <label class="field"><span>Day</span><div class="fbox"><input name="day" type="date" value="${cur.scheduled_on || ''}" style="padding-right:15px"></div></label>
+    <label class="imptog"><input type="checkbox" name="imp"${isImp(cur) ? ' checked' : ''}><i>★</i><span><b>Important</b><small>Shows first, wherever your drops are</small></span></label>
+    ${field({ name: 'url', label: 'Linked file', value: cur.url || '', ph: 'Paste a link to a doc, folder or page', input: true, type: 'url', mic: false, mode: 'url' })}
+    ${cur.url ? `<a class="dfile" href="${esc(cur.url)}" target="_blank" rel="noopener"><span class="ci">${linkIcon(cur.url)[1]}</span><span><b>Open</b><small>${esc(linkIcon(cur.url)[0])}</small></span></a>` : ''}
     ${btns(isNew ? 'Add the drop' : 'Save')}
     ${isNew ? '' : `<div class="btns" style="margin-top:10px"><button class="btn" data-act="tick" data-id="${d.id}" data-close>${doneOn(d) ? 'Not done yet' : 'Done'}</button><button class="btn" data-act="set-down" data-id="${d.id}">Set it down</button></div>`}`,
   async () => {
     const title = one(val('title')); if (!title) return need('title', 'Write the action first.');
     const current_id = val('cur') || null; if (!current_id) { toast('Choose the current it moves.'); return false; }
-    const changes = { title, current_id, step: chipVals(card, 'step')[0] || null, scheduled_on: val('day') || null };
+    let url = val('url').trim(); if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+    if (url) { try { new URL(url); } catch (e) { return need('url', 'That doesn’t look like a link.'); } }
+    const changes = { title, current_id, step: chipVals(card, 'step')[0] || null, scheduled_on: val('day') || null, url: url || null, priority: $('[name=imp]', card).checked ? 1 : null };
     if (isNew) await insert('drops', { ...changes, position: dropsOf(current_id).length, notes: '' }); else await patch('drops', d, changes);
   });
 }
