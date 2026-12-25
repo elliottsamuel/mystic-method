@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.67';
+const VERSION = '0.68';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -625,12 +625,11 @@ const snapCard = s => `<article class="snap">
 function snapshot() {
   app.innerHTML = top() + `<section class="step">
     <details class="snapfold"><summary>See it all on one page</summary>${snapCard(S.snap)}</details>
-    <article class="price-card"><span class="kick">Mystica, every day</span>
+    <article class="price-card"><span class="kick">Early access · for a limited time</span>
       <h2>Like working with <em>me?</em></h2>
       <p class="pc-price"><b>$500</b><small>a month</small></p>
-      <p class="pc-what">Your own creative mastermind, for your message, your marketing and every next step. I remember your work, your people and your path.</p>
+      <ul class="pc-list"><li><b>5 hours a month</b> with me, for your message, your marketing and every next step</li><li>I remember your work, your people and your path</li><li>Includes <b>the Mystic Method</b>, the program for building a marketing strategy for your&nbsp;business</li></ul>
       ${S.mys === 'yes' ? '<p class="int-ok">You’re on the list. Mystic will be in touch.</p>' : `<button class="btn year" type="button" data-a="mys-want">Request early access</button>`}
-      <p class="pc-also">Or start with <a href="https://mysticmethod.com/">the Mystic Method</a>: $500, yours&nbsp;for&nbsp;life.</p>
     </article>
     ${S.email ? `<button class="btn go wide" type="button" data-a="tomys">Back to Mystica ${ARROW}</button>` : `<form class="offer save" novalidate>
       <svg class="glass" viewBox="0 0 40 60" aria-hidden="true"><path class="frame" d="M6 4h28M6 56h28M9 4c0 14 22 18 22 26S9 42 9 56M31 4c0 14-22 18-22 26s22 12 22 26"/><path class="sandT" d="M12 12h16c-2 6-6 9-8 12-2-3-6-6-8-12z"/><path class="sandB" d="M11 54h18c-2-6-6-8-9-10-3 2-7 4-9 10z"/><line class="drip" x1="20" y1="28" x2="20" y2="46"/></svg>
@@ -757,7 +756,7 @@ app.addEventListener('click', e => {
     S.email = v; keep(); return meetAnswer(true); }
   if (a === 'meet-no') return meetAnswer(false);
   if (a === 'mys-want') { ev('mystica_want'); if (S.email) { interest(S.email, 'mystica'); S.mys = 'yes'; keep(); return render(); }
-    const o = app.querySelector('.price-card'); if (o && !o.querySelector('.int-f')) { b.remove(); o.querySelector('.pc-also').insertAdjacentHTML('beforebegin', `<div class="int-f"><label class="field"><input type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="Your email" aria-label="Your email"></label><button class="btn year" type="button" data-a="mys-send">Request early access</button><p class="note"></p></div>`); } return; }
+    const o = app.querySelector('.price-card'); if (o && !o.querySelector('.int-f')) { b.remove(); o.insertAdjacentHTML('beforeend', `<div class="int-f"><label class="field"><input type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="Your email" aria-label="Your email"></label><button class="btn year" type="button" data-a="mys-send">Request early access</button><p class="note"></p></div>`); } return; }
   if (a === 'mys-send') { const inp = app.querySelector('.price-card .int-f input'), v = (inp?.value || '').trim(), n = app.querySelector('.price-card .int-f .note');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { const f = app.querySelector('.price-card .field'); f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); n.textContent = 'That email doesn’t look quite right.'; n.classList.add('on'); return; }
     document.activeElement?.blur(); interest(v, 'mystica'); S.mys = 'yes'; keep(); ev('mystica_request'); return render(); }
