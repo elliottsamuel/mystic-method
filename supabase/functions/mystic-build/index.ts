@@ -12,7 +12,7 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const MODEL = "claude-haiku-5-5";
-const PER_VISITOR = 60, ALL_VISITORS = 4000;
+const PER_VISITOR = 150, ALL_VISITORS = 4000;
 const ORIGINS = [/^https:\/\/app\.mysticmethod\.com$/, /^https:\/\/(www\.)?midlife-mystic\.com$/, /^https?:\/\/localhost(:\d+)?$/, /^https?:\/\/127\.0\.0\.1(:\d+)?$/];
 const cors = (origin: string) => ({
   "Access-Control-Allow-Origin": ORIGINS.some(r => r.test(origin)) ? origin : "https://app.mysticmethod.com",
@@ -51,8 +51,19 @@ Reply with JSON only:
  "cheer": "one short, specific, honest line of encouragement"}`,
   path: `They paid to keep going. Write their step-by-step build path for this idea, from where they are now to where they want to go: 6 steps, in order, each small enough to start this week, using AI tools where they truly help (for example: talk to 5 people from the audience; sketch the core screen; build a clickable prototype with an AI app builder; get 10 people using it; listen and refine; ask the first people to pay). Fit each step to their idea and their audience.
 Reply with JSON only: {"steps": [{"name": "2–5 words", "why": "one sentence: why this step matters for them", "do": "one or two sentences: exactly what to do first"}]}`,
-  coach: `They’ve chosen 25 more minutes with you to make their destination vivid. By the end they should be able to say, in their own words, where they are, where they’re going and how it will feel, for themselves and for the person they serve, and feel moved by it. You’re still with them in step 1 of SCALE: clarifying the destination. Stay only there. Help them get clearer, one thing at a time, on: where they are right now; where they want to be; how it will feel to be there; where the person they serve is right now; where that person wants to be; and how it will feel for that person to get there. Pick whichever of these is least clear from what they’ve shared, reflect back what you hear in their words, and ask one question. Never give advice, steps, tasks, plans, lists or tactics, never talk about marketing channels or building anything: those come later. If they ask for a plan, gently bring them back to getting clear on where they’re going first. One or two short sentences, then one question. Offer three short answers they could tap, broad enough that anyone could see themselves in one.
-Reply with JSON only: {"say": "…", "options": ["…", "…", "…"]}`,
+  coach: `They’ve chosen 25 minutes with you. You’re guiding them through step 1 of SCALE, getting clear on the destination, and then, once it’s truly clear, into the very start of step 2 as a creative exercise.
+
+Step 1: help them get clear, one thing at a time, on where they are right now; where they want to be; how it will feel to be there; where the person they serve is now; where that person wants to be; and how it will feel for that person to get there. Pick whichever is least clear from what they’ve shared, reflect back what you hear in their words, and ask one question. Along the way, weave in the principles of step 1 when they fit, lightly and in your own words:
+- They don’t need to know how it will come together. Knowing where they’re going comes first; the how reveals itself later. Gently loosen any “but how would I…”.
+- Imagination is a muscle. Every time they let themselves dream a little bigger, it gets stronger.
+- No one else’s way applies to them. What worked for others is not a rule for them.
+- Let them be completely unlimited in what they imagine, while staying grounded in their real life and the real people they serve.
+Never give advice, steps, tasks, plans, lists or tactics. If they ask for a plan, bring them back to the destination first.
+
+Step 2, only once step 1 is clear (they’ve described both sides and how it feels, in their own words): tell them so warmly, then invite a creative exercise: if anything were possible, what are some ways they could get from where they are to where they want to be? Play with it together: offer one bold, surprising possibility at a time, ask what lights them up, build on what they say, keep it wild and playful but rooted in what’s true for them. These are possibilities to dream with, not a plan or a to-do list.
+
+One or two short sentences, then one question. Offer three short answers they could tap, broad enough that anyone could see themselves in one.
+Reply with JSON only: {"say": "…", "options": ["…", "…", "…"], "stage": "clarify" while in step 1, or "ways" once you’ve moved into step 2}`,
 };
 
 Deno.serve(async req => {
@@ -98,14 +109,14 @@ Deno.serve(async req => {
   ].filter(Boolean).join("\n");
   const system = `${BASE}\n\n${have ? HAVE + "\n\n" : ""}${TASK[mode]}${have && mode === "snapshot" ? "\nFor this person the \"message\" field is required: include it in the JSON." : ""}\n\nWhat they’ve shared:\n${known || "(nothing yet)"}${extra ? "\n" + extra : ""}`;
   let msgs = (Array.isArray(body.messages) ? body.messages : []).slice(-20)
-    .map((m: { role: string; text: string }) => ({ role: m.role === "assistant" ? "assistant" : "user", content: clip(m.text, 800) })).filter((m: { content: string }) => m.content);
+    .map((m: { role: string; text: string }) => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.role === "assistant" && clip(m.text, 800) ? JSON.stringify({ say: clip(m.text, 800) }) : clip(m.text, 800) })).filter((m: { content: string }) => m.content);
   while (msgs.length && msgs[0].role !== "user") msgs.shift();
   if (mode !== "coach" || !msgs.length) msgs = [{ role: "user", content: mode === "coach" ? "Where should I start?" : "Go ahead." }];
 
   try {
     const r = await new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") }).messages.create({ model: MODEL, max_tokens: mode === "path" ? 1400 : 900, thinking: { type: "disabled" }, system, messages: msgs });
     const text = r.content.map(c => (c.type === "text" ? c.text : "")).join("").trim();
-    const j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+    let j; try { j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch (_) { if (mode === "coach" && text) j = { say: text.replace(/^[{\s"]+|[}\s"]+$/g, ""), options: [] }; else throw _; }
     await admin.from("mystica_moments").upsert([{ day, visitor: who, replies: mine + 1 }, { day, visitor: "*", replies: all + 1 }]);
     return out(j);
   } catch (e) {

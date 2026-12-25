@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.77';
+const VERSION = '0.78';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -694,23 +694,45 @@ function meetAnswer(yes) {
 /* ---------- paid: five minutes with Mystica ---------- */
 let clock = 0, lastAct = Date.now(), busy = false;
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+/* the 25 minutes: step 1 until their destination is vivid, then step 2 as play (ways it could happen if anything were possible).
+   Along the way: a quick “is this helping?”, and once they’re dreaming up ways, the year with Mystica. (Draft words for Mystic to change.) */
+const SUBSTACK = window.BUILD_SUBSTACK || '';
+const fbSave = (kind, rating, body) => fetch(`${SB}/rest/v1/build_feedback`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+  body: JSON.stringify({ visit: S.vid, kind, rating, body: body || null, campaign: S.src?.c || null, source: S.src?.s || null, paid: !!S.paidId }) }).catch(() => {});
+function offerSheet() {
+  return `<div class="tk-sheet" hidden><div class="tk-in year-offer"><span class="kick">A year with Mystica</span>
+    <h2>Keep dreaming <em>with me.</em></h2>
+    <p class="yo-was">Time with me is <b>$100 an hour</b>.</p>
+    <p class="pc-price"><b>$500</b><small>for a whole year</small></p>
+    <ul class="pc-list"><li><b>5 hours with me every month</b>, for a year</li><li>I remember your work, your people and your path</li><li>Includes <b>the Mystic Method</b>, the program for building a marketing strategy for your&nbsp;business</li></ul>
+    ${S.mys === 'yes' ? '<p class="int-ok">Your spot is saved. Mystic will let you know the moment doors open in January.</p>'
+      : `${S.email ? '' : '<label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>'}
+         <button class="btn go" type="button" data-a="year-spot">Save my spot · opens January ${ARROW}</button>`}
+    ${SUBSTACK ? `<a class="btn year" href="${SUBSTACK}" target="_blank" rel="noopener" data-ev="substack">Not yet? Follow along free on Substack</a>` : ''}
+    <button class="btn back" type="button" data-a="sheet-close">${BACK}Back to Mystica</button></div></div>`;
+}
 function paid() {
-  const out = S.left <= 0, last = [...S.chat].reverse().find(m => m.role === 'assistant');
+  const out = S.left <= 0, last = [...S.chat].reverse().find(m => m.role === 'assistant'), said = S.chat.filter(m => m.role === 'assistant').length;
   const rep = (attrs, t, soft) => `<button class="ix-rep${soft ? ' soft' : ''}" type="button" ${attrs}>${esc(curly(t))}</button>`;
-  let cap = 'Mystica', bub = null, reps = '';
+  let cap = S.stage === 'ways' ? 'Ways it could happen' : 'Mystica', bub = null, reps = '', extra = '';
   if (out) {
     cap = 'That’s our time, for now';
-    bub = 'I loved getting clear on this with you. I’m opening my doors in January, with a limited number of spots. Want me to save you one?';
-    reps = S.mys === 'yes' ? '' : rep('data-a="mys-spot"', 'Save me a spot');
-    if (S.mys === 'yes') bub = 'You’re on the list for opening day. Mystic will let you know first.';
-  } else if (last && !busy) { bub = last.text; reps = (S.topts || []).slice(0, 3).map(o => rep(`data-opt="${esc(curly(o))}"`, o, true)).join(''); }
+    bub = S.stage === 'ways' ? 'Look at you, dreaming up ways. Keep that muscle strong. Want to keep going with me this year?' : 'I loved getting clear on this with you. Want to keep going with me this year?';
+    reps = rep('data-a="sheet-open"', 'Tell me about a year with you');
+    extra = S.fbEnd ? '<p class="fb-ok">Thank you. That helps Mystic make me better.</p>' : `<div class="fb"><p>How helpful were these 25 minutes?</p><div class="fb-b"><button type="button" data-fb="end:very">Very</button><button type="button" data-fb="end:somewhat">Somewhat</button><button type="button" data-fb="end:not">Not really</button></div></div>`;
+  } else if (last && !busy) {
+    bub = last.text; reps = (S.topts || []).slice(0, 3).map(o => rep(`data-opt="${esc(curly(o))}"`, o, true)).join('');
+    if (S.stage === 'ways' && (S.nWays || 0) >= 3) reps += rep('data-a="sheet-open"', 'Keep going with me all year');
+    if (said >= 4 && !S.fbMid) extra = `<div class="fb"><p>Is this helping?</p><div class="fb-b"><button type="button" data-fb="mid:yes">Yes</button><button type="button" data-fb="mid:not">Not yet</button></div></div>`;
+  }
   app.innerHTML = top() + `<section class="rv talk"><div class="ix-say${out ? '' : ' ask'}">
       <p class="ix-cap">${cap}</p>
       <p class="ix-bub" data-mouth=".52">${bub ? esc(curly(bub)) : `<span class="thinking"><i></i><i></i><i></i></span>`}</p>
       ${reps ? `<div class="tk-reps">${reps}</div>` : ''}
       ${!out ? `<div class="ask-row"><label class="field"><textarea rows="1" maxlength="800" placeholder="Or tell me in your own words" aria-label="Talk to Mystica"></textarea></label><button class="send" type="button" data-a="send" aria-label="Send">${ARROW}</button></div>` : ''}
+      ${extra}
       <div class="ix-you"><button class="ix-back" type="button" data-a="tosnap">${BACK}My snapshot</button><span class="ver">${VERSION}</span></div>
-    </div></section>`;
+    </div></section>` + offerSheet();
   app.querySelectorAll('.send,.ix-rep').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
   if (!out && !last && !busy) send('I’m back. Let’s keep getting clear.', true);
 }
@@ -727,7 +749,8 @@ function tickClock() {
 async function send(text, quiet) {
   if (!text || busy || S.left <= 0) return;
   busy = true; S.chat.push({ role: 'user', text }); S.topts = []; if (!quiet) render(); else setTimeout(render);
-  try { const j = await ask('coach', { snapshot: S.snap, messages: S.chat }); S.chat.push({ role: 'assistant', text: curly(j.say) }); S.topts = (j.options || []).map(curly); }
+  try { const j = await ask('coach', { snapshot: S.snap, messages: S.chat }); S.chat.push({ role: 'assistant', text: curly(j.say) }); S.topts = (j.options || []).map(curly);
+    if (j.stage === 'ways') { if (S.stage !== 'ways') ev('stage_ways', { min: Math.round((S.cap - S.left) / 60) }); S.stage = 'ways'; S.nWays = (S.nWays || 0) + 1; } }
   catch (e) { S.chat.pop(); S.chat.push({ role: 'assistant', text: 'I lost the thread for a second. Try again?' }); }
   busy = false; render();
 }
@@ -739,6 +762,11 @@ app.addEventListener('click', e => {
   if (pk) { app.querySelectorAll('.pick,.tile').forEach(x => x.classList.toggle('on', x === pk)); react(); { const k = Q[S.at - 1].k; S.a[k] = k === 'door' ? (pk.dataset.pick.startsWith('Doing more') ? 'have' : 'new') : pk.dataset.pick; } flyStar(pk); return advance(S.at - 1); }
   const c = e.target.closest('[data-chip]'); if (c) { const on = !c.classList.contains('on'); app.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.toggle('on', on); return; }
   const idea = e.target.closest('[data-idea]'); if (idea) { const ta = app.querySelector('textarea'); ta.value = idea.dataset.idea; const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; }
+  const fb = e.target.closest('[data-fb]'); if (fb) { const [k, v] = fb.dataset.fb.split(':'); ev('helpful', { at: k, v }); fbSave(k, v);
+    const box = fb.closest('.fb');
+    if (v === 'not' || v === 'somewhat') { box.innerHTML = `<p>${v === 'not' ? 'What would help more?' : 'What would make it more helpful?'}</p><label class="field"><textarea rows="2" maxlength="1000" aria-label="Your feedback" placeholder="Anything at all"></textarea></label><div class="fb-b"><button type="button" data-a="fb-skip">Skip</button><button type="button" class="on" data-a="fb-send" data-k="${k}" data-v="${v}">Send</button></div>`; box.querySelector('textarea').focus(); }
+    else { S[k === 'end' ? 'fbEnd' : 'fbMid'] = v; keep(); box.outerHTML = '<p class="fb-ok">Thank you.</p>'; }
+    return; }
   const opt = e.target.closest('[data-opt]'); if (opt) return send(opt.dataset.opt);
   const st = e.target.closest('[data-ask]'); if (st) return send(`Help me start “${st.dataset.ask}”.`);
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
@@ -788,6 +816,13 @@ app.addEventListener('click', e => {
   }
   if (a === 'retry') return making();
   if (a === 'pay') { ev('pay_tap'); if (!PAY) return; if (!window.open(PAY, '_blank')) location.href = PAY; return; }   // a new tab, so her song keeps playing here
+  if (a === 'fb-send' || a === 'fb-skip') { const box = b.closest('.fb'), t = box.querySelector('textarea')?.value.trim(); if (a === 'fb-send' && t) fbSave(b.dataset.k + '_words', b.dataset.v, t);
+    const k = (b.dataset.k || box.querySelector('[data-k]')?.dataset.k) === 'end' ? 'fbEnd' : 'fbMid'; S[k] = 'given'; keep(); box.outerHTML = '<p class="fb-ok">Thank you. That helps Mystic make me better.</p>'; return; }
+  if (a === 'sheet-open') { ev('year_offer_seen', { stage: S.stage || 'clarify' }); app.querySelector('.tk-sheet').hidden = false; return; }
+  if (a === 'sheet-close') { app.querySelector('.tk-sheet').hidden = true; return; }
+  if (a === 'year-spot') { const inp = app.querySelector('.year-offer input'), v = (inp?.value || S.email || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { const n = app.querySelector('.year-offer .note'); if (n) { n.textContent = 'That email doesn’t look quite right.'; n.classList.add('on'); } return; }
+    S.email = v; S.mys = 'yes'; ev('year_spot'); interest(v, 'mystica'); keep(); render(); app.querySelector('.tk-sheet').hidden = false; return; }
   if (a === 'mys-spot') { ev('mystica_want'); if (S.email) interest(S.email, 'mystica'); S.mys = 'yes'; keep(); return render(); }
   if (a === 'send') { const ta = app.querySelector('.ask-row textarea'); const t = ta.value.trim(); ta.value = ''; return send(t); }
   if (a === 'tosnap') { S.paid = false; S.at = STEPS + 1; return render(); }
