@@ -1,0 +1,838 @@
+/* Build like a Mystic (working title). A few SCALE questions with Mystica, a free one-page snapshot and a next step,
+   then $5 for five minutes more with her: a build path for their idea, and a companion to start the first step.
+   Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
+   errors glow and nudge, and every step has a Back button. */
+(() => {
+const VERSION = '0.76';
+const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
+const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
+const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
+const MLAM = 'https://marketlikeamystic.com/';
+const MINUTES = 3, PAID_MINUTES = 25;   // three for winning Starskip, twenty-five for $5
+const KEY = 'mm-build';
+const app = document.getElementById('app');
+const S = Object.assign({ at: 1, a: {}, snap: null, path: null, chat: [], left: 0, won: false, seen: false, paid: false }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+const keep = () => localStorage.setItem(KEY, JSON.stringify(S));
+/* where they came from, first touch only: the campaign and source from the link (?utm_campaign=…&utm_source=…), or the site that sent them */
+if (!S.src) { const u = new URLSearchParams(location.search), r = document.referrer && new URL(document.referrer).hostname;
+  S.src = { c: (u.get('utm_campaign') || '').slice(0, 60), s: (u.get('utm_source') || (r && r !== location.hostname ? r : '') || 'direct').slice(0, 60) }; keep(); }
+/* a few things about who they are, for their Kit profile (choices they tapped, never their written words) */
+const profile = () => ({ mystica_door: S.a.door === 'have' ? 'Doing more with what I’ve built' : S.a.door === 'new' ? 'Something new I’m dreaming up' : '', mystica_built: S.a.kind || '', campaign: S.src.c, traffic_source: S.src.s });
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const curly = s => String(s ?? '').replace(/(^|[\s(“])'/g, '$1‘').replace(/'/g, '’').replace(/(^|[\s(‘])"/g, '$1“').replace(/"/g, '”');
+const STAR = '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5z" fill="currentColor"/><circle cx="19.5" cy="18.5" r="1.4" fill="currentColor"/></svg>';
+const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+async function ask(mode, extra = {}) {
+  const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode, a: { ...S.a, idea: [S.a.kind, S.a.idea].filter(Boolean).join(': ') }, ...extra }) });
+  const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || r.status); return j;
+}
+/* a little tracking, never their words */
+const ev = (name, props = {}) => { try { fetch(`${SB}/rest/v1/app_events`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ visit: S.vid || (S.vid = Math.random().toString(36).slice(2, 12), keep(), S.vid), event: 'build_' + name, props: { ...props, c: S.src?.c || undefined, s: S.src?.s }, version: VERSION, device: /Mobi/.test(navigator.userAgent) ? 'phone' : 'desktop' }) }).catch(() => {}); } catch (e) {} };
+
+/* ---------- the questions (SCALE: you, then them) ---------- */
+/* the first door: something they already do, or something new (draft words: Mystic shapes these) */
+const DOOR = { k: 'door', kick: 'Where you’re starting', h: 'What’s calling you <em>today?</em>',
+  tiles: [['Doing more with what I’ve built', 'sprout'], ['Something new I’m dreaming up', 'brush']] };
+/* already accomplished, excited to do more: the Market like a Mystic person */
+const QH = [DOOR,
+  { k: 'kind', kick: 'Your work', h: 'What have you <em>built?</em>', tiles: [['A business I run', 'sprout'], ['A creative practice', 'brush'], ['A service people love', 'heart'], ['A product or a brand', 'tool']] },
+  { k: 'idea', kick: 'Your work', h: 'Tell me a little about <em>it.</em>', ph: 'My work is…', need: 'Tell me a little about it, even one line.' },
+  { k: 'pname', kick: 'Who you serve', h: 'Picture one person you love <em>serving.</em>', persona: true, need: 'Give them a name. Any name you like.' },
+  { k: 'who', kick: 'Who you serve', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
+  { k: 'want', kick: 'Where they’re going', h: 'What does {n} want <em>most?</em>', ph: '{n} wants…' },
+  { k: 'working', kick: 'Where you are', h: 'What’s working beautifully <em>already?</em>', ph: 'What’s working is…' },
+  { k: 'more', kick: 'What’s next', h: 'What are you excited to do <em>more</em> of?', chips: ['Reach more of the right people', 'Share my story more fully', 'Make my marketing feel like me', 'Create something bigger'], ph: 'I’m excited to…' },
+  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would you be in <em>5 months?</em>', ph: 'In five months…' },
+  { k: 'meaning', kick: 'Why it matters', h: 'What would it mean to you to <em>have this?</em>', ph: 'It would mean…' },
+  { k: 'future', kick: 'The future you', h: 'Describe the you who’s already <em>living it.</em>', ph: 'I’m…' },
+];
+const QN = [DOOR,
+  { k: 'kind', kick: 'Your idea', h: 'What’s the idea that won’t stop <em>calling you?</em>',
+    tiles: [['An app or a tool', 'tool'], ['A business', 'sprout'], ['A creative project', 'brush'], ['A\u00a0movement', 'heart']] },
+  { k: 'idea', kick: 'Your idea', h: 'Which is closest to <em>yours?</em>', ph: 'My idea is…', need: 'Tell me a little about it, even one line.' },
+  { k: 'pname', kick: 'Who it’s for', h: 'Let’s dream up one person you’d love to build this <em>for.</em>', persona: true, need: 'Give them a name. Any name you like.' },
+  { k: 'who', kick: 'Who it’s for', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
+  { k: 'want', kick: 'Where they’re going', h: 'What does {n} want <em>most?</em>', ph: '{n} wants…' },
+  { k: 'offer', kick: 'What you’ll give them', h: 'What will your idea give <em>{n}?</em>', ph: 'It gives {n}…' },
+  { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['Just an idea, still in my head', 'I’ve sketched it out', 'I’ve started building it', 'It’s out there, and ready to grow'], ph: 'Where it’s at…' },
+  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would you be with this in <em>5 months?</em>', ph: 'In five months…' },
+  { k: 'meaning', kick: 'Why it matters', h: 'What would it mean to you to <em>have this?</em>', ph: 'It would mean…' },
+  { k: 'future', kick: 'The future you', h: 'Describe the you who’s already <em>living it.</em>', ph: 'I’m…' },
+];
+let Q = QN; const syncQ = () => { Q = S.a.door === 'have' ? QH : QN; };
+const STEPS = QN.length;
+/* the imagined person’s name, dropped into the questions about them */
+const nm = t => String(t || '').replace(/\{n\}/g, esc(S.a.pname || 'them'));
+/* their face: the Meadow’s avatar maker, shared files (/learn/avatar-kit.js and /learn/avatar.js) */
+let pfMods = null; const pfLoad = () => pfMods || (pfMods = Promise.all([import('/learn/avatar-kit.js?v=5'), import('/learn/avatar.js?v=2')]).then(([k, m]) => ({ k, m })));
+const pfDraw = (k, m, x) => m.avatarSvg(k.face(x));
+setTimeout(() => { if (window.requestIdleCallback) requestIdleCallback(() => pfLoad().catch(() => {})); else pfLoad().catch(() => {}); }, 2500);
+const NAMES = ['Maya', 'Rosa', 'Dev', 'Grace', 'Marcus', 'Lena', 'Sam', 'Priya', 'Joe', 'Inés', 'Kofi', 'Ruth', 'Theo', 'Ana', 'Hiro', 'Nora', 'Leo', 'June'];
+/* the night sky behind everything: slow twinkling, now and then a shooting star */
+(() => { const c = document.getElementById('sky'), x = c.getContext('2d'); let st = [], sh = null, w, h; const dpr = Math.min(2, devicePixelRatio || 1);
+  const size = () => { w = c.width = innerWidth * dpr; h = c.height = innerHeight * dpr; st = Array.from({ length: Math.round(innerWidth * innerHeight / 2600) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: (Math.random() ** 3 * 1.6 + .3) * dpr, p: Math.random() * 6.3, s: .4 + Math.random() * 1.4, pk: Math.random() < .08 })); };
+  size(); addEventListener('resize', size);
+  const loop = tm => { x.clearRect(0, 0, w, h); const t = tm / 1000;
+    for (const s of st) { const a = .35 + .65 * (.5 + .5 * Math.sin(t * s.s + s.p)); x.globalAlpha = a; x.fillStyle = s.pk ? '#ff8cc6' : '#fff6e8'; x.beginPath(); x.arc(s.x, s.y - (t * 3 * dpr * s.s) % h, s.r, 0, 6.3); x.fill(); if (s.y - (t * 3 * dpr * s.s) % h < 0) s.y += h; }
+    if (!sh && Math.random() < .003) sh = { x: Math.random() * w * .7 + w * .3, y: Math.random() * h * .4, t: 0 };
+    if (sh) { sh.t += .02; const L = 120 * dpr, px = sh.x - sh.t * 500 * dpr, py = sh.y + sh.t * 250 * dpr, g = x.createLinearGradient(px, py, px + L, py - L / 2); g.addColorStop(0, 'rgba(255,240,250,.9)'); g.addColorStop(1, 'rgba(255,240,250,0)');
+      x.globalAlpha = 1 - sh.t; x.strokeStyle = g; x.lineWidth = 2 * dpr; x.beginPath(); x.moveTo(px, py); x.lineTo(px + L, py - L / 2); x.stroke(); if (sh.t >= 1) sh = null; }
+    x.globalAlpha = 1; requestAnimationFrame(loop); };
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(loop);
+})();
+const CP = [[4, 20], [14.8, 9], [25.6, 22], [36.4, 10], [47.2, 22], [58, 10], [68.8, 22], [79.6, 10], [90.4, 22], [101.2, 10], [112, 16]];
+const dots = i => `<svg class="cons" viewBox="0 0 118 30" aria-label="Question ${i + 1} of ${Q.length}">${CP.slice(1).map((p, j) => `<line x1="${CP[j][0]}" y1="${CP[j][1]}" x2="${p[0]}" y2="${p[1]}" class="${j < i ? 'lit' : ''}"/>`).join('')}${CP.map((p, j) => `<circle cx="${p[0]}" cy="${p[1]}" r="${j === i ? 4.2 : 3}" class="${j === i ? 'on' : j < i ? 'done' : ''}"/>`).join('')}</svg>`;
+const mins = () => S.won ? `<span class="mins${S.left < 60 ? ' low' : ''}" aria-live="polite" style="--p:${Math.max(0, Math.min(1, S.left / ((S.cap || S.left) || 1)))}">${S.left > 0 ? mmss(S.left) : 'Time’s up'}</span>` : '';
+const top = right => `<header class="top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a><span class="topr">${right || ''}${mins()}</span></header>`;
+const ORB = '<i class="orb" aria-hidden="true"><b></b></i>';
+const say = t => `<div class="mys">${ORB}<p class="typed" data-t="${esc(t)}"></p></div>`;
+function typeOn() { app.querySelectorAll('.typed').forEach(p => { const t = p.dataset.t; let n = 0; p.textContent = ''; const go = () => { n += 2; p.textContent = t.slice(0, n); if (n < t.length) setTimeout(go, 18); }; setTimeout(go, 250); }); }
+function sparkle(el) { const r = el.getBoundingClientRect(); const s = document.createElement('i'); s.className = 'spark'; s.textContent = '✦';
+  s.style.left = (r.right - 30 - Math.random() * 60) + 'px'; s.style.top = (r.bottom - 22 + scrollY) + 'px'; s.style.setProperty('--dx', (Math.random() * 40 - 20) + 'px'); document.body.appendChild(s); setTimeout(() => s.remove(), 900); }
+function flyStar(from) { const r = from.getBoundingClientRect(), c = document.querySelector('.cons circle.on')?.getBoundingClientRect(); if (!c) return;
+  const s = document.createElement('i'); s.className = 'fly'; s.textContent = '✦'; s.style.left = (r.left + r.width / 2) + 'px'; s.style.top = (r.top + r.height / 2) + 'px'; document.body.appendChild(s);
+  requestAnimationFrame(() => { s.style.transform = `translate(${c.left + c.width / 2 - r.left - r.width / 2}px, ${c.top + c.height / 2 - r.top - r.height / 2}px) scale(.5)`; s.style.opacity = '.2'; }); setTimeout(() => s.remove(), 750); }
+const foot = (go, back = true, goLabel = 'Next') => `<nav class="foot">${back ? `<button class="btn back" type="button" data-a="back">${BACK}Back</button>` : ''}${go ? `<button class="btn go" type="button" data-a="${go}">${goLabel} ${ARROW}</button>` : ''}</nav>`;
+
+const CALL = (() => { const d = document.createElement('div'); d.id = 'call'; d.setAttribute('aria-hidden', 'true');
+  d.innerHTML = '<video src="/img/mystica-call.mp4" poster="/img/mystica-call.webp" muted loop playsinline preload="auto"></video><i class="shade"></i>'; document.body.prepend(d); return d; })();
+/* Mystica reacts to every tap: the picture leans in with a flash of colour, and a comic “pow” word bursts beside her (draft words) */
+const ZAP = ['Ooh!', 'Yes!', 'Love it!', 'Mm-hm!', 'Oh, nice!', 'Tell me!'];
+let zapN = Math.floor(Math.random() * ZAP.length);
+function react() {
+  if (!document.body.classList.contains('oncall')) return;
+  CALL.classList.remove('react'); void CALL.offsetWidth; CALL.classList.add('react');
+  const z = document.createElement('div'), side = zapN % 2 ? 1 : -1; z.className = 'zap'; z.style.setProperty('--x', side * (22 + Math.random() * 6) + 'vw'); z.style.setProperty('--r', side * (6 + Math.random() * 6) + 'deg');
+  z.innerHTML = `<i class="zap-burst"></i><b>${ZAP[zapN++ % ZAP.length]}</b>${Array.from({ length: 7 }, (_, k) => `<i class="zap-s" style="--a:${k * 51 + Math.random() * 20}deg">✦</i>`).join('')}`;
+  document.body.append(z); setTimeout(() => z.remove(), 1300); if (navigator.vibrate) navigator.vibrate(6);
+}
+if (location.hostname === 'localhost') setTimeout(() => { window.__S = S; window.__render = render; });
+/* her song: asked for on the first page, then a small sound-wave under the logo to pause or play. Fades in and out, and sits lower once the game and the call begin */
+const song = (() => { let au = null, want = 0, raf = 0, playing = false;
+  const el = () => au || (au = Object.assign(new Audio('/img/mystica-song.m4a'), { loop: true, preload: 'auto', volume: 0 }));
+  const level = () => (!S.won || !S.intro) && !(S.won && S.seen) ? .55 : .2;
+  const fade = (to, then) => { cancelAnimationFrame(raf); const a = el(), v0 = a.volume, t0 = performance.now();
+    const st = now => { const k = Math.min(1, (now - t0) / 1100); a.volume = Math.max(0, Math.min(1, v0 + (to - v0) * k)); if (k < 1) raf = requestAnimationFrame(st); else if (then) then(); }; raf = requestAnimationFrame(st); };
+  const api = {
+    on: () => playing,
+    play() { const a = el(); want = level(); a.play().then(() => { playing = true; fade(want); api.paint(); }).catch(() => { playing = false; api.paint(); }); },
+    stop() { playing = false; fade(0, () => el().pause()); api.paint(); },
+    duck() { if (playing && Math.abs(level() - want) > .01) { want = level(); fade(want); } },
+    paint() { let m = document.querySelector('.mini'); const show = S.snd === 'on' || !!S.sndYes; document.body.classList.toggle('has-mini', show); if (!show) { if (m) m.remove(); return; }
+      if (!m) { m = document.createElement('div'); m.className = 'mini'; m.innerHTML = `<button class="mini-pp" type="button" aria-label="Play"><svg class="mi-play" viewBox="0 0 20 20"><path d="M6 4l11 6-11 6z"/></svg><svg class="mi-pause" viewBox="0 0 20 20"><rect x="5" y="4" width="3.6" height="12" rx="1"/><rect x="11.4" y="4" width="3.6" height="12" rx="1"/></svg></button><span class="mini-t"><b>Mystica</b> · Transmissions</span><span class="mini-eq"><i></i><i></i><i></i><i></i></span><i class="mini-bar"><i></i></i>`;
+        document.body.append(m); m.querySelector('.mini-pp').onclick = () => { if (playing) { S.snd = 'off'; api.stop(); } else { S.snd = 'on'; api.play(); } keep(); ev('song_toggle_' + S.snd); };
+        const bar = m.querySelector('.mini-bar i'), tick = () => { const a = el(); if (a.duration) bar.style.width = (a.currentTime / a.duration * 100) + '%'; requestAnimationFrame(tick); }; tick(); }
+      m.classList.toggle('on', playing); m.querySelector('.mini-pp').setAttribute('aria-label', playing ? 'Pause Mystica’s song' : 'Play Mystica’s song'); } };
+  /* a returning visitor who left it on: phones need a tap first, so the first tap anywhere brings it back */
+  addEventListener('pointerdown', () => { if (S.snd === 'on' && !playing && !api.tried) { api.tried = true; api.play(); } }, { capture: true });
+  return api; })();
+
+function fitInk() { requestAnimationFrame(() => app.querySelectorAll('.ix-bub:not(.nofit),.ix-side').forEach(el => { el.style.transition = 'none'; el.style.width = ''; const w0 = el.offsetWidth, h0 = el.offsetHeight; let lo = 60, hi = w0;
+  while (hi - lo > 2) { const m = (lo + hi) >> 1; el.style.width = m + 'px'; if (el.offsetHeight > h0 || el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) lo = m; else hi = m; } el.style.width = hi + 'px'; void el.offsetWidth; el.style.transition = ''; }));
+  requestAnimationFrame(tails); }
+/* each tail sits under her mouth: its flat side lines up with the corner of her mouth */
+function tails() { app.querySelectorAll('.ix-bub[data-mouth]').forEach(el => { const r = el.getBoundingClientRect(); if (!r.width) return; const x = +el.dataset.mouth * innerWidth - r.left; el.style.setProperty('--tl', Math.max(14, Math.min(r.width - 46, x)) + 'px'); }); }
+function render() {
+  syncQ(); keep(); requestAnimationFrame(() => { const st = app.querySelector('.step'); if (st) document.documentElement.style.setProperty('--step-top', Math.round(st.getBoundingClientRect().top + scrollY) + 'px'); }); window.scrollTo(0, 0);
+  const onCall = S.won && S.seen && (S.paid ? S.meet !== 'ask' : S.at <= STEPS || !S.rvDone); document.body.classList.toggle('oncall', onCall);
+  const v = CALL.querySelector('video'); if (onCall) v.play().catch(() => {}); else v.pause();
+  if (!S.won && !S.intro) intro();
+  else if (!S.won) game();
+  else if (!S.seen) prize();
+  else if (S.paid && S.meet === 'ask') meet();
+  else if (S.paid) paid();
+  else if (S.at <= STEPS) question(S.at - 1);
+  else if (!S.snap) making();
+  else if (!S.rvDone) reveal();
+  else snapshot();
+  const key = S.paid && S.meet !== 'ask' ? 'paid' : onCall ? 'call' : null;
+  if (key && S.tb !== key && S.left > 0) { S.tb = key; keep(); timeBadge(); }
+  typeOn(); runClock(); fitInk(); song.duck(); requestAnimationFrame(() => song.paint());
+}
+/* the time you have, called out as a badge in the middle; you start it yourself, then it settles into the timer */
+function timeBadge() {
+  document.querySelector('.tbadge')?.remove(); const m = Math.round(S.left / 60);
+  const b = document.createElement('div'); b.className = 'tbadge'; b.setAttribute('role', 'dialog');
+  b.innerHTML = `<div class="tb-in"><img src="/img/mystica-face.webp" alt=""><p class="tb-k">You have</p><b>${m} minutes</b>
+    <p class="tb-p">Talk with Mystica about a dream or vision that’s been calling you.</p><button class="btn go" type="button">Go ${ARROW}</button></div>`;
+  document.body.append(b);
+  b.querySelector('button').onclick = () => { S.tbGo = S.tb; keep(); ev('call_go', { m });
+    const t = document.querySelector('.mins'), r = t && t.getBoundingClientRect(), i = b.querySelector('.tb-in'), q = i.getBoundingClientRect();
+    if (r) i.style.transform = `translate(${r.left + r.width / 2 - q.left - q.width / 2}px, ${r.top + r.height / 2 - q.top - q.height / 2}px) scale(.15)`; i.style.opacity = '0'; b.classList.add('go');
+    setTimeout(() => { b.remove(); runClock(); t && t.animate([{ transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 500, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, 650); };
+}
+
+function welcome() {
+  app.innerHTML = top() + `<section class="step hero">
+    <div class="bigorb" aria-hidden="true"><b></b></div>
+    <span class="kick">Build like a Mystic</span>
+    <h1>Got an idea that won’t leave you <em>alone?</em></h1>
+    <p class="scrawl">let’s give it room to breathe ↓</p>
+    <p class="lede">Five questions with Mystica. Your idea becomes a little constellation: you, the people it’s for, and the line between you. Then your very next step. Free.</p>
+    <p class="ver">${VERSION}</p></section>` + `<nav class="foot"><a class="btn back" href="https://midlife-mystic.com/">${BACK}Back</a><button class="btn go" type="button" data-a="start">Let’s go ${ARROW}</button></nav>`;
+}
+
+const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+/* ---------- first: Mystica tells you a story, comic-book style (draft words: Mystic shapes these) ---------- */
+const IX = [
+  { img: 'hello', mouth: .57, say: 'Hi. I’m <b>Mystica.</b>', sub: 'I was hoping you’d find your way here.', you: 'Me? Why?' },
+  { img: 'secret', mouth: .48, say: 'Because of who you might be.', sub: 'Let me tell you a secret.', you: 'What is it?', more: 'While I tell you, do you want to hear my song?', song: true },
+  { img: 'stars', mouth: .8, cap: 'A long time ago…', say: 'Some distant stars got curious about Earth.', you: 'Then what happened?', more: 'They came down to see it up close.', you2: 'And then?' },
+  { img: 'squint', mouth: .8, cap: 'They ran into a problem…', say: 'To regular earthlings, their light was blinding.', you: 'What did they say?', side: ['Too much!', 'Too bright!', 'Tone it down!'], you2: 'Oh no. What did they do?' },
+  { img: 'ordinary', mouth: .8, say: 'They dimmed their light to fit in.', you: 'How?', more: 'Did what humans do. Jobs. Bills. Laundry.', you2: 'Sounds familiar…' },
+  { img: 'forgot', mouth: .8, cap: 'Over time…', say: 'Some of them forgot who they really were.', you: 'Did they ever remember?' },
+  { img: 'dream', mouth: .8, say: 'Many around the world are receiving transmissions as we speak.', you: 'Transmissions?', more: 'Like a forgotten dream that keeps calling you.', you2: 'Wait. I know that feeling.' },
+  { img: 'you', mouth: .52, say: 'I came to Earth to find the ones who are starting to remember. <b>Like you.</b>', you: 'Me?' },
+  { img: 'you', mouth: .52, door: true, say: 'So tell me. What’s calling you <b>today?</b>' },
+  { img: 'hello', pitch: true },
+  { img: 'hello', mouth: .57, play: true },
+];
+/* what she can do with you, by door (draft words: Mystic shapes these) */
+const WAYS = { have: ['Find the message only you can share', 'Make marketing that feels like you', 'Map your path to more'],
+  new: ['Give your dream its first shape', 'Find the people it’s for', 'Take your very next step'] };
+const FX = ['iris', 'pop', 'wipe', 'slam', 'flip', 'glitch', 'spin', 'pop', 'iris', 'wipe', 'pop'];
+function intro() {
+  const i = Math.min(S.ip || 0, IX.length - 1), p = IX[i], pv = IX[ixFrom] && ixFrom !== i ? IX[ixFrom].img : null;
+  app.innerHTML = `<section class="ix${p.play ? ' play' : ''}${pv ? ` fx-${ixDir < 0 ? 'back' : FX[i]}` : ''}" data-i="${i}">
+    ${pv ? `<div class="ix-prev"><img src="/img/comic/${pv}.webp" alt="" draggable="false"></div>` : ''}<div class="ix-art"><img src="/img/comic/${p.img}.webp" alt="" draggable="false"></div><i class="ix-dots"></i>
+    <div class="lake-top ix-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a></div>
+    ${p.play ? `<div class="ix-say play"><p class="ix-bub" data-mouth=".57"><b>Play to earn free minutes.</b><small>Here are 3 stars. Hit the center ring and your first ${MINUTES} minutes with me are free.</small><span class="ix-stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span></p>
+        <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep go" type="button" data-a="ix-play">Let’s play ${ARROW}</button></span></div></div>`
+    : p.pitch ? `<div class="ix-say pitch"><div class="pitch-card"><p class="pc-k">Meet Mystica</p>
+        <h2 class="pc-h">A creative mastermind, created by the <em>Midlife Mystic.</em></h2>
+        <p class="pc-p">Your interdimensional personal assistant. I&nbsp;know all about marketing in ways that are uniquely yours, and bringing more creativity to your&nbsp;work.</p>
+        <p class="pc-k2">Ways to work with me</p><ul class="pc-ways">${WAYS[S.a.door === 'have' ? 'have' : 'new'].map((w, j) => `<li style="--d:${300 + j * 140}ms">${w}</li>`).join('')}</ul>
+        <p class="pc-cred"><img src="/img/mystic-painted.jpg" alt="" width="40" height="40"><span>Mystic used this approach to help build a $1 billion startup, and has taught it at Stanford.</span></p></div>
+        <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep" type="button" data-a="ix-next">Take me for a spin ${ARROW}</button></span></div></div>`
+    : p.door ? `<div class="ix-say ask door"><p class="ix-bub" data-mouth="${p.mouth}">${p.say}</p>
+        <div class="ix-doors">${DOOR.tiles.map(([t], j) => `<button class="ix-rep${(S.a.door === 'have') === !j && S.a.door ? ' on' : ''}" type="button" data-a="ix-door" data-door="${j ? 'new' : 'have'}">${t}</button>`).join('')}</div>
+        <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span></span></div></div>`
+    : `<div class="ix-say${p.ask ? ' ask' : ''}">${p.cap ? `<p class="ix-cap">${p.cap}</p>` : ''}<p class="ix-bub"${p.mouth ? ` data-mouth="${p.mouth}"` : ''}>${p.more && S.ib ? p.more : p.say}${p.sub && !(p.more && S.ib) ? `<small>${p.sub}</small>` : ''}</p>${p.side && S.ib ? shouts(p.side, true) : ''}
+        <div class="ix-you">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : '<span></span>'}<span class="ix-reps">${p.song && S.ib ? `<button class="ix-rep soft" type="button" data-a="song-no">Not now</button><button class="ix-rep" type="button" data-a="song-yes">Yes, play it ♪</button>` : p.ask ? `<button class="ix-rep soft" type="button" data-a="ix-maybe">I’m not sure</button><button class="ix-rep" type="button" data-a="ix-yes">Yes, there is</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${(p.more || p.side) && S.ib ? p.you2 : p.you}</button>`}</span></div></div>`}
+  </section>`;
+  const nx = IX[i + 1]; if (nx) { const im = new Image(); im.src = `/img/comic/${nx.img}.webp`; }
+  if (i === 0) ev('intro_seen');
+}
+let ixFrom = -1, ixDir = 1, ixSwiped = 0;
+let ixBusy = false;
+IX.forEach(p => { const im = new Image(); im.src = `/img/comic/${p.img}.webp`; });
+/* a page's second beat, forward or back, happens in place: the balloon flips to the other words */
+/* the crowd shouts back: three separate shouts, each its own lettering, popping in one after another */
+const shouts = (list, still) => `<div class="ix-shouts${still ? ' still' : ''}" aria-live="polite">${list.map((t, i) => `<p class="ix-sh sh${i + 1}" style="--d:${still ? 0 : 120 + i * 420}ms"><span>${t}</span></p>`).join('')}</div>`;
+function ixBeat(on) { const p = IX[S.ip || 0], bub = app.querySelector('.ix-say .ix-bub'), b = app.querySelector('[data-a=ix-next]'), dir = on ? 1 : -1; S.ib = on ? 1 : 0; keep();
+  if (p.more && bub) bub.animate([{ transform: 'none', opacity: 1 }, { transform: `rotateX(${80 * dir}deg) scale(.9)`, opacity: 0 }], { duration: 190, easing: 'ease-in' }).onfinish = () => {
+    bub.innerHTML = on ? p.more : p.say + (p.sub ? `<small>${p.sub}</small>` : ''); fitInk();
+    bub.animate([{ transform: `rotateX(${-80 * dir}deg) scale(.9)`, opacity: 0 }, { transform: `rotateX(${8 * dir}deg) scale(1.03)`, opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1.2)' }); };
+  if (p.side) { if (on) bub.insertAdjacentHTML('afterend', shouts(p.side)); else { const sd = app.querySelector('.ix-shouts'); if (sd) sd.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.9)' }], { duration: 220, easing: 'ease-in' }).onfinish = () => sd.remove(); } }
+  const reps = app.querySelector('.ix-reps');
+  if (p.song && reps) { reps.style.opacity = 0; setTimeout(() => { reps.innerHTML = on ? `<button class="ix-rep soft" type="button" data-a="song-no">Not now</button><button class="ix-rep" type="button" data-a="song-yes">Yes, play it ♪</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${p.you}</button>`;
+    reps.style.opacity = ''; [...reps.children].forEach((x, i) => (x.style.animation = 'none', x.animate([{ opacity: 0, transform: 'translateX(20px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 80, easing: 'cubic-bezier(.3,1.6,.5,1)', fill: 'backwards' }))); }, 380); return; }
+  if (b) { b.style.opacity = 0; setTimeout(() => { b.textContent = on ? p.you2 : p.you; b.style.opacity = ''; b.animate([{ opacity: 0, transform: `translateX(${20 * dir}px) scale(.8)` }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, 380); } }
+function ixGo(d) { if (d < 0 && S.ib) return ixBeat(0); const n = Math.max(0, Math.min(IX.length - 1, (S.ip || 0) + d)); if (n === (S.ip || 0) || ixBusy) return; ixBusy = true; S.ib = 0;
+  const sec = app.querySelector('.ix'); if (sec) sec.classList.add(d > 0 ? 'leave' : 'leaveb');
+  setTimeout(() => { ixFrom = S.ip || 0; ixDir = d; S.ip = n; keep(); ixBusy = false; render(); }, sec ? 230 : 0); }
+/* swipe through the pages: left for the next, right to go back (never past the question unanswered) */
+(() => { let x0 = null, y0 = 0, art = null, say = null;
+  app.addEventListener('pointerdown', e => { if (!e.target.closest('.ix') || e.target.closest('a,button,.brand')) return; x0 = e.clientX; y0 = e.clientY; art = app.querySelector('.ix-art'); say = app.querySelector('.ix-say,.ix-title'); [art, say].forEach(el => el && (el.style.transition = 'none')); });
+  app.addEventListener('pointermove', e => { if (x0 === null || !art) return; const dx = e.clientX - x0; if (Math.abs(dx) > 6) { art.style.transform = `translateX(${dx * .25}px) scale(1.03) rotate(${dx * .008}deg)`; if (say) say.style.transform = `perspective(900px) translateX(${dx * .7}px) rotateY(${dx * .04}deg)`; } });
+  const up = e => { if (x0 === null) return; const dx = e.clientX - x0, dy = e.clientY - y0, p = IX[S.ip || 0]; x0 = null; [art, say].forEach(el => { if (el) { el.style.transition = 'transform .35s cubic-bezier(.3,1.5,.5,1)'; el.style.transform = ''; } });
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { ixSwiped = Date.now(); if (dx < 0 && !p.ask && !p.play && !p.door && !p.pitch) ixGo(1); else if (dx > 0) ixGo(-1); } };
+  app.addEventListener('pointerup', up); app.addEventListener('pointercancel', () => { x0 = null; if (art) art.style.transform = ''; });
+})();
+
+/* tap-first: answers to tap (Mystica fits them to what they’ve said); talking or typing only if they want */
+/* ---------- first: skip a stone into the middle circle. Pull back to aim and set power; let go to throw.
+   After two learning throws the lake plays its part: a frog, the wind or a fish changes the throw, and each shows a tell first, so you aim for what’s coming ---------- */
+const LOGO = '<span class="lg-from">from</span><img class="lg-av" src="/img/brand-avatar.webp" alt="" width="34" height="34"><span class="lg-w">midlife <i>mystic</i></span>';
+const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+function game() {
+  app.innerHTML = `<section class="lake">
+    <canvas id="pond" aria-hidden="true"></canvas>
+    <div class="lake-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a><button class="ix-back lk-back" type="button" data-a="ix-again">${BACK}Back</button></div>
+    <div class="lake-words"><p class="lk-play">Play</p><svg class="sk-logo sk-head" viewBox="0 0 320 130" role="img" aria-label="Starskip"><defs><linearGradient id="skg" x1="0" x2="1"><stop offset="0" stop-color="#f4ec4b"/><stop offset=".5" stop-color="#f15fa8"/><stop offset="1" stop-color="#ed248e"/></linearGradient></defs><path d="M282 14 l6 13 14 2 -10 10 2.5 14 -12.5 -7 -12.5 7 2.5 -14 -10 -10 14 -2z" fill="#f4ec4b" stroke="#0b0820" stroke-width="3" stroke-linejoin="round"/><text x="156" y="96" text-anchor="middle" class="sk-word">STARSKIP</text></svg></div>
+    <div class="lk-stars" aria-label="Stars left" hidden></div><div class="lk-tries" aria-hidden="true">3 tries</div><div class="lk-wind" aria-hidden="true"><span>Wind</span><i></i></div><p class="lk-rule"><img class="lk-face" src="/img/mystica-face.webp" alt="Mystica" width="34" height="34"><span>Hit the center ring to win <b>${MINUTES} minutes</b> with me.</span></p><div class="lk-mid" aria-hidden="true">Win ${MINUTES} minutes with Mystica</div>
+    <div class="hint" aria-live="polite"></div>
+    <button class="sr" type="button" data-a="throw">Throw the star</button>
+  </section>`;
+  const c = app.querySelector('#pond'), x = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), hint = app.querySelector('.hint');
+  // the painted rings: their middle in the picture, mapped through background-size: cover
+  const IMG = [1152, 2064], RING = [587, 1025], RX_IMG = 112, RY_IMG = 22;
+  let TX0, TY0, RX, RY, HZ, TZ, TX, K;
+  const HY = .8;
+  const sy = z => HZ + (HY - HZ) / (1 + .9 * z), ss = z => 1 / (1 + .9 * z), sx = (wx, z) => .5 + wx * ss(z) * K;
+  const size = () => { c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+    const sc = Math.max(innerWidth / IMG[0], innerHeight / IMG[1]), ox = (innerWidth - IMG[0] * sc) / 2, oy = (innerHeight - IMG[1] * sc) / 2;
+    TX0 = (RING[0] * sc + ox) / innerWidth; TY0 = (RING[1] * sc + oy) / innerHeight; RX = RX_IMG * sc / innerWidth; RY = RY_IMG * sc / innerHeight;
+    HZ = Math.min(.4, TY0 - .08); TZ = ((HY - HZ) / (TY0 - HZ) - 1) / .9; K = .5 * Math.min(1, innerHeight / innerWidth / 1.7) * 1.2; TX = (TX0 - .5) / (ss(TZ) * K); };
+  const mid = app.querySelector('.lk-mid'), starsEl = app.querySelector('.lk-stars'), windEl = app.querySelector('.lk-wind');
+  const place = () => { mid.style.left = windEl.style.left = TX0 * 100 + '%'; mid.style.top = windEl.style.top = (TY0 * 100) + '%'; };
+  let left3 = 3; const paintStars = () => { starsEl.innerHTML = [0, 1, 2].map(i => `<i class="${i < left3 ? 'on' : ''}">★</i>`).join(''); };
+  size(); place(); paintStars(); addEventListener('resize', () => { size(); place(); });
+  const DECAY = .6, rings = [], drops = [], marks = [];
+  let st = 'ready', tries = 0, drag = null, fly = null, shake = 0, phase = 'train', windStr = .85, windSide = Math.random() < .5 ? -1 : 1;
+  let sayN = 0;   // one line hands over to the next: the old one eases out before the new one eases in
+  const say = (t, cls = '') => { const n = ++sayN, put = () => { if (n !== sayN) return; hint.className = 'hint ' + cls; hint.innerHTML = t; void hint.offsetWidth; hint.classList.add('on'); };
+    if (hint.classList.contains('on') && hint.innerHTML !== t) { hint.classList.remove('on'); setTimeout(put, 380); } else put(); };
+  const tutor = () => phase === 'train';
+  // what the lake does next: chosen before each throw, its tell shown while you aim
+  let ev_ = null;
+  const pickNext = () => { setTimeout(() => { windEl.classList.toggle('on', !!(ev_ && ev_.kind === 'wind')); if (ev_ && ev_.kind === 'wind') { windEl.style.setProperty('--s', ev_.side); windEl.style.setProperty('--w', (.4 + ev_.str * .6).toFixed(2)); } });
+    if (phase === 'train') ev_ = null;
+    else if (phase === 'frog') ev_ = { kind: 'frog', side: Math.random() < .5 ? -1 : 1, str: 1, surprise: true };   // no warning: it just happens
+    else ev_ = { kind: 'wind', side: windSide, str: windStr };
+  };
+  const plan = (dx, dy) => {
+    const L = Math.min(1, Math.hypot(dx, dy) / (innerHeight * .28)), ang = Math.atan2(-dx, Math.max(8, dy));
+    return { L, ang, d0: L * 5.2 * (1 - DECAY) };
+  };
+  const smooth = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+  const hops = (p, e) => {   // the path, then what the lake does to it
+    const out = []; let z = 0, wx = 0, d = p.d0; for (let i = 0; i < 7 && d > .03; i++) { const nz = z + d * Math.cos(p.ang), nx = wx + d * Math.sin(p.ang) * 1.6; out.push([z, wx, nz, nx, d]); z = nz; wx = nx; d *= DECAY; }
+    if (!e) return out;
+    const tot = out.length ? out[out.length - 1][2] : 1, bend = (zz, xx) => { const f = Math.max(0, zz) / Math.max(.5, tot);
+      if (e.kind === 'frog') { const zc = e.zc = Math.max(.35, tot * .42); return [zz, xx - e.side * .85 * e.str * smooth((zz - zc) / Math.max(.3, tot * .3))]; }   // nothing until the frog hits it, then it’s knocked away
+      if (e.kind === 'wind') return [zz, xx + e.side * .9 * e.str * Math.pow(f, 1.4)];          // a steady push, more the longer it flies
+      return [zz + .7 * e.str * smooth((f - .5) / .15), xx]; };                                   // the fish bumps it on: further
+    return out.map(([z0, x0, z1, x1, d]) => [...bend(z0, x0), ...bend(z1, x1), d]);
+  };
+  function drawTarget(tm) {
+    const W2 = c.width, H2 = c.height, cx = TX0 * W2, cy = TY0 * H2, rx = RX * W2, ry = RY * H2, pu = .5 + .5 * Math.sin(tm / 380);
+    const g = x.createRadialGradient(cx, cy, 0, cx, cy, rx); g.addColorStop(0, `rgba(244,236,75,${.3 + .2 * pu})`); g.addColorStop(1, 'rgba(244,236,75,0)');
+    x.save(); x.translate(cx, cy); x.scale(1, ry / rx); x.fillStyle = g; x.beginPath(); x.arc(0, 0, rx, 0, 6.3); x.fill(); x.restore();
+    x.strokeStyle = `rgba(255,226,160,${.55 + .35 * pu})`; x.lineWidth = 2 * dpr; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 6.3); x.stroke();
+  }
+  // the star you throw: five gold points, glowing, spinning in flight, with a shadow on the water
+  const stone = (px, py, sc, rot, lift, glow) => { const W2 = c.width, H2 = c.height, r = 15 * sc * dpr, X = px * W2, Y = py * H2, y2 = Y - lift * H2;
+    x.fillStyle = `rgba(255,140,200,${.28 - Math.min(.2, lift * 2)})`; x.beginPath(); x.ellipse(X, Y + r * .9, r * (1 - lift), r * .28 * (1 - lift), 0, 0, 6.3); x.fill();
+    const gl = .55 + (glow || 0), h = x.createRadialGradient(X, y2, 0, X, y2, r * 3.6); h.addColorStop(0, `rgba(244,236,75,${.5 * gl})`); h.addColorStop(.45, `rgba(237,36,142,${.18 * gl})`); h.addColorStop(1, 'rgba(237,36,142,0)');
+    x.fillStyle = h; x.beginPath(); x.arc(X, y2, r * 3.6, 0, 6.3); x.fill();
+    star3d(X, y2, r, rot, lift); };
+  /* a faceted gold star in 3D: upright and turning gently while you aim, tipped forward and spinning like a thrown star in flight */
+  const SP = []; for (let i = 0; i < 10; i++) { const a2 = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? .46 : 1.15; SP.push([Math.cos(a2) * rr, Math.sin(a2) * rr, 0]); }
+  function star3d(X, Y, r, rot, lift) { const now = performance.now(), flying = !!rot;
+    const spin = flying ? rot * .22 : 0, tilt = flying ? .95 + .05 * Math.sin(rot * .2) : .28, yaw = flying ? .12 : .55 * Math.sin(now / 650);
+    const cs = Math.cos(spin), sn = Math.sin(spin), ct = Math.cos(tilt), st2 = Math.sin(tilt), cy = Math.cos(yaw), sy2 = Math.sin(yaw);
+    const T = ([px, py, pz]) => { let a1 = px * cs - py * sn, b1 = px * sn + py * cs, c1 = pz;            // spin in its own plane
+      let b2 = b1 * ct - c1 * st2, c2 = b1 * st2 + c1 * ct;                                                    // tip forward
+      let a3 = a1 * cy + c2 * sy2, c3 = -a1 * sy2 + c2 * cy; return [a3, b2, c3]; };                           // turn
+    const D = .34, F = T([0, 0, D]), B = T([0, 0, -D]), P = SP.map(T), faces = [];
+    for (let i = 0; i < 10; i++) { const p1 = P[i], p2 = P[(i + 1) % 10]; faces.push([F, p1, p2], [B, p2, p1]); }
+    const L = [-.45, -.6, .66], shade = f => { const [a, b, c2] = f, u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c2[0] - a[0], c2[1] - a[1], c2[2] - a[2]];
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], m = Math.hypot(...n) || 1; return { nz: n[2] / m, d: (n[0] * L[0] + n[1] * L[1] + n[2] * L[2]) / m, z: (a[2] + b[2] + c2[2]) / 3 }; };
+    const list = faces.map(f => ({ f, ...shade(f) })).filter(o => o.nz > 0).sort((p, q) => p.z - q.z);
+    x.save(); x.translate(X, Y); x.shadowColor = 'rgba(244,236,75,.8)'; x.shadowBlur = r * .7;
+    x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p[0] * r, p[1] * r) : x.moveTo(p[0] * r, p[1] * r)); x.closePath(); x.fillStyle = '#f0a040'; x.fill(); x.shadowBlur = 0;
+    for (const o of list) { const k = Math.max(0, Math.min(1, .5 + .5 * o.d)); x.beginPath(); o.f.forEach((p, i) => i ? x.lineTo(p[0] * r, p[1] * r) : x.moveTo(p[0] * r, p[1] * r)); x.closePath();
+      const col = `rgb(${Math.round(232 + 23 * k)},${Math.round(150 + 100 * k)},${Math.round(50 + 170 * k * k)})`; x.fillStyle = col; x.fill(); x.lineWidth = Math.max(.8, r * .02); x.strokeStyle = col; x.stroke(); }
+    { const sp = x.createRadialGradient(-r * .25, -r * .3, 0, -r * .25, -r * .3, r * .7); sp.addColorStop(0, 'rgba(255,255,245,.85)'); sp.addColorStop(1, 'rgba(255,255,245,0)'); x.save(); x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p[0] * r, p[1] * r) : x.moveTo(p[0] * r, p[1] * r)); x.closePath(); x.clip(); x.fillStyle = sp; x.fillRect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.6); x.restore(); }
+    x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p[0] * r, p[1] * r) : x.moveTo(p[0] * r, p[1] * r)); x.closePath(); x.lineWidth = Math.max(1, r * .05); x.strokeStyle = 'rgba(120,60,10,.6)'; x.stroke();
+    x.restore(); }
+  function splash(px, py, sc, tm, n = 9) { rings.push({ x: px, y: py, s: sc, t: tm });
+    for (let i = 0; i < n; i++) drops.push({ x: px, y: py, vx: (Math.random() - .5) * .05 * sc, vy: -(.05 + Math.random() * .07) * sc, t: tm, s: sc });
+    if (navigator.vibrate) navigator.vibrate(8); }
+  // the three tells and their moments
+  const FZ = 1.5;   // where the frog sits, and the fish waits
+  function frog(px, py, sc, a = 1) { const W2 = c.width, H2 = c.height, X = px * W2, Y = py * H2, r = 14 * sc * dpr;
+    x.globalAlpha = a; x.fillStyle = '#5fae6b'; x.beginPath(); x.ellipse(X, Y, r * 1.2, r * .8, 0, 0, 6.3); x.fill();
+    x.fillStyle = '#7fd08a'; [-1, 1].forEach(s2 => { x.beginPath(); x.arc(X + s2 * r * .55, Y - r * .65, r * .38, 0, 6.3); x.fill(); });
+    x.fillStyle = '#1b1530'; [-1, 1].forEach(s2 => { x.beginPath(); x.arc(X + s2 * r * .55, Y - r * .68, r * .17, 0, 6.3); x.fill(); }); x.globalAlpha = 1; }
+  function pad(px, py, sc) { const W2 = c.width, H2 = c.height, r = 24 * sc * dpr; x.fillStyle = 'rgba(70,140,90,.9)'; x.beginPath(); x.ellipse(px * W2, py * H2, r * 1.3, r * .42, 0, .35, 6.0); x.lineTo(px * W2, py * H2); x.fill(); }
+  function tells(tm) {
+    if (!ev_) return; const W2 = c.width, H2 = c.height, t = tm / 1000;
+    if (ev_.kind === 'frog') {
+      const fy = sy(FZ), s0 = ss(FZ) * 2.4, fl = fly && fly.frog;
+      if (ev_.surprise) { const H = fly && fly.hit; if (H) { const t2 = (tm - fly.t0) / 1000 - H.t, LEAP = .5;   // leaps in from the side, lands on the star’s path just as the star arrives
+          const zf = H.z, sc = ss(zf) * 2.6, from = H.x + ev_.side * 3.6, to = H.x - ev_.side * 1.8;
+          if (t2 > -LEAP && t2 < 0) { const u = 1 + t2 / LEAP; frog(sx(from + (H.x - from) * u, zf), sy(zf) - Math.sin(u * Math.PI) * .13, sc); }
+          else if (t2 >= 0 && t2 < .45) { const u = t2 / .45; frog(sx(H.x + (to - H.x) * u, zf), sy(zf) - Math.sin(u * Math.PI) * .05, sc * (1 - .2 * u)); } } }
+      else { const fx = sx(ev_.side * 1.25, FZ);
+        if (!fl) { pad(fx, fy + .004, s0); frog(fx, fy - .006 * Math.abs(Math.sin(t * 2.4)), s0); }
+        else { const u = Math.min(1, (tm - fl) / 650), ex = sx(-ev_.side * 1.25, FZ); pad(fx, fy + .004, s0); pad(ex, fy + .004, s0); frog(fx + (ex - fx) * u, fy - Math.sin(u * Math.PI) * .09, s0); } }
+    }
+    if (ev_.kind === 'wind') {   // cosmic wind: star dust streams across the lake the way it blows, with faint cat’s-paws on the water
+      const n = Math.round(26 + 40 * ev_.str), cols = ['255,214,130', '255,140,200', '200,170,255'];
+      x.save(); x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
+      for (let i = 0; i < n; i++) { const z = .25 + ((i * .618) % 1) * 2.9, sp = (t * (.1 + .08 * ev_.str) * (1 + (i % 5) * .12) + i * .137) % 1, xw = ev_.side * (-2.4 + 4.8 * sp);
+        const lift = .02 + ((i * .37) % 1) * .1 + Math.sin(t * 1.3 + i) * .012, X = sx(xw, z) * W2, Y = (sy(z) - lift * ss(z)) * H2, a2 = Math.sin(sp * Math.PI), r = (1 + (i % 3) * .6) * dpr * (.6 + ss(z)), tail = (14 + 26 * ev_.str) * ss(z) * dpr * 1.4;
+        const g = x.createLinearGradient(X - ev_.side * tail, Y, X, Y); g.addColorStop(0, `rgba(${cols[i % 3]},0)`); g.addColorStop(1, `rgba(${cols[i % 3]},${.55 * a2})`);
+        x.strokeStyle = g; x.lineWidth = r * 1.4; x.beginPath(); x.moveTo(X - ev_.side * tail, Y + Math.sin(t * 2 + i) * r); x.lineTo(X, Y); x.stroke();
+        x.fillStyle = `rgba(255,250,235,${.9 * a2})`; x.beginPath(); x.arc(X, Y, r, 0, 6.3); x.fill(); }
+      for (let i = 0; i < 5; i++) { const z = .6 + i * .55, sp = (t * .07 * (1 + ev_.str) + i * .29) % 1, xw = ev_.side * (-2 + 4 * sp), X = sx(xw, z) * W2, Y = sy(z) * H2, w = 60 * ss(z) * dpr * 2;
+        x.strokeStyle = `rgba(220,230,255,${.13 * Math.sin(sp * Math.PI)})`; x.lineWidth = 1.2 * dpr; x.beginPath(); x.ellipse(X, Y, w, w * .08, 0, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); }
+      x.restore();
+    }
+    if (ev_.kind === 'fish') {   // bubbles rise where a fish is waiting
+      const bz = 1.9, X = sx(0, bz) * W2, Y = sy(bz) * H2;
+      for (let i = 0; i < 6; i++) { const u = (t * .9 + i / 6) % 1; x.strokeStyle = `rgba(255,255,255,${.7 * (1 - u)})`; x.lineWidth = 1.4 * dpr; x.beginPath(); x.arc(X + Math.sin(i * 2.1 + t) * 10 * dpr, Y - u * 12 * dpr, (3 + i % 3 * 1.5) * dpr, 0, 6.3); x.stroke(); }
+      if (fly && fly.fish) { const u = Math.min(1, (tm - fly.fish) / 600); if (u < 1) { const fxp = X + (u - .5) * 60 * dpr, fyp = Y - Math.sin(u * Math.PI) * 50 * dpr;
+        x.save(); x.translate(fxp, fyp); x.rotate((u - .5) * 2); x.fillStyle = '#ff9a5a'; x.beginPath(); x.ellipse(0, 0, 13 * dpr, 6 * dpr, 0, 0, 6.3); x.fill(); x.beginPath(); x.moveTo(-11 * dpr, 0); x.lineTo(-20 * dpr, -7 * dpr); x.lineTo(-20 * dpr, 7 * dpr); x.fill(); x.restore(); } }
+    }
+  }
+  /* where it lands: that ring lights up; the middle bursts into a celebration */
+  const RINGS = [1, 2.1, 3.25, 4.4], glows = [], booms = [];
+  function glowRing(ex, ey, ok) { const d = Math.hypot((ex - TX0) / RX, (ey - TY0) / RY), k = ok ? 0 : RINGS.findIndex(r => d <= r); if (k < 0) return;
+    const t = performance.now(); glows.push({ k, t, ok });
+    if (ok) { for (let i = 0; i < 3; i++) booms.push({ t: t + i * 220, ring: true }); for (let i = 0; i < 46; i++) { const a = Math.random() * 6.3, v = .25 + Math.random() * .75; booms.push({ t, a, v, c: ['#f4ec4b', '#ed248e', '#fff6e8', '#ff8cc6'][i % 4], r: 2 + Math.random() * 4 }); } } }
+  function drawGlows(tm) { const W2 = c.width, H2 = c.height, cx = TX0 * W2, cy = TY0 * H2;
+    for (const g of glows) { const age = (tm - g.t) / 1000, life = g.ok ? 1.8 : 1.3; if (age > life || age < 0) continue; const a = (1 - age / life) ** 1.2, R = RINGS[g.k], r0 = g.k ? RINGS[g.k - 1] : 0;
+      x.save(); x.translate(cx, cy); x.scale(1, RY / RX); x.globalCompositeOperation = 'lighter';
+      const gr = x.createRadialGradient(0, 0, r0 * RX * W2, 0, 0, R * RX * W2); gr.addColorStop(0, `rgba(244,236,75,${(g.ok ? .55 : .14) * a})`); gr.addColorStop(1, `rgba(237,36,142,${(g.ok ? .35 : .22) * a})`);
+      x.fillStyle = gr; x.beginPath(); x.arc(0, 0, R * RX * W2, 0, 6.3); if (r0) x.arc(0, 0, r0 * RX * W2, 0, 6.3, true); x.fill('evenodd');
+      x.lineWidth = (g.ok ? 5 : 3.5) * dpr / (RY / RX) ** .5; x.strokeStyle = g.ok ? `rgba(255,246,180,${a})` : `rgba(255,170,215,${.9 * a})`; x.shadowColor = g.ok ? '#f4ec4b' : '#ed248e'; x.shadowBlur = 18 * dpr;
+      x.beginPath(); x.arc(0, 0, R * RX * W2, 0, 6.3); x.stroke(); x.restore(); }
+    for (const b of booms) { const age = (tm - b.t) / 1000; if (age < 0 || age > 1.6) continue;
+      if (b.ring) { const rr = (1 + age * 7) * RX * W2; x.save(); x.globalCompositeOperation = 'lighter'; x.strokeStyle = `rgba(255,236,140,${.8 * (1 - age / 1.6)})`; x.lineWidth = 4 * dpr * (1 - age / 1.6) + 1; x.beginPath(); x.ellipse(cx, cy, rr, rr * RY / RX, 0, 0, 6.3); x.stroke(); x.restore(); continue; }
+      const px = cx + Math.cos(b.a) * b.v * age * 260 * dpr, py = cy + Math.sin(b.a) * b.v * age * 200 * dpr - (1 - (1 - age) ** 2) * 160 * dpr + age * age * 140 * dpr;
+      x.globalAlpha = Math.max(0, 1 - age / 1.6); x.fillStyle = b.c; x.save(); x.translate(px, py); x.rotate(age * 6 + b.a); x.beginPath();
+      for (let i = 0; i < 10; i++) { const rr = (i % 2 ? .45 : 1) * b.r * dpr * 1.6, aa = -Math.PI / 2 + i * Math.PI / 5; i ? x.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr) : x.moveTo(Math.cos(aa) * rr, Math.sin(aa) * rr); }
+      x.fill(); x.restore(); x.globalAlpha = 1; } }
+  function frame(tm) {
+    const W2 = c.width, H2 = c.height; x.clearRect(0, 0, W2, H2);
+    drawTarget(tm); tells(tm); drawGlows(tm);
+    for (const m of marks) { x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.arc(m[0] * W2, m[1] * H2, 2.5 * dpr, 0, 6.3); x.fill(); }
+    for (const r of rings) { const age = (tm - r.t) / 1000; if (age > 1.1) continue; const rr = (5 + 42 * age) * r.s * dpr;
+      x.strokeStyle = `rgba(255,240,250,${.32 * (1 - age / 1.1) ** 1.5})`; x.lineWidth = 1.1 * dpr; x.beginPath(); x.ellipse(r.x * W2, r.y * H2, rr, rr * .27, 0, 0, 6.3); x.stroke(); }
+    for (const d of drops) { const age = (tm - d.t) / 1000; if (age > .6) continue;
+      x.fillStyle = `rgba(255,255,255,${.5 * (1 - age / .6)})`; x.beginPath(); x.arc((d.x + d.vx * age * 4) * W2, (d.y + d.vy * age * 4 + .25 * age * age * d.s) * H2, 1.6 * dpr * d.s + .5, 0, 6.3); x.fill(); }
+    const home = [.5, HY];
+    if (st === 'ready') {
+      stone(home[0], home[1] - (shake > tm ? .01 * Math.abs(Math.sin((shake - tm) / 40)) : 0), 1.5, 0, 0, .45 + .3 * Math.sin(tm / 400));
+      if (tutor() && !tries) {   // a ghost finger shows the move: press, pull back, let go
+        const u = (tm / 1000) % 2.6, pull = u < .3 ? 0 : u < 1.5 ? Math.sin(Math.min(1, (u - .3) / 1.2) * Math.PI / 2) : u < 1.7 ? 1 - (u - 1.5) / .2 : 0;
+        const fx = home[0] * W2 + pull * 18 * dpr, fy = home[1] * H2 + pull * 120 * dpr, a = u < 1.7 ? .85 : 0;
+        x.fillStyle = `rgba(255,255,255,${.25 * a})`; x.strokeStyle = `rgba(255,255,255,${.8 * a})`; x.lineWidth = 2 * dpr; x.beginPath(); x.arc(fx, fy + 22 * dpr, 17 * dpr, 0, 6.3); x.fill(); x.stroke();
+      }
+    }
+    if (st === 'drag') {
+      const p = plan(drag.dx, drag.dy), k = p.L, px = home[0] + drag.dx / innerWidth * .6, py = home[1] + Math.min(.09, Math.max(0, drag.dy / innerHeight * .4));
+      x.strokeStyle = `rgba(255,255,255,${.35 + .4 * k})`; x.lineWidth = (1 + 2 * k) * dpr; x.beginPath(); x.moveTo((home[0] - .07) * W2, home[1] * H2); x.lineTo(px * W2, py * H2); x.lineTo((home[0] + .07) * W2, home[1] * H2); x.stroke();
+      if (tutor()) {   // learning throws: see where it will land
+        const hs = hops(p, null); hs.forEach(([z0, x0, z1, x1], i) => { x.fillStyle = 'rgba(244,236,75,.8)'; for (let j = 1; j <= 6; j++) { const f = j / 6, z = z0 + (z1 - z0) * f, wx = x0 + (x1 - x0) * f; x.beginPath(); x.arc(sx(wx, z) * W2, (sy(z) - Math.sin(f * Math.PI) * .03 * ss(z) * (1 - i * .2)) * H2, 1.8 * dpr, 0, 6.3); x.fill(); } });
+        const end = hs[hs.length - 1] || [0, 0, 0, 0], ex = sx(end[3], end[2]), ey = sy(end[2]), ok = inMiddle(ex, ey);
+        x.strokeStyle = ok ? '#f4ec4b' : 'rgba(255,255,255,.8)'; x.lineWidth = 2 * dpr; x.beginPath(); x.ellipse(ex * W2, ey * H2, 10 * dpr, 3.5 * dpr, 0, 0, 6.3); x.stroke();
+        say(ok ? '<b>Let go!</b>' : zOf(ey) < TZ - .4 ? 'pull back <b>further</b>' : zOf(ey) > TZ + .4 ? '<b>ease off</b> a little' : ex > TX0 ? 'slide a little <b>right</b>' : 'slide a little <b>left</b>', ok ? 'gold' : '');
+      }
+      stone(px, py, 1.5, 0, 0, tutor() ? 0 : .2 * k);
+    }
+    if (st === 'fly') {
+      const t = (tm - fly.t0) / 1000; let acc = 0, done = true;
+      if (ev_ && ev_.kind === 'frog' && fly.hit && !fly.frog && t >= fly.hit.t) { fly.frog = tm; splash(sx(fly.hit.x, fly.hit.z), sy(fly.hit.z), ss(fly.hit.z) * 1.6, tm, 5); if (navigator.vibrate) navigator.vibrate(30); }
+      if (ev_ && ev_.kind === 'fish' && !fly.fish && t > fly.dur * .45) fly.fish = tm;
+      for (let i = 0; i < fly.h.length; i++) { const [z0, x0, z1, x1, d] = fly.h[i], dur = .16 + .42 * Math.sqrt(d / fly.h[0][4]);
+        if (t < acc + dur) { const f = (t - acc) / dur, z = z0 + (z1 - z0) * f, wx = x0 + (x1 - x0) * f; stone(sx(wx, z), sy(z), 1.5 * ss(z) + .1, t * 22, Math.sin(f * Math.PI) * (.06 * d / fly.h[0][4] + .008) * ss(z), 0); done = false; break; }
+        acc += dur; if (fly.n <= i) { fly.n = i + 1; splash(sx(x1, z1), sy(z1), ss(z1) * 1.1, tm, 2); } }
+      if (done) { st = 'rest'; const e = fly.h[fly.h.length - 1] || [0, 0, 0, 0]; const ex = sx(e[3], e[2]), ey = sy(e[2]); marks.push([ex, ey]); landed(ex, ey); }
+    }
+    if (app.querySelector('#pond') === c) requestAnimationFrame(frame);
+  }
+  const zOf = ey => ((HY - HZ) / Math.max(.001, ey - HZ) - 1) / .9;
+  const inMiddle = (ex, ey) => ((ex - TX0) / RX) ** 2 + ((zOf(ey) - TZ) / .4) ** 2 <= 1;
+  function landed(ex, ey) {
+    const ok = inMiddle(ex, ey); glowRing(ex, ey, ok); tries++; ev('throw', { try: tries, ok, phase });
+    const off = zOf(ey) < TZ - .4 ? 'A little short.' : zOf(ey) > TZ + .4 ? 'A little far.' : ex > TX0 ? 'Just right of it.' : 'Just left of it.';
+    if (phase === 'train') {
+      if (!ok) { say(`${off} <span>Try again: the dots show where it’ll land.</span>`); setTimeout(() => { st = 'ready'; }, 700); return; }
+      say('<b>That’s it!</b> <span>Now for real. No dots this time.</span>', 'gold'); phase = 'frog'; setTimeout(showStars, 700); setTimeout(() => lake.classList.add('playing'), 1400); pickNext(); setTimeout(() => { st = 'ready'; }, 900); return;
+    }
+    if (ok) { lake.classList.add('winning', 'flash'); setTimeout(() => lake.classList.remove('flash'), 700); say('<b>Right in the middle!</b>', 'gold big'); mid.classList.add('hit'); if (navigator.vibrate) navigator.vibrate([20, 60, 30]);
+      S.won = true; S.skips = 5; S.left = MINUTES * 60; S.cap = S.left; keep(); ev('won', { tries }); setTimeout(badge, 1900); return; }
+    left3--; { const lost = starsEl.children[left3]; if (lost) { const r = lost.getBoundingClientRect(), f = document.createElement('i'); f.className = 'lk-fly'; f.textContent = '★'; f.style.left = r.left + 'px'; f.style.top = r.top + 'px'; document.body.append(f);   // the lost star flies off, so it’s clear
+        f.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(-10px,-12px) scale(2.2)', opacity: 1, offset: .2 }, { transform: 'translate(10px,40px) scale(2) rotate(90deg)', opacity: 1, offset: .45 }, { transform: 'translate(60px,240px) scale(1.2) rotate(320deg)', opacity: 0 }], { duration: 1400, easing: 'cubic-bezier(.45,0,.8,.6)' }).onfinish = () => f.remove(); } }
+    paintStars(); if (left3 <= 0) { st = 'over'; say(`${off} <span>That was your last star.</span>`); setTimeout(over, 1500); return; }
+    if (phase === 'frog') { say('<b>Ha. A frog.</b> <span>Life throws things in your path. Allow for the unexpected.</span>'); phase = 'wind'; }
+    else { say(`The wind took it. ${off} <span>Aim into it.</span>`); windStr = Math.max(.3, windStr - .15); }   // fair, not impossible: it eases each miss
+    pickNext(); setTimeout(() => { st = 'ready'; if (phase === 'wind' && tries === 2) setTimeout(() => say('<span>Feel the wind.</span>'), 1600); }, 700);
+  }
+  /* out of stars: game over, then another chance, and the three stars fill back up one by one */
+  function over() {
+    st = 'over'; sayN++; hint.className = 'hint'; ev('game_over'); if (navigator.vibrate) navigator.vibrate([30, 60, 30]);
+    lake.insertAdjacentHTML('beforeend', `<div class="lose" role="dialog" aria-label="Game over"><p class="lose-t">Game over</p><p class="lose-s">You’re out of stars. But here’s another chance.</p>
+      <div class="lose-st" aria-hidden="true"><i>★</i><i>★</i><i>★</i></div><button class="ix-rep" type="button">Try again ${ARROW}</button></div>`);
+    const L = lake.querySelector('.lose'); L.querySelector('button').onclick = () => { ev('game_retry');
+      L.querySelectorAll('.lose-st i').forEach((s2, k) => setTimeout(() => s2.classList.add('on'), k * 280));
+      setTimeout(() => { L.classList.add('out'); setTimeout(() => { L.remove(); left3 = 0; paintStars();
+        [0, 1, 2].forEach(k => setTimeout(() => { left3 = k + 1; paintStars(); const st2 = starsEl.children[k]; st2?.animate([{ transform: 'scale(.2) rotate(-60deg)' }, { transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, k * 260));
+        setTimeout(() => { st = 'ready'; say('<b>3 more stars.</b> <span>Feel the wind.</span>'); }, 900); }, 380); }, 1100); };
+  }
+  function showStars() { starsEl.hidden = false; left3 = 0; paintStars();
+    [0, 1, 2].forEach(k => setTimeout(() => { left3 = k + 1; paintStars(); starsEl.children[k]?.animate([{ transform: 'scale(.2) rotate(-60deg)' }, { transform: 'scale(1.6)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, k * 220));
+    const tr = app.querySelector('.lk-tries'); setTimeout(() => tr.classList.add('on'), 700); setTimeout(() => tr.classList.remove('on'), 3600); }
+  const lake = app.querySelector('.lake');
+  lake.addEventListener('pointerdown', e => { if (st !== 'ready' || e.target.closest('a,button,.won,.lose')) return; e.preventDefault();
+    drag = { x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 }; st = 'drag'; app.querySelector('.lake-words').classList.add('away');
+    if (tutor()) say('now <b>pull back</b>'); else (sayN++, hint.className = 'hint'); try { lake.setPointerCapture(e.pointerId); } catch (_) {} });
+  lake.addEventListener('pointermove', e => { if (st === 'drag') { drag.dx = e.clientX - drag.x0; drag.dy = e.clientY - drag.y0; } });
+  const let_go = () => { if (st !== 'drag') return;
+    if (drag.dy < innerHeight * .04) { st = 'ready'; shake = performance.now() + 500; say('<b>pull back</b> on the star, then let go'); app.querySelector('.lake-words').classList.remove('away'); return; }
+    const h = hops(plan(drag.dx, drag.dy), ev_); let dur = 0; h.forEach(([, , , , d]) => { dur += .16 + .42 * Math.sqrt(d / h[0][4]); });
+    let hit = null; if (ev_ && ev_.kind === 'frog') { const raw = hops(plan(drag.dx, drag.dy), null); let acc = 0;   // when and where the star crosses the frog’s path
+      for (const [z0, x0, z1, x1, d] of raw) { const dd = .16 + .42 * Math.sqrt(d / raw[0][4]); if (ev_.zc >= z0 && ev_.zc <= z1) { const f = (ev_.zc - z0) / Math.max(.001, z1 - z0); hit = { t: acc + f * dd, z: ev_.zc, x: x0 + (x1 - x0) * f }; break; } acc += dd; }
+      if (!hit) hit = { t: dur * .4, z: ev_.zc, x: 0 }; }
+    fly = { h, t0: performance.now(), n: 0, dur, hit }; st = 'fly'; (sayN++, hint.className = 'hint'); };
+  lake.addEventListener('pointerup', let_go); lake.addEventListener('pointercancel', let_go);
+  lake.addEventListener('contextmenu', e => e.preventDefault());
+  game.go = (k = .7) => { if (st !== 'ready') return; drag = { dx: 0, dy: innerHeight * .28 * k }; st = 'drag'; let_go(); };
+  game.dbg = () => ({ TX0, TY0, RX, RY, TZ, TX, ev: ev_, tries, st }); if (location.hostname === 'localhost') { window.__game = game; window.__S = S; window.__render = render; }
+  say('<b>Press</b> the star and <b>pull back</b>');
+  requestAnimationFrame(frame);
+}
+/* you won: a badge lands over the lake */
+function prize() { game(); badge(true); }
+function badge(still) {
+  const lake = app.querySelector('.lake'); if (!lake || lake.querySelector('.won')) return;
+  const rays = Array.from({ length: 24 }, (_, k) => `<path d="M100 100 L${100 + 98 * Math.cos((k - .18) * Math.PI / 12)} ${100 + 98 * Math.sin((k - .18) * Math.PI / 12)} L${100 + 98 * Math.cos((k + .18) * Math.PI / 12)} ${100 + 98 * Math.sin((k + .18) * Math.PI / 12)}z"/>`).join('');
+  const seal = Array.from({ length: 32 }, (_, k) => { const a2 = k * Math.PI / 16, r = k % 2 ? 62 : 70; return `${100 + r * Math.cos(a2)},${100 + r * Math.sin(a2)}`; }).join(' ');
+  lake.insertAdjacentHTML('beforeend', `<div class="won${still ? ' still' : ''}" role="dialog" aria-label="You won ${MINUTES} minutes with Mystica">
+    <p class="won-top">Congratulations!</p><div class="won-badge"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="wg" cx=".4" cy=".35"><stop offset="0" stop-color="#fef1f8"/><stop offset=".55" stop-color="#f4ec4b"/><stop offset="1" stop-color="#f08a3c"/></radialGradient>
+        <radialGradient id="wv" cx=".4" cy=".35"><stop offset="0" stop-color="#5a2590"/><stop offset="1" stop-color="#22104a"/></radialGradient></defs>
+        <g class="won-rays" fill="rgba(244,236,75,.35)">${rays}</g>
+        <polygon points="${seal}" fill="url(#wg)" stroke="#0b0820" stroke-width="3.5" stroke-linejoin="round"/>
+        <clipPath id="wc"><circle cx="100" cy="100" r="52"/></clipPath><image href="/img/mystica-face.webp" x="48" y="48" width="104" height="104" clip-path="url(#wc)" preserveAspectRatio="xMidYMid slice"/>
+        <circle cx="100" cy="100" r="52" fill="none" stroke="#0b0820" stroke-width="3.5"/>
+        <g class="w-rib"><path d="M28 140 L172 140 L164 156 L172 172 L28 172 L36 156z" fill="#ed248e" stroke="#0b0820" stroke-width="3" stroke-linejoin="round"/><text x="100" y="164" class="w-n">${MINUTES} MINUTES</text></g></svg></div>
+    <p class="won-sub">Right in the middle!</p>
+    <p class="won-with">You won <b>${MINUTES} minutes</b> with Mystica.</p>
+    <div class="won-btns"><button class="ix-back" type="button" data-a="again">${BACK}Play again</button><button class="ix-rep" type="button" data-a="spend">Get started ${ARROW}</button></div>
+    ${still ? '' : Array.from({ length: 14 }, (_, k) => `<i class="won-s" style="--a:${k * 360 / 14}deg;--d:${110 + (k % 3) * 40}px;animation-delay:${.25 + (k % 4) * .04}s">✦</i>`).join('')}
+  </div>`);
+  const h = lake.querySelector('.hint'); if (h) h.className = 'hint'; if (navigator.vibrate) navigator.vibrate([20, 40, 30]);
+}
+/* words over her picture always sit on a soft dark panel, so they’re easy to read */
+function qPanel() { const sec = app.querySelector('.step'); if (!sec) return; const w = document.createElement('div'); w.className = 'q-panel'; w.append(...sec.childNodes); sec.append(w); }
+function persona(i) {
+  const q = Q[i];
+  app.innerHTML = top(dots(i)) + `<section class="step persona">
+    <button class="q-back" type="button" data-a="back">${BACK}Back</button><h2 class="q-h">${q.h}</h2>
+    <p class="q-sub">${S.a.door === 'have' ? 'Someone you’ve served, or the kind you’d love more of. A name and a face, just for you.' : 'Make them up. A name and a face, and they’ll start to feel real.'}</p>
+    <p class="pf-k">Give them a name</p>
+    <div class="pf-nrow"><label class="field pf-name"><input type="text" maxlength="40" placeholder="Their name" autocomplete="off" enterkeyhint="done" aria-label="Their name" value="${esc(S.a.pname || '')}"></label>
+      <button class="pf-b pf-pick" type="button" data-a="pf-namepick">Pick for me</button></div>
+    <p class="note"></p>
+    <p class="pf-k">And a face</p>
+    <div class="pf"><div class="pf-face" aria-hidden="true">${S.pfSvg || ''}</div>
+      <div class="pf-btns"><button class="pf-b" type="button" data-a="pf-shuffle"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg>Surprise me</button>
+        <button class="pf-b" type="button" data-a="pf-edit" aria-expanded="false">Change the look</button></div></div>
+    <div class="pf-kit" hidden></div>
+  </section>` + foot('next', false); qPanel();
+  const inp = app.querySelector('.pf-name input');
+  inp.addEventListener('input', () => { S.a.pname = inp.value.trim(); app.querySelector('.field').classList.remove('bad'); app.querySelector('.note').classList.remove('on'); keep(); });
+  app.querySelectorAll('.pf-b,.other,.btn').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+  pfLoad().then(({ k, m }) => { if (!S.pface) S.pface = k.shuffle(); pfPaint(); }).catch(() => { app.querySelector('.pf')?.remove(); });
+}
+function pfPaint() { pfLoad().then(({ k, m }) => { S.pfSvg = pfDraw(k, m, S.pface); keep(); const f = app.querySelector('.pf-face'); if (f) f.innerHTML = S.pfSvg; }); }
+let pfCtl = null;
+function question(i) {
+  const q = Q[i], v = S.a[q.k] || '', own = S.own === q.k;
+  if (q.persona) return persona(i);
+  app.innerHTML = top(dots(i)) + `<section class="step${own ? '' : ' nofoot'}">
+    <button class="q-back" type="button" data-a="back">${BACK}Back</button><h2 class="q-h">${nm(q.h)}</h2>
+    ${q.tiles ? `<div class="tiles">${q.tiles.map(([t, ic], j) => `<button type="button" class="tile${t === v || (q.k === 'door' && (v === 'have') === t.startsWith('Doing more') && v) ? ' on' : ''}" data-pick="${esc(t)}" style="--d:${j * 70}ms"><i class="tic">${ICON[ic]}</i><b>${t}</b></button>`).join('')}</div>`
+      : `<div class="picks" aria-live="polite">${opts(q) ? picks(q, v) : '<span class="pick-wait" aria-label="Mystica is thinking"><i></i><i></i><i></i></span>'}</div>`}
+    <div class="mine"${own ? '' : ' hidden'}>
+      <p class="mine-hint">Tap one above to start from it, or say it all your way.</p>
+      ${canTalk ? `<button class="mic" type="button" data-a="mic">${MIC}<span>Say it</span></button>` : ''}
+      <label class="field"><textarea rows="3" maxlength="600" placeholder="${canTalk ? 'or type it here' : nm(q.ph)}" aria-label="${esc(q.kick)}">${esc(own ? v : '')}</textarea></label>
+      <p class="note"></p></div>
+    ${own || q.tiles ? '' : `<button class="other" type="button" data-a="own">Want to say more? Use your own words</button>`}
+  </section>` + (own ? foot('next', false) : ''); qPanel();
+  const ta = app.querySelector('textarea');
+  ta.addEventListener('input', () => { if (Math.random() < .35) sparkle(ta); app.querySelector('.field').classList.remove('bad'); app.querySelector('.note').classList.remove('on'); });
+  app.querySelectorAll('.pick,.tile,.mic,.other,.btn,.q-back').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+  if (!q.tiles && !opts(q)) loadOpts(i);
+}
+const ICON = {
+  tool: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 7.5v6M7.5 10.5h6"/></svg>',
+  sprout: '<svg viewBox="0 0 24 24"><path d="M12 21v-9M12 12c0-4 3-7 8-7 0 5-3 8-8 7zM12 14c0-3-2.5-5.5-7-5.5 0 4 2.5 6 7 5.5z"/></svg>',
+  brush: '<svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5-8 8-5-5zM6.5 12.5l-2 2c-1.2 1.2-1 3.5-2.5 5 2.5.5 4.5.2 6-1.3l2-2"/></svg>',
+  heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/><path d="M12 3v1.5M5 5l1 1M19 5l-1 1"/></svg>',
+};
+const VOICE = {   // whose voice each answer is in, so the options read right
+  who: 'describing the person by name: their life and what they’re living with right now, starting with their name, and using they/them (never he or she: we don’t know their gender)',
+  want: 'describing what the person wants most, starting with their name and “wants…”, using they/them (never he or she, never “I”)',
+  offer: 'as the builder, naming what the idea gives that person, starting with a noun or “A way to…”, never in the customer’s first person',
+  goal: 'in their own voice, bold and concrete, as if it already happened',
+  working: 'in their own voice, naming something specific that already works in their business or practice, never implying anything is failing',
+  more: 'in their own voice, starting with a verb, excited',
+  meaning: 'in their own voice, what having it would mean to them and how it would feel, deeper than money or success, starting with “It would mean…” or “I’d feel…”',
+  future: 'in their own voice and the present tense, as the person who already has it: who they are now, how their days feel, starting with “I…”, warm and a little vivid',
+};
+const optKey = q => q.k + '|' + Q.slice(0, Q.indexOf(q)).map(x => S.a[x.k] || '').join('|');
+const opts = q => q.chips || (S.opts && S.opts[optKey(q)]);
+const picks = (q, v) => opts(q).map((o, j) => `<button type="button" class="pick${o === v ? ' on' : ''}" data-pick="${esc(o)}" style="--d:${j * 70}ms">${esc(o)}</button>`).join('');
+async function loadOpts(i) {
+  const q = Q[i], key = optKey(q);
+  try {
+    const { options } = await ask('nudge', { q: q.k === 'idea' && S.a.door === 'have' ? `Describe the work they’ve already built (they called it “${S.a.kind || 'my work'}”; offer four broad, honestly different kinds, in their own voice, each under 8 words, wide enough that most people with that kind of work see themselves in one: no niches, industries or specific products)` : q.k === 'idea' ? `What kind of ${S.a.kind?.toLowerCase()} is it? (offer four broad, honestly different kinds, in their own voice, each under 8 words, wide enough that most people dreaming of one see themselves in one: no niches, industries or specific products)` : nm(q.h).replace(/<[^>]+>/g, '') + ' (offer four' + (VOICE[q.k] ? '; ' + VOICE[q.k] : '') + ')' });
+    S.opts = S.opts || {}; S.opts[key] = (options || []).slice(0, 4).map(curly); keep();
+  } catch (e) { S.own = q.k; }
+  if (S.at - 1 === i) { question(i); typeOn(); }
+}
+let rec = null;
+function listen() {
+  const b = app.querySelector('.mic'), ta = app.querySelector('textarea');
+  if (rec) { rec.stop(); return; }
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition; rec = new R(); rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = true;
+  const base = ta.value ? ta.value.trim() + ' ' : '';
+  rec.onresult = e => { ta.value = base + [...e.results].map(r => r[0].transcript).join(''); if (Math.random() < .5) sparkle(ta); };
+  rec.onend = () => { rec = null; b.classList.remove('on'); b.lastChild.textContent = 'Say more'; };
+  rec.onerror = () => { rec = null; b.classList.remove('on'); };
+  b.classList.add('on'); b.lastChild.textContent = 'Listening… tap to stop'; rec.start(); ev('mic');
+}
+function readQ(i) {
+  const q = Q[i], ta = app.querySelector('textarea');
+  if (q.persona) { const n = app.querySelector('.pf-name input'); if (n) S.a.pname = n.value.trim(); }
+  else if (ta && S.own === q.k) S.a[q.k] = ta.value.trim();
+  return S.a[q.k] || '';
+}
+function advance(i) { syncQ(); document.activeElement?.blur(); ev('answered', { q: Q[i].k }); if (rec) rec.stop(); S.own = null; S.at++; if (S.at > STEPS) S.snap = null; else { const nq = Q[S.at - 1];
+    if (!nq.tiles && !nq.persona && !opts(nq)) {   // stay here, gently waiting, until her answers are ready: the next screen arrives whole
+      app.querySelector('.step')?.classList.add('waiting'); loadOpts(S.at - 1); const at = S.at;
+      setTimeout(() => { if (S.at === at && app.querySelector('.step.waiting')) render(); }, 9000); return; } }
+  setTimeout(render, 420); }
+
+function making() {
+  app.innerHTML = top() + `<section class="rv"><div class="ix-say"><p class="ix-bub nofit"><span class="making"><span class="mk-t">Give me a moment. I’m putting it all together…</span></span><span class="thinking"><i></i><i></i><i></i></span></p></div></section>`;
+  const lines = ['Give me a moment. I’m putting it all together…', 'Connecting your star to theirs…', 'Finding the heart of it…', 'Looking for your next step…'], p = app.querySelector('.mk-t'); let n = 0;
+  const tick = setInterval(() => { p.style.opacity = 0; setTimeout(() => { p.textContent = lines[++n % lines.length]; p.style.opacity = 1; }, 400); }, 2400);
+  ask('snapshot').then(j => { S.snap = j; S.rv = 0; ev('snapshot'); }).catch(() => { S.snapErr = true; })
+    .finally(() => { clearInterval(tick); if (!S.snap) { app.querySelector('.mk-t').innerHTML = 'I couldn’t quite finish that. <button class="help" type="button" data-a="retry">Try again</button>'; app.querySelector('.thinking')?.remove(); return; } render(); });
+}
+/* ---------- what she found, one piece at a time, on the call (her words come from the snapshot; tags and replies are drafts) ---------- */
+const RV = s => [
+  { tag: 'Here’s what I’m hearing', say: s.title, sub: s.line, you: 'Yes, that’s it' },
+  { tag: 'Where you are', say: s.you?.now, you: 'That’s true' },
+  { tag: 'Where you’re going', say: s.you?.next, you: 'Yes. I want that' },
+  { tag: S.a.pname ? `Meet ${esc(S.a.pname)}` : 'Who it’s for', say: s.them?.now, you: 'I know them', face: true },
+  { tag: 'What they want most', say: s.them?.want, you: 'That’s it exactly' },
+  { tag: 'The line between you', say: s.bridge, you: 'Oh. Wow.' },
+  { tag: 'A first glimpse of your message', say: s.message, you: 'That’s me' },
+  { tag: 'Your very next step', say: s.step, you: 'I can do that' },
+  { tag: 'The you who’s already there', say: s.future, you: 'That’s who I am' },
+  { tag: '', say: s.cheer, you: 'Thank you, Mystica' },
+  { tag: 'Want to keep going?', say: `That’s the first sketch of where you’re going. Give me 25 minutes and we’ll make it vivid, for you and for ${S.a.pname ? esc(S.a.pname) : 'the people you serve'}: where you both are, where you’re going, and how it will feel to get there.`, sub: '25 minutes with me · $5', you: 'Yes, let’s keep going', act: 'pay', alt: 'Not now' },
+].filter(p => p.say);
+function reveal() {
+  const P = RV(S.snap), i = Math.min(S.rv || 0, P.length - 1), p = P[i];
+  app.innerHTML = top() + `<section class="rv">
+    <div class="ix-say">${p.face && S.pfSvg ? `<div class="rv-face" aria-hidden="true">${S.pfSvg}</div>` : ''}${p.tag ? `<p class="ix-cap">${p.tag}</p>` : ''}<p class="ix-bub" data-mouth=".52">${esc(curly(p.say))}${p.sub ? `<small>${esc(curly(p.sub))}</small>` : ''}</p>
+      <div class="ix-you"><button class="ix-back" type="button" data-a="rv-back">${BACK}Back</button><span class="ix-reps">${p.alt ? `<button class="ix-rep soft" type="button" data-a="rv-next">${p.alt}</button>` : ''}<button class="ix-rep" type="button" data-a="${p.act || 'rv-next'}">${p.you}</button></span></div></div></section>`;
+  if (i === 0) ev('reveal_start'); if (p.act === 'pay') ev('pay_offer', { at: 'reveal' });
+}
+function rvGo(d) { const sec = app.querySelector('.rv'); if (sec) sec.classList.add(d > 0 ? 'leave' : 'leaveb');
+  setTimeout(() => { const n = (S.rv || 0) + d, L = RV(S.snap).length;
+    if (n < 0) { S.at = STEPS; S.snap = null; } else if (n >= L) { S.rvDone = true; ev('reveal_done'); } else S.rv = n; keep(); render(); }, 230); }
+
+const snapCard = s => `<article class="snap">
+    <span class="kick">Your constellation</span><h2>${esc(curly(s.title))}</h2><p class="line">${esc(curly(s.line))}</p>
+    <div class="sky2">
+      <svg viewBox="0 0 320 150" aria-hidden="true"><path class="bridge-line" d="M52 92 C 120 10, 200 10, 268 92"/><circle class="pulse" r="5"><animateMotion dur="3.2s" repeatCount="indefinite" path="M52 92 C 120 10, 200 10, 268 92"/></circle>
+        <circle cx="52" cy="92" r="16" class="you"/><circle cx="268" cy="92" r="16" class="them"/></svg>
+      <section class="pt you"><h3>You</h3><p>${esc(curly(s.you?.now))}</p><p class="to">→ ${esc(curly(s.you?.next))}</p></section>
+      <section class="pt them"><h3>${S.pfSvg ? `<span class="pt-face" aria-hidden="true">${S.pfSvg}</span>` : ''}${S.a.pname ? esc(S.a.pname) : 'Them'}</h3><p>${esc(curly(s.them?.now))}</p><p class="to">→ ${esc(curly(s.them?.want))}</p></section>
+    </div>
+    <p class="bridge"><span>the line between you</span>${esc(curly(s.bridge))}</p>
+    <div class="next"><i class="tape"></i><h3>your next step</h3><p>${esc(curly(s.step))}</p></div>
+    ${s.future ? `<p class="bridge future"><span>the you who’s already there</span>${esc(curly(s.future))}</p>` : ''}
+    <p class="cheer">${esc(curly(s.cheer))} <span>— Mystica</span></p></article>`;
+
+function snapshot() {
+  app.innerHTML = top() + `<section class="step">
+    <details class="snapfold"><summary>See it all on one page</summary>${snapCard(S.snap)}</details>
+    ${S.paidId ? '' : `<article class="price-card"><span class="kick">25 minutes with Mystica</span>
+      <h2>Make it <em>vivid.</em></h2>
+      <p class="pc-price"><b>$5</b><small>once</small></p>
+      <ul class="pc-list"><li>Where you are and where you’re going, in your own&nbsp;words</li><li>Where ${S.a.pname ? esc(S.a.pname) : 'the people you serve'} ${S.a.pname ? 'is' : 'are'} and where they want to&nbsp;be</li><li>How it will feel, for you and for&nbsp;them</li></ul>
+      <button class="btn go" type="button" data-a="pay">Yes, 25 minutes · $5 ${ARROW}</button>
+    </article>`}
+    ${(S.email || S.paidId) ? (S.paidId ? `<button class="btn go wide" type="button" data-a="tomys">Back to Mystica ${ARROW}</button>` : '<p class="int-ok">Saved. It’s on its way to your email.</p>') : `<form class="offer save" novalidate>
+      <svg class="glass" viewBox="0 0 40 60" aria-hidden="true"><path class="frame" d="M6 4h28M6 56h28M9 4c0 14 22 18 22 26S9 42 9 56M31 4c0 14-22 18-22 26s22 12 22 26"/><path class="sandT" d="M12 12h16c-2 6-6 9-8 12-2-3-6-6-8-12z"/><path class="sandB" d="M11 54h18c-2-6-6-8-9-10-3 2-7 4-9 10z"/><line class="drip" x1="20" y1="28" x2="20" y2="46"/></svg>
+      <span class="kick">Keep your snapshot</span>
+      <h2>Save it <em>for later.</em></h2>
+      <ul><li>Your snapshot, saved to your email</li><li>Plus Mystic’s free mini course</li></ul>
+      <label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>
+      <button class="btn year" type="submit">Save my snapshot</button>
+      <small>No password. Unsubscribe anytime.</small>
+    </form>`}
+  </section>` + foot(null);
+  if (app.querySelector('.save')) app.querySelector('.save').onsubmit = saveSnap;
+  app.querySelectorAll('.save .btn').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+  ev('offer_seen');
+}
+async function saveSnap(e) {
+  e.preventDefault(); const f = e.target, inp = f.querySelector('input'), note = f.querySelector('.note'), v = inp.value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { const fl = f.querySelector('.field'); fl.classList.remove('bad'); void fl.offsetWidth; fl.classList.add('bad'); note.textContent = 'That email doesn’t look quite right.'; note.classList.add('on'); return; }
+  const btn = f.querySelector('.btn.go'); btn.disabled = true; btn.textContent = 'One moment…';
+  const d = new FormData(); d.append('email_address', v); d.append('fields[signup_source]', 'mm_build'); Object.entries(profile()).forEach(([k, x]) => x && d.append(`fields[${k}]`, x)); const url = 'https://app.kit.com/forms/10309781/subscriptions';
+  fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, body: d }).catch(() => fetch(url, { method: 'POST', mode: 'no-cors', body: d })).catch(() => {});
+  fetch(`${SB}/rest/v1/build_snapshots`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ email: v, snapshot: S.snap }) }).catch(() => {});
+  document.activeElement?.blur(); S.email = v; ev('snapshot_saved'); render();
+}
+
+/* ---------- after the email: who’s behind Mystica, and Market like a Mystic (draft: Mystic shapes these words) ---------- */
+function meet() {
+  app.innerHTML = top() + `<section class="step meet">
+    <div class="me"><img src="/img/mystic-painted.jpg" alt="Mystic" width="96" height="96"><div><span class="kick">Who’s behind Mystica</span><p class="who">I’m Mystic. I used this approach to help build a $1 billion startup, and I’ve taught it at Stanford. I built Mystica because I want more people to learn what took me years.</p></div></div>
+    <article class="mlam">
+      <span class="tag">Market like a Mystic · 5 weeks · starts January 11</span>
+      <h2>Find your <em>Mystic Message,</em> and make five real pieces of marketing with it.</h2>
+      <ul><li>Every member starts with a <b>one-on-one call with me</b>, and a plan made for you</li><li>Weekly live workshops: bring your real work and we shape it together</li><li>Every surface of your business, seen from a new perspective</li></ul>
+      <p class="price">$5,000 <small>· the group program</small></p>
+    </article>
+    <p class="lede">Curious? Tap below and I’ll be in touch. No commitment.</p>
+  </section>` + `<nav class="foot"><button class="btn back" type="button" data-a="meet-no">${BACK}Back to Mystica</button><button class="btn go" type="button" data-a="meet-yes">I’m interested ${ARROW}</button></nav>`;
+  ev('meet_seen');
+}
+/* they’d like to hear more: opt them in on Kit with the MLAM call interest tag */
+const interest = (email, what) => fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'interest', email, what, fields: profile() }) }).then(r => r.ok).catch(() => false);
+function meetAnswer(yes) {
+  if (yes && S.email) interest(S.email);
+  ev(yes ? 'meet_yes' : 'meet_no'); S.meet = yes ? 'yes' : 'no'; render();
+}
+
+/* ---------- paid: five minutes with Mystica ---------- */
+let clock = 0, lastAct = Date.now(), busy = false;
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function paid() {
+  const out = S.left <= 0, last = [...S.chat].reverse().find(m => m.role === 'assistant');
+  const rep = (attrs, t, soft) => `<button class="ix-rep${soft ? ' soft' : ''}" type="button" ${attrs}>${esc(curly(t))}</button>`;
+  let cap = 'Mystica', bub = null, reps = '';
+  if (out) {
+    cap = 'That’s our time, for now';
+    bub = 'I loved getting clear on this with you. I’m opening my doors in January, with a limited number of spots. Want me to save you one?';
+    reps = S.mys === 'yes' ? '' : rep('data-a="mys-spot"', 'Save me a spot');
+    if (S.mys === 'yes') bub = 'You’re on the list for opening day. Mystic will let you know first.';
+  } else if (last && !busy) { bub = last.text; reps = (S.topts || []).slice(0, 3).map(o => rep(`data-opt="${esc(curly(o))}"`, o, true)).join(''); }
+  app.innerHTML = top() + `<section class="rv talk"><div class="ix-say${out ? '' : ' ask'}">
+      <p class="ix-cap">${cap}</p>
+      <p class="ix-bub" data-mouth=".52">${bub ? esc(curly(bub)) : `<span class="thinking"><i></i><i></i><i></i></span>`}</p>
+      ${reps ? `<div class="tk-reps">${reps}</div>` : ''}
+      ${!out ? `<div class="ask-row"><label class="field"><textarea rows="1" maxlength="800" placeholder="Or tell me in your own words" aria-label="Talk to Mystica"></textarea></label><button class="send" type="button" data-a="send" aria-label="Send">${ARROW}</button></div>` : ''}
+      <div class="ix-you"><button class="ix-back" type="button" data-a="tosnap">${BACK}My snapshot</button><span class="ver">${VERSION}</span></div>
+    </div></section>`;
+  app.querySelectorAll('.send,.ix-rep').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+  if (!out && !last && !busy) send('I’m back. Let’s keep getting clear.', true);
+}
+/* the minutes run while they’re answering or talking with Mystica (never while she’s writing their snapshot) */
+function runClock() { clearInterval(clock); if (S.won && S.seen && S.left > 0 && (S.paid || S.at <= STEPS || !S.rvDone) && S.tb && S.tbGo === S.tb) clock = setInterval(tickClock, 1000); }
+/* the minutes count while they’re here and engaged (or Mystica is answering); they rest when the page is away or idle */
+function tickClock() {
+  if (document.hidden || (!busy && Date.now() - lastAct > 45000)) return;
+  S.left = Math.max(0, S.left - 1); keep();
+  const el = app.querySelector('.mins'); if (el) { el.textContent = S.left > 0 ? mmss(S.left) : 'Time’s up'; el.classList.toggle('low', S.left < 60); }
+  if (S.left <= 0 && !busy) { clearInterval(clock); ev('minutes_out', { paid: !!S.paidId }); if (S.paid) render(); }
+}
+['pointerdown', 'keydown', 'scroll'].forEach(e => addEventListener(e, () => lastAct = Date.now(), { passive: true }));
+async function send(text, quiet) {
+  if (!text || busy || S.left <= 0) return;
+  busy = true; S.chat.push({ role: 'user', text }); S.topts = []; if (!quiet) render(); else setTimeout(render);
+  try { const j = await ask('coach', { snapshot: S.snap, messages: S.chat }); S.chat.push({ role: 'assistant', text: curly(j.say) }); S.topts = (j.options || []).map(curly); }
+  catch (e) { S.chat.pop(); S.chat.push({ role: 'assistant', text: 'I lost the thread for a second. Try again?' }); }
+  busy = false; render();
+}
+
+/* ---------- taps ---------- */
+app.addEventListener('click', e => {
+  const ixs = e.target.closest('.ix'); if (ixs && Date.now() - ixSwiped < 400) return; if (ixs && !e.target.closest('a,button,svg') && !IX[S.ip || 0].ask && !IX[S.ip || 0].play && !IX[S.ip || 0].door && !IX[S.ip || 0].pitch) { app.querySelector('[data-a=ix-next]')?.click(); return; }
+  const pk = e.target.closest('[data-pick]'); if (pk && S.own && pk.classList.contains('pick')) { const ta = app.querySelector('.mine textarea'); if (ta) { ta.value = pk.dataset.pick + ' '; app.querySelectorAll('.pick').forEach(x => x.classList.toggle('on', x === pk)); const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; } }
+  if (pk) { app.querySelectorAll('.pick,.tile').forEach(x => x.classList.toggle('on', x === pk)); react(); { const k = Q[S.at - 1].k; S.a[k] = k === 'door' ? (pk.dataset.pick.startsWith('Doing more') ? 'have' : 'new') : pk.dataset.pick; } flyStar(pk); return advance(S.at - 1); }
+  const c = e.target.closest('[data-chip]'); if (c) { const on = !c.classList.contains('on'); app.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.toggle('on', on); return; }
+  const idea = e.target.closest('[data-idea]'); if (idea) { const ta = app.querySelector('textarea'); ta.value = idea.dataset.idea; const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; }
+  const opt = e.target.closest('[data-opt]'); if (opt) return send(opt.dataset.opt);
+  const st = e.target.closest('[data-ask]'); if (st) return send(`Help me start “${st.dataset.ask}”.`);
+  const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+  if (a === 'start') { S.at = 1; ev('start'); return render(); }
+  if (a === 'back' && S.at <= 1 && !S.paid) { S.seen = false; return render(); }
+  if (a === 'back') { if (S.at > 0 && S.at <= STEPS) readQ(S.at - 1); if (rec) rec.stop(); S.own = null; S.at = Math.max(1, S.at - 1); if (S.at <= STEPS) S.snap = S.snap; return render(); }
+  if (a === 'rv-next') { react(); return rvGo(1); }
+  if (a === 'rv-back') return rvGo(-1);
+  if (a === 'ix-next') { const p = IX[S.ip || 0];
+    if ((p.more || p.side) && !S.ib) return ixBeat(1);
+    return ixGo(1); }
+  if (a === 'song-yes' || a === 'song-no') { S.snd = a === 'song-yes' ? 'on' : 'off'; if (S.snd === 'on') S.sndYes = true; keep(); if (S.snd === 'on') song.play(); song.paint(); ev('song_' + S.snd); return ixGo(1); }
+  if (a === 'snd') { if (song.on()) { S.snd = 'off'; song.stop(); } else { S.snd = 'on'; song.play(); } keep(); song.paint(); ev('song_toggle_' + S.snd); return; }
+  if (a === 'ix-back') return ixGo(-1);
+  if (a === 'ix-door') { S.a.door = b.dataset.door; S.dream = 'yes'; syncQ(); keep(); ev('door', { door: S.a.door }); return ixGo(1); }
+  if (a === 'ix-yes' || a === 'ix-maybe') { S.dream = a === 'ix-yes' ? 'yes' : 'maybe'; ev('intro_' + S.dream); return ixGo(1); }
+  if (a === 'ix-play') { ixFrom = -1; S.intro = true; ev('intro_play'); return render(); }
+  if (a === 'ix-again') { ixFrom = -1; S.intro = false; S.ip = IX.length - 1; return render(); }
+  if (a === 'meet-yes') { if (!S.email) { const o = app.querySelector('.out') || app.querySelector('.meet'); const f = o && o.querySelector('.int-f');
+      if (o && !f) { o.insertAdjacentHTML('beforeend', `<div class="int-f"><label class="field"><input type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="Your email" aria-label="Your email"></label><button class="btn go" type="button" data-a="int-send">Count me in ${ARROW}</button><p class="note"></p></div>`); o.querySelector('.int-f input').focus(); }
+      return; } return meetAnswer(true); }
+  if (a === 'int-send') { const inp = app.querySelector('.int-f input'), v = (inp?.value || '').trim(), n = app.querySelector('.int-f .note');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { n.textContent = 'That email doesn’t look quite right.'; n.classList.add('on'); return; }
+    S.email = v; keep(); return meetAnswer(true); }
+  if (a === 'meet-no') return meetAnswer(false);
+  if (a === 'mys-want') { ev('mystica_want'); if (S.email) { interest(S.email, 'mystica'); S.mys = 'yes'; keep(); return render(); }
+    const o = app.querySelector('.price-card'); if (o && !o.querySelector('.int-f')) { b.remove(); o.insertAdjacentHTML('beforeend', `<div class="int-f"><label class="field"><input type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="Your email" aria-label="Your email"></label><button class="btn year" type="button" data-a="mys-send">Request early access</button><p class="note"></p></div>`); } return; }
+  if (a === 'mys-send') { const inp = app.querySelector('.price-card .int-f input'), v = (inp?.value || '').trim(), n = app.querySelector('.price-card .int-f .note');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { const f = app.querySelector('.price-card .field'); f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); n.textContent = 'That email doesn’t look quite right.'; n.classList.add('on'); return; }
+    document.activeElement?.blur(); interest(v, 'mystica'); S.mys = 'yes'; keep(); ev('mystica_request'); return render(); }
+  if (a === 'throw') return game.go && game.go();
+  if (a === 'retry') return game.retry && game.retry();
+  if (a === 'keep') return game.keep && game.keep();
+  if (a === 'again') { S.won = false; S.left = 0; return render(); }
+  if (a === 'spend') { S.seen = true; S.at = S.a.door ? 2 : 1; ev('spend'); return render(); }
+  if (a === 'mic') return listen();
+  if (a === 'pf-shuffle') { pfLoad().then(({ k }) => { S.pface = k.shuffle(); pfPaint(); pfCtl?.set(S.pface); const f = app.querySelector('.pf-face'); f?.animate([{ transform: 'scale(.85) rotate(-6deg)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }); ev('persona_shuffle'); return; }
+  if (a === 'pf-edit') { const kit = app.querySelector('.pf-kit'), open = kit.hidden; kit.hidden = !open; b.setAttribute('aria-expanded', open); b.textContent = open ? 'Done' : 'Change the look';
+    if (open && !kit.childElementCount) pfLoad().then(({ k, m }) => { pfCtl = k.mountChoices(kit, { draw: f => m.avatarSvg(f), start: S.pface, onChange: x => { S.pface = x; pfPaint(); } }); });
+    if (open) ev('persona_edit'); return; }
+  if (a === 'pf-namepick') { const inp = app.querySelector('.pf-name input'); const pool = NAMES.filter(n => n !== inp.value); inp.value = pool[Math.floor(Math.random() * pool.length)]; inp.dispatchEvent(new Event('input')); const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; }
+  if (a === 'own') { const q = Q[S.at - 1]; S.own = q.k; question(S.at - 1); const ta = app.querySelector('.mine textarea'), sel = app.querySelector('.pick.on'); if (ta && !ta.value && sel) ta.value = sel.dataset.pick + ' '; typeOn(); return; }
+  if (a === 'next') {
+    const i = S.at - 1, v = readQ(i);
+    if (!v) { const f = app.querySelector('.field'); f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); const n = app.querySelector('.note'); n.textContent = Q[i].need || 'A few words is plenty.'; n.classList.add('on'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    flyStar(app.querySelector('.field')); return advance(i);
+  }
+  if (a === 'retry') return making();
+  if (a === 'pay') { ev('pay_tap'); if (!PAY) return; location.href = PAY; return; }
+  if (a === 'mys-spot') { ev('mystica_want'); if (S.email) interest(S.email, 'mystica'); S.mys = 'yes'; keep(); return render(); }
+  if (a === 'send') { const ta = app.querySelector('.ask-row textarea'); const t = ta.value.trim(); ta.value = ''; return send(t); }
+  if (a === 'tosnap') { S.paid = false; S.at = STEPS + 1; return render(); }
+  if (a === 'tomys') { S.paid = true; return render(); }
+});
+
+/* back from Stripe: ?paid=<checkout session> unlocks the five minutes (a server check comes before this goes live) */
+const qs = new URLSearchParams(location.search);
+if (qs.get('paid') && S.snap) { if (S.paidId !== qs.get('paid')) { S.paidId = qs.get('paid'); S.left += PAID_MINUTES * 60; S.cap = S.left; S.tb = null; ev('paid', { sid: S.paidId.slice(0, 80), live: S.paidId.startsWith('cs_live_') }); } S.paid = true; history.replaceState(null, '', location.pathname); }
+if (qs.has('reset')) { localStorage.removeItem(KEY); location.replace(location.pathname); }
+else render();
+/* tapping the logo asks first, in a small card under it, so nobody loses their place */
+(() => {
+  const m = document.createElement('div'); m.className = 'brandmenu'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Midlife Mystic'); m.hidden = true;
+  m.innerHTML = `<p>Learn more about <b>Midlife Mystic?</b></p><a class="bm-go" href="https://midlife-mystic.com/" target="_blank" rel="noopener">Take me there</a><button class="bm-x" type="button">Close</button>`;
+  document.body.append(m);
+  const open = on => { const av = document.querySelector('.brand .lg-av')?.getBoundingClientRect(); if (on && av) { m.style.left = (av.left + av.width / 2) + 'px'; m.style.top = (av.bottom + 8) + 'px'; } m.hidden = !on; if (on) { const w = m.offsetWidth, x = parseFloat(m.style.left) || innerWidth / 2; m.style.left = Math.max(w / 2 + 12, Math.min(innerWidth - w / 2 - 12, x)) + 'px'; m.classList.remove('on'); void m.offsetWidth; m.classList.add('on'); ev('brand_menu'); } };
+  document.addEventListener('click', e => { const br = e.target.closest('.brand');
+    if (br) { e.preventDefault(); open(m.hidden); return; }
+    if (e.target.closest('.bm-x')) { open(false); return; }
+    if (e.target.closest('.bm-go')) { ev('brand_go'); setTimeout(() => open(false), 200); return; }
+    if (!m.hidden && !e.target.closest('.brandmenu')) open(false); });
+})();
+/* a secret: swipe down on the logo and a tiny version number slides out; swipe up, tap anywhere, or wait, and it tucks away */
+(() => {
+  const dr = document.createElement('div'); dr.className = 'secret'; dr.setAttribute('aria-hidden', 'true'); const STAGING = /\/stage\//.test(location.pathname) || location.hostname === 'localhost';   // the Start over button is only on staging
+  dr.innerHTML = `<span>v${VERSION}</span>${STAGING ? '<button class="sec-reset" type="button">Start over</button>' : ''}`; document.body.append(dr);
+  if (STAGING) dr.querySelector('.sec-reset').addEventListener('click', () => { ev('restart'); try { song.stop(); } catch (_) {} try { localStorage.removeItem(KEY); } catch (_) {} location.reload(); });
+  let y0 = null, x0 = 0, swiped = false, t = 0, onBrand = false;
+  const open = on => { const av = document.querySelector('.brand .lg-av')?.getBoundingClientRect(); if (on && av) { dr.style.left = (av.left + av.width / 2) + 'px'; dr.style.top = (av.bottom + 6) + 'px'; } dr.classList.toggle('on', on); dr.setAttribute('aria-hidden', String(!on)); clearTimeout(t); if (on) { ev('secret'); t = setTimeout(() => open(false), 6000); } };
+  document.addEventListener('pointerdown', e => { y0 = e.clientY; x0 = e.clientX; swiped = false; onBrand = !!e.target.closest('.brand');
+    if (e.target.closest('.brand')) e.target.closest('.brand').addEventListener('dragstart', d => d.preventDefault(), { once: true }); }, true);
+  document.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0, flat = Math.abs(e.clientX - x0) < 60;
+    if (!dr.classList.contains('on') && dy > 36 && flat && onBrand) { swiped = true; y0 = null; open(true); if (navigator.vibrate) navigator.vibrate(10); }
+    else if (dr.classList.contains('on') && dy < -24 && flat) { swiped = true; y0 = null; open(false); } }, true);
+  document.addEventListener('pointerup', e => { if (e.target.closest('.sec-reset')) { y0 = null; return; } if (y0 !== null && dr.classList.contains('on') && !swiped && Math.abs(e.clientY - y0) < 8) open(false); y0 = null; }, true);
+  document.addEventListener('pointercancel', () => { y0 = null; }, true);
+  document.addEventListener('click', e => { if (swiped || (onBrand && !e.target.closest('.brand'))) { e.preventDefault(); e.stopPropagation(); swiped = false; onBrand = false; } }, true);
+})();
+
+
+/* first load: a quiet bar fills while the pictures and type arrive, then the page appears all at once */
+{ const boot = document.getElementById('boot'), bar = document.getElementById('bootbar');
+  if (boot) { const srcs = [...new Set(IX.map(p => `/img/comic/${p.img}.webp`))].concat(['/img/brand-avatar.webp', '/img/newsprint.png', '/img/lake.webp']); let done = 0;
+    const step = () => { done++; bar.style.width = (6 + 94 * done / (srcs.length + 1)) + '%'; };
+    const jobs = srcs.map(u => new Promise(r => { const im = new Image(); im.onload = im.onerror = () => { step(); r(); }; im.src = u; })).concat(document.fonts.ready.then(step));
+    Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 7000))]).then(() => { bar.style.width = '100%'; setTimeout(() => { boot.style.opacity = 0; setTimeout(() => boot.remove(), 500); render(); }, 220); }); } }
+})();
