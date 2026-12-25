@@ -10,6 +10,7 @@ const TAGS: Record<string, number> = {
   plink_1UooulEXm8HEVWG3zr4IJAn7: 27683901,   // Mystic Method pre-order, old $50 link
   plink_1UpK48EXm8HEVWG3O3xO2Y7p: 27683901,   // Mystic Method pre-order ($500, $5 with FOUNDERS)
   plink_1UpUYVEXm8HEVWG3IaYFsac6: 27712311,   // Cosmic Creativity ($25,000)
+  plink_1Uqhr4EXm8HEVWG3wN7QA715: 27858345,   // A year with Mystica (beta), $500
 };
 // Cosmic Creativity is left out on purpose: Mystic grants it by hand (Admin → People), whether bought or given
 const PRODUCT: Record<string, string> = {
@@ -57,13 +58,13 @@ Deno.serve(async req => {
   if (event.type !== "checkout.session.completed") return new Response("ignored");
   const s = event.data.object, tag = TAGS[s.payment_link], email = s.customer_details?.email;
   /* 25 minutes with Mystica ($5 each, they choose how many): record how many they bought, so Mystica can give them all their minutes (by checkout session, no personal details) */
-  if (s.payment_link === "plink_1UqgkNEXm8HEVWG3gNdJCD3K") {
-    const q = Math.max(1, Math.round((s.amount_subtotal ?? 500) / 500));
+  if (s.payment_link === "plink_1UqgkNEXm8HEVWG3gNdJCD3K" || s.payment_link === "plink_1Uqhr4EXm8HEVWG3wN7QA715") {
+    const year = s.payment_link === "plink_1Uqhr4EXm8HEVWG3wN7QA715", q = year ? 1 : Math.max(1, Math.round((s.amount_subtotal ?? 500) / 500));
     const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/mystica_purchases`, { method: "POST",
       headers: { "Content-Type": "application/json", apikey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}`, Prefer: "resolution=merge-duplicates" },
       body: JSON.stringify({ sid: s.id, quantity: q, amount: s.amount_total }) });
     if (!r.ok) { console.error(await r.text()); return new Response("failed", { status: 500 }); }
-    return new Response("recorded");
+    if (!year) return new Response("recorded");   // the year goes on to Kit below, tagged “Mystica year (beta) bought”
   }
   if (!tag || !email) return new Response("not ours");
   const first = (s.customer_details?.name || "").trim().split(/\s+/)[0] || undefined;
