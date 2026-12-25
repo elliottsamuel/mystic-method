@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = 'b0.5';
+const VERSION = 'b0.6';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -11,7 +11,7 @@ const MLAM = 'https://marketlikeamystic.com/';
 const MINUTES = 5;
 const KEY = 'mm-build';
 const app = document.getElementById('app');
-const S = Object.assign({ at: 1, a: {}, snap: null, path: null, chat: [], left: MINUTES * 60, paid: false }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+const S = Object.assign({ at: 1, a: {}, snap: null, path: null, chat: [], left: 0, won: false, seen: false, paid: false }, JSON.parse(localStorage.getItem(KEY) || '{}'));
 const keep = () => localStorage.setItem(KEY, JSON.stringify(S));
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const curly = s => String(s ?? '').replace(/(^|[\s(“])'/g, '$1‘').replace(/'/g, '’').replace(/(^|[\s(‘])"/g, '$1“').replace(/"/g, '”');
@@ -50,7 +50,8 @@ const STEPS = Q.length;
 })();
 const CP = [[6, 20], [28, 8], [48, 22], [70, 10], [92, 22], [112, 12]];
 const dots = i => `<svg class="cons" viewBox="0 0 118 30" aria-label="Question ${i + 1} of ${Q.length}">${CP.slice(1).map((p, j) => `<line x1="${CP[j][0]}" y1="${CP[j][1]}" x2="${p[0]}" y2="${p[1]}" class="${j < i ? 'lit' : ''}"/>`).join('')}${CP.map((p, j) => `<circle cx="${p[0]}" cy="${p[1]}" r="${j === i ? 4.2 : 3}" class="${j === i ? 'on' : j < i ? 'done' : ''}"/>`).join('')}</svg>`;
-const top = right => `<header class="top"><a class="brand" href="https://midlife-mystic.com/">Midlife <b>Mystic</b></a>${right || ''}</header>`;
+const mins = () => S.won ? `<span class="mins${S.left < 60 ? ' low' : ''}" aria-live="polite">${S.left > 0 ? mmss(S.left) : 'Time’s up'}</span>` : '';
+const top = right => `<header class="top"><a class="brand" href="https://midlife-mystic.com/">Midlife <b>Mystic</b></a><span class="topr">${right || ''}${mins()}</span></header>`;
 const ORB = '<i class="orb" aria-hidden="true"><b></b></i>';
 const say = t => `<div class="mys">${ORB}<p class="typed" data-t="${esc(t)}"></p></div>`;
 function typeOn() { app.querySelectorAll('.typed').forEach(p => { const t = p.dataset.t; let n = 0; p.textContent = ''; const go = () => { n += 2; p.textContent = t.slice(0, n); if (n < t.length) setTimeout(go, 18); }; setTimeout(go, 250); }); }
@@ -63,11 +64,13 @@ const foot = (go, back = true, goLabel = 'Next') => `<nav class="foot">${back ? 
 
 function render() {
   keep(); window.scrollTo(0, 0);
-  if (S.paid) paid();
+  if (!S.won) game();
+  else if (!S.seen) prize();
+  else if (S.paid) paid();
   else if (S.at <= STEPS) question(S.at - 1);
   else if (!S.snap) making();
   else snapshot();
-  typeOn();
+  typeOn(); runClock();
 }
 
 function welcome() {
@@ -83,6 +86,60 @@ function welcome() {
 const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 /* tap-first: answers to tap (Mystica fits them to what they’ve said); talking or typing only if they want */
+/* ---------- first: skip a stone across the lake; every skip wins a minute with Mystica ---------- */
+function game() {
+  app.innerHTML = `<section class="lake">
+    <canvas id="pond" aria-hidden="true"></canvas>
+    <div class="lake-top"><a class="brand" href="https://midlife-mystic.com/">Midlife <b>Mystic</b></a></div>
+    <div class="lake-words"><h1>Skip a stone across the <em>lake.</em></h1><p class="scrawl">every skip wins a minute with Mystica</p></div>
+    <div class="score" aria-live="polite"></div>
+    <p class="hint">flick the stone ↑</p>
+  </section>` + `<nav class="foot"><a class="btn back" href="https://midlife-mystic.com/">${BACK}Back</a><button class="btn go" type="button" data-a="throw">Skip it ${ARROW}</button></nav>`;
+  const c = app.querySelector('#pond'), x = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+  const size = () => { c.width = innerWidth * dpr; c.height = innerHeight * dpr; }; size();
+  const rings = [], skips = [[.5, .78], [.43, .66], [.55, .57], [.47, .505], [.53, .465]];   // five skips into the distance
+  let t0 = 0, thrown = false, n = 0;
+  const stoneAt = t => {   // where the stone is: hops between the skip points
+    const seg = Math.min(4.999, t / .42), i = Math.floor(seg), u = seg - i;
+    const a = i === 0 ? [.5, .8] : skips[i - 1], b = skips[i];
+    const y = a[1] + (b[1] - a[1]) * u - (.05 * (1 - i * .16)) * Math.sin(Math.PI * u);
+    return [a[0] + (b[0] - a[0]) * u, y, 1 - (i + u) * .17];
+  };
+  function frame(tm) {
+    x.clearRect(0, 0, c.width, c.height); const W2 = c.width, H2 = c.height;
+    for (const r of rings) { const age = (tm - r.t) / 1000; if (age > 2.2) continue; const rr = (12 + 120 * age) * r.s * dpr;
+      x.strokeStyle = `rgba(255,240,250,${.8 * (1 - age / 2.2)})`; x.lineWidth = 2 * dpr; x.beginPath(); x.ellipse(r.x * W2, r.y * H2, rr, rr * .28, 0, 0, 6.3); x.stroke(); }
+    let p = [.5, .8, 1.15];
+    if (thrown) {
+      const t = Math.max(0, (tm - t0) / 1000); p = stoneAt(t);
+      const hit = Math.min(5, Math.floor(t / .42));
+      while (n < hit) { const [sx, sy] = skips[n]; rings.push({ x: sx, y: sy, s: 1 - n * .17, t: tm }); n++; pop(n); }
+      if (t > 5 * .42 + .25 && !S.won) { S.won = true; S.left = MINUTES * 60; ev('won'); setTimeout(render, 1400); }
+      if (t > 5 * .42) p = null;
+    }
+    if (p) { const r = 13 * p[2] * dpr; x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(p[0] * W2, p[1] * H2 + r * 1.4, r, r * .35, 0, 0, 6.3); x.fill();
+      const g = x.createRadialGradient(p[0] * W2 - r * .4, p[1] * H2 - r * .4, 1, p[0] * W2, p[1] * H2, r * 1.2); g.addColorStop(0, '#f3eadc'); g.addColorStop(1, '#7c7486');
+      x.fillStyle = g; x.beginPath(); x.ellipse(p[0] * W2, p[1] * H2, r * 1.25, r * .8, -.2, 0, 6.3); x.fill(); }
+    if (app.querySelector('#pond') === c) requestAnimationFrame(frame);
+  }
+  function pop(k) {
+    const sc = app.querySelector('.score'); sc.innerHTML = `<b>${k}</b><span>${k === 1 ? 'minute' : 'minutes'}</span>`; sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump');
+    if (navigator.vibrate) navigator.vibrate(12);
+  }
+  const go = () => { if (thrown) return; thrown = true; t0 = performance.now(); app.querySelector('.hint').style.opacity = 0; app.querySelector('.lake-words').classList.add('away'); ev('throw'); };
+  game.go = go;
+  let sy = null; c.addEventListener('pointerdown', e => sy = e.clientY); c.addEventListener('pointerup', e => { if (sy !== null && sy - e.clientY > 30) go(); sy = null; });
+  requestAnimationFrame(frame);
+}
+function prize() {
+  app.innerHTML = top() + `<section class="step prize">
+    <div class="bigorb" aria-hidden="true"><b></b></div>
+    <span class="kick">Five skips!</span>
+    <h1>You won five minutes with <em>Mystica.</em></h1>
+    <p class="lede">Mystica is the guide Mystic made to help you build the idea that won’t leave you alone. Spend your five minutes with her and you’ll see where you are, who it’s for, and the one next step that matters most.</p>
+    <p class="scrawl">mostly tapping, hardly any typing ✦</p>
+  </section>` + `<nav class="foot"><button class="btn back" type="button" data-a="again">${BACK}Back</button><button class="btn go" type="button" data-a="spend">Spend my five minutes ${ARROW}</button></nav>`;
+}
 function question(i) {
   const q = Q[i], v = S.a[q.k] || '', own = S.own === q.k;
   app.innerHTML = top(dots(i)) + `<section class="step">
@@ -152,30 +209,28 @@ const snapCard = s => `<article class="snap">
 function snapshot() {
   app.innerHTML = top() + `<section class="step">
     ${snapCard(S.snap)}
-    <div class="offer">
+    ${S.email ? `<button class="btn go wide" type="button" data-a="tomys">Back to Mystica ${ARROW}</button>` : `<form class="offer save" novalidate>
       <svg class="glass" viewBox="0 0 40 60" aria-hidden="true"><path class="frame" d="M6 4h28M6 56h28M9 4c0 14 22 18 22 26S9 42 9 56M31 4c0 14-22 18-22 26s22 12 22 26"/><path class="sandT" d="M12 12h16c-2 6-6 9-8 12-2-3-6-6-8-12z"/><path class="sandB" d="M11 54h18c-2-6-6-8-9-10-3 2-7 4-9 10z"/><line class="drip" x1="20" y1="28" x2="20" y2="46"/></svg>
-      <span class="kick">Keep going with Mystica</span>
-      <h2>Five more minutes with her, <em>$5.</em></h2>
-      <ul><li>Your step-by-step build path, made for this idea</li><li>Mystica beside you to start step one, right now</li><li>Your snapshot and path, saved</li></ul>
-      <button class="btn go" type="button" data-a="pay">Keep going · $5 ${ARROW}</button>
-      <small>One payment. No subscription.</small>
-    </div>
-    <form class="save" novalidate><p>Or just keep your snapshot: we’ll email it to you.</p>
-      <div class="row"><label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label><button class="btn" type="submit">Email it</button></div><p class="note"></p></form>
+      <span class="kick">Want five more minutes?</span>
+      <h2>They’re yours, <em>free.</em></h2>
+      <ul><li>Your step-by-step build path, made for this idea</li><li>Mystica beside you to start step one, right now</li><li>Plus Mystic’s free mini course, by email</li></ul>
+      <label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>
+      <button class="btn go" type="submit">Give me five more minutes ${ARROW}</button>
+      <small>No password. Unsubscribe anytime.</small>
+    </form>`}
   </section>` + foot(null);
-  app.querySelector('.save').onsubmit = saveSnap;
+  if (app.querySelector('.save')) app.querySelector('.save').onsubmit = saveSnap;
   app.querySelectorAll('.save .btn').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
   ev('offer_seen');
 }
 async function saveSnap(e) {
   e.preventDefault(); const f = e.target, inp = f.querySelector('input'), note = f.querySelector('.note'), v = inp.value.trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { const fl = f.querySelector('.field'); fl.classList.remove('bad'); void fl.offsetWidth; fl.classList.add('bad'); note.textContent = 'An email I can send it to, please.'; note.classList.add('on'); return; }
-  const btn = f.querySelector('.btn'); btn.disabled = true; btn.textContent = 'Sending…';
-  try {
-    const r = await fetch(`${SB}/rest/v1/build_snapshots`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ email: v, snapshot: S.snap }) });
-    if (!r.ok) throw new Error(r.status);
-    document.activeElement?.blur(); S.email = v; keep(); f.innerHTML = '<p><b>It’s saved.</b> It’ll be in your inbox soon.</p>'; ev('snapshot_saved');
-  } catch (err) { btn.disabled = false; btn.textContent = 'Email it'; note.textContent = 'That didn’t go through. Please try again.'; note.classList.add('on'); }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { const fl = f.querySelector('.field'); fl.classList.remove('bad'); void fl.offsetWidth; fl.classList.add('bad'); note.textContent = 'That email doesn’t look quite right.'; note.classList.add('on'); return; }
+  const btn = f.querySelector('.btn.go'); btn.disabled = true; btn.textContent = 'One moment…';
+  const d = new FormData(); d.append('email_address', v); d.append('fields[signup_source]', 'mm_build'); const url = 'https://app.kit.com/forms/10309781/subscriptions';
+  fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, body: d }).catch(() => fetch(url, { method: 'POST', mode: 'no-cors', body: d })).catch(() => {});
+  fetch(`${SB}/rest/v1/build_snapshots`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ email: v, snapshot: S.snap }) }).catch(() => {});
+  document.activeElement?.blur(); S.email = v; S.left += MINUTES * 60; S.paid = true; ev('email_minutes'); render();
 }
 
 /* ---------- paid: five minutes with Mystica ---------- */
@@ -183,27 +238,29 @@ let clock = 0, lastAct = Date.now(), busy = false;
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function paid() {
   const out = S.left <= 0;
-  app.innerHTML = top(`<span class="mins${S.left < 60 ? ' low' : ''}" aria-live="polite">${out ? 'Time’s up' : mmss(S.left) + ' left'}</span>`) + `<section class="step">
+  app.innerHTML = top() + `<section class="step">
     <span class="kick">Your build path</span><h2>${esc(curly(S.snap?.title || 'Your idea'))}</h2>
     <div class="path">${S.path ? S.path.map(p => `<article><h3>${esc(curly(p.name))}</h3><p>${esc(curly(p.why))}</p><p class="do">${esc(curly(p.do))}</p>${out ? '' : `<button class="ask" type="button" data-ask="${esc(curly(p.name))}">Start this with Mystica</button>`}</article>`).join('')
       : say('Mapping your path from where you are to where you want to go…')}</div>
     <span class="kick">Mystica</span>
-    <div class="chat">${S.chat.map(m => `<p class="m ${m.role === 'assistant' ? 'her' : 'me'}">${esc(m.text)}</p>`).join('') || `<p class="m her">Your path is ready. Which step do you want to start on? I’m here for the next ${MINUTES} minutes.</p>`}</div>
-    ${out ? `<div class="out"><span class="kick" style="color:#f6b8d0">That was five minutes</span><h2>Want Mystica beside you <em>all year?</em></h2>
-        <p>Market like a Mystic comes with a full year of Mystica, for everything you build next.</p>
-        <a class="btn go" href="${MLAM}">See Market like a Mystic ${ARROW}</a></div>`
+    <div class="chat">${S.chat.map(m => `<p class="m ${m.role === 'assistant' ? 'her' : 'me'}">${esc(m.text)}</p>`).join('') || `<p class="m her">Your path is ready. Which step do you want to start on?</p>`}</div>
+    ${out ? `<div class="out"><span class="kick">Time’s up, for now</span><h2>Keep going with <em>Mystica?</em></h2>
+        <p>Five more minutes is $5. Or have her beside you all year: Market like a Mystic comes with a full year of Mystica, for everything you build next.</p>
+        <button class="btn go" type="button" data-a="pay">Five more minutes · $5 ${ARROW}</button>
+        <a class="btn year" href="${MLAM}">A year with Mystica</a></div>`
       : `<div class="chips opts"></div><div class="ask-row"><label class="field"><textarea rows="1" maxlength="800" placeholder="Ask Mystica anything about building it" aria-label="Ask Mystica"></textarea></label><button class="send" type="button" data-a="send" aria-label="Send">${ARROW}</button></div>`}
     <p class="ver">${VERSION}</p></section>` + `<nav class="foot"><button class="btn back" type="button" data-a="tosnap">${BACK}My snapshot</button></nav>`;
   app.querySelectorAll('.send,.ask,.chip').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
   if (!S.path) ask('path', { snapshot: S.snap }).then(j => { S.path = j.steps || []; ev('path'); render(); }).catch(() => {});
-  clearInterval(clock); if (!out) clock = setInterval(tickClock, 1000);
 }
+/* the minutes run while they’re answering or talking with Mystica (never while she’s writing their snapshot) */
+function runClock() { clearInterval(clock); if (S.won && S.seen && S.left > 0 && (S.paid || S.at <= STEPS)) clock = setInterval(tickClock, 1000); }
 /* the minutes count while they’re here and engaged (or Mystica is answering); they rest when the page is away or idle */
 function tickClock() {
   if (document.hidden || (!busy && Date.now() - lastAct > 45000)) return;
   S.left = Math.max(0, S.left - 1); keep();
-  const el = app.querySelector('.mins'); if (el) { el.textContent = S.left > 0 ? mmss(S.left) + ' left' : 'Time’s up'; el.classList.toggle('low', S.left < 60); }
-  if (S.left <= 0 && !busy) { clearInterval(clock); ev('minutes_out'); render(); }
+  const el = app.querySelector('.mins'); if (el) { el.textContent = S.left > 0 ? mmss(S.left) : 'Time’s up'; el.classList.toggle('low', S.left < 60); }
+  if (S.left <= 0 && !busy) { clearInterval(clock); ev('minutes_out', { paid: !!S.paidId }); if (S.paid) render(); }
 }
 ['pointerdown', 'keydown', 'scroll'].forEach(e => addEventListener(e, () => lastAct = Date.now(), { passive: true }));
 async function send(text) {
@@ -228,8 +285,11 @@ app.addEventListener('click', e => {
   const st = e.target.closest('[data-ask]'); if (st) return send(`Help me start “${st.dataset.ask}”.`);
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
   if (a === 'start') { S.at = 1; ev('start'); return render(); }
-  if (a === 'back' && S.at <= 1 && !S.paid) { location.href = 'https://midlife-mystic.com/'; return; }
+  if (a === 'back' && S.at <= 1 && !S.paid) { S.seen = false; return render(); }
   if (a === 'back') { if (S.at > 0 && S.at <= STEPS) readQ(S.at - 1); if (rec) rec.stop(); S.own = null; S.at = Math.max(1, S.at - 1); if (S.at <= STEPS) S.snap = S.snap; return render(); }
+  if (a === 'throw') return game.go && game.go();
+  if (a === 'again') { S.won = false; S.left = 0; return render(); }
+  if (a === 'spend') { S.seen = true; S.at = 1; ev('spend'); return render(); }
   if (a === 'mic') return listen();
   if (a === 'own') { S.own = Q[S.at - 1].k; question(S.at - 1); typeOn(); return; }
   if (a === 'next') {
@@ -241,11 +301,12 @@ app.addEventListener('click', e => {
   if (a === 'pay') { ev('pay_tap'); if (!PAY) { alert('The $5 link isn’t set up yet.'); return; } location.href = PAY; return; }
   if (a === 'send') { const ta = app.querySelector('.ask-row textarea'); const t = ta.value.trim(); ta.value = ''; return send(t); }
   if (a === 'tosnap') { S.paid = false; S.at = STEPS + 1; return render(); }
+  if (a === 'tomys') { S.paid = true; return render(); }
 });
 
 /* back from Stripe: ?paid=<checkout session> unlocks the five minutes (a server check comes before this goes live) */
 const qs = new URLSearchParams(location.search);
-if (qs.get('paid') && S.snap) { if (S.paidId !== qs.get('paid')) { S.paidId = qs.get('paid'); S.left = MINUTES * 60; S.path = null; S.chat = []; ev('paid'); } S.paid = true; history.replaceState(null, '', location.pathname); }
+if (qs.get('paid') && S.snap) { if (S.paidId !== qs.get('paid')) { S.paidId = qs.get('paid'); S.left += MINUTES * 60; ev('paid'); } S.paid = true; history.replaceState(null, '', location.pathname); }
 if (qs.has('reset')) { localStorage.removeItem(KEY); location.replace(location.pathname); }
 else render();
 })();

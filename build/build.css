@@ -198,3 +198,26 @@ em{font-style:italic;color:var(--pink2)}
 .ripple{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid rgba(255,255,255,.9);pointer-events:none;animation:ripple .8s ease-out forwards}
 @keyframes ripple{to{transform:scale(28);opacity:0}}
 .pick{position:relative;overflow:hidden}
+
+.topr{display:flex;align-items:center;gap:12px}
+.btn.wide{width:100%;margin-top:30px}
+.btn.year{width:100%;margin-top:10px;border-color:rgba(255,210,122,.6);color:var(--gold)}
+.offer .field{margin:0 0 4px}
+.offer .field input{height:54px;padding:0 18px}
+.offer .btn.go{margin-top:6px}
+
+/* the lake game */
+.lake{position:fixed;inset:0;background:linear-gradient(rgba(18,15,43,.55),rgba(18,15,43,0) 35%,rgba(18,15,43,0) 70%,rgba(18,15,43,.7)),url('/img/lake.webp') center/cover}
+#pond{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.lake-top{position:absolute;left:22px;top:calc(var(--safe-t) + 16px)}
+.lake-words{position:absolute;left:24px;right:24px;top:calc(var(--safe-t) + 70px);transition:opacity .6s,transform .6s;pointer-events:none}
+.lake-words.away{opacity:.15;transform:translateY(-10px)}
+.lake-words h1{font-size:clamp(40px,11vw,54px);line-height:1.02;letter-spacing:-.02em;text-shadow:0 2px 24px rgba(18,15,43,.6)}
+.score{position:absolute;left:0;right:0;top:36%;text-align:center;pointer-events:none;text-shadow:0 0 30px rgba(255,79,160,.8)}
+.score b{display:block;font:500 120px/1 var(--serif);color:#fff}
+.score span{font:700 34px/1 var(--hand);color:var(--gold)}
+.score.bump b{animation:bump .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bump{from{transform:scale(1.5)}}
+.hint{position:absolute;left:0;right:0;bottom:calc(var(--safe-b) + 108px);margin:0;text-align:center;font:600 26px/1 var(--hand);color:#fff;transition:opacity .4s;animation:tw 1.8s ease-in-out infinite}
+.prize{text-align:left}
+.prize .bigorb{width:120px;height:120px;margin:16px 0 4px}
