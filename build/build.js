@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.41';
+const VERSION = '0.44';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -76,7 +76,7 @@ function react() {
   document.body.append(z); setTimeout(() => z.remove(), 1300); if (navigator.vibrate) navigator.vibrate(6);
 }
 if (location.hostname === 'localhost') setTimeout(() => { window.__S = S; window.__render = render; });
-function fitInk() { requestAnimationFrame(() => app.querySelectorAll('.ix-cap,.ix-side').forEach(el => { el.style.width = ''; const w0 = el.offsetWidth, h0 = el.offsetHeight; let lo = 60, hi = w0;
+function fitInk() { requestAnimationFrame(() => app.querySelectorAll('.ix-bub,.ix-cap,.ix-side').forEach(el => { el.style.width = ''; const w0 = el.offsetWidth, h0 = el.offsetHeight; let lo = 60, hi = w0;
   while (hi - lo > 2) { const m = (lo + hi) >> 1; el.style.width = m + 'px'; if (el.offsetHeight > h0) lo = m; else hi = m; } el.style.width = hi + 'px'; })); }
 function render() {
   keep(); window.scrollTo(0, 0);
@@ -154,7 +154,14 @@ function intro() {
 let ixFrom = -1, ixDir = 1, ixSwiped = 0;
 let ixBusy = false;
 IX.forEach(p => { const im = new Image(); im.src = `/img/comic/${p.img}.webp`; });
-function ixGo(d) { if (d < 0 && S.ib) { S.ib = 0; keep(); return render(); } const n = Math.max(0, Math.min(IX.length - 1, (S.ip || 0) + d)); if (n === (S.ip || 0) || ixBusy) return; ixBusy = true; S.ib = 0;
+/* a page's second beat, forward or back, happens in place: the balloon flips to the other words */
+function ixBeat(on) { const p = IX[S.ip || 0], bub = app.querySelector('.ix-say .ix-bub'), b = app.querySelector('[data-a=ix-next]'), dir = on ? 1 : -1; S.ib = on ? 1 : 0; keep();
+  if (p.more && bub) bub.animate([{ transform: 'none', opacity: 1 }, { transform: `rotateX(${80 * dir}deg) scale(.9)`, opacity: 0 }], { duration: 190, easing: 'ease-in' }).onfinish = () => {
+    bub.innerHTML = on ? p.more : p.say + (p.sub ? `<small>${p.sub}</small>` : ''); fitInk();
+    bub.animate([{ transform: `rotateX(${-80 * dir}deg) scale(.9)`, opacity: 0 }, { transform: `rotateX(${8 * dir}deg) scale(1.03)`, opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1.2)' }); };
+  if (p.side) { if (on) { bub.insertAdjacentHTML('afterend', `<p class="ix-side">${p.side}</p>`); fitInk(); } else { const sd = app.querySelector('.ix-side'); if (sd) sd.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.5) rotate(-8deg)' }], { duration: 220, easing: 'ease-in' }).onfinish = () => sd.remove(); } }
+  if (b) { b.style.opacity = 0; setTimeout(() => { b.textContent = on ? p.you2 : p.you; b.style.opacity = ''; b.animate([{ opacity: 0, transform: `translateX(${20 * dir}px) scale(.8)` }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, 380); } }
+function ixGo(d) { if (d < 0 && S.ib) return ixBeat(0); const n = Math.max(0, Math.min(IX.length - 1, (S.ip || 0) + d)); if (n === (S.ip || 0) || ixBusy) return; ixBusy = true; S.ib = 0;
   const sec = app.querySelector('.ix'); if (sec) sec.classList.add(d > 0 ? 'leave' : 'leaveb');
   setTimeout(() => { ixFrom = S.ip || 0; ixDir = d; S.ip = n; keep(); ixBusy = false; render(); }, sec ? 230 : 0); }
 /* swipe through the pages: left for the next, right to go back (never past the question unanswered) */
@@ -586,8 +593,7 @@ app.addEventListener('click', e => {
   if (a === 'rv-next') { react(); return rvGo(1); }
   if (a === 'rv-back') return rvGo(-1);
   if (a === 'ix-next') { const p = IX[S.ip || 0];
-    if ((p.more || p.side) && !S.ib) { S.ib = 1; keep(); const bub = app.querySelector('.ix-say .ix-bub'); if (p.more) { bub.animate([{ transform: 'none', opacity: 1 }, { transform: 'rotateX(80deg) scale(.9)', opacity: 0 }], { duration: 200, easing: 'ease-in' }).onfinish = () => { bub.innerHTML = p.more; fitInk(); bub.animate([{ transform: 'rotateX(-80deg) scale(.9)', opacity: 0 }, { transform: 'rotateX(8deg) scale(1.04)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1.2)' }); }; } else bub.insertAdjacentHTML('afterend', `<p class="ix-side">${p.side}</p>`); fitInk();
-      b.style.opacity = 0; setTimeout(() => { b.textContent = p.you2; b.style.opacity = ''; b.animate([{ opacity: 0, transform: 'translateX(20px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, 500); return; }
+    if ((p.more || p.side) && !S.ib) return ixBeat(1);
     return ixGo(1); }
   if (a === 'ix-back') return ixGo(-1);
   if (a === 'ix-yes' || a === 'ix-maybe') { S.dream = a === 'ix-yes' ? 'yes' : 'maybe'; ev('intro_' + S.dream); return ixGo(1); }
