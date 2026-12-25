@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.26';
+const VERSION = 'v1.27';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1128,6 +1128,7 @@ const SELF_SUG = {
        new: ['Making a bigger impact than I imagined', 'Trusting that my work matters', 'Sharing my gifts boldly', 'Leading from who I am', 'Paid well for my gifts'] } };
 const sugChips = (k, pos) => (SELF_SUG[pos] || SELF_SUG[1])[k].map(t => `<button type="button" class="qchip sug" data-tour="sug" data-f="${k}" data-s="${esc(t)}"><i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>${esc(t)}</button>`).join('');
 /* the voice guide, coming January 2027: a button beside the words, and a page that tells them about it */
+const MYSTICA = (() => { const q = new URLSearchParams(location.search).get('mystica'); if (q != null) { try { localStorage.setItem('mm-mystica', q || '1'); } catch (e) {} } try { return localStorage.getItem('mm-mystica'); } catch (e) { return q; } })();
 const VG_BUY = 'https://buy.stripe.com/9B67sL5GVaLSaK7djb7ok0c';
 const vgBtn = () => `<button type="button" class="vg-btn" data-tour="vguide"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Or talk it through</span><em>Soon</em></button>`;
 const OFFER_END = new Date(2026, 11, 28);   // the founding price ends Sunday, December 27 (local time)
@@ -1579,6 +1580,11 @@ tour.addEventListener('click', async e => {
     ta.value = parts.length ? parts.join('. ') + '.' : ''; grow(ta); chipFlip(b, at < 0);
     const box = ta.closest('.fbox'); box.classList.add('glow'); setTimeout(() => box.classList.remove('glow'), 700); return; }
   if (t === 'poster') return openPoster();
+  /* Mystica, live (beta): on behind ?mystica while her voice is being connected; ?mystica=preview shows the experience without it */
+  if (t === 'vguide' && MYSTICA) { stopMic(); if (document.activeElement) document.activeElement.blur();
+    $$('.vgp.up', tour).forEach(v => { v.classList.toggle('up', false); v.setAttribute('aria-hidden', 'true'); });
+    window.Mystica && Mystica.open({ preview: MYSTICA === 'preview', token: async () => { const { data } = await client.auth.getSession(); return data.session && data.session.access_token; },
+      onSave: () => { toast('Save your answers first, then Mystica is ready for you.'); tourGo(ADS); } }); return; }
   if (t === 'vguide') { const v = $('.vgp:not(.redit)', tour); stopMic(); if (document.activeElement) document.activeElement.blur(); v.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => v.classList.add('up')); if (window.mmTrack) mmTrack('voice_guide_open'); return; }
   /* the reveal: tap a line to change it or say more; Mystica can help it grow */
   if (t === 'r-edit') { const f = b.dataset.f, v = $('.redit', tour), ta = $('[name="re"]', v); v.dataset.f = f;
