@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.56';
+const VERSION = 'v1.58';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1139,6 +1139,29 @@ function softText(el, t) { if (!el || el.textContent === t) return; if (!el.text
   el.classList.add('soft-out'); clearTimeout(el._st); el._st = setTimeout(() => { glide(glideScope(el), () => (el.textContent = t)); el.classList.remove('soft-out'); el.classList.remove('soft-in'); el.offsetWidth; el.classList.add('soft-in'); }, 160); }
 function softHtml(el, h) { if (!el || el.innerHTML === h) return; if (CALM()) { el.innerHTML = h; return; }
   el.classList.add('soft-out'); clearTimeout(el._st); el._st = setTimeout(() => { glide(glideScope(el), () => (el.innerHTML = h)); el.classList.remove('soft-out', 'soft-in'); el.offsetWidth; el.classList.add('soft-in'); }, 160); }
+/* the circles step: the line about each circle swaps word by word. The old words blur and drift away, the new ones
+   rise out of a blur one after another, coming from the side the circle moved toward, and the bold phrase takes its
+   circle’s colour with an underline that sweeps in */
+function wordWrap(h) {
+  const t = document.createElement('template'); t.innerHTML = h;
+  const walk = n => [...n.childNodes].forEach(c => { if (c.nodeType === 3) { const f = document.createDocumentFragment();
+      c.textContent.split(/(\s+)/).forEach(w => { if (!w) return; if (/^\s+$/.test(w)) f.appendChild(document.createTextNode(w)); else { const s = document.createElement('span'); s.className = 'w'; s.textContent = w; f.appendChild(s); } });
+      c.replaceWith(f); } else walk(c); });
+  walk(t.content); const d = document.createElement('div'); d.appendChild(t.content); return d.innerHTML;
+}
+function wordSwap(el, h, dir, col) {
+  if (!el) return; const html = wordWrap(h); el.style.setProperty('--cc', col);
+  if (CALM()) { el.innerHTML = html; return; }
+  clearTimeout(el._ws); (el._wa || []).forEach(a => a.cancel());
+  const old = [...el.querySelectorAll('.w')];
+  el._wa = old.map((w, i) => w.animate([{ opacity: 1, filter: 'blur(0)', transform: 'none' }, { opacity: 0, filter: 'blur(6px)', transform: `translateY(${-dir * 12}px) scale(.96)` }],
+    { duration: 220, delay: i * 14, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }));
+  el._ws = setTimeout(() => {
+    el.classList.remove('sweep'); glide(glideScope(el), () => (el.innerHTML = html)); el.offsetWidth; el.classList.add('sweep');
+    el._wa = [...el.querySelectorAll('.w')].map((w, i) => w.animate([{ opacity: 0, filter: 'blur(8px)', transform: `translateY(${dir * 16}px) rotateX(${dir * 50}deg)` }, { opacity: 1, filter: 'blur(0)', transform: 'none' }],
+      { duration: 560, delay: i * 38, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }));
+  }, old.length ? 220 + old.length * 14 : 0);
+}
 function toast(msg, ms = 2800) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); clearTimeout(toast.h);
   requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('in')));
   toast.t = setTimeout(toastOff, ms); }
@@ -1240,7 +1263,7 @@ const FEELS_UP = ['Excited', 'Hopeful', 'Calm', 'Grateful', 'Inspired'], FEELS_D
 /* one for each circle, in plain words (the circles aren’t named yet): me, my relationships, my work in the world, what I leave behind, why I’m here */
 const OKAY = ['Growing into who I’m becoming', 'The people I love', 'Something I’m creating', 'Making a difference', 'Living my purpose', 'Nothing right now'];
 let tourFeel = [];
-const F_AREA = 2, F_CIRC = 3, F_REVEAL = 7;
+const F_AREA = 2, F_CIRC = 3, F_REVEAL = 6;
 const CIRC_LIVES = ['<b>Your personal goals</b> live', '<b>Your relationships</b> live', '<b>The impact you want to have on the world</b> lives'];
 const CIRC_SHORT = ['Me', 'My relationships', 'My work in the world', 'What I leave behind', 'Why I’m here'];
 /* the lake painting behind is the diagram, as on the app’s home screen: its rings light with the chosen circle */
@@ -1262,11 +1285,9 @@ const SLIDES = [
     <div class="wants">${SELF_AREAS.map(k => { const [n, d, ic] = AREAS[k - 1]; return `<button type="button" class="want clar area" data-tour="area" data-pos="${k}" style="--c:${COL[k]}"><i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><span><b>${n}</b><small>${d}</small></span><b class="go" aria-hidden="true">›</b></button>`; }).join('')}</div>
     <div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button></div>`,
   () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW2 })}</div>${circDia()}<small>The 5 circles</small><h1>Grow your whole life, <em>not just one part.</em></h1>
-    <p><span class="t-circ">${CIRC_LIVES[0]}</span> inside one of 5 circles. The Mystic Method helps you grow a vision for all 5, so your whole life moves forward together.</p>${gBtns('Next')}`,
-  () => `<div class="bg"><div class="river-bg"></div></div><small>Who you’re becoming</small><h1>Who have you been, <em>and who are you becoming?</em></h1>
-    <p>One of the hardest parts of growth can be letting go of who we used to be.</p>${gBtns('I know!')}`,
+    <p><span class="t-circ" style="--cc:${COL[1]}">${wordWrap(CIRC_LIVES[0])}</span> inside one of 5 circles. The Mystic Method helps you grow a vision for all 5, so your whole life moves forward together.</p>${gBtns('Next')}`,
   pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-today.webp);--y:-70px"></div></div><small>Your old self</small><h1>Who have you <em>been?</em></h1>
-    <p>How did the old you show up? Tap any that ring true, or say it your way.</p>
+    <p>One of the hardest parts of growth can be letting go of who we used to be. How did the old you show up?</p>
     <div class="sugs" data-f="old"></div><div class="askbox">${field({ name: 'old', ph: 'I used to…', tone: 'a' })}${vgBtn()}</div>${gBtns('Next', 'old')}`,
   pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-trees.webp);--y:-150px"></div></div><small>Your new self</small><h1>Who are you <em>becoming?</em></h1>
     <p>Say it as if it’s already true.</p>
@@ -1572,7 +1593,7 @@ function tourGo(i) {
   const signMove = tourAt === SIGN || prevAt === SIGN;   // Step in fades over the frame you were on: nothing else moves
   const tin = $('.tour-in', tour); if (tin) tin.classList.toggle('gone', tourAt === tourLast() + 1);
   $$('.t-area', tour).forEach(n => n.textContent = AREAS[(tourCirc || 1) - 1][0]);
-  $$('.t-circ', tour).forEach(n => n.innerHTML = CIRC_LIVES[(tourCirc || 1) - 1]);
+  $$('.t-circ', tour).forEach(n => { n.innerHTML = wordWrap(CIRC_LIVES[(tourCirc || 1) - 1]); n.style.setProperty('--cc', COL[tourCirc || 1]); }); wordSwap.k = tourCirc || 1;
   if (tourAt === F_REVEAL) { $('.r-old', tour).textContent = one(tval('old')); $('.r-new', tour).textContent = one(tval('new')); }
   $$('.slide:not(.ws)', tour).forEach(s => { const k = +s.dataset.i; s.classList.toggle('on', k === tourAt); if (!signMove) s.classList.toggle('past', k < tourAt); });
   if (tourAt < ADS) placeSheet(sheetX(tourAt));   // saving and signing in sit on the painting they came from
@@ -1614,7 +1635,7 @@ tour.addEventListener('click', async e => {
   const t = b.dataset.tour;
   if (t === 'start') { stopMic(); return tourGo(ADS); }
   if (t === 'circ') { const k = +b.dataset.pos, n = $('.cnote', tour);
-    if (k <= 3) { toastOff(); tourCirc = k; softShow(n, false); paintCirc(); $$('.t-area', tour).forEach(x => softText(x, AREAS[k - 1][0])); $$('.t-circ', tour).forEach(x => softHtml(x, CIRC_LIVES[k - 1]));
+    if (k <= 3) { toastOff(); tourCirc = k; softShow(n, false); paintCirc(); $$('.t-area', tour).forEach(x => softText(x, AREAS[k - 1][0])); const dir = k >= (wordSwap.k || 1) ? 1 : -1; wordSwap.k = k; $$('.t-circ', tour).forEach(x => wordSwap(x, CIRC_LIVES[k - 1], dir, COL[k]));
       $$('[data-tour="area"]', tour).forEach(x => x.classList.toggle('on', +x.dataset.pos === k));
       $$('#tourLake .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === k); g.classList.toggle('under', +g.dataset.ring < k); }); return; }
     /* the two deepest circles grow out of the first three: we start closer to home, and they wait inside */

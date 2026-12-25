@@ -1553,3 +1553,12 @@ button.brand:active{transform:scale(.96)}
 .loose .sec-sub{margin-top:-6px;text-wrap:pretty}
 .loose .dash{margin-top:12px;border-color:rgba(224,69,143,.6);color:#ff8fc0}
 .nocur{font-weight:500;color:#ff8fc0}
+/* the circles step: words swap one by one, the bold phrase wears its circle’s colour */
+.t-circ{perspective:400px}
+.t-circ .w{display:inline-block;transform-origin:50% 100%}
+.t-circ b{color:color-mix(in srgb,var(--cc,#fff) 55%,#fff);background:linear-gradient(90deg,var(--cc),color-mix(in srgb,var(--cc) 40%,transparent)) 0 100%/100% 2px no-repeat;padding-bottom:2px;transition:color .5s}
+.t-circ.sweep b{animation:circSweep .9s cubic-bezier(.6,0,.2,1) .15s backwards}
+@keyframes circSweep{from{background-size:0 2px}to{background-size:100% 2px}}
+/* the circles step: the chosen circle glows and fills, as it does inside the app */
+.cpick .o{transition:transform .5s cubic-bezier(.3,1.5,.5,1),opacity .4s,background .5s,box-shadow .5s}
+.cpick.sel .o{opacity:1;transform:scale(1.12);border-width:1.8px;background:radial-gradient(circle,color-mix(in srgb,var(--c) 45%,transparent),color-mix(in srgb,var(--c) 8%,transparent) 70%);box-shadow:0 0 26px 2px var(--c),inset 0 0 14px -2px var(--c)}
