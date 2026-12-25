@@ -170,3 +170,31 @@ em{font-style:italic;color:var(--pink2)}
 .out .btn.go{width:100%;margin-top:8px}
 .ver{margin:32px 0 0;text-align:center;font-size:12px;color:var(--faint)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* tap-first answers */
+.picks{display:grid;gap:10px;margin:4px 0 16px}
+.pick{min-height:58px;padding:14px 18px;border-radius:18px;border:1.5px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);font:400 17px/1.35 var(--sans);text-align:left;animation:rise .45s both;transition:background .2s,border-color .2s,transform .15s}
+.pick:nth-child(2){animation-delay:.07s}.pick:nth-child(3){animation-delay:.14s}.pick:nth-child(4){animation-delay:.21s}
+.pick:active{transform:scale(.98)}
+.pick.on{background:var(--pink);border-color:var(--pink);color:#fff;box-shadow:var(--pinkglow)}
+.shimmer{height:58px;margin:0;border-radius:18px;background:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.13),rgba(255,255,255,.05));background-size:200% 100%;animation:shim 1.3s linear infinite}
+@keyframes shim{to{background-position:-200% 0}}
+.mine[hidden]{display:none}
+.mic{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:64px;margin:4px 0 12px;border-radius:999px;border:1.5px solid rgba(255,79,160,.6);background:rgba(255,79,160,.14);color:var(--ink);font:500 18px/1 var(--sans)}
+.mic svg{width:24px;height:24px;color:var(--pink2)}
+.mic.on{background:var(--pink);border-color:var(--pink);animation:breathe-btn 1.4s ease-in-out infinite}
+.mic.on svg{color:#fff}
+.mine .field textarea{min-height:96px}
+.other{display:block;margin:6px auto 0;padding:10px 14px;border:0;background:none;color:var(--gold);font:600 23px/1.1 var(--hand)}
+
+/* the first tap: painted tiles from the Mystic Method */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 10px}
+.tile{position:relative;overflow:hidden;aspect-ratio:1/1.08;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding:14px;border-radius:22px;border:1.5px solid var(--line);background:linear-gradient(180deg,rgba(18,15,43,0) 35%,rgba(18,15,43,.88)),var(--img) center/cover;color:#fff;text-align:left;animation:rise .5s both;transition:transform .2s,box-shadow .2s}
+.tile:nth-child(2){animation-delay:.08s}.tile:nth-child(3){animation-delay:.16s}.tile:nth-child(4){animation-delay:.24s}
+.tile:nth-child(odd){transform:rotate(-1.2deg)}.tile:nth-child(even){transform:rotate(1.2deg) translateY(8px)}
+.tile b{font:500 20px/1.1 var(--serif)}
+.tile small{font:600 19px/1.05 var(--hand);color:var(--gold)}
+.tile.on{border-color:var(--pink);box-shadow:var(--pinkglow);transform:scale(1.03)}
+.ripple{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid rgba(255,255,255,.9);pointer-events:none;animation:ripple .8s ease-out forwards}
+@keyframes ripple{to{transform:scale(28);opacity:0}}
+.pick{position:relative;overflow:hidden}
