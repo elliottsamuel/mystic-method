@@ -744,3 +744,23 @@ body.has-mini .step,body.has-mini .call{padding-bottom:calc(var(--safe-b) + 120p
 .bm-x{display:block;margin:10px auto 0;border:0;background:none;color:rgba(254,241,248,.7);font:500 14px/1 var(--sans);padding:4px 10px;cursor:pointer}
 
 .ix-reps:has(.soft){flex-wrap:nowrap}.ix-reps:has(.soft) .ix-rep{padding:14px 15px 15px;font-size:17px}
+
+/* Starskip’s title arrives with the game, then steps aside */
+.sk-splash{position:absolute;left:50%;top:34%;width:min(84vw,380px);margin:0;transform:translate(-50%,-50%);z-index:6;pointer-events:none;animation:skSplash 2.4s cubic-bezier(.3,1.5,.5,1) both!important}
+@keyframes skSplash{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-8deg)}22%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}32%,72%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-120%) scale(.6)}}
+.lake:has(.sk-splash) .lake-words{animation:fadeIn .6s 1.9s both}
+/* three stars in her balloon */
+.ix-stars{display:flex;justify-content:center;gap:8px;margin-top:10px}
+.ix-stars i{font-style:normal;font-size:30px;line-height:1;color:#f4ec4b;-webkit-text-stroke:1.5px #0b0820;text-shadow:2px 2px 0 #0b0820;animation:ixpop .5s cubic-bezier(.3,1.7,.5,1) both}
+.ix-stars i:nth-child(1){animation-delay:.5s}.ix-stars i:nth-child(2){animation-delay:.65s}.ix-stars i:nth-child(3){animation-delay:.8s}
+/* the ring’s tag, with a clear arrow pointing down at the middle */
+.lk-mid{white-space:nowrap;text-transform:none;font-size:12px;letter-spacing:.02em}
+.lk-mid::before,.lk-mid::after{content:"";position:absolute;left:50%;border-style:solid;border-color:transparent;border-bottom:0}
+.lk-mid::before{bottom:-11px;margin-left:-8px;border-width:9px 8px 0;border-top-color:#0b0820}
+.lk-mid::after{bottom:-6px;margin-left:-5.5px;border-width:6px 5.5px 0;border-top-color:#f4ec4b}
+.lk-mid.hit::after{border-top-color:#ed248e}
+.lake:has(.won) .sk-splash{display:none}.lake:has(.won) .lake-words{animation:none}
+
+/* the wind tag sits under your stars, clear of the words */
+.lk-wind{left:auto;right:16px;top:calc(var(--safe-t) + 100px);transform:none}
+.lake:has(.won) .lk-wind,.lake:has(.won) .lk-mid{display:none}
