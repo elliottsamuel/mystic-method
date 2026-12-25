@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = 'b0.3';
+const VERSION = 'b0.5';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -19,7 +19,7 @@ const STAR = '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="
 const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 async function ask(mode, extra = {}) {
-  const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode, a: S.a, ...extra }) });
+  const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode, a: { ...S.a, idea: [S.a.kind, S.a.idea].filter(Boolean).join(': ') }, ...extra }) });
   const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || r.status); return j;
 }
 /* a little tracking, never their words */
@@ -27,11 +27,13 @@ const ev = (name, props = {}) => { try { fetch(`${SB}/rest/v1/app_events`, { met
 
 /* ---------- the questions (SCALE: you, then them) ---------- */
 const Q = [
-  { k: 'idea', kick: 'Your idea', h: 'What’s the idea that won’t leave you <em>alone?</em>', mys: 'Hi, I’m Mystica. An app, a business, a project: tell me about it. Messy is fine.', ph: 'An app that…', need: 'Tell me a little about it, even one line.' },
-  { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['Just an idea', 'I’ve sketched it out', 'I’ve started building', 'It’s live, but stuck'], ph: 'Anything else about where it’s at (optional)', opt: true },
-  { k: 'goal', kick: 'Where you’re going', h: 'A year from now, what would make you <em>proud?</em>', mys: 'Picture it going even better than you’d dare hope.', ph: 'People are…' },
-  { k: 'who', kick: 'Who it’s for', h: 'Who is it <em>for?</em>', mys: 'The one person you most want to help. Picture them.', ph: 'People who…' },
-  { k: 'want', kick: 'Where they’re going', h: 'What does that person want <em>most?</em>', mys: 'Not your app. What they want for their life.', ph: 'They want…' },
+  { k: 'kind', kick: 'Your idea', h: 'What’s the idea that won’t leave you <em>alone?</em>', mys: 'Hi, I’m Mystica. Tap the one that feels closest.',
+    tiles: [['An app or a tool', '/img/lens.png', 'to see things differently'], ['A business', '/img/trees.webp', 'something that grows'], ['A creative project', '/img/river-flow.webp', 'something that wants to flow'], ['Something for my people', '/img/lake.webp', 'ripples that reach others']] },
+  { k: 'idea', kick: 'Your idea', h: 'Which is closest to <em>yours?</em>', ph: 'My idea is…', need: 'Tell me a little about it, even one line.' },
+  { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['Just an idea, still in my head', 'I’ve sketched it out', 'I’ve started building it', 'It’s out there, but stuck'], ph: 'Where it’s at…' },
+  { k: 'goal', kick: 'Where you’re going', h: 'A year from now, what would make you <em>proud?</em>', ph: 'People are…' },
+  { k: 'who', kick: 'Who it’s for', h: 'Who is it <em>for?</em>', ph: 'People who…' },
+  { k: 'want', kick: 'Where they’re going', h: 'What do they want <em>most?</em>', ph: 'They want…' },
 ];
 const STEPS = Q.length;
 /* the night sky behind everything: slow twinkling, now and then a shooting star */
@@ -46,7 +48,7 @@ const STEPS = Q.length;
     x.globalAlpha = 1; requestAnimationFrame(loop); };
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(loop);
 })();
-const CP = [[8, 20], [34, 8], [58, 22], [84, 10], [110, 18]];
+const CP = [[6, 20], [28, 8], [48, 22], [70, 10], [92, 22], [112, 12]];
 const dots = i => `<svg class="cons" viewBox="0 0 118 30" aria-label="Question ${i + 1} of ${Q.length}">${CP.slice(1).map((p, j) => `<line x1="${CP[j][0]}" y1="${CP[j][1]}" x2="${p[0]}" y2="${p[1]}" class="${j < i ? 'lit' : ''}"/>`).join('')}${CP.map((p, j) => `<circle cx="${p[0]}" cy="${p[1]}" r="${j === i ? 4.2 : 3}" class="${j === i ? 'on' : j < i ? 'done' : ''}"/>`).join('')}</svg>`;
 const top = right => `<header class="top"><a class="brand" href="https://midlife-mystic.com/">Midlife <b>Mystic</b></a>${right || ''}</header>`;
 const ORB = '<i class="orb" aria-hidden="true"><b></b></i>';
@@ -78,35 +80,54 @@ function welcome() {
     <p class="ver">${VERSION}</p></section>` + `<nav class="foot"><a class="btn back" href="https://midlife-mystic.com/">${BACK}Back</a><button class="btn go" type="button" data-a="start">Let’s go ${ARROW}</button></nav>`;
 }
 
+const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+/* tap-first: answers to tap (Mystica fits them to what they’ve said); talking or typing only if they want */
 function question(i) {
-  const q = Q[i], v = S.a[q.k] || '', chips = q.chips || [];
-  const chosen = chips.find(c => v.startsWith(c));
+  const q = Q[i], v = S.a[q.k] || '', own = S.own === q.k;
   app.innerHTML = top(dots(i)) + `<section class="step">
     ${i === 0 ? say(q.mys).replace('class="mys"', 'class="mys first"') : ''}<span class="kick">${q.kick}</span><h2>${q.h}</h2>
-    ${q.mys && i > 0 ? say(q.mys) : ''}
-    ${chips.length ? `<div class="chips">${chips.map(c => `<button type="button" class="chip${c === chosen ? ' on' : ''}" data-chip="${esc(c)}">${c}</button>`).join('')}</div>` : ''}
-    <label class="field"><textarea rows="3" maxlength="600" placeholder="${esc(q.ph)}" aria-label="${esc(q.kick)}">${esc(chosen ? v.slice(chosen.length).replace(/^\s*[·.—-]\s*/, '') : v)}</textarea></label>
-    <p class="note"></p>
-    <button class="help" type="button" data-a="help">${STAR.replace('class="star"', '')}Help me answer</button>
-    <div class="ideas"></div></section>` + foot('next');
+    ${q.tiles ? `<div class="tiles">${q.tiles.map(([t, img, sub]) => `<button type="button" class="tile${t === v ? ' on' : ''}" data-pick="${esc(t)}" style="--img:url('${img}')"><b>${t}</b><small>${sub}</small></button>`).join('')}</div>`
+      : `<div class="picks" aria-live="polite">${opts(q) ? picks(q, v) : '<p class="shimmer"></p><p class="shimmer"></p><p class="shimmer"></p>'}</div>`}
+    <div class="mine"${own ? '' : ' hidden'}>
+      ${canTalk ? `<button class="mic" type="button" data-a="mic">${MIC}<span>Say it</span></button>` : ''}
+      <label class="field"><textarea rows="3" maxlength="600" placeholder="${esc(canTalk ? 'or type it here' : q.ph)}" aria-label="${esc(q.kick)}">${esc(own ? v : '')}</textarea></label>
+      <p class="note"></p></div>
+    ${own || q.tiles ? '' : `<button class="other" type="button" data-a="own">Something else? Say it your way</button>`}
+  </section>` + foot(own ? 'next' : null);
   const ta = app.querySelector('textarea');
   ta.addEventListener('input', () => { if (Math.random() < .35) sparkle(ta); app.querySelector('.field').classList.remove('bad'); app.querySelector('.note').classList.remove('on'); });
-  app.querySelectorAll('.chip,.help,.ideas,.btn').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));   // the keyboard stays up
+  app.querySelectorAll('.pick,.tile,.mic,.other,.btn').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+  if (!q.tiles && !opts(q)) loadOpts(i);
+}
+const optKey = q => q.k + '|' + Q.slice(0, Q.indexOf(q)).map(x => S.a[x.k] || '').join('|');
+const opts = q => q.chips || (S.opts && S.opts[optKey(q)]);
+const picks = (q, v) => opts(q).map(o => `<button type="button" class="pick${o === v ? ' on' : ''}" data-pick="${esc(o)}">${esc(o)}</button>`).join('');
+async function loadOpts(i) {
+  const q = Q[i], key = optKey(q);
+  try {
+    const { options } = await ask('nudge', { q: q.k === 'idea' ? `What kind of ${S.a.kind?.toLowerCase()} is it? (offer four vivid, specific, honestly different ideas of that kind that a person in midlife might be quietly dreaming of building, each starting with what it does, under 10 words, with a little whimsy)` : q.h.replace(/<[^>]+>/g, '') + ' (offer four)' });
+    S.opts = S.opts || {}; S.opts[key] = (options || []).slice(0, 4).map(curly); keep();
+  } catch (e) { S.own = q.k; }
+  if (S.at - 1 === i) { question(i); typeOn(); }
+}
+let rec = null;
+function listen() {
+  const b = app.querySelector('.mic'), ta = app.querySelector('textarea');
+  if (rec) { rec.stop(); return; }
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition; rec = new R(); rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = true;
+  const base = ta.value ? ta.value.trim() + ' ' : '';
+  rec.onresult = e => { ta.value = base + [...e.results].map(r => r[0].transcript).join(''); if (Math.random() < .5) sparkle(ta); };
+  rec.onend = () => { rec = null; b.classList.remove('on'); b.lastChild.textContent = 'Say more'; };
+  rec.onerror = () => { rec = null; b.classList.remove('on'); };
+  b.classList.add('on'); b.lastChild.textContent = 'Listening… tap to stop'; rec.start(); ev('mic');
 }
 function readQ(i) {
-  const q = Q[i], ta = app.querySelector('textarea'), chip = app.querySelector('.chip.on')?.dataset.chip;
-  const t = ta.value.trim(); S.a[q.k] = chip ? (t ? `${chip} · ${t}` : chip) : t; return S.a[q.k];
+  const q = Q[i], ta = app.querySelector('textarea');
+  if (ta && S.own === q.k) S.a[q.k] = ta.value.trim();
+  return S.a[q.k] || '';
 }
-async function help(i) {
-  const b = app.querySelector('.help'), box = app.querySelector('.ideas'); b.disabled = true; b.lastChild.textContent = 'Mystica is thinking…';
-  try {
-    readQ(i); const { options } = await ask('nudge', { q: Q[i].h.replace(/<[^>]+>/g, '') });
-    box.innerHTML = (options || []).slice(0, 3).map(o => `<button type="button" data-idea="${esc(curly(o))}">${esc(curly(o))}</button>`).join('');
-    box.querySelectorAll('button').forEach(x => x.addEventListener('mousedown', e => e.preventDefault()));
-    ev('help', { q: Q[i].k });
-  } catch (e) { box.innerHTML = '<p class="note on">Mystica is resting for a moment. Try again soon.</p>'; }
-  b.disabled = false; b.lastChild.textContent = 'More ideas';
-}
+function advance(i) { document.activeElement?.blur(); ev('answered', { q: Q[i].k }); if (rec) rec.stop(); S.own = null; S.at++; if (S.at > STEPS) S.snap = null; setTimeout(render, 420); }
 
 function making() {
   app.innerHTML = top() + `<section class="step making"><div><svg class="drawing" viewBox="0 0 200 120" aria-hidden="true"><path d="M20 90 L60 40 L100 70 L140 25 L180 60"/>${[[20, 90], [60, 40], [100, 70], [140, 25], [180, 60]].map(([x, y], j) => `<circle cx="${x}" cy="${y}" r="4" style="animation-delay:${j * .35}s"/>`).join('')}</svg><p>Reading what you shared…</p></div></section>` + foot(null);
@@ -200,6 +221,7 @@ async function send(text) {
 
 /* ---------- taps ---------- */
 app.addEventListener('click', e => {
+  const pk = e.target.closest('[data-pick]'); if (pk) { const r = pk.getBoundingClientRect(), rp = document.createElement('i'); rp.className = 'ripple'; rp.style.left = (e.clientX - r.left) + 'px'; rp.style.top = (e.clientY - r.top) + 'px'; pk.appendChild(rp); app.querySelectorAll('.pick').forEach(x => x.classList.toggle('on', x === pk)); S.a[Q[S.at - 1].k] = pk.dataset.pick; flyStar(pk); return advance(S.at - 1); }
   const c = e.target.closest('[data-chip]'); if (c) { const on = !c.classList.contains('on'); app.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.toggle('on', on); return; }
   const idea = e.target.closest('[data-idea]'); if (idea) { const ta = app.querySelector('textarea'); ta.value = idea.dataset.idea; const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; }
   const opt = e.target.closest('[data-opt]'); if (opt) return send(opt.dataset.opt);
@@ -207,14 +229,13 @@ app.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
   if (a === 'start') { S.at = 1; ev('start'); return render(); }
   if (a === 'back' && S.at <= 1 && !S.paid) { location.href = 'https://midlife-mystic.com/'; return; }
-  if (a === 'back') { if (S.at > 0 && S.at <= STEPS) readQ(S.at - 1); S.at = Math.max(1, S.at - 1); if (S.at <= STEPS) S.snap = S.snap; return render(); }
-  if (a === 'help') return help(S.at - 1);
+  if (a === 'back') { if (S.at > 0 && S.at <= STEPS) readQ(S.at - 1); if (rec) rec.stop(); S.own = null; S.at = Math.max(1, S.at - 1); if (S.at <= STEPS) S.snap = S.snap; return render(); }
+  if (a === 'mic') return listen();
+  if (a === 'own') { S.own = Q[S.at - 1].k; question(S.at - 1); typeOn(); return; }
   if (a === 'next') {
     const i = S.at - 1, v = readQ(i);
-    if (!v && !Q[i].opt && i !== 1) { const f = app.querySelector('.field'); f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); const n = app.querySelector('.note'); n.textContent = Q[i].need || 'A few words is plenty.'; n.classList.add('on'); return; }
-    if (i === 1 && !v) { const n = app.querySelector('.note'); n.textContent = 'Tap the one that fits, or say a few words.'; n.classList.add('on'); return; }
-    document.activeElement?.blur(); ev('answered', { q: Q[i].k }); flyStar(app.querySelector('.field'));
-    S.at++; if (S.at > STEPS) S.snap = null; return setTimeout(render, 380);
+    if (!v) { const f = app.querySelector('.field'); f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); const n = app.querySelector('.note'); n.textContent = Q[i].need || 'A few words is plenty.'; n.classList.add('on'); return; }
+    flyStar(app.querySelector('.field')); return advance(i);
   }
   if (a === 'retry') return making();
   if (a === 'pay') { ev('pay_tap'); if (!PAY) { alert('The $5 link isn’t set up yet.'); return; } location.href = PAY; return; }
