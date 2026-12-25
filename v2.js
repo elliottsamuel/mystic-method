@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.44';
+const VERSION = 'v1.46';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -219,7 +219,7 @@ function lakeSvg(sel, { view = '0 0 1152 2064', all = false } = {}) {
     <image href="img/lake.webp" width="1152" height="2064"/>
     ${LV.r.map(([rx, ry, cy], i) => `<g class="ring-hl${sel === i + 1 || all ? ' on' : ''}${!all && sel > i + 1 ? ' under' : ''}" data-ring="${i + 1}">${all ? '' : `<path class="ring-fill" fill-rule="evenodd" fill="${COL[i + 1]}" d="${ellD(LV.cx, cy, rx, ry)}${i ? ellD(LV.cx, LV.r[i - 1][2], LV.r[i - 1][0], LV.r[i - 1][1]) : ''}"/>`}<ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" stroke="${COL[i + 1]}" stroke-width="18" filter="url(#${f})"/><ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" stroke="#fff6e4" stroke-width="3.6"/></g>`).join('')}${all ? '' : ringBadge(sel)}</svg>`;
 }
-const RING_VIEW = '30 800 1092 460', TOUR_VIEW = '0 560 1152 1504', TOUR_VIEW2 = '0 400 1152 1504';
+const RING_VIEW = '30 800 1092 460', TOUR_VIEW = '0 490 1152 1504', TOUR_VIEW2 = '0 400 1152 1504';
 const ICON = {
   lake: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="14" rx="9" ry="4"/><ellipse cx="12" cy="14" rx="4.5" ry="2"/><path d="M7 7l2-3 2 3M13 8l2.5-4L18 8" opacity=".6"/></svg>',
   river: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7c3 0 3 3 6 3s3-3 6-3 3 3 6 3M3 14c3 0 3 3 6 3s3-3 6-3 3 3 6 3"/></svg>',

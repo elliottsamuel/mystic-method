@@ -1472,3 +1472,6 @@ p,li,.state,.feel{text-wrap:pretty}
 @media (prefers-reduced-motion:reduce){.vg-scene .chat p{opacity:1;transform:none}.vgp.up .vg-scene .chat p{animation:none}}
 /* room between “That’s who you’re becoming.” and the card */
 .slide>h1+.selfcard.pcard.first{margin-top:18px}
+/* short phones: the save step's words step down a size so everything clears the foot */
+@media (max-height:700px){.slide:has(.mini-opt)>p{font-size:14px;line-height:1.45}.slide:has(.mini-opt)>h1{font-size:clamp(28px,8.4vw,34px)}}
+.vgp .mys-row.solo{background:none;border:0;box-shadow:none;padding:0}
