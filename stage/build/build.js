@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = 'b1.2';
+const VERSION = 'b1.3';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -50,7 +50,7 @@ const STEPS = Q.length;
 })();
 const CP = [[6, 20], [28, 8], [48, 22], [70, 10], [92, 22], [112, 12]];
 const dots = i => `<svg class="cons" viewBox="0 0 118 30" aria-label="Question ${i + 1} of ${Q.length}">${CP.slice(1).map((p, j) => `<line x1="${CP[j][0]}" y1="${CP[j][1]}" x2="${p[0]}" y2="${p[1]}" class="${j < i ? 'lit' : ''}"/>`).join('')}${CP.map((p, j) => `<circle cx="${p[0]}" cy="${p[1]}" r="${j === i ? 4.2 : 3}" class="${j === i ? 'on' : j < i ? 'done' : ''}"/>`).join('')}</svg>`;
-const mins = () => S.won ? `<span class="mins${S.left < 60 ? ' low' : ''}" aria-live="polite">${S.left > 0 ? mmss(S.left) : 'Time’s up'}</span>` : '';
+const mins = () => S.won ? `<span class="mins${S.left < 60 ? ' low' : ''}" aria-live="polite">${S.left > 0 ? mmss(S.left) : 'Time’s up'}</span><small class="minsl">left with Mystica</small>` : '';
 const top = right => `<header class="top"><a class="brand" href="https://midlife-mystic.com/">Midlife <b>Mystic</b></a><span class="topr">${right || ''}${mins()}</span></header>`;
 const ORB = '<i class="orb" aria-hidden="true"><b></b></i>';
 const say = t => `<div class="mys">${ORB}<p class="typed" data-t="${esc(t)}"></p></div>`;
@@ -62,8 +62,12 @@ function flyStar(from) { const r = from.getBoundingClientRect(), c = document.qu
   requestAnimationFrame(() => { s.style.transform = `translate(${c.left + c.width / 2 - r.left - r.width / 2}px, ${c.top + c.height / 2 - r.top - r.height / 2}px) scale(.5)`; s.style.opacity = '.2'; }); setTimeout(() => s.remove(), 750); }
 const foot = (go, back = true, goLabel = 'Next') => `<nav class="foot">${back ? `<button class="btn back" type="button" data-a="back">${BACK}Back</button>` : ''}${go ? `<button class="btn go" type="button" data-a="${go}">${goLabel} ${ARROW}</button>` : ''}</nav>`;
 
+const CALL = (() => { const d = document.createElement('div'); d.id = 'call'; d.setAttribute('aria-hidden', 'true');
+  d.innerHTML = '<video src="/img/mystica-call.mp4" poster="/img/mystica-call.webp" muted loop playsinline preload="auto"></video><i class="shade"></i>'; document.body.prepend(d); return d; })();
 function render() {
   keep(); window.scrollTo(0, 0);
+  const onCall = S.won && S.seen && !S.paid && S.at <= STEPS; document.body.classList.toggle('oncall', onCall);
+  const v = CALL.querySelector('video'); if (onCall) v.play().catch(() => {}); else v.pause();
   if (!S.won) game();
   else if (!S.seen) prize();
   else if (S.paid) paid();
@@ -109,14 +113,16 @@ function game() {
     HZ = Math.min(.4, TY0 - .08); TZ = ((HY - HZ) / (TY0 - HZ) - 1) / .9; K = .5 * Math.min(1, innerHeight / innerWidth / 1.7) * 1.2; TX = (TX0 - .5) / (ss(TZ) * K); };
   size(); addEventListener('resize', size);
   const DECAY = .6, rings = [], drops = [], marks = [];
-  let st = 'ready', tries = 0, drag = null, fly = null, shake = 0, seen = {};
+  let st = 'ready', tries = 0, drag = null, fly = null, shake = 0, phase = 'train', windStr = .85, windSide = Math.random() < .5 ? -1 : 1;
   const say = (t, cls = '') => { hint.className = 'hint on ' + cls; hint.innerHTML = t; };
-  const tutor = () => tries < 2;
+  const tutor = () => phase === 'train';
   // what the lake does next: chosen before each throw, its tell shown while you aim
   let ev_ = null;
-  const pickNext = () => { if (tutor()) { ev_ = null; return; }
-    const kinds = ['frog', 'wind', 'fish'].filter(k => !ev_ || k !== ev_.kind), kind = kinds[Math.floor(Math.random() * kinds.length)], side = Math.random() < .5 ? -1 : 1;
-    ev_ = { kind, side, str: .8 + Math.random() * .4 }; };
+  const pickNext = () => {
+    if (phase === 'train') ev_ = null;
+    else if (phase === 'frog') ev_ = { kind: 'frog', side: Math.random() < .5 ? -1 : 1, str: 1, surprise: true };   // no warning: it just happens
+    else ev_ = { kind: 'wind', side: windSide, str: windStr };
+  };
   const plan = (dx, dy) => {
     const L = Math.min(1, Math.hypot(dx, dy) / (innerHeight * .28)), ang = Math.atan2(-dx, Math.max(8, dy));
     return { L, ang, d0: L * 5.2 * (1 - DECAY) };
@@ -126,7 +132,7 @@ function game() {
     const out = []; let z = 0, wx = 0, d = p.d0; for (let i = 0; i < 7 && d > .03; i++) { const nz = z + d * Math.cos(p.ang), nx = wx + d * Math.sin(p.ang) * 1.6; out.push([z, wx, nz, nx, d]); z = nz; wx = nx; d *= DECAY; }
     if (!e) return out;
     const tot = out.length ? out[out.length - 1][2] : 1, bend = (zz, xx) => { const f = Math.max(0, zz) / Math.max(.5, tot);
-      if (e.kind === 'frog') return [zz, xx - e.side * .95 * e.str * smooth((f - .3) / .2)];   // it leaps across and the splash knocks the stone away from it
+      if (e.kind === 'frog') return [zz, xx - e.side * .85 * e.str * smooth((f - .3) / .2)];   // it leaps across and the splash knocks the stone away from it
       if (e.kind === 'wind') return [zz, xx + e.side * .9 * e.str * Math.pow(f, 1.4)];          // a steady push, more the longer it flies
       return [zz + .7 * e.str * smooth((f - .5) / .15), xx]; };                                   // the fish bumps it on: further
     return out.map(([z0, x0, z1, x1, d]) => [...bend(z0, x0), ...bend(z1, x1), d]);
@@ -155,10 +161,12 @@ function game() {
   function tells(tm) {
     if (!ev_) return; const W2 = c.width, H2 = c.height, t = tm / 1000;
     if (ev_.kind === 'frog') {
-      const fx = sx(ev_.side * 1.25, FZ), fy = sy(FZ), s0 = ss(FZ) * 2.4; let fl = fly && fly.frog;
-      if (!fl) { pad(fx, fy + .004, s0); frog(fx, fy - .006 * Math.abs(Math.sin(t * 2.4)), s0); }   // ribbit: it bobs on its pad
-      else { const u = Math.min(1, (tm - fl) / 650), ex = sx(-ev_.side * 1.25, FZ);
-        pad(fx, fy + .004, s0); pad(ex, fy + .004, s0); frog(fx + (ex - fx) * u, fy - Math.sin(u * Math.PI) * .09, s0); }
+      const fy = sy(FZ), s0 = ss(FZ) * 2.4, fl = fly && fly.frog;
+      if (ev_.surprise) { if (fl) { const u = Math.min(1, (tm - fl) / 700), fx = sx(ev_.side * 3.2, FZ), ex = sx(-ev_.side * 3.2, FZ);
+          if (u < 1) frog(fx + (ex - fx) * u, fy - Math.sin(u * Math.PI) * .16, s0 * 1.2); } }
+      else { const fx = sx(ev_.side * 1.25, FZ);
+        if (!fl) { pad(fx, fy + .004, s0); frog(fx, fy - .006 * Math.abs(Math.sin(t * 2.4)), s0); }
+        else { const u = Math.min(1, (tm - fl) / 650), ex = sx(-ev_.side * 1.25, FZ); pad(fx, fy + .004, s0); pad(ex, fy + .004, s0); frog(fx + (ex - fx) * u, fy - Math.sin(u * Math.PI) * .09, s0); } }
     }
     if (ev_.kind === 'wind') {   // mist streaks drift the way the wind blows
       for (let i = 0; i < 14; i++) { const z = .4 + (i * .37) % 3.2, sp = (t * .18 * ev_.str + i * .173) % 1, xw = ev_.side * (-1.6 + 3.2 * sp), X = sx(xw, z) * W2, Y = (sy(z) - .012) * H2, Lw = 110 * ss(z) * dpr * 1.6;
@@ -201,7 +209,7 @@ function game() {
     }
     if (st === 'fly') {
       const t = (tm - fly.t0) / 1000; let acc = 0, done = true;
-      if (ev_ && ev_.kind === 'frog' && !fly.frog && t > .25) { fly.frog = tm; setTimeout(() => splash(sx(0, FZ), sy(FZ), ss(FZ) * 2.6, performance.now(), 14), 330); }
+      if (ev_ && ev_.kind === 'frog' && !fly.frog && t > .25) { fly.frog = tm; setTimeout(() => splash(sx(0, FZ), sy(FZ), ss(FZ) * 2.6, performance.now(), 14), 350); if (navigator.vibrate) setTimeout(() => navigator.vibrate(30), 350); }
       if (ev_ && ev_.kind === 'fish' && !fly.fish && t > fly.dur * .45) fly.fish = tm;
       for (let i = 0; i < fly.h.length; i++) { const [z0, x0, z1, x1, d] = fly.h[i], dur = .16 + .42 * Math.sqrt(d / fly.h[0][4]);
         if (t < acc + dur) { const f = (t - acc) / dur, z = z0 + (z1 - z0) * f, wx = x0 + (x1 - x0) * f; stone(sx(wx, z), sy(z), 1.5 * ss(z) + .1, t * 22, Math.sin(f * Math.PI) * (.06 * d / fly.h[0][4] + .008) * ss(z), 0); done = false; break; }
@@ -212,16 +220,18 @@ function game() {
   }
   const zOf = ey => ((HY - HZ) / Math.max(.001, ey - HZ) - 1) / .9;
   const inMiddle = (ex, ey) => ((ex - TX0) / RX) ** 2 + ((zOf(ey) - TZ) / .4) ** 2 <= 1;
-  const NAMES = { frog: 'Watch the frog.', wind: 'Feel the wind.', fish: 'Something’s under the water.' };
   function landed(ex, ey) {
-    const ok = inMiddle(ex, ey); tries++; ev('throw', { try: tries, ok, lake: ev_ ? ev_.kind : 'calm' });
+    const ok = inMiddle(ex, ey); tries++; ev('throw', { try: tries, ok, phase });
+    const off = zOf(ey) < TZ - .4 ? 'A little short.' : zOf(ey) > TZ + .4 ? 'A little far.' : ex > TX0 ? 'Just right of it.' : 'Just left of it.';
+    if (phase === 'train') {
+      if (!ok) { say(`${off} <span>Try again: the dots show where it’ll land.</span>`); setTimeout(() => { st = 'ready'; }, 700); return; }
+      say('<b>That’s it!</b> <span>Now for real. No dots this time.</span>', 'gold'); phase = 'frog'; pickNext(); setTimeout(() => { st = 'ready'; }, 900); return;
+    }
     if (ok) { say('<b>Right in the middle.</b>', 'gold big'); if (navigator.vibrate) navigator.vibrate([20, 60, 30]);
       S.won = true; S.skips = 5; S.left = MINUTES * 60; ev('won', { tries }); setTimeout(render, 1600); return; }
-    const what = ev_ ? { frog: 'The frog got you. ', wind: 'The wind took it. ', fish: 'A fish bumped it on. ' }[ev_.kind] : '';
-    const off = zOf(ey) < TZ - .4 ? 'A little short.' : zOf(ey) > TZ + .4 ? 'A little far.' : ex > TX0 ? 'Just right of it.' : 'Just left of it.';
-    setTimeout(() => { pickNext(); const nxt = ev_ && !seen[ev_.kind] ? NAMES[ev_.kind] : null; if (ev_) seen[ev_.kind] = 1;
-      say(`${what}${off} <span>${tries === 2 ? 'Now the lake joins in.' : nxt || 'Throw again'}</span>`); if (tries === 2 && nxt) setTimeout(() => say(`<span>${nxt}</span>`), 1800);
-      st = 'ready'; }, 700);
+    if (phase === 'frog') { say('<b>Ha. A frog.</b> <span>Life throws things in your path. Allow for the unexpected.</span>'); phase = 'wind'; }
+    else { say(`The wind took it. ${off} <span>Aim into it.</span>`); windStr = Math.max(.3, windStr - .15); }   // fair, not impossible: it eases each miss
+    pickNext(); setTimeout(() => { st = 'ready'; if (phase === 'wind' && tries === 2) setTimeout(() => say('<span>Feel the wind.</span>'), 1600); }, 700);
   }
   const lake = app.querySelector('.lake');
   lake.addEventListener('pointerdown', e => { if (st !== 'ready' || e.target.closest('a,button')) return; e.preventDefault();
@@ -235,7 +245,7 @@ function game() {
   lake.addEventListener('pointerup', let_go); lake.addEventListener('pointercancel', let_go);
   lake.addEventListener('contextmenu', e => e.preventDefault());
   game.go = () => { if (st !== 'ready') return; drag = { dx: 0, dy: innerHeight * .28 * .7 }; st = 'drag'; let_go(); };
-  game.dbg = () => ({ TX0, TY0, RX, RY, TZ, TX, ev: ev_, tries, st }); if (location.hostname === 'localhost') window.__game = game;
+  game.dbg = () => ({ TX0, TY0, RX, RY, TZ, TX, ev: ev_, tries, st }); if (location.hostname === 'localhost') { window.__game = game; window.__S = S; window.__render = render; }
   say('<b>Press</b> the stone and <b>pull back</b>');
   requestAnimationFrame(frame);
 }
@@ -245,7 +255,7 @@ function prize() {
     <span class="kick">Right in the middle!</span>
     <h1>You won five minutes with <em>Mystica.</em></h1>
     <p class="lede">She’ll help you build the idea that won’t leave you alone.</p>
-  </section>` + `<nav class="foot"><button class="btn back" type="button" data-a="again">${BACK}Back</button><button class="btn go" type="button" data-a="spend">Let’s go ${ARROW}</button></nav>`;
+  </section>` + `<nav class="foot"><button class="btn back" type="button" data-a="again">${BACK}Back</button><button class="btn go" type="button" data-a="spend">Get started ${ARROW}</button></nav>`;
 }
 function question(i) {
   const q = Q[i], v = S.a[q.k] || '', own = S.own === q.k;
