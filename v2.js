@@ -3,10 +3,10 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.77';
+const VERSION = 'v1.78';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
+const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
 const NAMES = ['Self', 'Ohana', 'Collective', 'Afterglow', 'Kumara'];
 const COL = { 1: '#ff8fc4', 2: '#ffd27a', 3: '#7fe0c8', 4: '#b79bff', 5: '#8fc8ff' };
 const STEPS = ['Clarify', 'Visualize', 'Feel', 'Follow', 'Enjoy'];
@@ -135,7 +135,7 @@ function demoSeed() {
 }
 
 /* ---------- state ---------- */
-const S = { circles: [], currents: [], life: null, drops: [], links: [], resources: [], ripples: [], user: null,
+const S = { circles: [], currents: [], life: null, drops: [], links: [], resources: [], ripples: [], keep_close: [], user: null,
   tab: 'lake', circle: null, detail: null, riverMode: 'circles' };
 let store = null, client = null;
 const app = $('#app'), nav = $('#nav'), fab = $('#fab'), ov = $('#ov'), card = $('#card'), tour = $('#tour');
@@ -156,7 +156,8 @@ async function reload() {
   S.circles = (data.circles || []).sort((a, b) => a.position - b.position);
   S.life = (data.currents || []).find(c => c.kind === 'life') || null;
   S.currents = (data.currents || []).filter(c => c.kind !== 'life');
-  ['drops', 'links', 'resources', 'ripples'].forEach(t => (S[t] = data[t] || []));
+  ['drops', 'links', 'resources', 'ripples', 'keep_close'].forEach(t => (S[t] = data[t] || []));
+  keepCache(true);
   if (S.circles.length < 5) {
     for (let p = 1; p <= 5; p++) if (!circle(p)) S.circles.push(await store.insert('circles', { position: p, name: NAMES[p - 1], vision: '' }));
     S.circles.sort((a, b) => a.position - b.position);
@@ -430,7 +431,7 @@ function lakeView() {
     <div class="lakecap" id="lakecap"><div class="cap-l">${capHtml()}</div></div>
     <div class="rings">${[1, 2, 3, 4, 5].map(p => { const n = active().filter(c => (c.circles || []).includes(p)).length;
       return `<button class="ring${sel === p ? ' sel' : ''}" data-act="circle" data-pos="${p}" style="--c:${COL[p]}" aria-pressed="${sel === p}" aria-label="Circle ${p}, ${esc(cname(p))}: ${n} current${n === 1 ? '' : 's'}"><span class="o">${p}</span><b>${esc(cname(p))}</b></button>`; }).join('')}</div>
-  </section><div id="below">${belowHtml()}</div></div>`;
+  </section>${keepAll().length ? `<div class="keep-go"><button class="pill keep-pill" data-act="keep-all">★ Keep close</button></div>` : ''}<div id="below">${belowHtml()}</div></div>`;
 }
 function capHtml() {
   const sel = S.circle;
@@ -597,7 +598,7 @@ function currentView(c) {
   const lane = (label, list, step) => `<div class="step${list.length ? ' has' : ''}"><b>${label}</b>${impFirst(list).map(d => `<button class="drop${doneOn(d) ? ' done' : ''}${isImp(d) ? ' imp' : ''}" data-act="drop" data-id="${d.id}">${isImp(d) ? '<i class="impstar" aria-label="Important">★</i>' : ''}${esc(d.title)}</button>`).join('')}<button class="plus" data-act="new-drop" data-current="${c.id}" data-step="${step}">+ Add</button></div>`;
   return `<div><header class="phead tall"><div class="bar"><button class="pill back" data-act="back">‹ Back</button><button class="pill" data-act="edit" data-id="${c.id}">Edit</button></div>
     <div class="ttl">${crumbsOf(c)}<h1 class="cur-h1">${esc(c.title)}</h1></div></header>
-    <section class="sec"><div class="glass abig">
+    <section class="sec">${keepHtml(c)}<div class="glass abig">
       <button class="pt b" data-act="ab" data-id="${c.id}"><i>B</i><div><small>Where I’m going</small><p class="${b ? '' : 'empty'}">${b ? esc(b) : 'Tap to write where you’re going'}</p></div></button>
       <div class="mid"><span></span><em>the current between</em></div>
       <button class="pt a" data-act="ab" data-id="${c.id}"><i>A</i><div><small>Where I am</small><p class="${a ? '' : 'empty'}">${a ? esc(a) : 'Tap to write where you are'}</p></div></button>
@@ -606,6 +607,7 @@ function currentView(c) {
     ${res.map(r => { const [kind, ic, web] = linkIcon(r.url);
       return `<div class="link"><a href="${esc(r.url)}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-decoration:none"><span class="ic${web ? ' web' : ''}">${ic}</span><span class="t"><b>${esc(r.title || kind)}</b><span>${esc(kind)} ↗</span></span></a><button class="more" data-act="link-more" data-id="${r.id}" aria-label="Link options">⋯</button></div>`; }).join('')}
     ${res.length ? '' : `<button class="dash" data-act="new-link" data-id="${c.id}">+ Add a link or document</button>`}
+    ${keepOf(c.id).length ? '' : `<button class="dash" data-act="keep-new" data-id="${c.id}" style="margin-top:8px">★ Keep something close, like allergies or a doctor’s number</button>`}
     <h2 class="h2">In motion<button class="act" data-act="new-drop" data-current="${c.id}">+ Drop</button></h2>
     <div class="steps">${loose.length ? lane('Not placed', loose, '') : ''}${STEPS.map((s, i) => lane(s, drops.filter(d => d.step === i + 1), i + 1)).join('')}</div>
     <h2 class="h2">Within this current<button class="act" data-act="new-current" data-parent="${c.id}">+ Add</button></h2>
@@ -985,6 +987,56 @@ function dropSheet(d, preset = {}) {
     if (isNew) await insert('drops', { ...changes, position: dropsOf(current_id).length, notes: '' }); else await patch('drops', d, changes);
   });
 }
+/* ---------- keep close: the few things you always need on hand (a child’s allergies, a doctor’s number).
+   Private to your login; the text and a small copy of the photo also stay on this phone, so they open with no signal ---------- */
+const KEEP_KEY = 'mm-keep';
+function keepAll() { if (S.keep_close.length || store) return S.keep_close; try { return JSON.parse(localStorage.getItem(KEEP_KEY) || '[]'); } catch (e) { return []; } }
+const keepOf = id => keepAll().filter(k => k.current_id === id).sort((a, b) => (a.position || 0) - (b.position || 0));
+function keepCache(save) { if (!save || !store || store.kind !== 'cloud') return; try { localStorage.setItem(KEEP_KEY, JSON.stringify(S.keep_close.map(({ id, current_id, title, body, photo_path, position }) => ({ id, current_id, title, body, photo_path, position })))); } catch (e) {}
+  S.keep_close.forEach(k => k.photo_path && keepImg(k.photo_path)); }
+const keepImgs = {};
+async function keepImg(path) {
+  if (!path) return '';
+  if (path.startsWith('data:')) return path;
+  const key = 'mm-keep-img:' + path; if (keepImgs[path]) return keepImgs[path];
+  try { const hit = localStorage.getItem(key); if (hit) return (keepImgs[path] = hit); } catch (e) {}
+  if (!client) return '';
+  try { const { data } = await client.storage.from('keep-close').download(path); if (!data) return '';
+    const url = await shrinkImg(data, 1400, .82); keepImgs[path] = url; try { localStorage.setItem(key, url); } catch (e) {} return url; } catch (e) { return ''; }
+}
+function shrinkImg(blob, max, q) { return new Promise((ok, no) => { const im = new Image(), u = URL.createObjectURL(blob);
+  im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', q)); }; im.onerror = no; im.src = u; }); }
+function keepCard(k, withCur) { const cur = withCur && byId(k.current_id);
+  return `<div class="keep-card"><div class="keep-top"><b>${esc(k.title || 'Keep close')}</b><button class="act" data-act="keep-edit" data-id="${k.id}">Edit</button></div>
+    ${cur ? `<small class="keep-cur">${esc(cur.title)}</small>` : ''}${k.body ? `<p class="keep-body">${esc(k.body)}</p>` : ''}
+    ${k.photo_path ? `<button class="keep-ph" data-act="keep-photo" data-id="${k.id}" aria-label="Open the photo"><img alt="" data-keep="${esc(k.photo_path)}"></button>` : ''}</div>`; }
+function keepHtml(c) { const ks = keepOf(c.id); if (!ks.length) return '';
+  return `<div class="keep"><h2 class="h2" style="margin-top:4px">★ Keep close<button class="act" data-act="keep-new" data-id="${c.id}">+ Add</button></h2>${ks.map(k => keepCard(k)).join('')}</div>`; }
+function keepPaint(root = document) { $$('img[data-keep]', root).forEach(async im => { const u = await keepImg(im.dataset.keep); if (u) im.src = u; }); }
+new MutationObserver(() => { if (document.querySelector('img[data-keep]:not([src])')) keepPaint(); }).observe(document.documentElement, { childList: true, subtree: true });
+function keepAllSheet() { const ks = keepAll();
+  openSheet(`<p class="eyebrow">Always on hand</p><h2>Keep close</h2>${ks.map(k => keepCard(k, true)).join('')}<div class="btns"><button class="btn primary" data-act="close">Done</button></div>`, null, { roomy: true }); }
+async function keepPhotoSheet(k) { openSheet(`<p class="eyebrow">${esc(k.title || 'Keep close')}</p><img class="keep-full" alt="" data-keep="${esc(k.photo_path)}"><div class="btns"><button class="btn primary" data-act="close">Done</button></div>`, null, { roomy: true }); }
+function keepSheet(c, k) {
+  const isNew = !k;
+  openSheet(`<p class="eyebrow">${esc(c ? c.title : 'Keep close')}</p><h2>${isNew ? 'Keep something close' : 'Keep close'}</h2><p class="lede">For the things you need on hand at all times. Only you can see this.</p>
+    ${field({ name: 'title', label: 'Name', ph: 'Like: Food allergies', value: k ? k.title : '', input: true })}
+    ${field({ name: 'body', label: 'What to remember', ph: 'Write it the way you’d need to read it in a hurry', value: k ? k.body : '', tall: true })}
+    <label class="keep-file"><input type="file" name="photo" accept="image/*"><span>${k && k.photo_path ? '↻ Replace the photo' : '+ Add a photo'}</span><small class="keep-fname"></small></label>
+    ${k ? `<div class="choices" style="margin-top:6px"><button class="choice" data-act="keep-remove" data-id="${k.id}"><span class="ci danger">×</span><span><b class="danger">Remove</b><small>Takes it off this current and this phone.</small></span></button></div>` : ''}${btns(isNew ? 'Keep it close' : 'Save')}`,
+  async () => { const title = one(val('title')), body = smart(val('body')).trim(), f = ($('[name="photo"]', card) || {}).files?.[0];
+    if (!title && !body && !f) return need('title', 'Give it a name first.');
+    let row = k; const changes = { title, body };
+    if (isNew) row = await insert('keep_close', { ...changes, current_id: c ? c.id : null, position: c ? keepOf(c.id).length : 0 }); else await patch('keep_close', k, changes);
+    if (f) { const small = await shrinkImg(f, 2000, .85);
+      if (store.kind === 'cloud') { const path = `${S.user.id}/${row.id}-${Date.now()}.jpg`, blob = await (await fetch(small)).blob();
+        const { error } = await client.storage.from('keep-close').upload(path, blob, { contentType: 'image/jpeg', upsert: true }); if (error) { toast('Couldn’t save the photo. ' + error.message); }
+        else { if (row.photo_path) client.storage.from('keep-close').remove([row.photo_path]); await patch('keep_close', row, { photo_path: path }); } }
+      else await patch('keep_close', row, { photo_path: small }); }
+    keepCache(true); });
+  const inp = $('[name="photo"]', card); if (inp) inp.onchange = () => { const n = $('.keep-fname', card); if (n) n.textContent = inp.files[0] ? inp.files[0].name : ''; };
+}
 function linkSheet(c) {
   openSheet(`<p class="eyebrow">${esc(c.title)}</p><h2>Add a link</h2><p class="lede">A doc, a folder, a page: anything that belongs with this current. Tapping it later opens it straight away.</p>
     ${field({ name: 'url', label: 'Link', ph: 'Paste the link', input: true, type: 'url', mic: false, mode: 'url' })}
@@ -1163,6 +1215,11 @@ document.addEventListener('click', async e => {
     case 'new-ripple': closeSheet(true); S.tab = 'ripples'; S.detail = null; render(); return;
     case 'drop': return dropSheet(S.drops.find(d => d.id === id));
     case 'new-link': return linkSheet(byId(id));
+    case 'keep-new': return keepSheet(byId(id), null);
+    case 'keep-edit': { const k = keepAll().find(x => x.id === id); return keepSheet(byId(k.current_id), k); }
+    case 'keep-all': return keepAllSheet();
+    case 'keep-photo': return keepPhotoSheet(keepAll().find(x => x.id === id));
+    case 'keep-remove': { const k = S.keep_close.find(x => x.id === id); if (k) await removeRow('keep_close', k); keepCache(true); closeSheet(); return render(); }
     case 'link-more': return linkMore(S.resources.find(r => r.id === id));
     case 'link-remove': { const r = S.resources.find(x => x.id === id); await removeRow('resources', r); closeSheet(); return render(); }
     case 'relate': return relateSheet(byId(id));
