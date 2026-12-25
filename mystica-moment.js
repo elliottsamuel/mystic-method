@@ -40,19 +40,17 @@
     close(true);
     const k = +opts.ctx.pos || 1, heavy = (opts.ctx.feelings || []).filter(f => HEAVY.includes(f));
     st = { ...opts, k, msgs: [], userTurns: 0, ai: true, answers: [] };
-    const greet = opts.mode === 'bigger'
-      ? `I love what you wrote: “${esc(opts.ctx.current || '')}” Let’s see how big it can get.`
-      : opts.mode === 'old'
-        ? `You’re looking at who you’ve been ${AREA_WORD[k] || AREA_WORD[1]}. That can be tender, and it’s worth honoring. Want to think it through out loud with me?`
-        : `You’re naming who you’re becoming ${AREA_WORD[k] || AREA_WORD[1]}. Want to dream it out loud with me for a minute?`;
-    const soft = heavy.length ? ` You said you’re feeling ${heavy[0].toLowerCase()} today, so we’ll go gently.` : '';
+    /* a short hello: one line that meets them where they are, and a gentler word if they're feeling low */
+    const greet = opts.mode === 'bigger' ? 'Let’s see how big this can get. Two minutes?'
+      : opts.mode === 'old' ? 'Who we’ve been can be tender. Want to talk it through? Two minutes.'
+      : 'Want to dream it out loud with me? Two minutes.';
+    const soft = heavy.length ? ' We’ll go gently.' : '';
     el = document.createElement('div'); el.className = 'mm-moment'; el.dataset.s = 'hello';
     el.innerHTML = `<div class="mc-bg"></div>
       <div class="mc-top"><button class="mc-back" type="button" data-mm="close">Back</button><span class="mm-safe">Nothing you say is saved</span></div>
       <section class="mm-hello">
         <div class="mc-orb"><i class="mc-ring r3"></i><i class="mc-ring r2"></i><i class="mc-ring"></i><i class="mc-core"></i></div>
-        <div class="mm-copy"><small>Mystica</small><h2>Hi, I’m <em>Mystica.</em></h2><p>${greet}${soft}</p>
-          <p class="mm-time">It takes about two minutes.</p>
+        <div class="mm-copy"><h2>Hi, I’m <em>Mystica.</em></h2><p>${greet}${soft}</p>
           ${SR ? `<button class="btn primary mm-go" type="button" data-mm="talk">${MIC}<span>Talk with me</span></button><button class="mm-alt" type="button" data-mm="type">I’d rather type</button>`
                : `<button class="btn primary mm-go" type="button" data-mm="type"><span>Let’s begin</span></button>`}</div>
       </section>
