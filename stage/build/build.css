@@ -306,7 +306,8 @@ body.oncall .step h2{margin-bottom:10px}
 .meet .lede{margin-top:16px;font-size:16px;color:var(--soft);text-wrap:pretty}
 
 /* ---------- the story: Mystica, comic-book style ---------- */
-.ix{position:fixed;inset:0;overflow:hidden;background:#0b0820;animation:ixin .5s cubic-bezier(.2,.8,.2,1) both;cursor:pointer}
+.ix{position:fixed;inset:0;overflow:hidden;background:#0b0820;cursor:pointer;touch-action:pan-y}
+.ix:not([class*=fx-]) .ix-art{animation:ixin .6s cubic-bezier(.2,.8,.2,1) both}
 .ix.out{animation:ixout .26s ease-in both}.ix.outb{animation:ixoutb .26s ease-in both}
 @keyframes ixin{from{opacity:0;transform:scale(1.04)}}@keyframes ixout{to{opacity:0;transform:translateX(-6%) rotate(-1deg)}}@keyframes ixoutb{to{opacity:0;transform:translateX(6%) rotate(1deg)}}
 .ix-art{position:absolute;inset:0}
@@ -314,23 +315,81 @@ body.oncall .step h2{margin-bottom:10px}
 @keyframes ixken{from{transform:scale(1.12)}to{transform:scale(1)}}
 .ix-dots{position:absolute;inset:0;background:radial-gradient(rgba(0,0,0,.35) 1px,transparent 1.4px) 0 0/5px 5px,linear-gradient(rgba(11,8,32,.55),transparent 22%,transparent 48%,rgba(11,8,32,.9) 82%);pointer-events:none}
 .ix-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(var(--safe-t) + 16px) 22px 0;z-index:2}
-.ix-n{display:flex;gap:5px}.ix-n i{width:16px;height:4px;border-radius:2px;background:rgba(255,248,238,.3)}.ix-n i.on{background:var(--pink)}
-.ix-say{position:absolute;left:18px;right:18px;bottom:calc(var(--safe-b) + 104px);max-width:520px;margin:0 auto;z-index:2;animation:ixpop .55s .15s cubic-bezier(.3,1.5,.5,1) both}
-@keyframes ixpop{from{opacity:0;transform:translateY(14px) scale(.94) rotate(-1.5deg)}}
-.ix-cap{display:inline-block;background:var(--gold);color:#1a1033;font:700 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;padding:8px 12px;border:2.5px solid #0b0820;box-shadow:4px 4px 0 #0b0820;transform:rotate(-2deg) translate(6px,10px);position:relative;z-index:1}
-.ix-bub{position:relative;margin:0;background:#fff8ee;color:#1a1033;font:500 clamp(22px,6.2vw,28px)/1.25 var(--serif);padding:20px 22px;border:3px solid #0b0820;border-radius:26px;box-shadow:6px 6px 0 #0b0820,0 0 50px rgba(255,79,160,.35);text-wrap:balance}
-.ix-bub::after{content:"";position:absolute;right:42px;top:-19px;width:26px;height:22px;background:#fff8ee;border:3px solid #0b0820;border-bottom:0;border-right:0;transform:skewX(-35deg) rotate(8deg);clip-path:polygon(0 0,100% 100%,0 100%)}
-.ix-bub b{color:#d81f78}
-.ix-bub small{display:block;margin-top:8px;font:400 18px/1.35 var(--sans);color:#5a3a78}
-.ix-tap{position:absolute;right:16px;bottom:-26px;font:700 20px/1 var(--hand);color:var(--gold);animation:tw 1.8s ease-in-out infinite}
+.ix-n{display:flex;gap:7px;align-items:center}
+.ix-n i{width:9px;height:9px;border-radius:50%;border:1.5px solid rgba(255,248,238,.55);transition:all .4s cubic-bezier(.3,1.5,.5,1)}
+.ix-n i.on{border-color:transparent;background:radial-gradient(circle at 35% 30%,#ffd6ec,#ff4fa0 45%,#7b3fd6 100%);box-shadow:0 0 6px rgba(255,79,160,.7)}
+.ix-n i.now{width:15px;height:15px;border:0;background:radial-gradient(circle at 35% 30%,#fff3c4,#ffd27a 35%,#ff4fa0 70%,#6a2fc0);box-shadow:0 0 0 3px rgba(255,210,122,.25),0 0 14px rgba(255,79,160,.9);animation:disc 2.4s ease-in-out infinite}
+@keyframes disc{50%{box-shadow:0 0 0 6px rgba(255,210,122,.08),0 0 20px rgba(255,79,160,1)}}
+.ix-say{position:absolute;left:18px;right:18px;bottom:calc(var(--safe-b) + 22px);max-width:520px;margin:0 auto;z-index:2}
+.ix-back{display:inline-flex;align-items:center;gap:4px;margin:0 0 12px;padding:7px 13px 7px 8px;border-radius:999px;border:1px solid rgba(255,248,238,.22);background:rgba(11,8,32,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font:500 14px/1 var(--sans);color:var(--soft);text-decoration:none}
+.ix-back svg{width:15px;height:15px}
+.ix-cap{display:table;background:linear-gradient(90deg,#ffd27a,#ff9fcf);color:#1a1033;font:700 12.5px/1 var(--sans);letter-spacing:.13em;text-transform:uppercase;padding:8px 12px;border:2px solid #0b0820;box-shadow:3px 3px 0 #0b0820;transform:rotate(-2deg) translate(6px,10px);position:relative;z-index:1;animation:ixpop .5s .1s cubic-bezier(.3,1.5,.5,1) both}
+.ix-bub{position:relative;margin:0;background:linear-gradient(160deg,#2a1458 0%,#45196c 55%,#6e1d68 100%);color:#fff8ee;font:500 clamp(22px,6.2vw,28px)/1.25 var(--serif);padding:20px 22px;border:2.5px solid #ffd27a;border-radius:26px;box-shadow:5px 5px 0 #0b0820,0 0 44px rgba(255,79,160,.45);text-wrap:balance;animation:ixpop .55s .18s cubic-bezier(.3,1.5,.5,1) both}
+.ix-bub::after{content:"";position:absolute;left:46px;top:-18px;width:24px;height:20px;background:#2e1560;border:2.5px solid #ffd27a;border-bottom:0;border-right:0;transform:skewX(35deg) rotate(-8deg);clip-path:polygon(0 0,100% 100%,0 100%)}
+@keyframes ixpop{from{opacity:0;transform:perspective(800px) translateY(26px) rotateX(-38deg) scale(.94)}}
+.ix-bub b{color:#ff9fd0;font-weight:500}
+.ix-bub small{display:block;margin-top:8px;font:400 18px/1.35 var(--sans);color:rgba(255,248,238,.75)}
 .ix-say.ask .ix-bub{font-size:clamp(26px,7.4vw,34px);text-align:center}
-.btn.soft{flex:none;padding:0 18px;background:rgba(255,248,238,.08)}
+.ix-you{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:22px}
+.ix-rep{position:relative;border:2.5px solid #0b0820;border-radius:22px 22px 6px 22px;padding:14px 20px;background:linear-gradient(135deg,#ff6fb2,#ff3d94 60%,#e0307e);color:#fff;font:600 18px/1.2 var(--sans);display:inline-flex;align-items:center;gap:8px;box-shadow:4px 4px 0 #0b0820,0 0 30px rgba(255,79,160,.6);animation:ixyou .55s .95s cubic-bezier(.3,1.6,.5,1) both,repb 3s 1.6s ease-in-out infinite}
+.ix-rep::after{content:"";position:absolute;right:-12px;bottom:-2px;width:18px;height:16px;background:#e0307e;border:2.5px solid #0b0820;border-left:0;border-top:0;clip-path:polygon(0 0,100% 100%,0 100%);transform:skewX(-30deg)}
+.ix-rep.soft{background:rgba(42,20,88,.85);color:var(--ink);border-color:#0b0820;box-shadow:4px 4px 0 #0b0820;animation-delay:1.05s,1.7s}
+.ix-rep.soft::after{display:none}
+.ix-rep svg{width:18px;height:18px}
+.ix-rep:active{transform:scale(.96)}
+@keyframes ixyou{from{opacity:0;transform:translateX(30px) scale(.6) rotate(4deg)}}
+@keyframes repb{50%{box-shadow:4px 4px 0 #0b0820,0 0 44px rgba(255,79,160,.95)}}
 .ix.play .ix-art img{filter:saturate(1.15) brightness(.55)}
 .ix-title{position:absolute;left:20px;right:20px;top:50%;transform:translateY(-52%);max-width:480px;margin:0 auto;text-align:center;z-index:2}
 .ix-title .ix-bub{font-size:20px;display:inline-block;padding:14px 18px;margin-bottom:8px;animation:ixpop .5s .1s cubic-bezier(.3,1.5,.5,1) both}
-.ix-title .ix-bub::after{left:50%;right:auto;top:auto;bottom:-19px;transform:translateX(-50%) skewX(-35deg) rotate(188deg)}
+.ix-title .ix-bub::after{left:50%;top:auto;bottom:-18px;transform:translateX(-50%) skewX(-35deg) rotate(188deg)}
+.ix-title{text-align:center}.ix-title .ix-back{position:absolute;left:0;top:-58px}
+.ix-title .ix-you{justify-content:center}
 .sk-logo{width:min(100%,380px);height:auto;display:block;margin:18px auto 6px;overflow:visible;filter:drop-shadow(0 0 24px rgba(255,79,160,.55));animation:ixlogo .9s .35s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes ixlogo{from{opacity:0;transform:scale(.6) rotate(-6deg)}}
 .sk-word{font:400 76px/1 "Bangers","Impact",sans-serif;letter-spacing:.04em;fill:url(#skg);stroke:#0b0820;stroke-width:5;paint-order:stroke;transform:skewY(-6deg) rotate(-3deg);transform-origin:160px 60px}
 .ix-rule{margin:6px 0 4px;font:400 19px/1.4 var(--sans);color:var(--ink);text-wrap:balance}.ix-rule b{color:var(--pink2)}
 .ix-hope{margin:0;font:700 26px/1.1 var(--hand);color:var(--gold);transform:rotate(-2deg)}
+
+/* the logo: the rainbow-ray avatar, cream “midlife”, pink “mystic” */
+.brand{display:inline-flex;align-items:center;gap:9px;font:600 21px/1 var(--serif);letter-spacing:-.01em;color:var(--ink);text-decoration:none;user-select:none;-webkit-user-select:none}
+.brand .lg-av{width:34px;height:34px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #ffd27a,0 0 0 4px rgba(255,79,160,.35),0 0 16px rgba(255,79,160,.6)}
+.brand .lg-w i{font-style:italic;font-weight:500;color:var(--pink2)}
+.brand b{all:unset}
+
+/* page turns: each page arrives its own way, over the last */
+.ix-prev,.ix-art{position:absolute;inset:0}
+.ix-prev img{width:100%;height:100%;object-fit:cover}
+.fx-iris .ix-art{animation:fxIris .75s cubic-bezier(.2,.8,.2,1) both}
+@keyframes fxIris{from{clip-path:circle(0% at 50% 42%)}to{clip-path:circle(150% at 50% 42%)}}
+.fx-wipe .ix-art{animation:fxWipe .7s cubic-bezier(.6,0,.2,1) both}
+@keyframes fxWipe{from{clip-path:polygon(0 0,0 0,-40% 100%,-40% 100%)}to{clip-path:polygon(0 0,140% 0,100% 100%,-40% 100%)}}
+.fx-flip .ix-art{transform-origin:left center;animation:fxFlip .8s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes fxFlip{from{transform:perspective(1100px) rotateY(-95deg);filter:brightness(.4)}}
+.fx-slam .ix-art{animation:fxSlam .7s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes fxSlam{from{transform:translateY(-105%) rotate(-5deg)}}
+.fx-slam .ix-prev{animation:fxShake .35s .3s both}
+@keyframes fxShake{25%{transform:translate(-6px,4px)}50%{transform:translate(5px,-3px)}75%{transform:translate(-3px,2px)}}
+.fx-glitch .ix-art{animation:fxGlitch .6s steps(1) both}
+@keyframes fxGlitch{0%{clip-path:inset(0 0 100% 0)}10%{clip-path:inset(20% 0 55% 0);transform:translateX(-18px);filter:hue-rotate(90deg)}20%{clip-path:inset(60% 0 10% 0);transform:translateX(14px)}30%{clip-path:inset(0 0 40% 0);transform:translateX(-8px);filter:hue-rotate(-60deg) saturate(2)}45%{clip-path:inset(35% 0 0 0);transform:translateX(10px)}60%{clip-path:inset(0);transform:translateX(-4px);filter:none}75%{transform:translateX(3px)}100%{clip-path:inset(0);transform:none}}
+.fx-spin .ix-art{animation:fxSpin .8s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes fxSpin{from{transform:scale(.15) rotate(-200deg);clip-path:circle(30% at 50% 50%);opacity:0}60%{clip-path:circle(60% at 50% 50%)}to{clip-path:circle(150% at 50% 50%)}}
+.fx-pop .ix-art{animation:fxPop .55s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes fxPop{from{transform:scale(.55);clip-path:polygon(50% 8%,61% 38%,95% 38%,67% 58%,78% 92%,50% 72%,22% 92%,33% 58%,5% 38%,39% 38%)}60%{clip-path:polygon(50% -60%,90% -20%,180% 20%,140% 90%,120% 180%,50% 150%,-20% 180%,-40% 90%,-80% 20%,10% -20%)}to{transform:none;clip-path:polygon(50% -60%,90% -20%,180% 20%,140% 90%,120% 180%,50% 150%,-20% 180%,-40% 90%,-80% 20%,10% -20%)}}
+.fx-back .ix-art{animation:fxBack .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes fxBack{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media (prefers-reduced-motion:reduce){.ix [class] {animation-duration:.01s!important}}
+
+/* leaving a page: the words step out in depth while the picture holds, so nothing blinks */
+.ix-say,.ix-title{transform-style:preserve-3d}
+.ix.leave .ix-say,.ix.leave .ix-title{animation:sayOut .23s cubic-bezier(.5,0,.8,.4) both}
+.ix.leaveb .ix-say,.ix.leaveb .ix-title{animation:sayOutB .23s cubic-bezier(.5,0,.8,.4) both}
+.ix.leave .ix-art img,.ix.leaveb .ix-art img{transition:transform .23s;transform:scale(1.03)}
+@keyframes sayOut{to{opacity:0;transform:perspective(900px) translateX(-60px) translateZ(-120px) rotateY(24deg)}}
+@keyframes sayOutB{to{opacity:0;transform:perspective(900px) translateX(60px) translateZ(-120px) rotateY(-24deg)}}
+.ix.leave .ix-top .ix-n,.ix.leaveb .ix-top .ix-n{opacity:1}
+.ix-cap{animation:capIn .5s .12s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes capIn{from{opacity:0;transform:perspective(600px) rotate(-2deg) translate(-30px,10px) rotateY(-70deg)}}
+.ix-back{animation:fadeIn .4s .3s both}@keyframes fadeIn{from{opacity:0}}
+.fx-back .ix-say .ix-bub{animation-name:ixpopB}
+@keyframes ixpopB{from{opacity:0;transform:perspective(800px) translateX(-40px) rotateY(-30deg)}}
