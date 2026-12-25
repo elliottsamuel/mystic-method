@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.80';
+const VERSION = '0.81';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -611,7 +611,7 @@ const RV = s => [
   { tag: 'Your very next step', say: s.step, you: 'I can do that' },
   { tag: 'The you who’s already there', say: s.future, you: 'That’s who I am' },
   { tag: '', say: s.cheer, you: 'Thank you, Mystica' },
-  { tag: 'Want to keep going?', say: `That’s the first sketch of where you’re going. Give me 25 minutes and we’ll make it vivid, for you and for ${S.a.pname ? esc(S.a.pname) : 'the people you serve'}: where you both are, where you’re going, and how it will feel to get there.`, sub: '25 minutes with me · $5', you: 'Yes, let’s keep going', act: 'pay', alt: 'Not now' },
+  { tag: 'Want to keep going?', say: `That’s the first sketch of where you’re going. Give me 25 minutes and we’ll make it vivid, for you and for ${S.a.pname ? esc(S.a.pname) : 'the people you serve'}: where you both are, where you’re going, and how it will feel to get there.`, sub: '25 minutes with me · $5 · beta price', you: 'Yes, let’s keep going', act: 'pay', alt: 'Not now' },
 ].filter(p => p.say);
 function reveal() {
   const P = RV(S.snap), i = Math.min(S.rv || 0, P.length - 1), p = P[i];
@@ -642,9 +642,12 @@ function snapshot() {
     <details class="snapfold"><summary>See it all on one page</summary>${snapCard(S.snap)}</details>
     ${S.paidId ? '' : `<article class="price-card"><span class="kick">25 minutes with Mystica</span>
       <h2>Make it <em>vivid.</em></h2>
-      <p class="pc-price"><b>$5</b><small>once</small></p>
+      <p class="pc-price"><b>$5</b><small>for 25 minutes</small></p>
       <ul class="pc-list"><li>Where you are and where you’re going, in your own&nbsp;words</li><li>Where ${S.a.pname ? esc(S.a.pname) : 'the people you serve'} ${S.a.pname ? 'is' : 'are'} and where they want to&nbsp;be</li><li>How it will feel, for you and for&nbsp;them</li></ul>
       <button class="btn go" type="button" data-a="pay">Yes, 25 minutes · $5 ${ARROW}</button>
+      <p class="pc-q">Want more time? Choose how many sessions at checkout.</p>
+      <p class="yo-beta">Beta price until December 31. I’m built on the latest AI models, and <b>voice is coming soon</b> so you can talk with me&nbsp;live.</p>
+      <button class="btn back" type="button" data-a="sheet-open">Or a whole year with me</button>
     </article>`}
     ${(S.email || S.paidId) ? (S.paidId ? `<button class="btn go wide" type="button" data-a="tomys">Back to Mystica ${ARROW}</button>` : '<p class="int-ok">Saved. It’s on its way to your email.</p>') : `<form class="offer save" novalidate>
       <svg class="glass" viewBox="0 0 40 60" aria-hidden="true"><path class="frame" d="M6 4h28M6 56h28M9 4c0 14 22 18 22 26S9 42 9 56M31 4c0 14-22 18-22 26s22 12 22 26"/><path class="sandT" d="M12 12h16c-2 6-6 9-8 12-2-3-6-6-8-12z"/><path class="sandB" d="M11 54h18c-2-6-6-8-9-10-3 2-7 4-9 10z"/><line class="drip" x1="20" y1="28" x2="20" y2="46"/></svg>
@@ -655,7 +658,7 @@ function snapshot() {
       <button class="btn year" type="submit">Save my snapshot</button>
       <small>No password. Unsubscribe anytime.</small>
     </form>`}
-  </section>` + foot(null);
+  </section>` + foot(null) + (S.paidId ? '' : offerSheet());
   if (app.querySelector('.save')) app.querySelector('.save').onsubmit = saveSnap;
   app.querySelectorAll('.save .btn').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
   ev('offer_seen');
@@ -702,7 +705,7 @@ const sbc = window.supabase ? window.supabase.createClient(SB, SB_KEY, { auth: {
 async function keepTo(kind, email) {
   S.email = email; S.vid = S.vid || Math.random().toString(36).slice(2, 12); S.savedAt = Date.now(); keep();
   const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: kind === 'report' ? 'strategy' : 'save', email, visit: S.vid,
-    a: { ...S.a, idea: [S.a.kind, S.a.idea].filter(Boolean).join(': ') }, snapshot: S.snap, messages: S.chat, session: S }) });
+    a: { ...S.a, idea: [S.a.kind, S.a.idea].filter(Boolean).join(': ') }, snapshot: S.snap, messages: S.chat, commit: S.commit || '', session: S }) });
   if (!r.ok) throw new Error('save');
   if (S.acct && S.acct.toLowerCase() === email.toLowerCase()) return 'in';
   if (!sbc) throw new Error('auth');
@@ -710,6 +713,15 @@ async function keepTo(kind, email) {
   const { error } = await sbc.auth.signInWithOtp({ email, options: { emailRedirectTo: to } }); if (error) throw error;
   return 'sent';
 }
+/* a thank-you for feedback: 5 more minutes with Mystica, once */
+function bonus() { if (S.bonus || !S.paidId) return false; S.bonus = 1; S.left += 300; S.cap = (S.cap || 0) + 300; S.bonusNote = true; ev('bonus'); keep(); return true; }
+/* they can buy several 25-minute sessions at once: the Stripe webhook records how many, and the rest of the minutes are added here */
+function checkQty(n = 0) { if (!S.paidId || S.qtyDone || !/^cs_/.test(S.paidId)) return;
+  fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'paid', sid: S.paidId }) }).then(r => r.json()).then(j => {
+    if (!j.found) { if (n < 8) setTimeout(() => checkQty(n + 1), 2500); return; }
+    S.qtyDone = true; const q = Math.min(10, Math.max(1, j.quantity | 0));
+    if (q > 1) { S.left += (q - 1) * PAID_MINUTES * 60; S.cap = (S.cap || 0) + (q - 1) * PAID_MINUTES * 60; ev('paid_qty', { q }); }
+    keep(); render(); runClock(); }).catch(() => {}); }
 function keepSheet(kind) {
   const rp = kind === 'report';
   return `<div class="tk-sheet ks-${kind}" hidden><div class="tk-in year-offer">
@@ -720,17 +732,18 @@ function keepSheet(kind) {
       <button class="btn go" type="button" data-a="keep-go" data-k="${kind}">${rp ? 'Send it to my Meadow' : 'Save and send my link'} ${ARROW}</button></div>
     <button class="btn back" type="button" data-a="sheet-close">${BACK}Back to Mystica</button></div></div>`;
 }
-const fbSave = (kind, rating, body) => fetch(`${SB}/rest/v1/build_feedback`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-  body: JSON.stringify({ visit: S.vid, kind, rating, body: body || null, campaign: S.src?.c || null, source: S.src?.s || null, paid: !!S.paidId }) }).catch(() => {});
+const fbSave = (kind, rating, body, more = {}) => fetch(`${SB}/rest/v1/build_feedback`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+  body: JSON.stringify({ visit: S.vid, kind, rating, body: body || null, campaign: S.src?.c || null, source: S.src?.s || null, paid: !!S.paidId, ...more }) }).catch(() => {});
 function offerSheet() {
-  return `<div class="tk-sheet yr" hidden><div class="tk-in year-offer"><span class="kick">A year with Mystica</span>
+  return `<div class="tk-sheet yr" hidden><div class="tk-in year-offer"><span class="kick">A year with Mystica · beta price</span>
     <h2>Keep dreaming <em>with me.</em></h2>
-    <p class="yo-was">Time with me is <b>$100 an hour</b>.</p>
-    <p class="pc-price"><b>$500</b><small>for a whole year</small></p>
-    <ul class="pc-list"><li><b>5 hours with me every month</b>, for a year</li><li>I remember your work, your people and your path</li><li>Includes <b>the Mystic Method</b>, the program for building a marketing strategy for your&nbsp;business</li></ul>
-    ${S.mys === 'yes' ? '<p class="int-ok">Your spot is saved. Mystic will let you know the moment doors open in January.</p>'
+    <p class="yo-was">From January, time with me will be <b>$500 a month</b>.</p>
+    <p class="pc-price"><b>$500</b><small>for the whole year</small></p>
+    <ul class="pc-list"><li><b>5 hours with me every month</b>, for a year</li><li><b>A live call with Mystic every month</b>: bring your questions, workshop ideas and work through challenges in your&nbsp;business</li><li>I remember your work, your people and your path</li><li>Includes <b>the Mystic Method</b>, the program for building a marketing strategy for your&nbsp;business</li></ul>
+    <p class="yo-beta">I’m in beta until December 31, built on the latest AI models and getting better every week. <b>Voice is coming soon</b>, powered by Hume, so you’ll be able to talk with me live. Save your spot before the year ends to lock in the beta&nbsp;price.</p>
+    ${S.mys === 'yes' ? '<p class="int-ok">Your spot is saved at the beta price. Mystic will let you know the moment doors open in January.</p>'
       : `${S.email ? '' : '<label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>'}
-         <button class="btn go" type="button" data-a="year-spot">Save my spot · opens January ${ARROW}</button>`}
+         <button class="btn go" type="button" data-a="year-spot">Save my spot · nothing to pay today ${ARROW}</button>`}
     ${SUBSTACK ? `<a class="btn year" href="${SUBSTACK}" target="_blank" rel="noopener" data-ev="substack">Not yet? Follow along free on Substack</a>` : ''}
     <button class="btn back" type="button" data-a="sheet-close">${BACK}Back to Mystica</button></div></div>`;
 }
@@ -740,12 +753,21 @@ function paid() {
   let cap = S.stage === 'ways' ? 'Ways it could happen' : 'Mystica', bub = null, reps = '', extra = '';
   if (out) {
     cap = 'That’s our time, for now';
-    if (!S.rep) { bub = 'I loved getting clear on this with you. Would you like a report of the parts of your marketing strategy we talked through?'; reps = rep('data-a="report-open"', 'Yes, show me my strategy') + rep('data-a="sheet-open"', 'Tell me about a year with you'); }
+    const end = S.endStep || 'share';
+    if (end === 'share') { cap = 'Before we go'; bub = 'What was especially meaningful for you today? I’d love for Mystic to hear it.'; reps = '';
+      extra = `<div class="fb end"><p>Anything you’d like to share with Mystic about what you got out of this?</p><label class="field"><textarea rows="2" maxlength="1500" placeholder="In your own words" aria-label="What you got out of this"></textarea></label>
+        <label class="fb-chk"><input type="checkbox"> Mystic may share my words as a testimonial</label><label class="field fb-name"><input type="text" autocomplete="given-name" placeholder="Your first name (for the testimonial)" aria-label="Your first name"></label>
+        ${S.bonus || !S.paidId ? '' : '<p class="fb-gift">As a thank you, I’ll add 5 bonus minutes.</p>'}<p class="note"></p>
+        <div class="fb-b"><button type="button" data-a="end-skip" data-k="share">Skip</button><button type="button" class="on" data-a="end-share">Share</button></div></div>`; }
+    else if (end === 'commit') { cap = 'Going forward'; bub = 'And what will you commit to, going forward?'; reps = '';
+      extra = `<div class="fb end"><label class="field"><textarea rows="3" maxlength="800" placeholder="I commit to…" aria-label="What you commit to"></textarea></label><p class="note"></p>
+        <div class="fb-b"><button type="button" data-a="end-skip" data-k="commit">Skip</button><button type="button" class="on" data-a="end-commit">I commit</button></div></div>`; }
+    else if (!S.rep) { bub = 'I loved getting clear on this with you. Would you like a report of the parts of your marketing strategy we talked through?'; reps = rep('data-a="report-open"', 'Yes, show me my strategy') + rep('data-a="sheet-open"', 'Tell me about a year with you'); }
     else { bub = S.stage === 'ways' ? 'Look at you, dreaming up ways. Keep that muscle strong. Want to keep going with me this year?' : 'Your strategy is waiting for you in the Meadow. Want to keep going with me this year?';
       reps = rep('data-a="sheet-open"', 'Tell me about a year with you'); }
-    extra = S.fbEnd ? '<p class="fb-ok">Thank you. That helps Mystic make me better.</p>' : `<div class="fb"><p>How helpful were these 25 minutes?</p><div class="fb-b"><button type="button" data-fb="end:very">Very</button><button type="button" data-fb="end:somewhat">Somewhat</button><button type="button" data-fb="end:not">Not really</button></div></div>`;
+    if (end !== 'share' && end !== 'commit') extra = S.fbEnd ? '<p class="fb-ok">Thank you. That helps Mystic make me better.</p>' : `<div class="fb"><p>How helpful were these 25 minutes?</p><div class="fb-b"><button type="button" data-fb="end:very">Very</button><button type="button" data-fb="end:somewhat">Somewhat</button><button type="button" data-fb="end:not">Not really</button></div></div>`;
   } else if (last && !busy) {
-    bub = last.text; reps = (S.topts || []).slice(0, 3).map(o => rep(`data-opt="${esc(curly(o))}"`, o, true)).join('');
+    bub = last.text; if (S.bonusNote) cap = 'Thank you · 5 bonus minutes, on me'; reps = (S.topts || []).slice(0, 3).map(o => rep(`data-opt="${esc(curly(o))}"`, o, true)).join('');
     if (S.stage === 'ways' && (S.nWays || 0) >= 3) reps += rep('data-a="sheet-open"', 'Keep going with me all year');
     if (said >= 4 && !S.fbMid) extra = `<div class="fb"><p>Is this helping?</p><div class="fb-b"><button type="button" data-fb="mid:yes">Yes</button><button type="button" data-fb="mid:not">Not yet</button></div></div>`;
   }
@@ -773,7 +795,7 @@ function tickClock() {
 async function send(text, quiet) {
   if (!text || busy || S.left <= 0) return;
   busy = true; S.chat.push({ role: 'user', text }); S.topts = []; if (!quiet) render(); else setTimeout(render);
-  try { const j = await ask('coach', { snapshot: S.snap, messages: S.chat }); S.chat.push({ role: 'assistant', text: curly(j.say) }); S.topts = (j.options || []).map(curly);
+  try { S.bonusNote = false; const j = await ask('coach', { snapshot: S.snap, messages: S.chat, left: S.left }); S.chat.push({ role: 'assistant', text: curly(j.say) }); S.topts = (j.options || []).map(curly);
     if (j.stage === 'ways') { if (S.stage !== 'ways') ev('stage_ways', { min: Math.round((S.cap - S.left) / 60) }); S.stage = 'ways'; S.nWays = (S.nWays || 0) + 1; } }
   catch (e) { S.chat.pop(); S.chat.push({ role: 'assistant', text: 'I lost the thread for a second. Try again?' }); }
   busy = false; render();
@@ -841,12 +863,19 @@ app.addEventListener('click', e => {
   }
   if (a === 'retry') return making();
   if (a === 'pay') { ev('pay_tap'); if (!PAY) return; if (!window.open(PAY, '_blank')) location.href = PAY; return; }   // a new tab, so her song keeps playing here
+  if (a === 'end-share') { const box = b.closest('.fb'), t = box.querySelector('textarea').value.trim(), may = box.querySelector('.fb-chk input').checked, nm = box.querySelector('.fb-name input').value.trim();
+    if (!t) { const n = box.querySelector('.note'); n.textContent = 'Write a few words, or tap Skip.'; n.classList.add('on'); return; }
+    fbSave('share', may ? 'testimonial' : 'private', t, { name: nm || null, may_share: may }); ev('shared', { testimonial: may }); S.endStep = 'commit'; bonus(); keep(); render(); runClock(); return; }
+  if (a === 'end-commit') { const box = b.closest('.fb'), t = box.querySelector('textarea').value.trim();
+    if (!t) { const n = box.querySelector('.note'); n.textContent = 'Write a few words, or tap Skip.'; n.classList.add('on'); return; }
+    S.commit = t; fbSave('commit', null, t); ev('committed'); S.endStep = 'rate'; keep(); render(); return; }
+  if (a === 'end-skip') { ev('end_skip', { k: b.dataset.k }); S.endStep = b.dataset.k === 'share' ? 'commit' : 'rate'; keep(); render(); return; }
   if (a === 'fb-more') { S.more = true; S.left += PAID_MINUTES * 60; S.cap = (S.cap || 0) + PAID_MINUTES * 60; ev('more_time'); fbSave('more_time', 'yes'); keep(); render(); runClock(); return; }
   if (a === 'fb-more-no') { ev('more_time_no'); fbSave('more_time', 'no'); b.closest('.fb').innerHTML = `<p>Would you like a refund?</p><div class="fb-b"><button type="button" data-a="fb-refund-no">No</button><button type="button" class="on" data-a="fb-refund">Yes, please</button></div>`; return; }
   if (a === 'fb-refund' || a === 'fb-refund-no') { const y = a === 'fb-refund'; ev(y ? 'refund_ask' : 'refund_no'); fbSave('refund', y ? 'yes' : 'no', y ? S.paidId || null : null);
     const box = b.closest('.fb'); if (!y) { box.innerHTML = `<p>Thank you for being honest. What would have made it more helpful?</p><label class="field"><textarea rows="2" maxlength="1000" aria-label="Your feedback" placeholder="Anything at all"></textarea></label><div class="fb-b"><button type="button" data-a="fb-skip" data-k="end">Skip</button><button type="button" class="on" data-a="fb-send" data-k="end" data-v="not">Send</button></div>`; return; }
     box.innerHTML = `<p>Of course. Mystic will refund your $5 within a few days.${S.email ? '' : ' Where should he send word?'}</p>${S.email ? '' : '<label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label>'}<p>What would have made it more helpful?</p><label class="field"><textarea rows="2" maxlength="1000" aria-label="Your feedback" placeholder="Anything at all"></textarea></label><div class="fb-b"><button type="button" class="on" data-a="fb-send" data-k="end" data-v="refund">Send</button></div>`; return; }
-  if (a === 'fb-send' || a === 'fb-skip') { const em = b.closest('.fb')?.querySelector('input[type=email]')?.value.trim(); if (em && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { S.email = em; fbSave('refund_email', 'yes', em); } const box = b.closest('.fb'), t = box.querySelector('textarea')?.value.trim(); if (a === 'fb-send' && t) fbSave(b.dataset.k + '_words', b.dataset.v, t);
+  if (a === 'fb-send' || a === 'fb-skip') { const em = b.closest('.fb')?.querySelector('input[type=email]')?.value.trim(); if (em && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { S.email = em; fbSave('refund_email', 'yes', em); } const box = b.closest('.fb'), t = box.querySelector('textarea')?.value.trim(); if (a === 'fb-send' && t) { fbSave(b.dataset.k + '_words', b.dataset.v, t); if (b.dataset.v !== 'refund' && bonus()) { keep(); render(); runClock(); return; } }
     const k = (b.dataset.k || box.querySelector('[data-k]')?.dataset.k) === 'end' ? 'fbEnd' : 'fbMid'; S[k] = 'given'; keep(); box.outerHTML = '<p class="fb-ok">Thank you. That helps Mystic make me better.</p>'; return; }
   if (a === 'sheet-open') { ev('year_offer_seen', { stage: S.stage || 'clarify' }); app.querySelector('.tk-sheet.yr').hidden = false; return; }
   if (a === 'sheet-close') { b.closest('.tk-sheet').hidden = true; return; }
@@ -877,10 +906,11 @@ if (sbc) sbc.auth.getSession().then(async ({ data }) => { const u = data?.sessio
   if (location.hash.includes('access_token') || qs.get('resume')) history.replaceState(null, '', location.pathname);
   if (r?.session?.left > 0 && r.session.paidId && (want || !S.paidId)) { Object.assign(S, r.session, { paid: true, acct: u.email, savedAt: Date.parse(r.updated_at) }); S.vid = r.visit; ev('resumed'); }
   keep(); render(); runClock(); }).catch(() => {});
+setTimeout(() => checkQty(), 1500);
 if (qs.get('paid') && S.snap) { if (S.paidId !== qs.get('paid')) { S.paidId = qs.get('paid'); S.left += PAID_MINUTES * 60; S.cap = S.left; S.tb = null; ev('paid', { sid: S.paidId.slice(0, 80), live: S.paidId.startsWith('cs_live_') }); } S.paid = true; history.replaceState(null, '', location.pathname); keep(); if (window.opener) { try { window.close(); } catch (_) {} } }
 /* paid in the other tab: this tab picks it up and carries on with her, song and all; the checkout tab closes itself */
 addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; let n; try { n = JSON.parse(e.newValue); } catch (_) { return; }
-  if (n.paidId && n.paidId !== S.paidId) { Object.assign(S, n); render(); window.focus(); } });
+  if (n.paidId && n.paidId !== S.paidId) { Object.assign(S, n); render(); window.focus(); checkQty(); } });
 
 if (qs.has('reset')) { localStorage.removeItem(KEY); location.replace(location.pathname); }
 else render();
