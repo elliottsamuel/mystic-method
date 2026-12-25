@@ -705,3 +705,42 @@ body.has-mini .step,body.has-mini .call{padding-bottom:calc(var(--safe-b) + 120p
 .secret{display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:12px!important;padding:6px 8px!important}
 .secret.on{pointer-events:auto}
 .sec-reset{border:0;border-radius:999px;background:#ed248e;color:#fff;font:600 11px/1 var(--sans);padding:6px 10px;cursor:pointer;white-space:nowrap}
+
+/* the imagined person: a face, a name */
+.persona .q-sub{margin:-6px 0 18px;font:400 17px/1.4 var(--sans);color:rgba(254,241,248,.8);text-wrap:pretty}
+.pf{display:flex;align-items:center;gap:18px;margin:0 0 16px}
+.pf-face{flex:none;width:118px;height:118px;border-radius:50%;overflow:hidden;background:rgba(254,241,248,.08);border:3px solid #0b0820;box-shadow:0 0 0 3px #f4ec4b,5px 5px 0 3px #0b0820}
+.pf-face svg{width:100%;height:100%;display:block}
+.pf-btns{display:grid;gap:10px}
+.pf-b{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;border:1.5px solid rgba(254,241,248,.35);background:rgba(18,15,43,.55);color:#fef1f8;font:500 15px/1 var(--sans);cursor:pointer}
+.pf-b svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}.pf-b svg circle{fill:currentColor;stroke:none}
+.pf-kit{margin:0 0 16px}
+.pf-name{display:block;overflow:hidden}
+.pf-name input{width:100%;height:52px;padding:0 16px;border:0;background:transparent;color:inherit;font:400 20px/1 var(--serif);outline:none}
+.persona .other{margin-top:10px}
+.rv-face{width:76px;height:76px;border-radius:50%;overflow:hidden;margin:0 0 -18px 6px;position:relative;z-index:3;border:3px solid #0b0820;box-shadow:0 0 0 3px #f4ec4b;background:#fef1f8}
+.rv-face svg,.pt-face svg{width:100%;height:100%;display:block}
+.pt-face{display:inline-block;vertical-align:middle;width:34px;height:34px;border-radius:50%;overflow:hidden;margin-right:8px;border:2px solid #0b0820;background:#fef1f8}
+
+/* tails under her mouth (set per page from where her mouth is) */
+.ix-say .ix-bub[data-mouth]::after{left:var(--tl,34%)!important;right:auto!important}
+/* captions fit their words */
+.ix-say .ix-cap{width:max-content!important;max-width:86%}
+/* three shouts from the crowd, each its own lettering */
+.ix-shouts{position:absolute;left:0;right:0;bottom:calc(100% + 14px);height:230px;pointer-events:none}
+.ix-sh{position:absolute;margin:0;opacity:0;animation:shIn .5s var(--d,0ms) cubic-bezier(.3,1.7,.5,1) both}
+.ix-shouts.still .ix-sh{animation-duration:.01s}
+@keyframes shIn{from{opacity:0;transform:scale(.3) rotate(var(--r0,-12deg))}to{opacity:1;transform:rotate(var(--r,0deg))}}
+.ix-sh.sh1{--r:-6deg;--r0:-20deg;left:6%;top:0;padding:12px 18px;background:#fff;color:#120f2b;border:3px solid #0b0820;border-radius:50% 46% 52% 44%/58% 50% 54% 46%;box-shadow:4px 4px 0 #0b0820;font:italic 600 24px/1 var(--serif)}
+.ix-sh.sh2{--r:5deg;--r0:20deg;right:5%;top:62px;padding:16px 22px;background:#f4ec4b;color:#ed248e;font:400 34px/1 "Bangers","Impact",sans-serif;letter-spacing:.04em;-webkit-text-stroke:1.2px #0b0820;filter:drop-shadow(4px 4px 0 #0b0820);clip-path:polygon(0 18%,12% 22%,8% 0,28% 14%,40% 0,50% 16%,64% 2%,70% 18%,90% 4%,88% 24%,100% 28%,92% 46%,100% 62%,88% 70%,96% 92%,74% 82%,66% 100%,52% 84%,38% 100%,30% 82%,10% 96%,14% 74%,0 70%,8% 50%)}
+.ix-sh.sh3{--r:-2deg;--r0:-8deg;left:14%;top:150px;padding:10px 16px 9px;background:#ed248e;color:#fff;border:3px solid #0b0820;box-shadow:4px 4px 0 #0b0820;font:700 20px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase}
+
+/* the logo’s little card */
+.brandmenu{position:fixed;z-index:51;transform:translateX(-50%);width:max-content;max-width:min(300px,calc(100vw - 32px));padding:14px 16px;border-radius:16px;background:rgba(18,15,43,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1.5px solid rgba(255,134,192,.45);box-shadow:0 12px 30px rgba(0,0,0,.4);text-align:center}
+.brandmenu.on{animation:bmIn .35s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes bmIn{from{opacity:0;transform:translate(-50%,-8px) scale(.85)}}
+.brandmenu p{margin:0 0 12px;font:400 17px/1.3 var(--serif);color:#fef1f8;text-wrap:balance}.brandmenu p b{font-weight:500;color:#f4ec4b}
+.bm-go{display:block;padding:12px 18px;border-radius:999px;background:#ed248e;color:#fff;font:600 16px/1 var(--sans);text-decoration:none}
+.bm-x{display:block;margin:10px auto 0;border:0;background:none;color:rgba(254,241,248,.7);font:500 14px/1 var(--sans);padding:4px 10px;cursor:pointer}
+
+.ix-reps:has(.soft){flex-wrap:nowrap}.ix-reps:has(.soft) .ix-rep{padding:14px 15px 15px;font-size:17px}
