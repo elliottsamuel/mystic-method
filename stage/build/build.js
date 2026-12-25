@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = 'b1.6';
+const VERSION = '0.17';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -97,8 +97,8 @@ const IX = [
   { img: 'stars', cap: 'A long time ago…', say: 'Some stars got curious about Earth. So they beamed themselves here.', you: 'Then what happened?' },
   { img: 'ordinary', cap: 'Down on Earth…', say: 'They dimmed their light to fit in. Jobs. Bills. Laundry.', you: 'Sounds familiar…' },
   { img: 'forgot', cap: 'Years went by.', say: 'They got so good at it that most of them forgot who they really are.', you: 'Did they ever remember?' },
-  { img: 'dream', cap: 'But energy can’t be destroyed.', say: 'It shows up as a dream that won’t leave you alone.', you: 'Wait. I know that feeling.' },
-  { img: 'you', cap: 'Between us…', say: 'I look for the ones who are starting to remember. <b>Like you.</b>', you: 'Me?' },
+  { img: 'dream', cap: 'But energy can’t be destroyed.', say: 'It keeps glowing inside you, as a dream that keeps calling you.', you: 'Wait. I know that feeling.' },
+  { img: 'you', cap: 'Between us…', say: 'I came to Earth to find the ones who are starting to remember. <b>Like you.</b>', you: 'Me?' },
   { img: 'you', ask: true, say: 'Is there a dream you’ve been carrying?' },
   { img: 'hello', play: true },
 ];
@@ -508,20 +508,19 @@ const qs = new URLSearchParams(location.search);
 if (qs.get('paid') && S.snap) { if (S.paidId !== qs.get('paid')) { S.paidId = qs.get('paid'); S.left += MINUTES * 60; ev('paid'); } S.paid = true; history.replaceState(null, '', location.pathname); }
 if (qs.has('reset')) { localStorage.removeItem(KEY); location.replace(location.pathname); }
 else render();
-/* a secret: swipe down on the logo and a little drawer slides out with the version */
+/* a secret: swipe down on the logo and a tiny version number slides out; swipe up, tap anywhere, or wait, and it tucks away */
 (() => {
-  const dr = document.createElement('div'); dr.className = 'secret'; dr.setAttribute('aria-hidden', 'true');
-  dr.innerHTML = `<b>${VERSION}</b><span>Build like a Mystic · staging</span><small>swipe up to close</small>`; document.body.append(dr);
-  let y0 = null, x0 = 0, swiped = false;
-  const open = on => { dr.classList.toggle('on', on); dr.setAttribute('aria-hidden', String(!on)); if (on) ev('secret'); };
-  document.addEventListener('pointerdown', e => { if (e.target.closest('.brand')) { y0 = e.clientY; x0 = e.clientX; swiped = false; e.target.closest('.brand').addEventListener('dragstart', d => d.preventDefault(), { once: true }); }
-    else if (dr.classList.contains('on') && !e.target.closest('.secret')) open(false); }, true);
-  document.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0;
-    if (dy > 36 && Math.abs(e.clientX - x0) < 60) { swiped = true; y0 = null; open(true); if (navigator.vibrate) navigator.vibrate(10); } }, true);
-  document.addEventListener('pointerup', () => { y0 = null; }, true);
-  document.addEventListener('click', e => { if (swiped && e.target.closest('.brand')) { e.preventDefault(); e.stopPropagation(); swiped = false; } }, true);
-  let s0 = null; dr.addEventListener('pointerdown', e => { s0 = e.clientY; }); dr.addEventListener('pointerup', e => { if (s0 !== null && s0 - e.clientY > 20) open(false); s0 = null; });
-  dr.addEventListener('click', () => open(false));
+  const dr = document.createElement('div'); dr.className = 'secret'; dr.setAttribute('aria-hidden', 'true'); dr.textContent = 'v' + VERSION; document.body.append(dr);
+  let y0 = null, x0 = 0, swiped = false, t = 0, onBrand = false;
+  const open = on => { dr.classList.toggle('on', on); dr.setAttribute('aria-hidden', String(!on)); clearTimeout(t); if (on) { ev('secret'); t = setTimeout(() => open(false), 4000); } };
+  document.addEventListener('pointerdown', e => { y0 = e.clientY; x0 = e.clientX; swiped = false; onBrand = !!e.target.closest('.brand');
+    if (e.target.closest('.brand')) e.target.closest('.brand').addEventListener('dragstart', d => d.preventDefault(), { once: true }); }, true);
+  document.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0, flat = Math.abs(e.clientX - x0) < 60;
+    if (!dr.classList.contains('on') && dy > 36 && flat && onBrand) { swiped = true; y0 = null; open(true); if (navigator.vibrate) navigator.vibrate(10); }
+    else if (dr.classList.contains('on') && dy < -24 && flat) { swiped = true; y0 = null; open(false); } }, true);
+  document.addEventListener('pointerup', e => { if (y0 !== null && dr.classList.contains('on') && !swiped && Math.abs(e.clientY - y0) < 8) open(false); y0 = null; }, true);
+  document.addEventListener('pointercancel', () => { y0 = null; }, true);
+  document.addEventListener('click', e => { if (swiped || (onBrand && !e.target.closest('.brand'))) { e.preventDefault(); e.stopPropagation(); swiped = false; onBrand = false; } }, true);
 })();
 
 })();
