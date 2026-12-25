@@ -3,12 +3,12 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.74';
+const VERSION = '0.75';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
 const MLAM = 'https://marketlikeamystic.com/';
-const MINUTES = 3, PAID_MINUTES = 10;   // three for winning Starskip, three more for an email, ten for $5
+const MINUTES = 3, PAID_MINUTES = 25;   // three for winning Starskip, twenty-five for $5
 const KEY = 'mm-build';
 const app = document.getElementById('app');
 const S = Object.assign({ at: 1, a: {}, snap: null, path: null, chat: [], left: 0, won: false, seen: false, paid: false }, JSON.parse(localStorage.getItem(KEY) || '{}'));
@@ -611,13 +611,14 @@ const RV = s => [
   { tag: 'Your very next step', say: s.step, you: 'I can do that' },
   { tag: 'The you who’s already there', say: s.future, you: 'That’s who I am' },
   { tag: '', say: s.cheer, you: 'Thank you, Mystica' },
+  { tag: 'Want to keep going?', say: `That’s the first sketch of where you’re going. Give me 25 minutes and we’ll make it vivid, for you and for ${S.a.pname ? esc(S.a.pname) : 'the people you serve'}: where you both are, where you’re going, and how it will feel to get there.`, sub: '25 minutes with me · $5', you: 'Yes, let’s keep going', act: 'pay', alt: 'Not now' },
 ].filter(p => p.say);
 function reveal() {
   const P = RV(S.snap), i = Math.min(S.rv || 0, P.length - 1), p = P[i];
   app.innerHTML = top() + `<section class="rv">
     <div class="ix-say">${p.face && S.pfSvg ? `<div class="rv-face" aria-hidden="true">${S.pfSvg}</div>` : ''}${p.tag ? `<p class="ix-cap">${p.tag}</p>` : ''}<p class="ix-bub" data-mouth=".52">${esc(curly(p.say))}${p.sub ? `<small>${esc(curly(p.sub))}</small>` : ''}</p>
-      <div class="ix-you"><button class="ix-back" type="button" data-a="rv-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep" type="button" data-a="rv-next">${p.you}</button></span></div></div></section>`;
-  if (i === 0) ev('reveal_start');
+      <div class="ix-you"><button class="ix-back" type="button" data-a="rv-back">${BACK}Back</button><span class="ix-reps">${p.alt ? `<button class="ix-rep soft" type="button" data-a="rv-next">${p.alt}</button>` : ''}<button class="ix-rep" type="button" data-a="${p.act || 'rv-next'}">${p.you}</button></span></div></div></section>`;
+  if (i === 0) ev('reveal_start'); if (p.act === 'pay') ev('pay_offer', { at: 'reveal' });
 }
 function rvGo(d) { const sec = app.querySelector('.rv'); if (sec) sec.classList.add(d > 0 ? 'leave' : 'leaveb');
   setTimeout(() => { const n = (S.rv || 0) + d, L = RV(S.snap).length;
@@ -639,19 +640,19 @@ const snapCard = s => `<article class="snap">
 function snapshot() {
   app.innerHTML = top() + `<section class="step">
     <details class="snapfold"><summary>See it all on one page</summary>${snapCard(S.snap)}</details>
-    <article class="price-card"><span class="kick">Opening in January · limited spots</span>
-      <h2>Like working with <em>me?</em></h2>
-      <p class="pc-price"><b>$500</b><small>a month</small></p>
-      <ul class="pc-list"><li><b>5 hours a month</b> with me, for your message, your marketing and every next step</li><li>I remember your work, your people and your path</li><li>Includes <b>the Mystic Method</b>, the program for building a marketing strategy for your&nbsp;business</li></ul>
-      ${S.mys === 'yes' ? '<p class="int-ok">You’re on the list for opening day. Mystic will let you know first.</p>' : `<button class="btn year" type="button" data-a="mys-want">Save me a spot</button>`}
-    </article>
-    ${S.email ? `<button class="btn go wide" type="button" data-a="tomys">Back to Mystica ${ARROW}</button>` : `<form class="offer save" novalidate>
+    ${S.paidId ? '' : `<article class="price-card"><span class="kick">25 minutes with Mystica</span>
+      <h2>Make it <em>vivid.</em></h2>
+      <p class="pc-price"><b>$5</b><small>once</small></p>
+      <ul class="pc-list"><li>Where you are and where you’re going, in your own&nbsp;words</li><li>Where ${S.a.pname ? esc(S.a.pname) : 'the people you serve'} ${S.a.pname ? 'is' : 'are'} and where they want to&nbsp;be</li><li>How it will feel, for you and for&nbsp;them</li></ul>
+      <button class="btn go" type="button" data-a="pay">Yes, 25 minutes · $5 ${ARROW}</button>
+    </article>`}
+    ${(S.email || S.paidId) ? (S.paidId ? `<button class="btn go wide" type="button" data-a="tomys">Back to Mystica ${ARROW}</button>` : '<p class="int-ok">Saved. It’s on its way to your email.</p>') : `<form class="offer save" novalidate>
       <svg class="glass" viewBox="0 0 40 60" aria-hidden="true"><path class="frame" d="M6 4h28M6 56h28M9 4c0 14 22 18 22 26S9 42 9 56M31 4c0 14-22 18-22 26s22 12 22 26"/><path class="sandT" d="M12 12h16c-2 6-6 9-8 12-2-3-6-6-8-12z"/><path class="sandB" d="M11 54h18c-2-6-6-8-9-10-3 2-7 4-9 10z"/><line class="drip" x1="20" y1="28" x2="20" y2="46"/></svg>
-      <span class="kick">Want ${MINUTES} more minutes?</span>
-      <h2>They’re yours, <em>free.</em></h2>
-      <ul><li>Your step-by-step build path, made for this idea</li><li>Mystica beside you to start step one, right now</li><li>Plus Mystic’s free mini course, by email</li></ul>
+      <span class="kick">Keep your snapshot</span>
+      <h2>Save it <em>for later.</em></h2>
+      <ul><li>Your snapshot, saved to your email</li><li>Plus Mystic’s free mini course</li></ul>
       <label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>
-      <button class="btn go" type="submit">Give me ${MINUTES} more minutes ${ARROW}</button>
+      <button class="btn year" type="submit">Save my snapshot</button>
       <small>No password. Unsubscribe anytime.</small>
     </form>`}
   </section>` + foot(null);
@@ -666,7 +667,7 @@ async function saveSnap(e) {
   const d = new FormData(); d.append('email_address', v); d.append('fields[signup_source]', 'mm_build'); Object.entries(profile()).forEach(([k, x]) => x && d.append(`fields[${k}]`, x)); const url = 'https://app.kit.com/forms/10309781/subscriptions';
   fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, body: d }).catch(() => fetch(url, { method: 'POST', mode: 'no-cors', body: d })).catch(() => {});
   fetch(`${SB}/rest/v1/build_snapshots`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ email: v, snapshot: S.snap }) }).catch(() => {});
-  document.activeElement?.blur(); S.email = v; S.left += MINUTES * 60; S.cap = S.left; S.tb = null; S.paid = true; S.meet = 'ask'; ev('email_minutes'); render();
+  document.activeElement?.blur(); S.email = v; ev('snapshot_saved'); render();
 }
 
 /* ---------- after the email: who’s behind Mystica, and Market like a Mystic (draft: Mystic shapes these words) ---------- */
@@ -786,6 +787,7 @@ app.addEventListener('click', e => {
     flyStar(app.querySelector('.field')); return advance(i);
   }
   if (a === 'retry') return making();
+  if (a === 'pay') { ev('pay_tap'); if (!PAY) return; location.href = PAY; return; }
   if (a === 'mys-spot') { ev('mystica_want'); if (S.email) interest(S.email, 'mystica'); S.mys = 'yes'; keep(); return render(); }
   if (a === 'send') { const ta = app.querySelector('.ask-row textarea'); const t = ta.value.trim(); ta.value = ''; return send(t); }
   if (a === 'tosnap') { S.paid = false; S.at = STEPS + 1; return render(); }
