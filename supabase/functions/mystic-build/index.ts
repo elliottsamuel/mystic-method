@@ -1,7 +1,7 @@
 // Build like a Mystic (working title): Mystica helps someone get clear on what they want to build, the SCALE way.
 // Free: a few questions (where you are, where you want to go, who it’s for, where they want to go), then a one-page snapshot
 // with their very next step. Paid ($5): a step-by-step build path for their idea, and Mystica as a build companion.
-// POST { mode: "nudge" | "snapshot" | "path" | "coach", a: { idea, now, goal, who, want }, q?: the question being answered, messages?: [{ role, text }] }
+// POST { mode: "nudge" | "snapshot" | "path" | "coach", a: { idea, who, want, offer, now, goal }, q?: the question being answered, messages?: [{ role, text }] }
 //   nudge    -> { options: [3 short first-person answers they could tap] }
 //   snapshot -> { title, line, you: { now, next }, them: { now, want }, bridge, step, cheer }
 //   path     -> { steps: [{ name, why, do }] }   (5–7 steps)
@@ -68,7 +68,7 @@ Deno.serve(async req => {
 
   const known = [
     ["Their idea", a.idea], ["Where they are with it", a.now], ["Where they want it to go", a.goal],
-    ["Who it’s for", a.who], ["What those people want most", a.want],
+    ["Who it’s for", a.who], ["What those people want most", a.want], ["What the idea will give them", a.offer],
   ].filter(([, v]) => clip(v)).map(([k, v]) => `${k}: “${clip(v)}”`).join("\n");
   const extra = [
     clip(body.q, 200) ? `The question they’re answering now: “${clip(body.q, 200)}”` : "",

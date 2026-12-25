@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.20';
+const VERSION = '0.21';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -30,10 +30,11 @@ const Q = [
   { k: 'kind', kick: 'Your idea', h: 'What’s the idea that won’t stop <em>calling you?</em>',
     tiles: [['An app or a tool', 'tool'], ['A business', 'sprout'], ['A creative project', 'brush'], ['Something for my people', 'heart']] },
   { k: 'idea', kick: 'Your idea', h: 'Which is closest to <em>yours?</em>', ph: 'My idea is…', need: 'Tell me a little about it, even one line.' },
-  { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['Just an idea, still in my head', 'I’ve sketched it out', 'I’ve started building it', 'It’s out there, but stuck'], ph: 'Where it’s at…' },
-  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would you be with this in <em>5 months?</em>', ph: 'In five months…' },
   { k: 'who', kick: 'Who it’s for', h: 'Who is it <em>for?</em>', ph: 'People who…' },
   { k: 'want', kick: 'Where they’re going', h: 'What do they want <em>most?</em>', ph: 'They want…' },
+  { k: 'offer', kick: 'What you’ll give them', h: 'What will your idea give <em>them?</em>', ph: 'It gives them…' },
+  { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['Just an idea, still in my head', 'I’ve sketched it out', 'I’ve started building it', 'It’s out there, but stuck'], ph: 'Where it’s at…' },
+  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would you be with this in <em>5 months?</em>', ph: 'In five months…' },
 ];
 const STEPS = Q.length;
 /* the night sky behind everything: slow twinkling, now and then a shooting star */
@@ -386,13 +387,19 @@ const ICON = {
   brush: '<svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5-8 8-5-5zM6.5 12.5l-2 2c-1.2 1.2-1 3.5-2.5 5 2.5.5 4.5.2 6-1.3l2-2"/></svg>',
   heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/><path d="M12 3v1.5M5 5l1 1M19 5l-1 1"/></svg>',
 };
+const VOICE = {   // whose voice each answer is in, so the options read right
+  who: 'name a specific kind of person, starting “People who…” or naming them',
+  want: 'in the voice of the person it’s for, starting “I want…”',
+  offer: 'as the builder, naming what the idea gives those people, starting with a noun or “A way to…”, never in the customer’s first person',
+  goal: 'in the builder’s own voice, bold and concrete, as if it already happened',
+};
 const optKey = q => q.k + '|' + Q.slice(0, Q.indexOf(q)).map(x => S.a[x.k] || '').join('|');
 const opts = q => q.chips || (S.opts && S.opts[optKey(q)]);
 const picks = (q, v) => opts(q).map((o, j) => `<button type="button" class="pick${o === v ? ' on' : ''}" data-pick="${esc(o)}" style="--d:${j * 70}ms">${esc(o)}</button>`).join('');
 async function loadOpts(i) {
   const q = Q[i], key = optKey(q);
   try {
-    const { options } = await ask('nudge', { q: q.k === 'idea' ? `What kind of ${S.a.kind?.toLowerCase()} is it? (offer four vivid, specific, honestly different ideas of that kind that a person in midlife might be quietly dreaming of building, each starting with what it does, under 10 words, with a little whimsy)` : q.h.replace(/<[^>]+>/g, '') + ' (offer four)' });
+    const { options } = await ask('nudge', { q: q.k === 'idea' ? `What kind of ${S.a.kind?.toLowerCase()} is it? (offer four vivid, specific, honestly different ideas of that kind that a person in midlife might be quietly dreaming of building, each starting with what it does, under 10 words, with a little whimsy)` : q.h.replace(/<[^>]+>/g, '') + ' (offer four' + (VOICE[q.k] ? '; ' + VOICE[q.k] : '') + ')' });
     S.opts = S.opts || {}; S.opts[key] = (options || []).slice(0, 4).map(curly); keep();
   } catch (e) { S.own = q.k; }
   if (S.at - 1 === i) { question(i); typeOn(); }
