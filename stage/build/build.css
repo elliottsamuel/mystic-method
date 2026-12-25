@@ -899,3 +899,4 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .pc-list li{position:relative;padding-left:24px;line-height:1.4;text-wrap:pretty}
 .pc-list li::before{content:"✦";position:absolute;left:0;color:#f4ec4b}
 .pc-list b{color:#fff}
+.mine-hint{margin:4px 0 10px;font-size:15px;color:rgba(255,255,255,.72);text-align:center;text-wrap:pretty}
