@@ -5,7 +5,7 @@
 <title>[STAGING] Kumara · the story in progress</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="learn.css?v=1798190659">
+<link rel="stylesheet" href="learn.css?v=1798190873">
 <style>
   html,body{margin:0;height:100%;background:#16111B;color:#F4EDE3;font-family:var(--body)}
   .stg{min-height:100%;display:grid;place-items:center;text-align:center;padding:40px 28px;box-sizing:border-box;
@@ -24,17 +24,17 @@
   <h1>Kumara</h1>
   <p>River now has its own sequence, near the end. Turn your sound on.</p>
   <div class="go"><button class="river" type="button" data-at="229.4">Skip to River</button><button class="all" type="button" data-at="0">Play from the start</button></div>
-  <div class="ver">kumara @ 99834cc · Dec 25, 09:24 UTC</div>
+  <div class="ver">kumara @ 6110053 · Dec 25, 09:27 UTC</div>
 </div></div>
 <script type="module">
-const MIX = 'kumara-story-mix-river.mp3?v=1798190659';
+const MIX = 'kumara-story-mix-river.mp3?v=1798190873';
 document.querySelectorAll('[data-at]').forEach(b => b.onclick = () => {
   const at = +b.dataset.at, music = window.__music = new Audio(MIX); let gain = null;
   try { const AC = window.AudioContext || window.webkitAudioContext, c = new AC(); gain = c.createGain(); gain.gain.value = 0;
     c.createMediaElementSource(music).connect(gain); gain.connect(c.destination); c.resume().catch(() => {}); } catch (e) { gain = null; music.volume = 0; }
   music.play().catch(() => {});
   const open = () => { if (at) music.currentTime = at;
-    import('./story.js?v=1798190659').then(m => window.__story = m.openStory({ autoplay: true, music, gain, mixed: true, start: at, img: '../../learn/img/story/', beginLabel: 'Back to the start',
+    import('./story.js?v=1798190873').then(m => window.__story = m.openStory({ autoplay: true, music, gain, mixed: true, start: at, img: '../../learn/img/story/', beginLabel: 'Back to the start',
       onBegin: () => {}, onDone: () => '' })); };
   if (music.readyState >= 1) open(); else music.addEventListener('loadedmetadata', open, { once: true });
 });
