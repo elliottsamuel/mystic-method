@@ -3,12 +3,12 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.17';
+const VERSION = '0.20';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
 const MLAM = 'https://marketlikeamystic.com/';
-const MINUTES = 5;
+const MINUTES = 3, PAID_MINUTES = 10;   // three for winning Starskip, three more for an email, ten for $5
 const KEY = 'mm-build';
 const app = document.getElementById('app');
 const S = Object.assign({ at: 1, a: {}, snap: null, path: null, chat: [], left: 0, won: false, seen: false, paid: false }, JSON.parse(localStorage.getItem(KEY) || '{}'));
@@ -27,11 +27,11 @@ const ev = (name, props = {}) => { try { fetch(`${SB}/rest/v1/app_events`, { met
 
 /* ---------- the questions (SCALE: you, then them) ---------- */
 const Q = [
-  { k: 'kind', kick: 'Your idea', h: 'What’s the idea that won’t leave you <em>alone?</em>', mys: 'Hi, I’m Mystica. Tap the one that feels closest.',
-    tiles: [['An app or a tool', '/img/lens.png', 'to see things differently'], ['A business', '/img/trees.webp', 'something that grows'], ['A creative project', '/img/river-flow.webp', 'something that wants to flow'], ['Something for my people', '/img/lake.webp', 'ripples that reach others']] },
+  { k: 'kind', kick: 'Your idea', h: 'What’s the idea that won’t stop <em>calling you?</em>',
+    tiles: [['An app or a tool', 'tool'], ['A business', 'sprout'], ['A creative project', 'brush'], ['Something for my people', 'heart']] },
   { k: 'idea', kick: 'Your idea', h: 'Which is closest to <em>yours?</em>', ph: 'My idea is…', need: 'Tell me a little about it, even one line.' },
   { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['Just an idea, still in my head', 'I’ve sketched it out', 'I’ve started building it', 'It’s out there, but stuck'], ph: 'Where it’s at…' },
-  { k: 'goal', kick: 'Where you’re going', h: 'A year from now, what would make you <em>proud?</em>', ph: 'People are…' },
+  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would you be with this in <em>5 months?</em>', ph: 'In five months…' },
   { k: 'who', kick: 'Who it’s for', h: 'Who is it <em>for?</em>', ph: 'People who…' },
   { k: 'want', kick: 'Where they’re going', h: 'What do they want <em>most?</em>', ph: 'They want…' },
 ];
@@ -50,7 +50,7 @@ const STEPS = Q.length;
 })();
 const CP = [[6, 20], [28, 8], [48, 22], [70, 10], [92, 22], [112, 12]];
 const dots = i => `<svg class="cons" viewBox="0 0 118 30" aria-label="Question ${i + 1} of ${Q.length}">${CP.slice(1).map((p, j) => `<line x1="${CP[j][0]}" y1="${CP[j][1]}" x2="${p[0]}" y2="${p[1]}" class="${j < i ? 'lit' : ''}"/>`).join('')}${CP.map((p, j) => `<circle cx="${p[0]}" cy="${p[1]}" r="${j === i ? 4.2 : 3}" class="${j === i ? 'on' : j < i ? 'done' : ''}"/>`).join('')}</svg>`;
-const mins = () => S.won ? `<span class="mins${S.left < 60 ? ' low' : ''}" aria-live="polite">${S.left > 0 ? mmss(S.left) : 'Time’s up'}</span><small class="minsl">left with Mystica</small>` : '';
+const mins = () => S.won ? `<span class="mins${S.left < 60 ? ' low' : ''}" aria-live="polite" style="--p:${Math.max(0, Math.min(1, S.left / ((S.cap || S.left) || 1)))}">${S.left > 0 ? mmss(S.left) : 'Time’s up'}</span>` : '';
 const top = right => `<header class="top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a><span class="topr">${right || ''}${mins()}</span></header>`;
 const ORB = '<i class="orb" aria-hidden="true"><b></b></i>';
 const say = t => `<div class="mys">${ORB}<p class="typed" data-t="${esc(t)}"></p></div>`;
@@ -64,6 +64,16 @@ const foot = (go, back = true, goLabel = 'Next') => `<nav class="foot">${back ? 
 
 const CALL = (() => { const d = document.createElement('div'); d.id = 'call'; d.setAttribute('aria-hidden', 'true');
   d.innerHTML = '<video src="/img/mystica-call.mp4" poster="/img/mystica-call.webp" muted loop playsinline preload="auto"></video><i class="shade"></i>'; document.body.prepend(d); return d; })();
+/* Mystica reacts to every tap: the picture leans in with a flash of colour, and a comic “pow” word bursts beside her (draft words) */
+const ZAP = ['Ooh!', 'Yes!', 'Love it!', 'Mm-hm!', 'Oh, nice!', 'Tell me!'];
+let zapN = Math.floor(Math.random() * ZAP.length);
+function react() {
+  if (!document.body.classList.contains('oncall')) return;
+  CALL.classList.remove('react'); void CALL.offsetWidth; CALL.classList.add('react');
+  const z = document.createElement('div'), side = zapN % 2 ? 1 : -1; z.className = 'zap'; z.style.setProperty('--x', side * (22 + Math.random() * 6) + 'vw'); z.style.setProperty('--r', side * (6 + Math.random() * 6) + 'deg');
+  z.innerHTML = `<i class="zap-burst"></i><b>${ZAP[zapN++ % ZAP.length]}</b>${Array.from({ length: 7 }, (_, k) => `<i class="zap-s" style="--a:${k * 51 + Math.random() * 20}deg">✦</i>`).join('')}`;
+  document.body.append(z); setTimeout(() => z.remove(), 1300); if (navigator.vibrate) navigator.vibrate(6);
+}
 function render() {
   keep(); window.scrollTo(0, 0);
   const onCall = S.won && S.seen && !S.paid && S.at <= STEPS; document.body.classList.toggle('oncall', onCall);
@@ -76,7 +86,21 @@ function render() {
   else if (S.at <= STEPS) question(S.at - 1);
   else if (!S.snap) making();
   else snapshot();
+  const key = onCall ? 'call' : S.paid && !S.meet?.startsWith?.('ask') ? 'paid' : null;
+  if (key && S.tb !== key && S.left > 0) { S.tb = key; keep(); timeBadge(); }
   typeOn(); runClock();
+}
+/* the time you have, called out as a badge in the middle; you start it yourself, then it settles into the timer */
+function timeBadge() {
+  document.querySelector('.tbadge')?.remove(); const m = Math.round(S.left / 60);
+  const b = document.createElement('div'); b.className = 'tbadge'; b.setAttribute('role', 'dialog');
+  b.innerHTML = `<div class="tb-in"><img src="/img/mystica-face.webp" alt=""><p class="tb-k">You have</p><b>${NUM[m] || m} minutes</b>
+    <p class="tb-p">to talk with Mystica about a dream or a vision you’re excited about.</p><button class="btn go" type="button">Go ${ARROW}</button></div>`;
+  document.body.append(b);
+  b.querySelector('button').onclick = () => { S.tbGo = S.tb; keep(); ev('call_go', { m });
+    const t = document.querySelector('.mins'), r = t && t.getBoundingClientRect(), i = b.querySelector('.tb-in'), q = i.getBoundingClientRect();
+    if (r) i.style.transform = `translate(${r.left + r.width / 2 - q.left - q.width / 2}px, ${r.top + r.height / 2 - q.top - q.height / 2}px) scale(.15)`; i.style.opacity = '0'; b.classList.add('go');
+    setTimeout(() => { b.remove(); runClock(); t && t.animate([{ transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 500, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, 650); };
 }
 
 function welcome() {
@@ -115,7 +139,7 @@ function intro() {
           <path d="M30 120 Q 90 60 130 112 Q 170 70 205 115 Q 228 92 244 124" fill="none" stroke="#ffd27a" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>
           <path d="M248 106 l5 11 12 1.5 -9 8 2.5 12 -10.5 -6 -10.5 6 2.5 -12 -9 -8 12 -1.5z" fill="#ffd27a" transform="translate(0 -30) rotate(12 248 120)"/>
           <text x="160" y="78" text-anchor="middle" class="sk-word">STARSKIP</text></svg>
-        <p class="ix-rule">Land your star in the middle of the lake and you win <b>five minutes with me.</b></p>
+        <p class="ix-rule">Land your star in the middle of the lake and you win <b>${NUM[MINUTES]} minutes with me.</b></p>
         <p class="ix-hope">I think you’ll be good at this.</p>
         <div class="ix-you"><button class="ix-rep go" type="button" data-a="ix-play">Let’s play ${ARROW}</button></div></div>`
     : `<div class="ix-say${p.ask ? ' ask' : ''}">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : `<a class="ix-back" href="https://midlife-mystic.com/">${BACK}Back</a>`}${p.cap ? `<span class="ix-cap">${p.cap}</span>` : ''}<p class="ix-bub">${p.say}${p.sub ? `<small>${p.sub}</small>` : ''}</p>
@@ -143,15 +167,15 @@ function ixGo(d) { const n = Math.max(0, Math.min(IX.length - 1, (S.ip || 0) + d
 /* ---------- first: skip a stone into the middle circle. Pull back to aim and set power; let go to throw.
    After two learning throws the lake plays its part: a frog, the wind or a fish changes the throw, and each shows a tell first, so you aim for what’s coming ---------- */
 const LOGO = '<img class="lg-av" src="/img/brand-avatar.webp" alt="" width="34" height="34"><span class="lg-w">midlife <i>mystic</i></span>';
-const NUM = ['zero', 'one', 'two', 'three', 'four', 'five'];
+const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 function game() {
   app.innerHTML = `<section class="lake">
     <canvas id="pond" aria-hidden="true"></canvas>
-    <div class="lake-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a></div>
+    <div class="lake-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a><button class="ix-back lk-back" type="button" data-a="ix-again">${BACK}Back</button></div>
     <div class="lake-words"><h1>Land it in the <em>middle.</em></h1></div>
     <div class="hint" aria-live="polite"></div>
-    <button class="sr" type="button" data-a="throw">Throw the stone</button>
-  </section>` + `<nav class="foot"><button class="btn back" type="button" data-a="ix-again">${BACK}Back</button></nav>`;
+    <button class="sr" type="button" data-a="throw">Throw the star</button>
+  </section>`;
   const c = app.querySelector('#pond'), x = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), hint = app.querySelector('.hint');
   // the painted rings: their middle in the picture, mapped through background-size: cover
   const IMG = [1152, 2064], RING = [587, 1025], RX_IMG = 112, RY_IMG = 22;
@@ -183,7 +207,7 @@ function game() {
     const out = []; let z = 0, wx = 0, d = p.d0; for (let i = 0; i < 7 && d > .03; i++) { const nz = z + d * Math.cos(p.ang), nx = wx + d * Math.sin(p.ang) * 1.6; out.push([z, wx, nz, nx, d]); z = nz; wx = nx; d *= DECAY; }
     if (!e) return out;
     const tot = out.length ? out[out.length - 1][2] : 1, bend = (zz, xx) => { const f = Math.max(0, zz) / Math.max(.5, tot);
-      if (e.kind === 'frog') return [zz, xx - e.side * .85 * e.str * smooth((f - .3) / .2)];   // it leaps across and the splash knocks the stone away from it
+      if (e.kind === 'frog') { const zc = e.zc = Math.max(.35, tot * .42); return [zz, xx - e.side * .85 * e.str * smooth((zz - zc) / Math.max(.3, tot * .3))]; }   // nothing until the frog hits it, then it’s knocked away
       if (e.kind === 'wind') return [zz, xx + e.side * .9 * e.str * Math.pow(f, 1.4)];          // a steady push, more the longer it flies
       return [zz + .7 * e.str * smooth((f - .5) / .15), xx]; };                                   // the fish bumps it on: further
     return out.map(([z0, x0, z1, x1, d]) => [...bend(z0, x0), ...bend(z1, x1), d]);
@@ -194,11 +218,16 @@ function game() {
     x.save(); x.translate(cx, cy); x.scale(1, ry / rx); x.fillStyle = g; x.beginPath(); x.arc(0, 0, rx, 0, 6.3); x.fill(); x.restore();
     x.strokeStyle = `rgba(255,226,160,${.55 + .35 * pu})`; x.lineWidth = 2 * dpr; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 6.3); x.stroke();
   }
-  const stone = (px, py, sc, rot, lift, glow) => { const W2 = c.width, H2 = c.height, r = 13 * sc * dpr, X = px * W2, Y = py * H2;
-    if (glow) { const g = x.createRadialGradient(X, Y, 0, X, Y, r * 4); g.addColorStop(0, `rgba(255,210,122,${.45 * glow})`); g.addColorStop(1, 'rgba(255,210,122,0)'); x.fillStyle = g; x.beginPath(); x.arc(X, Y, r * 4, 0, 6.3); x.fill(); }
-    x.fillStyle = `rgba(0,0,0,${.35 - Math.min(.25, lift * 2)})`; x.beginPath(); x.ellipse(X, Y + r * .9, r * (1 - lift), r * .3 * (1 - lift), 0, 0, 6.3); x.fill();
-    const y2 = Y - lift * H2, g = x.createRadialGradient(X - r * .4, y2 - r * .4, 1, X, y2, r * 1.2); g.addColorStop(0, '#f3eadc'); g.addColorStop(1, '#7c7486');
-    x.fillStyle = g; x.beginPath(); x.ellipse(X, y2, r * 1.25, r * .8 * (.75 + .25 * Math.abs(Math.cos(rot))), rot * .15 - .2, 0, 6.3); x.fill(); };
+  // the star you throw: five gold points, glowing, spinning in flight, with a shadow on the water
+  const stone = (px, py, sc, rot, lift, glow) => { const W2 = c.width, H2 = c.height, r = 15 * sc * dpr, X = px * W2, Y = py * H2, y2 = Y - lift * H2;
+    x.fillStyle = `rgba(255,140,200,${.28 - Math.min(.2, lift * 2)})`; x.beginPath(); x.ellipse(X, Y + r * .9, r * (1 - lift), r * .28 * (1 - lift), 0, 0, 6.3); x.fill();
+    const gl = .55 + (glow || 0), h = x.createRadialGradient(X, y2, 0, X, y2, r * 3.6); h.addColorStop(0, `rgba(255,220,140,${.5 * gl})`); h.addColorStop(.45, `rgba(255,79,160,${.18 * gl})`); h.addColorStop(1, 'rgba(255,79,160,0)');
+    x.fillStyle = h; x.beginPath(); x.arc(X, y2, r * 3.6, 0, 6.3); x.fill();
+    x.save(); x.translate(X, y2); x.rotate(rot * .35); x.scale(1, .82 + .18 * Math.abs(Math.cos(rot * .5)));
+    x.beginPath(); for (let i = 0; i < 10; i++) { const a2 = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .46 : r * 1.15; x.lineTo(Math.cos(a2) * rr, Math.sin(a2) * rr); } x.closePath();
+    const g = x.createRadialGradient(-r * .3, -r * .35, 1, 0, 0, r * 1.2); g.addColorStop(0, '#fffbe8'); g.addColorStop(.45, '#ffd27a'); g.addColorStop(1, '#f08a3c');
+    x.fillStyle = g; x.shadowColor = 'rgba(255,200,110,.9)'; x.shadowBlur = r * .9; x.fill(); x.shadowBlur = 0;
+    x.lineWidth = Math.max(1, r * .08); x.strokeStyle = 'rgba(255,248,230,.85)'; x.stroke(); x.restore(); };
   function splash(px, py, sc, tm, n = 9) { rings.push({ x: px, y: py, s: sc, t: tm });
     for (let i = 0; i < n; i++) drops.push({ x: px, y: py, vx: (Math.random() - .5) * .05 * sc, vy: -(.05 + Math.random() * .07) * sc, t: tm, s: sc });
     if (navigator.vibrate) navigator.vibrate(8); }
@@ -213,15 +242,25 @@ function game() {
     if (!ev_) return; const W2 = c.width, H2 = c.height, t = tm / 1000;
     if (ev_.kind === 'frog') {
       const fy = sy(FZ), s0 = ss(FZ) * 2.4, fl = fly && fly.frog;
-      if (ev_.surprise) { if (fl) { const u = Math.min(1, (tm - fl) / 700), fx = sx(ev_.side * 3.2, FZ), ex = sx(-ev_.side * 3.2, FZ);
-          if (u < 1) frog(fx + (ex - fx) * u, fy - Math.sin(u * Math.PI) * .16, s0 * 1.2); } }
+      if (ev_.surprise) { const H = fly && fly.hit; if (H) { const t2 = (tm - fly.t0) / 1000 - H.t, LEAP = .5;   // leaps in from the side, lands on the star’s path just as the star arrives
+          const zf = H.z, sc = ss(zf) * 2.6, from = H.x + ev_.side * 3.6, to = H.x - ev_.side * 1.8;
+          if (t2 > -LEAP && t2 < 0) { const u = 1 + t2 / LEAP; frog(sx(from + (H.x - from) * u, zf), sy(zf) - Math.sin(u * Math.PI) * .13, sc); }
+          else if (t2 >= 0 && t2 < .45) { const u = t2 / .45; frog(sx(H.x + (to - H.x) * u, zf), sy(zf) - Math.sin(u * Math.PI) * .05, sc * (1 - .2 * u)); } } }
       else { const fx = sx(ev_.side * 1.25, FZ);
         if (!fl) { pad(fx, fy + .004, s0); frog(fx, fy - .006 * Math.abs(Math.sin(t * 2.4)), s0); }
         else { const u = Math.min(1, (tm - fl) / 650), ex = sx(-ev_.side * 1.25, FZ); pad(fx, fy + .004, s0); pad(ex, fy + .004, s0); frog(fx + (ex - fx) * u, fy - Math.sin(u * Math.PI) * .09, s0); } }
     }
-    if (ev_.kind === 'wind') {   // mist streaks drift the way the wind blows
-      for (let i = 0; i < 14; i++) { const z = .4 + (i * .37) % 3.2, sp = (t * .18 * ev_.str + i * .173) % 1, xw = ev_.side * (-1.6 + 3.2 * sp), X = sx(xw, z) * W2, Y = (sy(z) - .012) * H2, Lw = 110 * ss(z) * dpr * 1.6;
-        x.strokeStyle = `rgba(255,255,255,${.5 * Math.sin(sp * Math.PI)})`; x.lineWidth = 3 * dpr * ss(z) * 2; x.lineCap = 'round'; x.beginPath(); x.moveTo(X - Lw / 2, Y); x.lineTo(X + Lw / 2, Y); x.stroke(); }
+    if (ev_.kind === 'wind') {   // cosmic wind: star dust streams across the lake the way it blows, with faint cat’s-paws on the water
+      const n = Math.round(26 + 40 * ev_.str), cols = ['255,214,130', '255,140,200', '200,170,255'];
+      x.save(); x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
+      for (let i = 0; i < n; i++) { const z = .25 + ((i * .618) % 1) * 2.9, sp = (t * (.1 + .08 * ev_.str) * (1 + (i % 5) * .12) + i * .137) % 1, xw = ev_.side * (-2.4 + 4.8 * sp);
+        const lift = .02 + ((i * .37) % 1) * .1 + Math.sin(t * 1.3 + i) * .012, X = sx(xw, z) * W2, Y = (sy(z) - lift * ss(z)) * H2, a2 = Math.sin(sp * Math.PI), r = (1 + (i % 3) * .6) * dpr * (.6 + ss(z)), tail = (14 + 26 * ev_.str) * ss(z) * dpr * 1.4;
+        const g = x.createLinearGradient(X - ev_.side * tail, Y, X, Y); g.addColorStop(0, `rgba(${cols[i % 3]},0)`); g.addColorStop(1, `rgba(${cols[i % 3]},${.55 * a2})`);
+        x.strokeStyle = g; x.lineWidth = r * 1.4; x.beginPath(); x.moveTo(X - ev_.side * tail, Y + Math.sin(t * 2 + i) * r); x.lineTo(X, Y); x.stroke();
+        x.fillStyle = `rgba(255,250,235,${.9 * a2})`; x.beginPath(); x.arc(X, Y, r, 0, 6.3); x.fill(); }
+      for (let i = 0; i < 5; i++) { const z = .6 + i * .55, sp = (t * .07 * (1 + ev_.str) + i * .29) % 1, xw = ev_.side * (-2 + 4 * sp), X = sx(xw, z) * W2, Y = sy(z) * H2, w = 60 * ss(z) * dpr * 2;
+        x.strokeStyle = `rgba(220,230,255,${.13 * Math.sin(sp * Math.PI)})`; x.lineWidth = 1.2 * dpr; x.beginPath(); x.ellipse(X, Y, w, w * .08, 0, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); }
+      x.restore();
     }
     if (ev_.kind === 'fish') {   // bubbles rise where a fish is waiting
       const bz = 1.9, X = sx(0, bz) * W2, Y = sy(bz) * H2;
@@ -234,10 +273,10 @@ function game() {
     const W2 = c.width, H2 = c.height; x.clearRect(0, 0, W2, H2);
     drawTarget(tm); tells(tm);
     for (const m of marks) { x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.arc(m[0] * W2, m[1] * H2, 2.5 * dpr, 0, 6.3); x.fill(); }
-    for (const r of rings) { const age = (tm - r.t) / 1000; if (age > 2.4) continue; const rr = (6 + 90 * age) * r.s * dpr;
-      x.strokeStyle = `rgba(255,240,250,${.75 * (1 - age / 2.4)})`; x.lineWidth = 1.6 * dpr; x.beginPath(); x.ellipse(r.x * W2, r.y * H2, rr, rr * .27, 0, 0, 6.3); x.stroke(); }
+    for (const r of rings) { const age = (tm - r.t) / 1000; if (age > 1.1) continue; const rr = (5 + 42 * age) * r.s * dpr;
+      x.strokeStyle = `rgba(255,240,250,${.32 * (1 - age / 1.1) ** 1.5})`; x.lineWidth = 1.1 * dpr; x.beginPath(); x.ellipse(r.x * W2, r.y * H2, rr, rr * .27, 0, 0, 6.3); x.stroke(); }
     for (const d of drops) { const age = (tm - d.t) / 1000; if (age > .6) continue;
-      x.fillStyle = `rgba(255,255,255,${.8 * (1 - age / .6)})`; x.beginPath(); x.arc((d.x + d.vx * age * 4) * W2, (d.y + d.vy * age * 4 + .25 * age * age * d.s) * H2, 1.6 * dpr * d.s + .5, 0, 6.3); x.fill(); }
+      x.fillStyle = `rgba(255,255,255,${.5 * (1 - age / .6)})`; x.beginPath(); x.arc((d.x + d.vx * age * 4) * W2, (d.y + d.vy * age * 4 + .25 * age * age * d.s) * H2, 1.6 * dpr * d.s + .5, 0, 6.3); x.fill(); }
     const home = [.5, HY];
     if (st === 'ready') {
       stone(home[0], home[1] - (shake > tm ? .01 * Math.abs(Math.sin((shake - tm) / 40)) : 0), 1.5, 0, 0, .45 + .3 * Math.sin(tm / 400));
@@ -260,11 +299,11 @@ function game() {
     }
     if (st === 'fly') {
       const t = (tm - fly.t0) / 1000; let acc = 0, done = true;
-      if (ev_ && ev_.kind === 'frog' && !fly.frog && t > .25) { fly.frog = tm; setTimeout(() => splash(sx(0, FZ), sy(FZ), ss(FZ) * 2.6, performance.now(), 14), 350); if (navigator.vibrate) setTimeout(() => navigator.vibrate(30), 350); }
+      if (ev_ && ev_.kind === 'frog' && fly.hit && !fly.frog && t >= fly.hit.t) { fly.frog = tm; splash(sx(fly.hit.x, fly.hit.z), sy(fly.hit.z), ss(fly.hit.z) * 1.6, tm, 5); if (navigator.vibrate) navigator.vibrate(30); }
       if (ev_ && ev_.kind === 'fish' && !fly.fish && t > fly.dur * .45) fly.fish = tm;
       for (let i = 0; i < fly.h.length; i++) { const [z0, x0, z1, x1, d] = fly.h[i], dur = .16 + .42 * Math.sqrt(d / fly.h[0][4]);
         if (t < acc + dur) { const f = (t - acc) / dur, z = z0 + (z1 - z0) * f, wx = x0 + (x1 - x0) * f; stone(sx(wx, z), sy(z), 1.5 * ss(z) + .1, t * 22, Math.sin(f * Math.PI) * (.06 * d / fly.h[0][4] + .008) * ss(z), 0); done = false; break; }
-        acc += dur; if (fly.n <= i) { fly.n = i + 1; splash(sx(x1, z1), sy(z1), ss(z1) * 1.6, tm); } }
+        acc += dur; if (fly.n <= i) { fly.n = i + 1; splash(sx(x1, z1), sy(z1), ss(z1) * 1.1, tm, 2); } }
       if (done) { st = 'rest'; const e = fly.h[fly.h.length - 1] || [0, 0, 0, 0]; const ex = sx(e[3], e[2]), ey = sy(e[2]); marks.push([ex, ey]); landed(ex, ey); }
     }
     if (app.querySelector('#pond') === c) requestAnimationFrame(frame);
@@ -279,41 +318,57 @@ function game() {
       say('<b>That’s it!</b> <span>Now for real. No dots this time.</span>', 'gold'); phase = 'frog'; pickNext(); setTimeout(() => { st = 'ready'; }, 900); return;
     }
     if (ok) { say('<b>Right in the middle.</b>', 'gold big'); if (navigator.vibrate) navigator.vibrate([20, 60, 30]);
-      S.won = true; S.skips = 5; S.left = MINUTES * 60; ev('won', { tries }); setTimeout(render, 1600); return; }
+      S.won = true; S.skips = 5; S.left = MINUTES * 60; S.cap = S.left; keep(); ev('won', { tries }); setTimeout(badge, 900); return; }
     if (phase === 'frog') { say('<b>Ha. A frog.</b> <span>Life throws things in your path. Allow for the unexpected.</span>'); phase = 'wind'; }
     else { say(`The wind took it. ${off} <span>Aim into it.</span>`); windStr = Math.max(.3, windStr - .15); }   // fair, not impossible: it eases each miss
     pickNext(); setTimeout(() => { st = 'ready'; if (phase === 'wind' && tries === 2) setTimeout(() => say('<span>Feel the wind.</span>'), 1600); }, 700);
   }
   const lake = app.querySelector('.lake');
-  lake.addEventListener('pointerdown', e => { if (st !== 'ready' || e.target.closest('a,button')) return; e.preventDefault();
+  lake.addEventListener('pointerdown', e => { if (st !== 'ready' || e.target.closest('a,button,.won')) return; e.preventDefault();
     drag = { x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 }; st = 'drag'; app.querySelector('.lake-words').classList.add('away');
     if (tutor()) say('now <b>pull back</b>'); else hint.className = 'hint'; try { lake.setPointerCapture(e.pointerId); } catch (_) {} });
   lake.addEventListener('pointermove', e => { if (st === 'drag') { drag.dx = e.clientX - drag.x0; drag.dy = e.clientY - drag.y0; } });
   const let_go = () => { if (st !== 'drag') return;
-    if (drag.dy < innerHeight * .04) { st = 'ready'; shake = performance.now() + 500; say('<b>pull back</b> on the stone, then let go'); app.querySelector('.lake-words').classList.remove('away'); return; }
+    if (drag.dy < innerHeight * .04) { st = 'ready'; shake = performance.now() + 500; say('<b>pull back</b> on the star, then let go'); app.querySelector('.lake-words').classList.remove('away'); return; }
     const h = hops(plan(drag.dx, drag.dy), ev_); let dur = 0; h.forEach(([, , , , d]) => { dur += .16 + .42 * Math.sqrt(d / h[0][4]); });
-    fly = { h, t0: performance.now(), n: 0, dur }; st = 'fly'; hint.className = 'hint'; };
+    let hit = null; if (ev_ && ev_.kind === 'frog') { const raw = hops(plan(drag.dx, drag.dy), null); let acc = 0;   // when and where the star crosses the frog’s path
+      for (const [z0, x0, z1, x1, d] of raw) { const dd = .16 + .42 * Math.sqrt(d / raw[0][4]); if (ev_.zc >= z0 && ev_.zc <= z1) { const f = (ev_.zc - z0) / Math.max(.001, z1 - z0); hit = { t: acc + f * dd, z: ev_.zc, x: x0 + (x1 - x0) * f }; break; } acc += dd; }
+      if (!hit) hit = { t: dur * .4, z: ev_.zc, x: 0 }; }
+    fly = { h, t0: performance.now(), n: 0, dur, hit }; st = 'fly'; hint.className = 'hint'; };
   lake.addEventListener('pointerup', let_go); lake.addEventListener('pointercancel', let_go);
   lake.addEventListener('contextmenu', e => e.preventDefault());
   game.go = () => { if (st !== 'ready') return; drag = { dx: 0, dy: innerHeight * .28 * .7 }; st = 'drag'; let_go(); };
   game.dbg = () => ({ TX0, TY0, RX, RY, TZ, TX, ev: ev_, tries, st }); if (location.hostname === 'localhost') { window.__game = game; window.__S = S; window.__render = render; }
-  say('<b>Press</b> the stone and <b>pull back</b>');
+  say('<b>Press</b> the star and <b>pull back</b>');
   requestAnimationFrame(frame);
 }
-function prize() {
-  app.innerHTML = top() + `<section class="step prize">
-    <div class="bigorb" aria-hidden="true"><b></b></div>
-    <span class="kick">Right in the middle!</span>
-    <h1>You won five minutes with <em>Mystica.</em></h1>
-    <p class="lede">She’ll help you build the idea that won’t leave you alone.</p>
-  </section>` + `<nav class="foot"><button class="btn back" type="button" data-a="again">${BACK}Back</button><button class="btn go" type="button" data-a="spend">Get started ${ARROW}</button></nav>`;
+/* you won: a badge lands over the lake */
+function prize() { game(); badge(true); }
+function badge(still) {
+  const lake = app.querySelector('.lake'); if (!lake || lake.querySelector('.won')) return;
+  const rays = Array.from({ length: 24 }, (_, k) => `<path d="M100 100 L${100 + 98 * Math.cos((k - .18) * Math.PI / 12)} ${100 + 98 * Math.sin((k - .18) * Math.PI / 12)} L${100 + 98 * Math.cos((k + .18) * Math.PI / 12)} ${100 + 98 * Math.sin((k + .18) * Math.PI / 12)}z"/>`).join('');
+  const seal = Array.from({ length: 32 }, (_, k) => { const a2 = k * Math.PI / 16, r = k % 2 ? 62 : 70; return `${100 + r * Math.cos(a2)},${100 + r * Math.sin(a2)}`; }).join(' ');
+  lake.insertAdjacentHTML('beforeend', `<div class="won${still ? ' still' : ''}" role="dialog" aria-label="You won ${NUM[MINUTES]} minutes with Mystica">
+    <p class="won-top">Congratulations!</p><div class="won-badge"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="wg" cx=".4" cy=".35"><stop offset="0" stop-color="#fff3c4"/><stop offset=".55" stop-color="#ffcd6e"/><stop offset="1" stop-color="#f08a3c"/></radialGradient>
+        <radialGradient id="wv" cx=".4" cy=".35"><stop offset="0" stop-color="#5a2590"/><stop offset="1" stop-color="#22104a"/></radialGradient></defs>
+        <g class="won-rays" fill="rgba(255,205,110,.35)">${rays}</g>
+        <polygon points="${seal}" fill="url(#wg)" stroke="#0b0820" stroke-width="3.5" stroke-linejoin="round"/>
+        <clipPath id="wc"><circle cx="100" cy="100" r="52"/></clipPath><image href="/img/mystica-face.webp" x="48" y="48" width="104" height="104" clip-path="url(#wc)" preserveAspectRatio="xMidYMid slice"/>
+        <circle cx="100" cy="100" r="52" fill="none" stroke="#0b0820" stroke-width="3.5"/>
+        <g class="w-rib"><path d="M28 140 L172 140 L164 156 L172 172 L28 172 L36 156z" fill="#ff3d94" stroke="#0b0820" stroke-width="3" stroke-linejoin="round"/><text x="100" y="164" class="w-n">${MINUTES} MINUTES</text></g></svg></div>
+    <p class="won-with">You won ${NUM[MINUTES]} minutes with <b>Mystica.</b></p>
+    <p class="won-sub">Right in the middle!</p>
+    <div class="won-btns"><button class="ix-back" type="button" data-a="again">${BACK}Play again</button><button class="btn go" type="button" data-a="spend">Get started ${ARROW}</button></div>
+    ${still ? '' : Array.from({ length: 14 }, (_, k) => `<i class="won-s" style="--a:${k * 360 / 14}deg;--d:${110 + (k % 3) * 40}px;animation-delay:${.25 + (k % 4) * .04}s">✦</i>`).join('')}
+  </div>`);
+  const h = lake.querySelector('.hint'); if (h) h.className = 'hint'; if (navigator.vibrate) navigator.vibrate([20, 40, 30]);
 }
 function question(i) {
   const q = Q[i], v = S.a[q.k] || '', own = S.own === q.k;
   app.innerHTML = top(dots(i)) + `<section class="step">
-    ${i === 0 ? say(q.mys).replace('class="mys"', 'class="mys first"') : ''}<span class="kick">${q.kick}</span><h2>${q.h}</h2>
-    ${q.tiles ? `<div class="tiles">${q.tiles.map(([t, img, sub]) => `<button type="button" class="tile${t === v ? ' on' : ''}" data-pick="${esc(t)}" style="--img:url('${img}')"><b>${t}</b><small>${sub}</small></button>`).join('')}</div>`
-      : `<div class="picks" aria-live="polite">${opts(q) ? picks(q, v) : '<p class="shimmer"></p><p class="shimmer"></p><p class="shimmer"></p>'}</div>`}
+    <h2 class="q-h">${q.h}</h2>
+    ${q.tiles ? `<div class="tiles">${q.tiles.map(([t, ic], j) => `<button type="button" class="tile${t === v ? ' on' : ''}" data-pick="${esc(t)}" style="--d:${j * 70}ms"><i class="tic">${ICON[ic]}</i><b>${t}</b></button>`).join('')}</div>`
+      : `<div class="picks" aria-live="polite">${opts(q) ? picks(q, v) : '<p class="thinking" aria-label="Mystica is thinking"><i></i><i></i><i></i></p>'}</div>`}
     <div class="mine"${own ? '' : ' hidden'}>
       ${canTalk ? `<button class="mic" type="button" data-a="mic">${MIC}<span>Say it</span></button>` : ''}
       <label class="field"><textarea rows="3" maxlength="600" placeholder="${esc(canTalk ? 'or type it here' : q.ph)}" aria-label="${esc(q.kick)}">${esc(own ? v : '')}</textarea></label>
@@ -325,9 +380,15 @@ function question(i) {
   app.querySelectorAll('.pick,.tile,.mic,.other,.btn').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
   if (!q.tiles && !opts(q)) loadOpts(i);
 }
+const ICON = {
+  tool: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 7.5v6M7.5 10.5h6"/></svg>',
+  sprout: '<svg viewBox="0 0 24 24"><path d="M12 21v-9M12 12c0-4 3-7 8-7 0 5-3 8-8 7zM12 14c0-3-2.5-5.5-7-5.5 0 4 2.5 6 7 5.5z"/></svg>',
+  brush: '<svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5-8 8-5-5zM6.5 12.5l-2 2c-1.2 1.2-1 3.5-2.5 5 2.5.5 4.5.2 6-1.3l2-2"/></svg>',
+  heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/><path d="M12 3v1.5M5 5l1 1M19 5l-1 1"/></svg>',
+};
 const optKey = q => q.k + '|' + Q.slice(0, Q.indexOf(q)).map(x => S.a[x.k] || '').join('|');
 const opts = q => q.chips || (S.opts && S.opts[optKey(q)]);
-const picks = (q, v) => opts(q).map(o => `<button type="button" class="pick${o === v ? ' on' : ''}" data-pick="${esc(o)}">${esc(o)}</button>`).join('');
+const picks = (q, v) => opts(q).map((o, j) => `<button type="button" class="pick${o === v ? ' on' : ''}" data-pick="${esc(o)}" style="--d:${j * 70}ms">${esc(o)}</button>`).join('');
 async function loadOpts(i) {
   const q = Q[i], key = optKey(q);
   try {
@@ -352,7 +413,7 @@ function readQ(i) {
   if (ta && S.own === q.k) S.a[q.k] = ta.value.trim();
   return S.a[q.k] || '';
 }
-function advance(i) { document.activeElement?.blur(); ev('answered', { q: Q[i].k }); if (rec) rec.stop(); S.own = null; S.at++; if (S.at > STEPS) S.snap = null; setTimeout(render, 420); }
+function advance(i) { document.activeElement?.blur(); ev('answered', { q: Q[i].k }); if (rec) rec.stop(); S.own = null; S.at++; if (S.at > STEPS) S.snap = null; else { const nq = Q[S.at - 1]; if (!nq.tiles && !opts(nq)) loadOpts(S.at - 1); } setTimeout(render, 420); }
 
 function making() {
   app.innerHTML = top() + `<section class="step making"><div><svg class="drawing" viewBox="0 0 200 120" aria-hidden="true"><path d="M20 90 L60 40 L100 70 L140 25 L180 60"/>${[[20, 90], [60, 40], [100, 70], [140, 25], [180, 60]].map(([x, y], j) => `<circle cx="${x}" cy="${y}" r="4" style="animation-delay:${j * .35}s"/>`).join('')}</svg><p>Reading what you shared…</p></div></section>` + foot(null);
@@ -379,11 +440,11 @@ function snapshot() {
     ${snapCard(S.snap)}
     ${S.email ? `<button class="btn go wide" type="button" data-a="tomys">Back to Mystica ${ARROW}</button>` : `<form class="offer save" novalidate>
       <svg class="glass" viewBox="0 0 40 60" aria-hidden="true"><path class="frame" d="M6 4h28M6 56h28M9 4c0 14 22 18 22 26S9 42 9 56M31 4c0 14-22 18-22 26s22 12 22 26"/><path class="sandT" d="M12 12h16c-2 6-6 9-8 12-2-3-6-6-8-12z"/><path class="sandB" d="M11 54h18c-2-6-6-8-9-10-3 2-7 4-9 10z"/><line class="drip" x1="20" y1="28" x2="20" y2="46"/></svg>
-      <span class="kick">Want five more minutes?</span>
+      <span class="kick">Want ${NUM[MINUTES]} more minutes?</span>
       <h2>They’re yours, <em>free.</em></h2>
       <ul><li>Your step-by-step build path, made for this idea</li><li>Mystica beside you to start step one, right now</li><li>Plus Mystic’s free mini course, by email</li></ul>
       <label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>
-      <button class="btn go" type="submit">Give me five more minutes ${ARROW}</button>
+      <button class="btn go" type="submit">Give me ${NUM[MINUTES]} more minutes ${ARROW}</button>
       <small>No password. Unsubscribe anytime.</small>
     </form>`}
   </section>` + foot(null);
@@ -398,7 +459,7 @@ async function saveSnap(e) {
   const d = new FormData(); d.append('email_address', v); d.append('fields[signup_source]', 'mm_build'); const url = 'https://app.kit.com/forms/10309781/subscriptions';
   fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, body: d }).catch(() => fetch(url, { method: 'POST', mode: 'no-cors', body: d })).catch(() => {});
   fetch(`${SB}/rest/v1/build_snapshots`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ email: v, snapshot: S.snap }) }).catch(() => {});
-  document.activeElement?.blur(); S.email = v; S.left += MINUTES * 60; S.paid = true; S.meet = 'ask'; ev('email_minutes'); render();
+  document.activeElement?.blur(); S.email = v; S.left += MINUTES * 60; S.cap = S.left; S.tb = null; S.paid = true; S.meet = 'ask'; ev('email_minutes'); render();
 }
 
 /* ---------- after the email: who’s behind Mystica, and Market like a Mystic (draft: Mystic shapes these words) ---------- */
@@ -434,8 +495,8 @@ function paid() {
     <span class="kick">Mystica</span>
     <div class="chat">${S.chat.map(m => `<p class="m ${m.role === 'assistant' ? 'her' : 'me'}">${esc(m.text)}</p>`).join('') || `<p class="m her">Your path is ready. Which step do you want to start on?</p>`}</div>
     ${out ? `<div class="out"><span class="kick">Time’s up, for now</span><h2>Keep going with <em>Mystica?</em></h2>
-        <p>Five more minutes is $5. Or have her beside you all year: Market like a Mystic comes with a full year of Mystica, for everything you build next.</p>
-        <button class="btn go" type="button" data-a="pay">Five more minutes · $5 ${ARROW}</button>
+        <p>Ten more minutes is $5. Or have her beside you all year: Market like a Mystic comes with a full year of Mystica, for everything you build next.</p>
+        <button class="btn go" type="button" data-a="pay">Ten minutes · $5 ${ARROW}</button>
         <a class="btn year" href="${MLAM}">A year with Mystica</a></div>`
       : `<div class="chips opts"></div><div class="ask-row"><label class="field"><textarea rows="1" maxlength="800" placeholder="Ask Mystica anything about building it" aria-label="Ask Mystica"></textarea></label><button class="send" type="button" data-a="send" aria-label="Send">${ARROW}</button></div>`}
     <p class="ver">${VERSION}</p></section>` + `<nav class="foot"><button class="btn back" type="button" data-a="tosnap">${BACK}My snapshot</button></nav>`;
@@ -443,7 +504,7 @@ function paid() {
   if (!S.path) ask('path', { snapshot: S.snap }).then(j => { S.path = j.steps || []; ev('path'); render(); }).catch(() => {});
 }
 /* the minutes run while they’re answering or talking with Mystica (never while she’s writing their snapshot) */
-function runClock() { clearInterval(clock); if (S.won && S.seen && S.left > 0 && (S.paid || S.at <= STEPS)) clock = setInterval(tickClock, 1000); }
+function runClock() { clearInterval(clock); if (S.won && S.seen && S.left > 0 && (S.paid || S.at <= STEPS) && S.tb && S.tbGo === S.tb) clock = setInterval(tickClock, 1000); }
 /* the minutes count while they’re here and engaged (or Mystica is answering); they rest when the page is away or idle */
 function tickClock() {
   if (document.hidden || (!busy && Date.now() - lastAct > 45000)) return;
@@ -468,7 +529,7 @@ async function send(text) {
 /* ---------- taps ---------- */
 app.addEventListener('click', e => {
   const ixs = e.target.closest('.ix'); if (ixs && Date.now() - ixSwiped < 400) return; if (ixs && !e.target.closest('a,button,svg') && !IX[S.ip || 0].ask && !IX[S.ip || 0].play) return ixGo(1);
-  const pk = e.target.closest('[data-pick]'); if (pk) { const r = pk.getBoundingClientRect(), rp = document.createElement('i'); rp.className = 'ripple'; rp.style.left = (e.clientX - r.left) + 'px'; rp.style.top = (e.clientY - r.top) + 'px'; pk.appendChild(rp); app.querySelectorAll('.pick').forEach(x => x.classList.toggle('on', x === pk)); S.a[Q[S.at - 1].k] = pk.dataset.pick; flyStar(pk); return advance(S.at - 1); }
+  const pk = e.target.closest('[data-pick]'); if (pk) { app.querySelectorAll('.pick,.tile').forEach(x => x.classList.toggle('on', x === pk)); react(); S.a[Q[S.at - 1].k] = pk.dataset.pick; flyStar(pk); return advance(S.at - 1); }
   const c = e.target.closest('[data-chip]'); if (c) { const on = !c.classList.contains('on'); app.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.toggle('on', on); return; }
   const idea = e.target.closest('[data-idea]'); if (idea) { const ta = app.querySelector('textarea'); ta.value = idea.dataset.idea; const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; }
   const opt = e.target.closest('[data-opt]'); if (opt) return send(opt.dataset.opt);
@@ -505,7 +566,7 @@ app.addEventListener('click', e => {
 
 /* back from Stripe: ?paid=<checkout session> unlocks the five minutes (a server check comes before this goes live) */
 const qs = new URLSearchParams(location.search);
-if (qs.get('paid') && S.snap) { if (S.paidId !== qs.get('paid')) { S.paidId = qs.get('paid'); S.left += MINUTES * 60; ev('paid'); } S.paid = true; history.replaceState(null, '', location.pathname); }
+if (qs.get('paid') && S.snap) { if (S.paidId !== qs.get('paid')) { S.paidId = qs.get('paid'); S.left += PAID_MINUTES * 60; S.cap = S.left; S.tb = null; ev('paid'); } S.paid = true; history.replaceState(null, '', location.pathname); }
 if (qs.has('reset')) { localStorage.removeItem(KEY); location.replace(location.pathname); }
 else render();
 /* a secret: swipe down on the logo and a tiny version number slides out; swipe up, tap anywhere, or wait, and it tucks away */
