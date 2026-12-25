@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.34';
+const VERSION = 'v1.36';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1100,7 +1100,15 @@ function softHtml(el, h) { if (!el || el.innerHTML === h) return; if (CALM()) { 
 function toast(msg, ms = 2800) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); clearTimeout(toast.h);
   requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('in')));
   toast.t = setTimeout(toastOff, ms); }
-function toastOff() { const t = $('#toast'); clearTimeout(toast.t); clearTimeout(toast.h); if (t.hidden) return; t.classList.remove('in'); toast.h = setTimeout(() => (t.hidden = true), 420); }
+function circToast(k) {
+  $$('.ctoast').forEach(fadeToast);
+  const t = document.createElement('div'); t.className = 'toast ctoast'; t.setAttribute('role', 'status'); t.style.setProperty('--c', COL[k]);
+  t.textContent = `You’ll learn more about Circle ${k} later.`; document.body.appendChild(t);
+  requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('in')));
+  t._t = setTimeout(() => fadeToast(t), 1600);
+}
+function fadeToast(t) { clearTimeout(t._t); t.classList.remove('in'); setTimeout(() => t.parentNode && t.parentNode.removeChild(t), 450); }
+function toastOff() { $$('.ctoast').forEach(fadeToast); const t = $('#toast'); clearTimeout(toast.t); clearTimeout(toast.h); if (t.hidden) return; t.classList.remove('in'); toast.h = setTimeout(() => (t.hidden = true), 420); }
 
 /* ---------- welcome tour (new people) ---------- */
 /* ---------- the Kumara story: one card, used anywhere; it opens the story full screen (the Meadow’s own player, so a change there shows everywhere) ---------- */
@@ -1132,7 +1140,7 @@ const sugChips = (k, pos) => (SELF_SUG[pos] || SELF_SUG[1])[k].map(t => `<button
 /* the voice guide, coming January 2027: a button beside the words, and a page that tells them about it */
 const MYSTICA = (() => { const q = new URLSearchParams(location.search).get('mystica'); if (q != null) { try { localStorage.setItem('mm-mystica', q || '1'); } catch (e) {} } try { return localStorage.getItem('mm-mystica'); } catch (e) { return q; } })();
 const VG_BUY = 'https://buy.stripe.com/9B67sL5GVaLSaK7djb7ok0c';
-const vgBtn = () => `<button type="button" class="vg-btn" data-tour="vguide"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Or talk it through</span><em>Soon</em></button>`;
+const vgBtn = () => `<button type="button" class="vg-btn" data-tour="vguide"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Or talk it through</span></button>`;
 const OFFER_END = new Date(2026, 11, 28);   // the founding price ends Sunday, December 27 (local time)
 function offerHtml() { const open = Date.now() < OFFER_END; return `<div class="qposter vgp offer" aria-hidden="true"><div class="qp-in"><button class="qp-x" type="button" data-tour="of-close" aria-label="Close">×</button><div class="vg-body">
   <small class="vg-k">${open ? 'Founding offer · ends December 27' : 'Founding offer'}</small><h2>Everyone needs someone <em>in their corner.</em></h2>
@@ -1191,7 +1199,7 @@ const circDia = () => `<div class="cdia"><span class="cbadge">Circle 1 · Me</sp
 function holdCircText() { const p = $('.slide.on .t-area', tour) && $('.slide.on .t-area', tour).closest('p'); if (!p || p.dataset.mh) return;
   const n = p.querySelector('.t-area'), was = n.textContent; let h = 0;
   AREAS.slice(0, 3).forEach(a => { n.textContent = a[0]; h = Math.max(h, p.offsetHeight); }); n.textContent = was; p.style.minHeight = h + 'px'; p.dataset.mh = 1; }
-function paintCirc(peek) { holdCircText(); const k = peek || tourCirc || 1; softText($('.cbadge', tour), `Circle ${k} · ${CIRC_SHORT[k - 1]}`); $('.cbadge', tour) && $('.cbadge', tour).style.setProperty('--c', COL[k]); $$('.cpick', tour).forEach(c => c.classList.toggle('sel', +c.dataset.pos === (peek || tourCirc)));
+function paintCirc(peek) { const k = peek || tourCirc || 1; softText($('.cbadge', tour), `Circle ${k} · ${CIRC_SHORT[k - 1]}`); $('.cbadge', tour) && $('.cbadge', tour).style.setProperty('--c', COL[k]); $$('.cpick', tour).forEach(c => c.classList.toggle('sel', +c.dataset.pos === (peek || tourCirc)));
   $$('#tourLake .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === (peek || tourCirc)); g.classList.toggle('under', +g.dataset.ring < (peek || tourCirc)); }); }
 const SLIDES = [
   () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>Welcome</small><h1>How do you feel<br><em>right now?</em></h1>
@@ -1210,10 +1218,10 @@ const SLIDES = [
     <p><b class="t-area">Me</b> lives inside one of 5 circles of your life. The Mystic Method helps you grow a vision for all 5, so your whole life moves forward together.</p>${gBtns('Next')}`,
   () => `<div class="bg"><div class="river-bg"></div></div><small>Who you’re becoming</small><h1>Who have you been, <em>and who are you becoming?</em></h1>
     <p>One of the hardest parts of growth can be letting go of who we used to be.</p>${gBtns('I know!')}`,
-  pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-today.webp);--y:-70px"></div></div><small><span class="t-area">Me</span> · your old self</small><h1>Who have you <em>been?</em></h1>
-    <p>The version of you that helped you get to where you are today. Tap any that ring true, or say it your way.</p>
+  pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-today.webp);--y:-70px"></div></div><small>Your old self</small><h1>Who have you <em>been?</em></h1>
+    <p>They helped you get to where you are today. Tap any that ring true, or say it your way.</p>
     <div class="sugs" data-f="old"></div><div class="askbox">${field({ name: 'old', ph: 'I’ve been someone who…', tone: 'a' })}${vgBtn()}</div>${gBtns('Next', 'old')}`,
-  pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-trees.webp);--y:-150px"></div></div><small><span class="t-area">Me</span> · your new self</small><h1>Who are you <em>becoming?</em></h1>
+  pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-trees.webp);--y:-150px"></div></div><small>Your new self</small><h1>Who are you <em>becoming?</em></h1>
     <p>Say it as if it’s already true.</p>
     <div class="sugs" data-f="new"></div><div class="askbox">${field({ name: 'new', ph: 'I’m becoming someone who…', tone: 'lk' })}${vgBtn()}</div>${gBtns('Next', 'new')}`,
   () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Your first circle</small><h1>That’s who <em>you’re becoming.</em></h1>
@@ -1557,7 +1565,7 @@ tour.addEventListener('click', async e => {
       $$('[data-tour="area"]', tour).forEach(x => x.classList.toggle('on', +x.dataset.pos === k));
       $$('#tourLake .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === k); g.classList.toggle('under', +g.dataset.ring < k); }); return; }
     /* the two deepest circles grow out of the first three: we start closer to home, and they wait inside */
-    b.blur(); toast(`You’ll learn more about Circle ${k} later.`, 1600); return; }   // nothing changes: their circle stays chosen
+    b.blur(); circToast(k); return; }   // nothing changes: their circle stays chosen
   if (t === 'area') { tourCirc = +b.dataset.pos; $$('[data-tour="area"]', tour).forEach(x => x.classList.toggle('on', x === b));
     $$('.sugs[data-f]', tour).forEach(w => setHtml(w, sugChips(w.dataset.f, tourCirc)));
     ['old', 'new'].forEach(n => { const ta = $(`[name="${n}"]`, tour); if (ta && ta.dataset.area && ta.dataset.area !== String(tourCirc)) { ta.value = ''; grow(ta); } if (ta) ta.dataset.area = tourCirc; });
@@ -1675,10 +1683,21 @@ tour.addEventListener('submit', async e => {
   if (!back) setTimeout(() => { const v = $('.offer', tour); if (!v) return; v.setAttribute('aria-hidden', 'false'); v.classList.add('up'); if (window.mmTrack) mmTrack('offer_shown'); }, 1600);
 });
 /* swipe up on the paper at the foot of the first frame (or tap it): a quote poster rises; swipe it down to put it away */
-(() => { let y0 = null, inP = false;
-  tour.addEventListener('touchstart', e => { inP = !!e.target.closest('.qposter'); y0 = e.target.closest('.tour-foot') || inP ? e.touches[0].clientY : null; }, { passive: true });
-  tour.addEventListener('touchend', e => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null;
-    if (!inP && dy < -24) openPoster(); else if (inP && dy > 60 && !(e.target.closest('.qp-in') || {}).scrollTop) closePoster(); }, { passive: true });
+(() => { let y0 = null, inP = null, dy = 0, top0 = 0;
+  const sc = el => el.closest('.vg-body') && el.closest('.vg-body').scrollHeight > el.closest('.vg-body').clientHeight ? el.closest('.vg-body') : el.closest('.qp-in');
+  /* any sheet that rose (a quote, Mystica, the edit sheet, the offer) follows the finger down and closes past a short pull */
+  tour.addEventListener('touchstart', e => { inP = e.target.closest('.qposter.up'); dy = 0;
+    const box = inP && sc(e.target); top0 = box ? box.scrollTop : 0;
+    y0 = e.target.closest('.tour-foot') || inP ? e.touches[0].clientY : null;
+    if (inP && e.target.closest('textarea')) y0 = null; }, { passive: true });
+  tour.addEventListener('touchmove', e => { if (y0 == null || !inP || top0 > 0) return; dy = Math.max(0, e.touches[0].clientY - y0);
+    const card = $('.qp-in', inP); if (card) { card.style.transition = 'none'; card.style.transform = dy ? `translateY(${dy * .9}px)` : ''; } }, { passive: true });
+  tour.addEventListener('touchend', e => { if (y0 == null) return; const d = e.changedTouches[0].clientY - y0, box = inP; y0 = null;
+    if (!box) { if (d < -24) openPoster(); return; }
+    const card = $('.qp-in', box); if (card) { card.style.transition = ''; card.style.transform = ''; }
+    if (top0 > 0 || d < 70) return;
+    const x = $('[data-tour=vg-close],[data-tour=re-close],[data-tour=of-close]', box);
+    if (x) x.click(); else closePoster(); }, { passive: true });
 })();
 let tourSwiped = false;   /* a swipe that starts on the story card moves the frames, and doesn’t open the story */
 /* swiping the welcome: the words follow the finger and fade, while the next frame dissolves in underneath, all drawn once per frame */

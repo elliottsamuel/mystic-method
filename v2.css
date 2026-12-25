@@ -1446,3 +1446,11 @@ p,li,.state,.feel{text-wrap:pretty}
 .slide.on>.wants{transition-delay:.3s}
 .slide.on>.wants .clar:nth-child(1){transition-delay:.32s}.slide.on>.wants .clar:nth-child(2){transition-delay:.42s}.slide.on>.wants .clar:nth-child(3){transition-delay:.52s}
 .slide.on>.wants .clar:nth-child(4){transition-delay:.62s}.slide.on>.wants .clar:nth-child(5){transition-delay:.72s}
+/* with the paper foot carrying the button, the step's own button row takes no room, so the words sit snug on the foot */
+.tour.footed:not(.typing) .slide .btns:has(.infoot){display:none}
+/* each circle's note wears that circle's colour */
+.ctoast{background:color-mix(in srgb,var(--c) 30%,rgba(16,18,34,.94));border-color:color-mix(in srgb,var(--c) 70%,transparent);box-shadow:0 8px 26px -10px var(--c)}
+/* the words rest snug on the paper foot, like every other step */
+.tour.footed:not(.typing) .slide:not([data-i="0"]):has(.btns .infoot){padding-bottom:calc(var(--foot-h,100px) + 10px)}
+.tour.footed:not(.typing) .slide:has(>.btns .infoot)>:nth-last-child(2){margin-bottom:0}
+@media (max-height:700px){.slide>.cdia{margin-bottom:6px}.slide:has(>.cdia)>h1{font-size:clamp(28px,8.4vw,34px)}}
