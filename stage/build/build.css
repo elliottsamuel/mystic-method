@@ -914,3 +914,15 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .tk-in{max-width:560px;margin:0 auto}
 .tk-in h2{text-wrap:balance}
 .tk-in .btn.go{width:100%;margin-top:18px}
+/* is this helping? (in the 25 minutes) */
+.talk .fb{width:100%;margin:14px 0 0;padding:12px 14px;border-radius:16px;background:rgba(18,15,43,.62);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(254,241,248,.16);text-align:center}
+.talk .fb p{margin:0 0 9px;font:500 15px/1.3 var(--sans);color:#fef1f8}
+.talk .fb-b{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.talk .fb-b button{min-height:40px;padding:8px 16px;border-radius:999px;border:1.5px solid rgba(254,241,248,.3);background:rgba(255,255,255,.06);color:#fef1f8;font:500 15px/1 var(--sans)}
+.talk .fb-b button.on{background:var(--pink);border-color:var(--pink)}
+.talk .fb .field{margin:0 0 9px}
+.talk .fb textarea{min-height:60px}
+.talk .fb-ok{width:100%;margin:12px 0 0;text-align:center;font:500 15px/1.3 var(--sans);color:rgba(254,241,248,.8)}
+.year-offer .yo-was{margin:4px 0 0;color:var(--soft);font-size:16px}
+.year-offer .btn{width:100%;margin-top:12px}
+.year-offer .field{margin-top:14px}
