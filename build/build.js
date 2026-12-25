@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.50';
+const VERSION = '0.51';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -657,15 +657,17 @@ if (qs.has('reset')) { localStorage.removeItem(KEY); location.replace(location.p
 else render();
 /* a secret: swipe down on the logo and a tiny version number slides out; swipe up, tap anywhere, or wait, and it tucks away */
 (() => {
-  const dr = document.createElement('div'); dr.className = 'secret'; dr.setAttribute('aria-hidden', 'true'); dr.textContent = 'v' + VERSION; document.body.append(dr);
+  const dr = document.createElement('div'); dr.className = 'secret'; dr.setAttribute('aria-hidden', 'true'); const STAGING = /\/stage\//.test(location.pathname) || location.hostname === 'localhost';   // the Start over button is only on staging
+  dr.innerHTML = `<span>v${VERSION}</span>${STAGING ? '<button class="sec-reset" type="button">Start over</button>' : ''}`; document.body.append(dr);
+  if (STAGING) dr.querySelector('.sec-reset').addEventListener('click', () => { ev('restart'); try { song.stop(); } catch (_) {} try { localStorage.removeItem(KEY); } catch (_) {} location.reload(); });
   let y0 = null, x0 = 0, swiped = false, t = 0, onBrand = false;
-  const open = on => { const av = document.querySelector('.brand .lg-av')?.getBoundingClientRect(); if (on && av) { dr.style.left = (av.left + av.width / 2) + 'px'; dr.style.top = (av.bottom + 6) + 'px'; } dr.classList.toggle('on', on); dr.setAttribute('aria-hidden', String(!on)); clearTimeout(t); if (on) { ev('secret'); t = setTimeout(() => open(false), 4000); } };
+  const open = on => { const av = document.querySelector('.brand .lg-av')?.getBoundingClientRect(); if (on && av) { dr.style.left = (av.left + av.width / 2) + 'px'; dr.style.top = (av.bottom + 6) + 'px'; } dr.classList.toggle('on', on); dr.setAttribute('aria-hidden', String(!on)); clearTimeout(t); if (on) { ev('secret'); t = setTimeout(() => open(false), 6000); } };
   document.addEventListener('pointerdown', e => { y0 = e.clientY; x0 = e.clientX; swiped = false; onBrand = !!e.target.closest('.brand');
     if (e.target.closest('.brand')) e.target.closest('.brand').addEventListener('dragstart', d => d.preventDefault(), { once: true }); }, true);
   document.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0, flat = Math.abs(e.clientX - x0) < 60;
     if (!dr.classList.contains('on') && dy > 36 && flat && onBrand) { swiped = true; y0 = null; open(true); if (navigator.vibrate) navigator.vibrate(10); }
     else if (dr.classList.contains('on') && dy < -24 && flat) { swiped = true; y0 = null; open(false); } }, true);
-  document.addEventListener('pointerup', e => { if (y0 !== null && dr.classList.contains('on') && !swiped && Math.abs(e.clientY - y0) < 8) open(false); y0 = null; }, true);
+  document.addEventListener('pointerup', e => { if (e.target.closest('.sec-reset')) { y0 = null; return; } if (y0 !== null && dr.classList.contains('on') && !swiped && Math.abs(e.clientY - y0) < 8) open(false); y0 = null; }, true);
   document.addEventListener('pointercancel', () => { y0 = null; }, true);
   document.addEventListener('click', e => { if (swiped || (onBrand && !e.target.closest('.brand'))) { e.preventDefault(); e.stopPropagation(); swiped = false; onBrand = false; } }, true);
 })();

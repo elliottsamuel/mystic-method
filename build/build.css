@@ -700,3 +700,8 @@ body.has-mini .ix-say{bottom:calc(var(--safe-b) + 66px)}
 body.has-mini .foot,body.has-mini .won{padding-bottom:calc(var(--safe-b) + 64px)}
 body.has-mini .step,body.has-mini .call{padding-bottom:calc(var(--safe-b) + 120px)}
 .rv .making{min-height:0}
+
+/* the secret drawer: version, and a tiny way to start over */
+.secret{display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:12px!important;padding:6px 8px!important}
+.secret.on{pointer-events:auto}
+.sec-reset{border:0;border-radius:999px;background:#ed248e;color:#fff;font:600 11px/1 var(--sans);padding:6px 10px;cursor:pointer;white-space:nowrap}
