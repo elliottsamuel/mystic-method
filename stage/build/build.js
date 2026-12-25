@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.47';
+const VERSION = '0.48';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -87,11 +87,11 @@ const song = (() => { let au = null, want = 0, raf = 0, playing = false;
     play() { const a = el(); want = level(); a.play().then(() => { playing = true; fade(want); api.paint(); }).catch(() => { playing = false; api.paint(); }); },
     stop() { playing = false; fade(0, () => el().pause()); api.paint(); },
     duck() { if (playing && Math.abs(level() - want) > .01) { want = level(); fade(want); } },
-    paint() { let b = document.querySelector('.snd'); if (!S.snd) { if (b) b.remove(); return; }
-      if (!b) { b = document.createElement('button'); b.className = 'snd'; b.type = 'button'; b.innerHTML = '<i></i><i></i><i></i><i></i>'; document.body.append(b);
-        b.onclick = () => { if (playing) { S.snd = 'off'; api.stop(); } else { S.snd = 'on'; api.play(); } keep(); ev('song_toggle_' + S.snd); }; }
-      b.classList.toggle('on', playing); b.setAttribute('aria-label', playing ? 'Pause Mystica’s song' : 'Play Mystica’s song');
-      const av = document.querySelector('.brand .lg-av')?.getBoundingClientRect(); if (av) { b.style.left = (av.left + av.width / 2) + 'px'; b.style.top = (av.bottom + 8) + 'px'; } } };
+    paint() { let m = document.querySelector('.mini'); document.body.classList.toggle('has-mini', !!S.snd); if (!S.snd) { if (m) m.remove(); return; }
+      if (!m) { m = document.createElement('div'); m.className = 'mini'; m.innerHTML = `<button class="mini-pp" type="button" aria-label="Play"><svg class="mi-play" viewBox="0 0 20 20"><path d="M6 4l11 6-11 6z"/></svg><svg class="mi-pause" viewBox="0 0 20 20"><rect x="5" y="4" width="3.6" height="12" rx="1"/><rect x="11.4" y="4" width="3.6" height="12" rx="1"/></svg></button><span class="mini-t"><b>Mystica</b> · Transmissions</span><span class="mini-eq"><i></i><i></i><i></i><i></i></span><i class="mini-bar"><i></i></i>`;
+        document.body.append(m); m.querySelector('.mini-pp').onclick = () => { if (playing) { S.snd = 'off'; api.stop(); } else { S.snd = 'on'; api.play(); } keep(); ev('song_toggle_' + S.snd); };
+        const bar = m.querySelector('.mini-bar i'), tick = () => { const a = el(); if (a.duration) bar.style.width = (a.currentTime / a.duration * 100) + '%'; requestAnimationFrame(tick); }; tick(); }
+      m.classList.toggle('on', playing); m.querySelector('.mini-pp').setAttribute('aria-label', playing ? 'Pause Mystica’s song' : 'Play Mystica’s song'); } };
   /* a returning visitor who left it on: phones need a tap first, so the first tap anywhere brings it back */
   addEventListener('pointerdown', () => { if (S.snd === 'on' && !playing && !api.tried) { api.tried = true; api.play(); } }, { capture: true });
   return api; })();
@@ -119,7 +119,7 @@ function render() {
 function timeBadge() {
   document.querySelector('.tbadge')?.remove(); const m = Math.round(S.left / 60);
   const b = document.createElement('div'); b.className = 'tbadge'; b.setAttribute('role', 'dialog');
-  b.innerHTML = `<div class="tb-in"><img src="/img/mystica-face.webp" alt=""><p class="tb-k">You have</p><b>${NUM[m] || m} minutes</b>
+  b.innerHTML = `<div class="tb-in"><img src="/img/mystica-face.webp" alt=""><p class="tb-k">You have</p><b>${m} minutes</b>
     <p class="tb-p">to talk with Mystica about a dream or a vision you’re excited about.</p><button class="btn go" type="button">Go ${ARROW}</button></div>`;
   document.body.append(b);
   b.querySelector('button').onclick = () => { S.tbGo = S.tb; keep(); ev('call_go', { m });
@@ -142,13 +142,13 @@ const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 /* ---------- first: Mystica tells you a story, comic-book style (draft words: Mystic shapes these) ---------- */
 const IX = [
-  { img: 'hello', say: 'Hi. I’m <b>Mystica.</b>', sub: 'Would you like to hear my song?', song: true, more: 'I’ve been hoping you’d find your way here.', you2: 'Me? Why?' },
-  { img: 'secret', say: 'Because of who you might be.', sub: 'Let me tell you a secret.', you: 'What is it?' },
-  { img: 'stars', cap: 'A long time ago…', say: 'Some of the stars got curious about Earth.', you: 'Then what happened?', more: 'They came down to see it up close.', you2: 'And then?' },
-  { img: 'squint', cap: 'There was just one problem…', say: 'To regular earthlings, their light was blinding.', you: 'What did they say?', side: 'Too much! Too bright! Tone it down!', you2: 'Oh no. What did they do?' },
-  { img: 'ordinary', say: 'So they dimmed their light to fit in.', you: 'How?', more: 'Did what humans do. Jobs. Bills. Laundry.', you2: 'Sounds familiar…' },
+  { img: 'hello', say: 'Hi. I’m <b>Mystica.</b>', sub: 'I’ve been hoping you’d find your way here.', you: 'Me? Why?' },
+  { img: 'secret', say: 'Because of who you might be.', sub: 'Let me tell you a secret.', you: 'What is it?', more: 'While I tell you, do you want to hear my song?', song: true },
+  { img: 'stars', cap: 'A long time ago…', say: 'Some distant stars got curious about Earth.', you: 'Then what happened?', more: 'They came down to see it up close.', you2: 'And then?' },
+  { img: 'squint', cap: 'They ran into a problem…', say: 'To regular earthlings, their light was blinding.', you: 'What did they say?', side: 'Too much! Too bright! Tone it down!', you2: 'Oh no. What did they do?' },
+  { img: 'ordinary', say: 'They dimmed their light to fit in.', you: 'How?', more: 'Did what humans do. Jobs. Bills. Laundry.', you2: 'Sounds familiar…' },
   { img: 'forgot', cap: 'Over time…', say: 'some of them forgot who they really were.', you: 'Did they ever remember?' },
-  { img: 'dream', say: 'Many around the world are receiving transmissions as we speak.', you: 'Transmissions?', more: 'They show up as a dream that keeps calling you.', you2: 'Wait. I know that feeling.' },
+  { img: 'dream', say: 'Many around the world are receiving transmissions as we speak.', you: 'Transmissions?', more: 'Like a forgotten dream that keeps calling you.', you2: 'Wait. I know that feeling.' },
   { img: 'you', say: 'I came to Earth to find the ones who are starting to remember. <b>Like you.</b>', you: 'Me?' },
   { img: 'you', ask: true, say: 'Is there a dream that’s been calling you?' },
   { img: 'hello', play: true },
@@ -162,11 +162,10 @@ function intro() {
     ${p.play ? `<svg class="sk-logo" viewBox="0 0 320 130" role="img" aria-label="Starskip"><defs><linearGradient id="skg" x1="0" x2="1"><stop offset="0" stop-color="#f4ec4b"/><stop offset=".5" stop-color="#f15fa8"/><stop offset="1" stop-color="#ed248e"/></linearGradient></defs>
           <path d="M282 14 l6 13 14 2 -10 10 2.5 14 -12.5 -7 -12.5 7 2.5 -14 -10 -10 14 -2z" fill="#f4ec4b" stroke="#0b0820" stroke-width="3" stroke-linejoin="round"/>
           <text x="156" y="96" text-anchor="middle" class="sk-word">STARSKIP</text></svg>
-      <div class="ix-say play"><p class="ix-bub">${S.dream === 'maybe' ? 'That’s how remembering starts. ' : 'Then I want to hear all about it. '}But first, a little game.</p>
-        <p class="ix-cap rule">Land your star in the middle of the lake and win <b>${NUM[MINUTES]} minutes</b> with me.</p>
+      <div class="ix-say play"><p class="ix-bub">${S.dream === 'maybe' ? 'That’s how remembering starts.' : '<b>Great news!</b>'}<small>Here are 3 stars. Let’s play a little game.</small></p>
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep go" type="button" data-a="ix-play">Let’s play ${ARROW}</button></span></div></div>`
     : `<div class="ix-say${p.ask ? ' ask' : ''}">${p.cap ? `<p class="ix-cap">${p.cap}</p>` : ''}<p class="ix-bub">${p.more && S.ib ? p.more : p.say}${p.sub ? `<small>${p.sub}</small>` : ''}</p>${p.side && S.ib ? `<p class="ix-side">${p.side}</p>` : ''}
-        <div class="ix-you">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : '<span></span>'}<span class="ix-reps">${p.song && !S.ib ? `<button class="ix-rep soft" type="button" data-a="song-no">Not now</button><button class="ix-rep" type="button" data-a="song-yes">Yes, play it ♪</button>` : p.ask ? `<button class="ix-rep soft" type="button" data-a="ix-maybe">I’m not sure</button><button class="ix-rep" type="button" data-a="ix-yes">Yes, there is</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${(p.more || p.side) && S.ib ? p.you2 : p.you}</button>`}</span></div></div>`}
+        <div class="ix-you">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : '<span></span>'}<span class="ix-reps">${p.song && S.ib ? `<button class="ix-rep soft" type="button" data-a="song-no">Not now</button><button class="ix-rep" type="button" data-a="song-yes">Yes, play it ♪</button>` : p.ask ? `<button class="ix-rep soft" type="button" data-a="ix-maybe">I’m not sure</button><button class="ix-rep" type="button" data-a="ix-yes">Yes, there is</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${(p.more || p.side) && S.ib ? p.you2 : p.you}</button>`}</span></div></div>`}
   </section>`;
   const nx = IX[i + 1]; if (nx) { const im = new Image(); im.src = `/img/comic/${nx.img}.webp`; }
   if (i === 0) ev('intro_seen');
@@ -180,8 +179,11 @@ function ixBeat(on) { const p = IX[S.ip || 0], bub = app.querySelector('.ix-say 
     bub.innerHTML = on ? p.more : p.say + (p.sub ? `<small>${p.sub}</small>` : ''); fitInk();
     bub.animate([{ transform: `rotateX(${-80 * dir}deg) scale(.9)`, opacity: 0 }, { transform: `rotateX(${8 * dir}deg) scale(1.03)`, opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1.2)' }); };
   if (p.side) { if (on) { bub.insertAdjacentHTML('afterend', `<p class="ix-side">${p.side}</p>`); fitInk(); } else { const sd = app.querySelector('.ix-side'); if (sd) sd.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.5) rotate(-8deg)' }], { duration: 220, easing: 'ease-in' }).onfinish = () => sd.remove(); } }
+  const reps = app.querySelector('.ix-reps');
+  if (p.song && reps) { reps.style.opacity = 0; setTimeout(() => { reps.innerHTML = on ? `<button class="ix-rep soft" type="button" data-a="song-no">Not now</button><button class="ix-rep" type="button" data-a="song-yes">Yes, play it ♪</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${p.you}</button>`;
+    reps.style.opacity = ''; [...reps.children].forEach((x, i) => x.animate([{ opacity: 0, transform: 'translateX(20px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 80, easing: 'cubic-bezier(.3,1.6,.5,1)', fill: 'backwards' })); }, 380); return; }
   if (b) { b.style.opacity = 0; setTimeout(() => { b.textContent = on ? p.you2 : p.you; b.style.opacity = ''; b.animate([{ opacity: 0, transform: `translateX(${20 * dir}px) scale(.8)` }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, 380); } }
-function ixGo(d) { if (d < 0 && S.ib) { if (IX[S.ip || 0].song) { S.ib = 0; keep(); return render(); } return ixBeat(0); } const n = Math.max(0, Math.min(IX.length - 1, (S.ip || 0) + d)); if (n === (S.ip || 0) || ixBusy) return; ixBusy = true; S.ib = 0;
+function ixGo(d) { if (d < 0 && S.ib) return ixBeat(0); const n = Math.max(0, Math.min(IX.length - 1, (S.ip || 0) + d)); if (n === (S.ip || 0) || ixBusy) return; ixBusy = true; S.ib = 0;
   const sec = app.querySelector('.ix'); if (sec) sec.classList.add(d > 0 ? 'leave' : 'leaveb');
   setTimeout(() => { ixFrom = S.ip || 0; ixDir = d; S.ip = n; keep(); ixBusy = false; render(); }, sec ? 230 : 0); }
 /* swipe through the pages: left for the next, right to go back (never past the question unanswered) */
@@ -202,7 +204,8 @@ function game() {
   app.innerHTML = `<section class="lake">
     <canvas id="pond" aria-hidden="true"></canvas>
     <div class="lake-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a><button class="ix-back lk-back" type="button" data-a="ix-again">${BACK}Back</button></div>
-    <div class="lake-words"><h1>Land it in the <em>middle.</em></h1></div>
+    <div class="lake-words"><h1>Land it in the <em>middle.</em></h1><p class="lk-rule">Hit the centre ring to win <b>${MINUTES} minutes</b> with me.</p></div>
+    <div class="lk-stars" aria-label="Stars left"></div><div class="lk-wind" aria-hidden="true"><span>Wind</span><i></i></div><div class="lk-mid" aria-hidden="true">${MINUTES} MIN</div>
     <div class="hint" aria-live="polite"></div>
     <button class="sr" type="button" data-a="throw">Throw the star</button>
   </section>`;
@@ -216,14 +219,17 @@ function game() {
     const sc = Math.max(innerWidth / IMG[0], innerHeight / IMG[1]), ox = (innerWidth - IMG[0] * sc) / 2, oy = (innerHeight - IMG[1] * sc) / 2;
     TX0 = (RING[0] * sc + ox) / innerWidth; TY0 = (RING[1] * sc + oy) / innerHeight; RX = RX_IMG * sc / innerWidth; RY = RY_IMG * sc / innerHeight;
     HZ = Math.min(.4, TY0 - .08); TZ = ((HY - HZ) / (TY0 - HZ) - 1) / .9; K = .5 * Math.min(1, innerHeight / innerWidth / 1.7) * 1.2; TX = (TX0 - .5) / (ss(TZ) * K); };
-  size(); addEventListener('resize', size);
+  const mid = app.querySelector('.lk-mid'), starsEl = app.querySelector('.lk-stars'), windEl = app.querySelector('.lk-wind');
+  const place = () => { mid.style.left = TX0 * 100 + '%'; mid.style.top = (TY0 * 100) + '%'; };
+  let left3 = 3; const paintStars = () => { starsEl.innerHTML = [0, 1, 2].map(i => `<i class="${i < left3 ? 'on' : ''}">★</i>`).join(''); };
+  size(); place(); paintStars(); addEventListener('resize', () => { size(); place(); });
   const DECAY = .6, rings = [], drops = [], marks = [];
   let st = 'ready', tries = 0, drag = null, fly = null, shake = 0, phase = 'train', windStr = .85, windSide = Math.random() < .5 ? -1 : 1;
   const say = (t, cls = '') => { hint.className = 'hint on ' + cls; hint.innerHTML = t; };
   const tutor = () => phase === 'train';
   // what the lake does next: chosen before each throw, its tell shown while you aim
   let ev_ = null;
-  const pickNext = () => {
+  const pickNext = () => { setTimeout(() => { windEl.classList.toggle('on', !!(ev_ && ev_.kind === 'wind')); if (ev_ && ev_.kind === 'wind') { windEl.style.setProperty('--s', ev_.side); windEl.style.setProperty('--w', (.4 + ev_.str * .6).toFixed(2)); } });
     if (phase === 'train') ev_ = null;
     else if (phase === 'frog') ev_ = { kind: 'frog', side: Math.random() < .5 ? -1 : 1, str: 1, surprise: true };   // no warning: it just happens
     else ev_ = { kind: 'wind', side: windSide, str: windStr };
@@ -257,7 +263,7 @@ function game() {
   /* a faceted gold star in 3D: upright and turning gently while you aim, tipped forward and spinning like a thrown star in flight */
   const SP = []; for (let i = 0; i < 10; i++) { const a2 = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? .46 : 1.15; SP.push([Math.cos(a2) * rr, Math.sin(a2) * rr, 0]); }
   function star3d(X, Y, r, rot, lift) { const now = performance.now(), flying = !!rot;
-    const spin = flying ? rot * .9 : 0, tilt = flying ? 1.02 + .08 * Math.sin(rot * .3) : .28, yaw = flying ? .12 : .55 * Math.sin(now / 650);
+    const spin = flying ? rot * .22 : 0, tilt = flying ? .95 + .05 * Math.sin(rot * .2) : .28, yaw = flying ? .12 : .55 * Math.sin(now / 650);
     const cs = Math.cos(spin), sn = Math.sin(spin), ct = Math.cos(tilt), st2 = Math.sin(tilt), cy = Math.cos(yaw), sy2 = Math.sin(yaw);
     const T = ([px, py, pz]) => { let a1 = px * cs - py * sn, b1 = px * sn + py * cs, c1 = pz;            // spin in its own plane
       let b2 = b1 * ct - c1 * st2, c2 = b1 * st2 + c1 * ct;                                                    // tip forward
@@ -270,8 +276,9 @@ function game() {
     x.save(); x.translate(X, Y); x.shadowColor = 'rgba(244,236,75,.8)'; x.shadowBlur = r * .7;
     x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p[0] * r, p[1] * r) : x.moveTo(p[0] * r, p[1] * r)); x.closePath(); x.fillStyle = '#f0a040'; x.fill(); x.shadowBlur = 0;
     for (const o of list) { const k = Math.max(0, Math.min(1, .5 + .5 * o.d)); x.beginPath(); o.f.forEach((p, i) => i ? x.lineTo(p[0] * r, p[1] * r) : x.moveTo(p[0] * r, p[1] * r)); x.closePath();
-      x.fillStyle = `rgb(${Math.round(225 + 30 * k)},${Math.round(120 + 125 * k)},${Math.round(40 + 160 * k * k)})`; x.fill(); x.lineWidth = Math.max(.6, r * .035); x.strokeStyle = 'rgba(120,50,10,.55)'; x.stroke(); }
-    x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p[0] * r, p[1] * r) : x.moveTo(p[0] * r, p[1] * r)); x.closePath(); x.lineWidth = Math.max(1, r * .07); x.strokeStyle = 'rgba(40,16,8,.85)'; x.stroke();
+      const col = `rgb(${Math.round(232 + 23 * k)},${Math.round(150 + 100 * k)},${Math.round(50 + 170 * k * k)})`; x.fillStyle = col; x.fill(); x.lineWidth = Math.max(.8, r * .02); x.strokeStyle = col; x.stroke(); }
+    { const sp = x.createRadialGradient(-r * .25, -r * .3, 0, -r * .25, -r * .3, r * .7); sp.addColorStop(0, 'rgba(255,255,245,.85)'); sp.addColorStop(1, 'rgba(255,255,245,0)'); x.save(); x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p[0] * r, p[1] * r) : x.moveTo(p[0] * r, p[1] * r)); x.closePath(); x.clip(); x.fillStyle = sp; x.fillRect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.6); x.restore(); }
+    x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p[0] * r, p[1] * r) : x.moveTo(p[0] * r, p[1] * r)); x.closePath(); x.lineWidth = Math.max(1, r * .05); x.strokeStyle = 'rgba(120,60,10,.6)'; x.stroke();
     x.restore(); }
   function splash(px, py, sc, tm, n = 9) { rings.push({ x: px, y: py, s: sc, t: tm });
     for (let i = 0; i < n; i++) drops.push({ x: px, y: py, vx: (Math.random() - .5) * .05 * sc, vy: -(.05 + Math.random() * .07) * sc, t: tm, s: sc });
@@ -362,8 +369,9 @@ function game() {
       if (!ok) { say(`${off} <span>Try again: the dots show where it’ll land.</span>`); setTimeout(() => { st = 'ready'; }, 700); return; }
       say('<b>That’s it!</b> <span>Now for real. No dots this time.</span>', 'gold'); phase = 'frog'; pickNext(); setTimeout(() => { st = 'ready'; }, 900); return;
     }
-    if (ok) { say('<b>Right in the middle.</b>', 'gold big'); if (navigator.vibrate) navigator.vibrate([20, 60, 30]);
+    if (ok) { say('<b>Right in the middle!</b>', 'gold big'); mid.classList.add('hit'); if (navigator.vibrate) navigator.vibrate([20, 60, 30]);
       S.won = true; S.skips = 5; S.left = MINUTES * 60; S.cap = S.left; keep(); ev('won', { tries }); setTimeout(badge, 900); return; }
+    left3--; if (left3 <= 0) { left3 = 3; setTimeout(() => say('<b>Here are 3 more stars.</b> <span>You’re getting closer.</span>'), 2600); } paintStars();
     if (phase === 'frog') { say('<b>Ha. A frog.</b> <span>Life throws things in your path. Allow for the unexpected.</span>'); phase = 'wind'; }
     else { say(`The wind took it. ${off} <span>Aim into it.</span>`); windStr = Math.max(.3, windStr - .15); }   // fair, not impossible: it eases each miss
     pickNext(); setTimeout(() => { st = 'ready'; if (phase === 'wind' && tries === 2) setTimeout(() => say('<span>Feel the wind.</span>'), 1600); }, 700);
@@ -393,7 +401,7 @@ function badge(still) {
   const lake = app.querySelector('.lake'); if (!lake || lake.querySelector('.won')) return;
   const rays = Array.from({ length: 24 }, (_, k) => `<path d="M100 100 L${100 + 98 * Math.cos((k - .18) * Math.PI / 12)} ${100 + 98 * Math.sin((k - .18) * Math.PI / 12)} L${100 + 98 * Math.cos((k + .18) * Math.PI / 12)} ${100 + 98 * Math.sin((k + .18) * Math.PI / 12)}z"/>`).join('');
   const seal = Array.from({ length: 32 }, (_, k) => { const a2 = k * Math.PI / 16, r = k % 2 ? 62 : 70; return `${100 + r * Math.cos(a2)},${100 + r * Math.sin(a2)}`; }).join(' ');
-  lake.insertAdjacentHTML('beforeend', `<div class="won${still ? ' still' : ''}" role="dialog" aria-label="You won ${NUM[MINUTES]} minutes with Mystica">
+  lake.insertAdjacentHTML('beforeend', `<div class="won${still ? ' still' : ''}" role="dialog" aria-label="You won ${MINUTES} minutes with Mystica">
     <p class="won-top">Congratulations!</p><div class="won-badge"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="wg" cx=".4" cy=".35"><stop offset="0" stop-color="#fef1f8"/><stop offset=".55" stop-color="#f4ec4b"/><stop offset="1" stop-color="#f08a3c"/></radialGradient>
         <radialGradient id="wv" cx=".4" cy=".35"><stop offset="0" stop-color="#5a2590"/><stop offset="1" stop-color="#22104a"/></radialGradient></defs>
         <g class="won-rays" fill="rgba(244,236,75,.35)">${rays}</g>
@@ -401,9 +409,9 @@ function badge(still) {
         <clipPath id="wc"><circle cx="100" cy="100" r="52"/></clipPath><image href="/img/mystica-face.webp" x="48" y="48" width="104" height="104" clip-path="url(#wc)" preserveAspectRatio="xMidYMid slice"/>
         <circle cx="100" cy="100" r="52" fill="none" stroke="#0b0820" stroke-width="3.5"/>
         <g class="w-rib"><path d="M28 140 L172 140 L164 156 L172 172 L28 172 L36 156z" fill="#ed248e" stroke="#0b0820" stroke-width="3" stroke-linejoin="round"/><text x="100" y="164" class="w-n">${MINUTES} MINUTES</text></g></svg></div>
-    <p class="won-with">You won ${NUM[MINUTES]} minutes with <b>Mystica.</b></p>
     <p class="won-sub">Right in the middle!</p>
-    <div class="won-btns"><button class="ix-back" type="button" data-a="again">${BACK}Play again</button><button class="btn go" type="button" data-a="spend">Get started ${ARROW}</button></div>
+    <p class="won-with">You won <b>${MINUTES} minutes</b> with Mystica.</p>
+    <div class="won-btns"><button class="ix-back" type="button" data-a="again">${BACK}Play again</button><button class="ix-rep" type="button" data-a="spend">Get started ${ARROW}</button></div>
     ${still ? '' : Array.from({ length: 14 }, (_, k) => `<i class="won-s" style="--a:${k * 360 / 14}deg;--d:${110 + (k % 3) * 40}px;animation-delay:${.25 + (k % 4) * .04}s">✦</i>`).join('')}
   </div>`);
   const h = lake.querySelector('.hint'); if (h) h.className = 'hint'; if (navigator.vibrate) navigator.vibrate([20, 40, 30]);
@@ -512,11 +520,11 @@ function snapshot() {
     <details class="snapfold"><summary>See it all on one page</summary>${snapCard(S.snap)}</details>
     ${S.email ? `<button class="btn go wide" type="button" data-a="tomys">Back to Mystica ${ARROW}</button>` : `<form class="offer save" novalidate>
       <svg class="glass" viewBox="0 0 40 60" aria-hidden="true"><path class="frame" d="M6 4h28M6 56h28M9 4c0 14 22 18 22 26S9 42 9 56M31 4c0 14-22 18-22 26s22 12 22 26"/><path class="sandT" d="M12 12h16c-2 6-6 9-8 12-2-3-6-6-8-12z"/><path class="sandB" d="M11 54h18c-2-6-6-8-9-10-3 2-7 4-9 10z"/><line class="drip" x1="20" y1="28" x2="20" y2="46"/></svg>
-      <span class="kick">Want ${NUM[MINUTES]} more minutes?</span>
+      <span class="kick">Want ${MINUTES} more minutes?</span>
       <h2>They’re yours, <em>free.</em></h2>
       <ul><li>Your step-by-step build path, made for this idea</li><li>Mystica beside you to start step one, right now</li><li>Plus Mystic’s free mini course, by email</li></ul>
       <label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>
-      <button class="btn go" type="submit">Give me ${NUM[MINUTES]} more minutes ${ARROW}</button>
+      <button class="btn go" type="submit">Give me ${MINUTES} more minutes ${ARROW}</button>
       <small>No password. Unsubscribe anytime.</small>
     </form>`}
   </section>` + foot(null);
@@ -615,9 +623,7 @@ app.addEventListener('click', e => {
   if (a === 'ix-next') { const p = IX[S.ip || 0];
     if ((p.more || p.side) && !S.ib) return ixBeat(1);
     return ixGo(1); }
-  if (a === 'song-yes' || a === 'song-no') { const p = IX[S.ip || 0]; S.snd = a === 'song-yes' ? 'on' : 'off'; keep(); if (S.snd === 'on') song.play(); song.paint(); ev('song_' + S.snd);
-    const reps = app.querySelector('.ix-reps'); ixBeat(1); if (reps) { reps.style.opacity = 0; setTimeout(() => { reps.innerHTML = `<button class="ix-rep" type="button" data-a="ix-next">${p.you2}</button>`; reps.style.opacity = '';
-      reps.firstChild.animate([{ opacity: 0, transform: 'translateX(20px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, 380); } return; }
+  if (a === 'song-yes' || a === 'song-no') { S.snd = a === 'song-yes' ? 'on' : 'off'; keep(); if (S.snd === 'on') song.play(); song.paint(); ev('song_' + S.snd); return ixGo(1); }
   if (a === 'snd') { if (song.on()) { S.snd = 'off'; song.stop(); } else { S.snd = 'on'; song.play(); } keep(); song.paint(); ev('song_toggle_' + S.snd); return; }
   if (a === 'ix-back') return ixGo(-1);
   if (a === 'ix-yes' || a === 'ix-maybe') { S.dream = a === 'ix-yes' ? 'yes' : 'maybe'; ev('intro_' + S.dream); return ixGo(1); }
@@ -653,7 +659,7 @@ else render();
 (() => {
   const dr = document.createElement('div'); dr.className = 'secret'; dr.setAttribute('aria-hidden', 'true'); dr.textContent = 'v' + VERSION; document.body.append(dr);
   let y0 = null, x0 = 0, swiped = false, t = 0, onBrand = false;
-  const open = on => { const av = document.querySelector('.brand .lg-av')?.getBoundingClientRect(); if (on && av) { dr.style.left = (av.left + av.width / 2) + 'px'; dr.style.top = (av.bottom + (document.querySelector('.snd') ? 40 : 6)) + 'px'; } dr.classList.toggle('on', on); dr.setAttribute('aria-hidden', String(!on)); clearTimeout(t); if (on) { ev('secret'); t = setTimeout(() => open(false), 4000); } };
+  const open = on => { const av = document.querySelector('.brand .lg-av')?.getBoundingClientRect(); if (on && av) { dr.style.left = (av.left + av.width / 2) + 'px'; dr.style.top = (av.bottom + 6) + 'px'; } dr.classList.toggle('on', on); dr.setAttribute('aria-hidden', String(!on)); clearTimeout(t); if (on) { ev('secret'); t = setTimeout(() => open(false), 4000); } };
   document.addEventListener('pointerdown', e => { y0 = e.clientY; x0 = e.clientX; swiped = false; onBrand = !!e.target.closest('.brand');
     if (e.target.closest('.brand')) e.target.closest('.brand').addEventListener('dragstart', d => d.preventDefault(), { once: true }); }, true);
   document.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0, flat = Math.abs(e.clientX - x0) < 60;
