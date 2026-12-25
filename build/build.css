@@ -647,3 +647,7 @@ body.oncall .top>.brand{top:calc(var(--safe-t) + 14px)}
 .ix-say .ix-bub,.ix-say .ix-cap{color:#2a1645}
 .ix-rep.soft::before{background:radial-gradient(rgba(0,0,0,.25) 1px,transparent 1.6px) 0 0/4px 4px,#4f297c}
 .mins{--ring:#84cfca}
+
+/* her tail: flat on the left, pointing straight up at her */
+.ix-say .ix-bub::after{right:auto;left:34%;width:32px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2034%2040%22%3E%3Cpath%20d%3D%22M3%2040%20L3%202%20L31%2040%20Z%22%20fill%3D%22%23fef1f8%22/%3E%3Cpath%20d%3D%22M3%2035%20L3%202%20L27%2035%22%20fill%3D%22none%22%20stroke%3D%22%230b0820%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") no-repeat 0 0/100% 100%!important}
+.ix-say.play .ix-bub::after{right:auto;left:40%}
