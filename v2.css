@@ -1667,3 +1667,25 @@ html.self-was #hero>svg{filter:saturate(.55) brightness(.8)}
 .cb-n small,.cb-n b{display:inline}
 .cbox:not(.open) .cb-h{padding:7px 14px}
 .cbox:not(.open) .cb-h .o{width:26px;height:26px;font-size:12px}
+
+/* ---------- Talk it through: Mystica’s button, on every screen ---------- */
+#talk{position:fixed;z-index:140;left:16px;bottom:calc(96px + var(--safe-b));display:flex;align-items:center;gap:9px;height:40px;padding:0 15px 0 5px;border-radius:999px;color:#fff;font-size:14.5px;font-weight:600;letter-spacing:.01em;
+  background:linear-gradient(rgba(16,20,40,.78),rgba(16,20,40,.78)) padding-box,conic-gradient(from var(--tk-a,0deg),#ff8fc4,#ffd27a,#7fe0c8,#8fc8ff,#b79bff,#ff8fc4) border-box;border:1.5px solid transparent;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 10px 30px -10px rgba(255,143,196,.6);transition:opacity .35s,transform .35s var(--ease);animation:tkSpin 8s linear infinite}
+#talk.top{left:auto;right:18px;bottom:auto}
+#talk[hidden]{display:flex;opacity:0;pointer-events:none;transform:scale(.9)}
+#talk:active{transform:scale(.95)}
+#talk .tk-orb{position:relative;width:30px;height:30px;border-radius:50%;background:conic-gradient(from 200deg,#ff8fc4,#ffd27a,#7fe0c8,#8fc8ff,#b79bff,#ff8fc4);box-shadow:0 0 14px rgba(255,143,196,.6);animation:cfOrb 6s linear infinite}
+#talk .tk-orb i{position:absolute;inset:8px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#ffe6f2 45%,rgba(255,255,255,0) 72%)}
+#talk.new{animation:tkSpin 8s linear infinite,tkGlow 2.4s ease-in-out 1s 3}
+@property --tk-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes tkSpin{to{--tk-a:360deg}}
+@keyframes tkGlow{50%{box-shadow:0 0 0 6px rgba(255,143,196,.18),0 10px 34px -6px rgba(255,143,196,.9)}}
+@media (min-width:760px){#talk.top{right:calc(50% - 222px)}#talk:not(.top){left:calc(50% - 222px)}}
+
+/* in the app, Mystica lives in the header, beside Beta */
+#hdr .tk-hdr{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px 0 4px;margin-right:8px;border-radius:999px;color:#fff;font-size:14px;font-weight:600;vertical-align:middle;
+  background:linear-gradient(#1b2040,#1b2040) padding-box,conic-gradient(from var(--tk-a,0deg),#ff8fc4,#ffd27a,#7fe0c8,#8fc8ff,#b79bff,#ff8fc4) border-box;border:1.5px solid transparent;animation:tkSpin 8s linear infinite;box-shadow:0 6px 18px -8px rgba(255,143,196,.7)}
+#hdr .tk-hdr .tk-orb{position:relative;width:26px;height:26px;border-radius:50%;background:conic-gradient(from 200deg,#ff8fc4,#ffd27a,#7fe0c8,#8fc8ff,#b79bff,#ff8fc4);animation:cfOrb 6s linear infinite}
+#hdr .tk-hdr .tk-orb i{position:absolute;inset:7px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#ffe6f2 45%,rgba(255,255,255,0) 72%)}
+#hdr .tk-hdr:active{transform:scale(.95)}

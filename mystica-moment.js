@@ -59,7 +59,7 @@
   function open(opts) {
     close(true);
     const k = +opts.ctx.pos || 1, heavy = (opts.ctx.feelings || []).filter(f => HEAVY.includes(f));
-    const th = opts.mode === 'deep' && opts.thread ? opts.thread : null;
+    const th = (opts.mode === 'deep' || opts.mode === 'talk') && opts.thread ? opts.thread : null;
     if (th && !th.msgs) Object.assign(th, { msgs: [], turns: 0, step: null, ai: true });
     st = { ...opts, k, th, msgs: th ? th.msgs : [], userTurns: th ? th.turns : 0, ai: th ? th.ai : true, answers: [] };
     /* a short hello: one line that meets them where they are, and a gentler word if they're feeling low */
@@ -67,9 +67,9 @@
       : opts.mode === 'old' ? 'Who we’ve been can be tender. Want to talk it through? Two minutes.'
       : 'Want to dream it out loud with me? Two minutes.';
     const soft = heavy.length ? ' We’ll go gently.' : '';
-    el = document.createElement('div'); el.className = 'mm-moment'; el.dataset.s = 'talk';   // straight into the conversation: her hello is the first message
+    el = document.createElement('div'); el.className = 'mm-moment' + (opts.mode === 'talk' ? ' drawer' : ''); el.dataset.s = 'talk';   // straight into the conversation: her hello is the first message
     el.innerHTML = `<div class="mc-bg"></div>
-      <div class="mc-top"><button class="mc-back" type="button" data-mm="close">Back</button></div>
+      <div class="mc-top">${opts.mode === 'talk' ? '<i class="mc-grip" aria-hidden="true"></i>' : ''}<button class="mc-back" type="button" data-mm="close">${opts.mode === 'talk' ? 'Close' : 'Back'}</button></div>
       <section class="mm-hello">
         <div class="mc-orb"><i class="mc-ring r3"></i><i class="mc-ring r2"></i><i class="mc-ring"></i><i class="mc-core"></i></div>
         <div class="mm-copy"><h2>Hi, I’m <em>Mystica.</em></h2><p>${greet}${soft}</p>
@@ -106,6 +106,11 @@
     fit(); vv && vv.addEventListener('resize', fit); vv && vv.addEventListener('scroll', fit);
     requestAnimationFrame(() => requestAnimationFrame(() => el && el.classList.add('up')));
     track('mystica_moment_open', { mode: st.mode, circle: k });
+    /* the very first time they open her: a proper hello, with her and what she’s for, before the conversation */
+    if (th && opts.mode === 'talk' && !th.msgs.length) { el.dataset.s = 'hello'; el.classList.add('first');
+      el.querySelector('.mm-copy h2').innerHTML = 'Hi, I’m <em>Mystica.</em>';
+      el.querySelector('.mm-copy p').textContent = 'I’m here on every screen, whenever you want to talk something through: how you’re feeling, what’s working, where you want to go. Talking is easiest, and typing works too.';
+      return; }
     if (th) return deepBegin();
     const hi = 'Hi, I’m Mystica.' + (opts.mode === 'old' ? ' Who we’ve been can be tender.' : opts.mode === 'bigger' ? ' Let’s see how big this can get.' : ' Let’s dream a little.') + soft;
     setTimeout(() => el && say(hi), 450);
@@ -115,7 +120,9 @@
   const MIC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
   const track = (e, p) => { if (window.mmTrack) mmTrack(e, p || {}); };
   const grow = ta => { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; };
-  function fit() { if (!el) return; if (vv) { el.style.top = vv.offsetTop + 'px'; el.style.height = vv.height + 'px'; } }
+  /* the companion comes up as a drawer: a sliver of the screen they were on stays visible above it */
+  function fit() { if (!el) return; const h = vv ? vv.height : innerHeight, d = el.classList.contains('drawer') && !document.documentElement.classList.contains('kb') ? Math.round(Math.min(56, h * .07)) : 0;
+    el.style.top = ((vv ? vv.offsetTop : 0) + d) + 'px'; el.style.height = (h - d) + 'px'; }
 
   const met = () => { try { return sessionStorage.getItem('mm-met') === '1'; } catch (e) { return false; } };
   const markMet = () => { try { sessionStorage.setItem('mm-met', '1'); } catch (e) {} };
@@ -142,6 +149,7 @@
     if (a === 'pick') { b.classList.toggle('on'); const on = [...el.querySelectorAll('.mm-picks .on')].map(x => x.dataset.t); el.querySelector('.mm-d').textContent = on.join(' '); return; }
     if (a === 'opt') { const ta = el.querySelector('textarea'); ta.value = b.textContent; track('mystica_moment_opt', { mode: st.mode }); return send(); }
     if (a === 'more') track('mystica_moment_more', { mode: st.mode });
+    if (a === 'nosave') { const c = b.closest('.mm-save'); if (c) c.remove(); track('mystica_talk_save_no', {}); }
   }
 
   /* as a companion: the conversation so far comes back, and when they’ve moved to a new page she meets them there */
@@ -151,13 +159,14 @@
     log.scrollTop = log.scrollHeight;
     const fresh = !th.msgs.length, moved = th.step !== stp.key;
     th.step = stp.key;
-    if (fresh) setTimeout(() => el && say('Hi, I’m Mystica. I’m right here the whole way. Go as deep as you like, about anything on any page.'), 450);
+    if (fresh) setTimeout(() => el && say(st.mode === 'talk' ? (st.hello || 'I’m so glad you’re here. This is your space: no right answers, and we can talk about anything.') : 'Hi, I’m Mystica. I’m right here the whole way. Go as deep as you like, about anything on any page.'), 450);
     if (fresh || moved) setTimeout(() => { if (!el) return; if (!fresh) bubble('sep', stp.label || 'A new page'); say(stp.prompt || 'What’s coming up for you here?'); opts3(stp.opts); }, fresh ? 1300 : 350);
     else setTimeout(() => el && opts3(stp.opts), 300);
     track('mystica_moment_begin', { mode: 'deep', step: stp.key, resumed: !fresh });
   }
 
   function begin(talk) {
+    if (st.th) { el.dataset.s = 'talk'; deepBegin(); if (talk) setTimeout(startMic, 2200); return; }
     const first = st.mode === 'bigger' ? 'Picture it completely true a year from now. What does a normal day look like?' : FIRST[st.mode][st.k] || FIRST[st.mode][1];
     say(first); opts3(st.mode === 'bigger' ? FIRST_OPTS.bigger : FIRST_OPTS[st.mode][st.k] || FIRST_OPTS[st.mode][1]);
     if (talk) setTimeout(startMic, 900);   // the tap on “Talk with me” is the permission; the browser asks once
@@ -176,12 +185,31 @@
     box.hidden = false;
     requestAnimationFrame(() => { const log = el.querySelector('.mc-log'); log.scrollTop = log.scrollHeight; });   // her latest words stay in view above the options
   }
-  function say(text) { st.msgs.push({ role: 'assistant', text }); return bubble('m', text); }
+  function say(text) { st.msgs.push({ role: 'assistant', text }); changed(); return bubble('m', text); }
+  const changed = () => { if (st && st.th && st.onChange) { st.th.turns = st.userTurns; try { st.onChange(st.th); } catch (e) {} } };
+  /* after a couple of exchanges, if they’re not signed in: keep this conversation, with just an email */
+  function saveCard() {
+    if (!el || !st.th || st.mode !== 'talk' || st.signed || st.th.saveAsked || st.userTurns < 2 || !st.onSave) return;
+    st.th.saveAsked = true; changed();
+    const log = el.querySelector('.mc-log'), c = document.createElement('div'); c.className = 'mm-save in';
+    c.innerHTML = `<b>Want to keep our conversation?</b><p>Leave your email and I’ll send you a link. No password, and I’ll remember everything next time.</p>
+      <form novalidate><div class="mc-field"><input type="email" name="em" inputmode="email" autocomplete="email" placeholder="you@email.com" aria-label="Your email"></div><button class="btn primary" type="submit">Keep it</button></form>
+      <button class="mm-alt" type="button" data-mm="nosave">Not now</button><p class="mm-save-n" hidden></p>`;
+    log.appendChild(c); log.scrollTop = log.scrollHeight;
+    c.querySelector('button[type=submit]').addEventListener('mousedown', e => e.preventDefault());
+    c.querySelector('form').addEventListener('submit', async e => { e.preventDefault();
+      const i = c.querySelector('input'), n = c.querySelector('.mm-save-n'), b = c.querySelector('button[type=submit]'), v = i.value.trim();
+      if (!/^\S+@\S+\.\S+$/.test(v)) { const f = i.closest('.mc-field'); f.classList.remove('nudge'); void f.offsetWidth; f.classList.add('nudge'); n.hidden = false; n.textContent = 'That email doesn’t look quite right.'; return; }
+      b.disabled = true; b.textContent = 'Sending…'; const r = await st.onSave(v).catch(er => ({ error: er && er.message }));
+      if (r && r.error) { b.disabled = false; b.textContent = 'Keep it'; n.hidden = false; n.textContent = 'Couldn’t send it. ' + r.error; return; }
+      track('mystica_talk_saved', {}); c.innerHTML = `<b>It’s on its way.</b><p>Open the link on this phone and our conversation will be right here.</p>`; });
+    track('mystica_talk_save_ask', {});
+  }
 
   async function send() {
     const ta = el.querySelector('textarea'), text = ta.value.trim(); if (!text || el.classList.contains('thinking')) return;
     stopMic(); opts3(null); ta.value = ''; grow(ta); ta.placeholder = SR ? 'Tap the mic and talk, or type' : 'Type here';
-    bubble('u', text); st.msgs.push({ role: 'user', text }); st.answers.push(text); st.userTurns++; if (st.th) st.th.turns = st.userTurns;
+    bubble('u', text); st.msgs.push({ role: 'user', text }); st.answers.push(text); st.userTurns++; if (st.th) st.th.turns = st.userTurns; changed();
     el.querySelector('.mm-draft').hidden = true;
     const dots = bubble('m dots', ''); dots.innerHTML = '<i></i><i></i><i></i>'; el.classList.add('thinking');
     let r = null;
@@ -196,9 +224,9 @@
     }
     await new Promise(z => setTimeout(z, r ? 200 : 900));
     if (!el) return; dots.parentNode && dots.parentNode.removeChild(dots); el.classList.remove('thinking');
-    if (r) { say(r.say); if (r.draft) offer(r.draft); else opts3(r.options); return; }
+    if (r) { say(r.say); if (r.draft && st.onUse) offer(r.draft); else opts3(r.options); saveCard(); return; }
     /* as a companion without the AI: she keeps listening, with gentle questions that go one layer down */
-    if (st.th) { const q = DEEP_NEXT[(st.th.turns - 1) % DEEP_NEXT.length]; say(q); return; }
+    if (st.th) { const q = DEEP_NEXT[(st.th.turns - 1) % DEEP_NEXT.length]; say(q); saveCard(); return; }
     /* her written path: two questions, then their own lines to choose from */
     const n = st.answers.length;
     if (n <= 2 && NEXT[st.mode][n - 1]) { say(NEXT[st.mode][n - 1]); opts3(NEXT_OPTS[st.mode][n - 1]); return; }

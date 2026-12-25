@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.74';
+const VERSION = 'v1.75';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -293,7 +293,7 @@ const descendants = id => { const out = new Set([id]); let grew = true; while (g
 /* ---------- views ---------- */
 let navDir = '';
 const hdr = document.getElementById('hdr');
-const HDR = () => `<div class="top"><button type="button" class="brand" data-brand aria-haspopup="dialog" aria-expanded="false">Mystic <b>Method</b></button><span class="you"><button class="beta" data-act="feedback" aria-label="Beta: send feedback">Beta</button><button class="me" data-act="me" aria-label="Menu" aria-expanded="false">${meFace()}</button></span></div>`;
+const HDR = () => `<div class="top"><button type="button" class="brand" data-brand aria-haspopup="dialog" aria-expanded="false">Mystic <b>Method</b></button><span class="you"><button class="tk-hdr" data-act="talk" aria-label="Talk it through with Mystica"><i class="tk-orb" aria-hidden="true"><i></i></i><span>Talk</span></button><button class="beta" data-act="feedback" aria-label="Beta: send feedback">Beta</button><button class="me" data-act="me" aria-label="Menu" aria-expanded="false">${meFace()}</button></span></div>`;
 /* a real magnifying glass: brass rim, a walnut handle, and glass that catches the light */
 const MAG = `<svg viewBox="0 0 96 96" width="84" height="84" overflow="visible"><defs>
   <linearGradient id="mgRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b5a44"/><stop offset=".5" stop-color="#2a221a"/><stop offset="1" stop-color="#4a3c2c"/></linearGradient>
@@ -676,7 +676,7 @@ function circleFlow(pos) {
   /* at the foot of every page, an invitation to go deeper with Mystica; she travels the whole journey with them */
   const deepBar = () => window.MysticaMoment ? `<button type="button" class="cf-deep" data-cf="deep"><i class="cf-orb" aria-hidden="true"></i><span><b>Go deeper</b><small>Talk anything through with Mystica</small></span><b class="go" aria-hidden="true">›</b></button>` : '';
   const box = document.createElement('div'); box.className = 'tour cflow'; box.style.setProperty('--cc', c);
-  box.innerHTML = STEPS.map((h, i) => `<section class="slide${i ? '' : ' on'}" data-i="${i}">${h}${i ? deepBar() : ''}</section>`).join('');
+  box.innerHTML = STEPS.map((h, i) => `<section class="slide${i ? '' : ' on'}" data-i="${i}">${h}</section>`).join('');
   const thread = {};
   document.body.appendChild(box); document.documentElement.classList.add('locked'); nav.hidden = true; fab.hidden = true;
   $$('textarea', box).forEach(grow); track('circle_flow_open', { circle: pos });
@@ -697,6 +697,12 @@ function circleFlow(pos) {
   const close = () => { box.classList.add('out'); document.documentElement.classList.remove('locked'); nav.hidden = false; fab.hidden = S.tab === 'lake' && !S.detail; setTimeout(() => box.remove(), 600); };
   requestAnimationFrame(() => box.classList.add('in'));
   box.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') grow(e.target); });
+  box._talk = () => { const stp = CF_DEEP[at] || { key: 'intro', label: 'Getting started', prompt: `What made you want to start with ${CIRC_SHORT[pos - 1].toLowerCase()}?`, opts: ['It’s where I feel stuck', 'It’s what I care about most', 'I’m just curious'] };
+    return { key: `cf${pos}-${stp.key}`, label: stp.label, prompt: stp.prompt, opts: stp.opts, form: stp.f ? stp.form : '',
+      screen: `a guided journey for the circle about ${CIRC_SHORT[pos - 1].toLowerCase()}, on the step “${stp.label}”, which asks: “${$('.slide.on h1', box) ? $('.slide.on h1', box).textContent : ''}”.`,
+      answers: { 'who they’ve been': val('old'), 'what they want': val('want'), 'why it matters': whys.concat(val('why') ? [val('why')] : []), 'the moment lived as if it’s done': val('scene'),
+        'who they are, living it': val('new'), 'what doesn’t believe it yet': blocks, 'what they know now': val('truth'), 'their first step': val('step') },
+      fill: stp.f ? text => { const ta = $(`[name="${stp.f}"]`, box); if (!ta) return; ta.value = text; grow(ta); ta.closest('.field') && ta.closest('.field').classList.add('glow'); } : null }; };
   box.addEventListener('click', async e => {
     const b = e.target.closest('[data-cf]'); if (!b) return; const t = b.dataset.cf;
     if (t === 'back') {
@@ -1145,6 +1151,7 @@ document.addEventListener('click', async e => {
     case 'selfview': if (S.selfView === el.dataset.v) return; S.selfView = el.dataset.v; return swapSelf(el.dataset.v);
     case 'nudge': { const pos = +el.dataset.pos; selectCircle(pos); return setTimeout(() => circleFlow(pos), 450); }
     case 'cflow': return circleFlow(+el.dataset.pos || S.circle);
+    case 'talk': return openTalk();
     case 'journey': return journeySheet();
     case 'feelings': return feelingsSheet(S.circle);
     case 'ab': return abSheet(byId(id));
@@ -1426,9 +1433,9 @@ function paintArea() { const w = $('.wants:not(.hopes)', tour), hw = $('.hopes',
   if (!idx.length) { if (nx) nx.remove(); k.textContent = 'Where to begin'; h.innerHTML = 'Where are you most drawn <em>to grow right now?</em>'; q.textContent = 'Choose the one that calls to you most.'; return; }
   if (!nx) btns.insertAdjacentHTML('beforeend', '<button class="btn primary" type="button" data-tour="hope-next">Next</button>');
   const say = idx.map(i => HOPE_SAY[i]);
-  k.textContent = 'What gives you hope';
-  h.innerHTML = idx.length === 1 ? `You’re hopeful about <em>${say[0]}.</em>` : 'You’re hopeful about <em>so much.</em>';
-  q.textContent = idx.length === 1 ? 'The Mystic Method holds your life in 5 circles. Yours is open: add a goal if one comes to mind.' : 'The Mystic Method holds your life in 5 circles. Yours are open: add a goal to any of them, if one comes to mind.';
+  k.textContent = 'What’s working';
+  h.innerHTML = 'Follow what’s <em>working.</em>';
+  q.textContent = `What’s working is your compass, even when the rest isn’t. Your life has 5 circles: ${idx.length === 1 ? 'the one that’s working is' : 'the ones that are working are'} open. Add a goal if one comes to mind.`;
   const kept = {}; $$('[name^="goal"]', hw).forEach(x => { kept[x.name] = x.value; });   // their goals stay if they come back
   hw.innerHTML = [1, 2, 3, 4, 5].map(c => { const open = hit.includes(c), g = kept['goal' + c] || '';
     return `<div class="cbox${open ? ' open hoped' : ''}" style="--c:${COL[c]}"><button type="button" class="cb-h" data-tour="cbox" aria-expanded="${open}"><span class="o">${c}</span><span class="cb-n"><small>Circle ${c}</small><b>${CIRC_SHORT[c - 1]}</b></span></button>
@@ -1448,7 +1455,7 @@ const SLIDES = [
     <div class="sugs feels">${[...FEELS_UP, ...FEELS_DOWN, 'Not sure'].map(f => `<button type="button" class="qchip" data-tour="feel" data-v="${f}"><i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>${f}</button>`).join('')}</div>
 `,
   () => `<div class="bg"><div class="river-bg"></div></div><small class="ok-k">Thank you</small><h1 class="ok-h">That’s worth <em>noticing.</em></h1>
-    <p class="ok-p">Alongside it, is there anything, even small, that feels good right now?</p>
+    <p class="ok-p">Alongside it, what’s working for you right now, even a little?</p>
     <div class="sugs okays">${OKAY.map(f => `<button type="button" class="qchip" data-tour="okay" data-v="${f}"><i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>${f}</button>`).join('')}</div>${gBtns('Next')}`,
   () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small class="area-k">Where to begin</small><h1 class="area-h">Where are you most drawn <em>to grow right now?</em></h1>
     <p class="area-p">Choose the one that calls to you most.</p>
@@ -1844,18 +1851,18 @@ tour.addEventListener('click', async e => {
     const lvl = n === 1 ? 0 : n <= 3 ? 1 : n <= 5 ? 2 : n <= 8 ? 3 : 4;
     /* every reply turns toward what’s ahead: what they’re excited and hopeful about */
     const REPLY = [
-      [['Beautiful', 'Hold on to <em>that feeling.</em>', 'It’s the energy we’ll build from. What’s got you excited about what’s ahead?'],
-       ['Thank you for being honest', 'Wherever you are is <em>a fine place to start.</em>', 'You don’t have to feel better to begin. When you look ahead, what are you hopeful about?']],
-      [['Beautiful', 'A good mix <em>to begin with.</em>', 'We’re always feeling more than one thing at once, and you’re carrying some lovely ones. What’s got you excited about what’s ahead?'],
-       ['Thank you', 'We all feel many things <em>at once.</em>', 'Every one of your feelings belongs. When you look ahead, what are you hopeful about?']],
-      [['Beautiful', 'So much is <em>alive in you.</em>', 'Most of us carry many feelings at once, all the time. Yours are leaning toward the light. What’s got you excited about what’s ahead?'],
-       ['Thank you', 'So much is <em>moving through you.</em>', 'That’s more common than you might think: most of us carry many feelings at once. Every one of them belongs. When you look ahead, what are you hopeful about?']],
-      [['Thank you', 'You’re feeling <em>a lot right now.</em>', 'That’s very human, and there’s real light in it. What’s got you excited about what’s ahead?'],
-       ['Thank you', 'That’s a lot <em>to hold.</em>', 'Thank you for letting yourself notice it all. You don’t have to sort it out first. When you look ahead, what are you hopeful about?']],
-      [['Thank you', 'All of it, <em>all at once.</em>', 'That’s honest, and more human than you might think. Even with everything, the light is winning. What’s got you excited about what’s ahead?'],
-       ['Thank you', 'All of it, <em>all at once.</em>', 'That’s honest, and more human than you might think. Every feeling belongs here. When you look ahead, what are you hopeful about?']]];
+      [['Beautiful', 'Hold on to <em>that feeling.</em>', 'It’s the energy we’ll build from. What’s working for you right now, even a little?'],
+       ['Thank you for being honest', 'Wherever you are is <em>a fine place to start.</em>', 'You don’t have to feel better to begin. What’s working for you right now, even a little?']],
+      [['Beautiful', 'A good mix <em>to begin with.</em>', 'We’re always feeling more than one thing at once, and you’re carrying some lovely ones. What’s working for you right now, even a little?'],
+       ['Thank you', 'We all feel many things <em>at once.</em>', 'Every one of your feelings belongs. What’s working for you right now, even a little?']],
+      [['Beautiful', 'So much is <em>alive in you.</em>', 'Most of us carry many feelings at once, all the time. Yours are leaning toward the light. What’s working for you right now, even a little?'],
+       ['Thank you', 'So much is <em>moving through you.</em>', 'That’s more common than you might think: most of us carry many feelings at once. Every one of them belongs. What’s working for you right now, even a little?']],
+      [['Thank you', 'You’re feeling <em>a lot right now.</em>', 'That’s very human, and there’s real light in it. What’s working for you right now, even a little?'],
+       ['Thank you', 'That’s a lot <em>to hold.</em>', 'Thank you for letting yourself notice it all. You don’t have to sort it out first. What’s working for you right now, even a little?']],
+      [['Thank you', 'All of it, <em>all at once.</em>', 'That’s honest, and more human than you might think. Even with everything, the light is winning. What’s working for you right now, even a little?'],
+       ['Thank you', 'All of it, <em>all at once.</em>', 'That’s honest, and more human than you might think. Every feeling belongs here. What’s working for you right now, even a little?']]];
     /* they only chose ‘Not sure’: meet that, gently */
-    let [k, h, q] = n ? REPLY[lvl][light ? 0 : 1] : ['Not sure', 'Not knowing is <em>a feeling too.</em>', 'It often means something is shifting underneath. You don’t need a name for it to begin. Is there anything, even small, that feels good right now?'];
+    let [k, h, q] = n ? REPLY[lvl][light ? 0 : 1] : ['Not sure', 'Not knowing is <em>a feeling too.</em>', 'It often means something is shifting underneath. You don’t need a name for it to begin. Is anything working for you right now, even a little?'];
     /* answer what they actually chose: their feelings, named back to them (up to four) */
     if (n) k = n <= 4 ? named.join(' · ') : named.slice(0, 3).join(' · ') + ` · and ${n - 3} more`;
     $('.ok-k', tour).textContent = k; $('.ok-h', tour).innerHTML = h; $('.ok-p', tour).textContent = q; return tourGo(1); }
@@ -2059,5 +2066,102 @@ if (['visionary', 'artist'].includes(qs.get('from'))) {
     if (b.dataset.arrive === 'back') { if (history.length > 1) history.back(); else location.href = 'https://midlife-mystic.com/'; return; }
     o.classList.remove('on'); setTimeout(() => o.remove(), 700); });
 }
+/* ---------- Talk it through: Mystica, the companion on every screen ----------
+   One button, always there: top right on the welcome and the circle journey (level with Back), bottom left in the app.
+   It opens her drawer. One conversation travels everywhere and is kept: on this phone always, and in their account once
+   they’ve signed in. She knows the screen they’re on and what they’ve shared, so she can help with what’s in front of them.
+   Each screen gives her an opening question and three easy answers (talkScreen below). */
+const TALK_KEY = 'mm-talk';
+const TALK = (() => { try { const t = JSON.parse(localStorage.getItem(TALK_KEY) || 'null'); if (t && Array.isArray(t.msgs)) return { ...t, ai: true }; } catch (e) {} return {}; })();
+let talkRemote = null, talkSaveT = 0;
+function talkKeep(th) {
+  const keep = { msgs: (th.msgs || []).slice(-80), turns: th.turns || 0, step: th.step || null, saveAsked: !!th.saveAsked };
+  try { localStorage.setItem(TALK_KEY, JSON.stringify(keep)); } catch (e) {}
+  if (!S.user || !client) return;
+  clearTimeout(talkSaveT); talkSaveT = setTimeout(() => client.from('mystica_threads').upsert({ user_id: S.user.id, msgs: keep.msgs, updated_at: nowIso() }).then(() => {}, () => {}), 900);
+}
+/* signed in: the longer of the two conversations wins, so nothing is lost moving between phones */
+async function talkLoad() {
+  if (!S.user || !client || talkRemote === S.user.id) return; talkRemote = S.user.id;
+  try { const { data } = await client.from('mystica_threads').select('msgs').eq('user_id', S.user.id).maybeSingle();
+    const far = (data && Array.isArray(data.msgs)) ? data.msgs : [];
+    if (far.length > (TALK.msgs || []).length) { TALK.msgs = far; TALK.turns = far.filter(m => m.role === 'user').length; TALK.saveAsked = true; talkKeep(TALK); }
+    else if ((TALK.msgs || []).length) talkKeep(TALK);
+  } catch (e) {}
+}
+/* what she knows about them: their own words from the welcome, and their lake once they’re in */
+function talkKnown() {
+  const k = [];
+  if (!tour.hidden) {
+    const feel = tourFeel.filter(f => f !== 'Not sure'); if (feel.length) k.push('How they feel today: ' + feel.join(', ') + '.');
+    else if (tourFeel.includes('Not sure')) k.push('They weren’t sure how they feel today.');
+    const work = $$('[data-tour="okay"].on', tour).map(x => x.dataset.v); if (work.length) k.push('What’s working for them, even a little: ' + work.join(', ') + '.');
+    [1, 2, 3, 4, 5].forEach(c => { const g = tval('goal' + c); if (g) k.push(`A goal in ${CIRC_SHORT[c - 1].toLowerCase()}: “${g}”.`); });
+    if (tval('old')) k.push(`Who they’ve been: “${one(tval('old'))}”.`); if (tval('new')) k.push(`Who they’re becoming: “${one(tval('new'))}”.`);
+  }
+  if (store && S.circles) {
+    S.circles.forEach(c => { const n = CIRC_SHORT[c.position - 1].toLowerCase();
+      if ((c.vision_lake || '').trim()) k.push(`Who they’re becoming in ${n}: “${one(c.vision_lake)}”.`);
+      if ((c.old_self || '').trim()) k.push(`Who they’ve been in ${n}: “${one(c.old_self)}”.`); });
+    (S.currents || []).filter(x => x.status === 'active').slice(0, 5).forEach(x => k.push(`Something they’re working toward: “${x.title}”.`));
+  }
+  return k.slice(0, 16);
+}
+/* the screen they’re on: what it’s for, her opening question, three easy answers, and where her words can go */
+function talkScreen() {
+  const cf = $('.cflow'); if (cf && cf._talk) return cf._talk();
+  const fill = name => text => { const ta = $(`[name="${name}"]`, tour); if (!ta) return; ta.value = text; grow(ta); const bx = ta.closest('.fbox'); if (bx) { bx.classList.add('glow'); setTimeout(() => bx.classList.remove('glow'), 900); } };
+  if (!tour.hidden) {
+    const sl = $('.slide.on', tour), h = sl && $('h1', sl) ? $('h1', sl).textContent.trim() : '';
+    const T = {
+      0: { key: 't-feel', label: 'How you feel', screen: 'the first screen of the welcome, asking how they feel right now, with feelings to tap.', prompt: 'However you’re feeling is welcome here. Want to tell me a little about today?', opts: ['It’s been a hard day', 'Honestly, I’m doing okay', 'I’m not sure how I feel'] },
+      1: { key: 't-work', label: 'What’s working', screen: 'a screen asking what’s working in their life right now, even a little (themselves, the people they love, something they’re creating, making a difference, their purpose).', prompt: 'Even when a lot isn’t working, something usually is, even a little. What’s one thing that’s going okay right now?', opts: ['Someone who’s there for me', 'I haven’t given up', 'Honestly, not much'] },
+      2: { key: 't-circles', label: 'Your circles', screen: 'a screen showing their life in 5 circles (me, my relationships, my work in the world, what I leave behind, why I’m here), where they can add a goal to any circle.', prompt: 'If one good thing could grow in your life this year, what would it be?', opts: ['Feeling like myself again', 'Closer with someone I love', 'Work that feels like me'] },
+      3: { key: 't-five', label: 'The 5 circles', screen: 'a screen explaining that the app helps them grow a vision for all 5 circles of their life together.', prompt: 'Which part of your life is asking for your attention most right now?', opts: ['Me, honestly', 'The people I love', 'My work'] },
+      4: { key: 't-old', label: 'Who you’ve been', screen: 'a screen asking who they’ve been: how the old them showed up.', form: 'past tense, starting with “I used to”', fill: fill('old'), prompt: 'Who you’ve been got you all the way here. What was that version of you carrying?', opts: ['More than anyone knew', 'Everyone else’s needs', 'A lot of fear'] },
+      5: { key: 't-new', label: 'Who you’re becoming', screen: 'a screen asking who they’re becoming, said as if it’s already true.', form: 'present tense, as if it’s already true, starting with “I’m”', fill: fill('new'), prompt: 'Let’s picture it already true. What’s one thing that feels different about you?', opts: ['I feel lighter', 'I trust myself', 'I like who I am'] },
+      6: { key: 't-reveal', label: 'Who you’re becoming', screen: 'a screen showing who they’ve been beside who they’re becoming, in their own words.', prompt: 'Seeing it side by side, what do you notice about yourself?', opts: ['I’ve come further than I thought', 'It feels possible', 'It feels far away'] },
+    }[tourAt];
+    return T || { key: 't-save', label: 'Saving your words', screen: 'a screen where they can save what they wrote and sign in with just their email.', prompt: 'You’ve shared a lot. How are you feeling about all of it?', opts: ['Proud of myself', 'A little exposed', 'Excited'] };
+  }
+  const c = S.circle ? circle(S.circle) : null, n = c ? CIRC_SHORT[c.position - 1].toLowerCase() : '';
+  return {
+    lake: { key: 'a-lake' + (S.circle || ''), label: c ? cname(c.position) : 'Your lake', screen: c ? `their lake, looking at the circle about ${n}: who they’ve been and who they’re becoming there.` : 'their lake: the 5 circles of their life.', prompt: c ? `What’s working in ${n} right now, even a little?` : 'What’s working in your life right now, even a little?', opts: ['More than I give it credit for', 'Not much, honestly', 'One small thing'] },
+    river: { key: 'a-river', label: 'Your river', screen: 'their river: the things they’re working toward, from where they are to where they want to be.', prompt: 'Which of these is closest to your heart right now?', opts: ['The one I keep putting off', 'The one that excites me', 'I’m not sure anymore'] },
+    today: { key: 'a-today', label: 'Today', screen: 'their today screen: what they’re focusing on today.', prompt: 'What would make today feel like a good day, even a small one?', opts: ['Getting one thing done', 'Feeling calm', 'Being kind to myself'] },
+    drops: { key: 'a-drops', label: 'Your drops', screen: 'their drops: small next steps toward what they want.', prompt: 'What’s one small step that would feel good to take?', opts: ['Something easy', 'The one I’ve been avoiding', 'I don’t know where to start'] },
+    ripples: { key: 'a-trees', label: 'Your trees', screen: 'their trees: what’s growing from what they’ve done.', prompt: 'Look how far you’ve come. What are you proud of lately?', opts: ['That I kept going', 'Something small', 'It’s hard to say'] },
+  }[S.tab] || { key: 'a-app', label: 'The Mystic Method', screen: 'the Mystic Method app.', prompt: 'What’s on your mind?', opts: ['How I’m feeling', 'Something I want', 'Something that’s hard'] };
+}
+function openTalk() {
+  if (!window.MysticaMoment) return; const scr = talkScreen();
+  track('talk_open', { screen: scr.key, resumed: !!(TALK.msgs && TALK.msgs.length) });
+  MysticaMoment.open({ mode: 'talk', thread: TALK, step: scr, buy: VG_BUY, signed: !!S.user, ctx: { pos: S.circle || tourCirc || 1 },
+    getCtx: () => { const s2 = talkScreen(); return { screen: s2.screen, step: { q: s2.q || (($('.slide.on h1', $('.cflow') || tour) || {}).innerText || '').replace(/\s+/g, ' '), form: s2.form || '' }, known: talkKnown(), answers: s2.answers || {} }; },
+    onUse: scr.fill || null, onChange: talkKeep,
+    onSave: async email => { if (!client) return { error: 'Not connected right now.' };
+      const first = !tour.hidden ? tourAnswers() : null; if (first) firstSet({ ...first, at: Date.now() });
+      const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, data: first ? { mm_first: { want: '', b: '', a: '', lake: '', old: one(first.old || ''), new: one(first.new || ''), circle: first.circle || 1 } } : {} } });
+      return error ? { error: error.message } : { ok: true }; } });
+}
+/* the button: its place follows the screen; it rests while her drawer is open */
+const talkBtn = document.createElement('button');
+talkBtn.type = 'button'; talkBtn.id = 'talk'; talkBtn.setAttribute('aria-label', 'Talk it through with Mystica');
+talkBtn.innerHTML = '<i class="tk-orb" aria-hidden="true"><i></i></i><span>Talk it through</span>';
+talkBtn.addEventListener('click', openTalk);
+document.body.appendChild(talkBtn);
+try { if (!localStorage.getItem(TALK_KEY)) talkBtn.classList.add('new'); } catch (e) {}
+function talkPlace() {
+  const html = document.documentElement, cf = $('.cflow'), inTour = !tour.hidden, top = inTour || cf;
+  talkBtn.hidden = !window.MysticaMoment || html.classList.contains('mys-open') || !top;   // in the app she lives in the header
+  talkBtn.classList.toggle('top', !!top);
+  if (cf) talkBtn.style.top = 'calc(16px + env(safe-area-inset-top, 0px))';
+  else if (top) { const sc = tour, bk = $('.slide.on [data-tour="g-back"], .slide.on [data-cf="back"], .slide.on [data-tour="f-back"]', sc), r = bk && bk.getBoundingClientRect();
+    talkBtn.style.top = (r && r.height && r.top > 40 && r.top < 200 ? r.top + (r.height - 40) / 2 : ((($('.tour-hdr', sc) || {}).offsetHeight || 64) + 20)) + 'px'; }
+  else talkBtn.style.top = '';
+  if (S.user) talkLoad();
+}
+setInterval(talkPlace, 350); talkPlace();
+
 start();
 })();
