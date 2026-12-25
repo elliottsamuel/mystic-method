@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.70';
+const VERSION = '0.71';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -527,10 +527,11 @@ function question(i) {
     ${q.tiles ? `<div class="tiles">${q.tiles.map(([t, ic], j) => `<button type="button" class="tile${t === v || (q.k === 'door' && (v === 'have') === t.startsWith('Doing more') && v) ? ' on' : ''}" data-pick="${esc(t)}" style="--d:${j * 70}ms"><i class="tic">${ICON[ic]}</i><b>${t}</b></button>`).join('')}</div>`
       : `<div class="picks" aria-live="polite">${opts(q) ? picks(q, v) : '<span class="pick-wait" aria-label="Mystica is thinking"><i></i><i></i><i></i></span>'}</div>`}
     <div class="mine"${own ? '' : ' hidden'}>
+      <p class="mine-hint">Tap one above to start from it, or say it all your way.</p>
       ${canTalk ? `<button class="mic" type="button" data-a="mic">${MIC}<span>Say it</span></button>` : ''}
       <label class="field"><textarea rows="3" maxlength="600" placeholder="${canTalk ? 'or type it here' : nm(q.ph)}" aria-label="${esc(q.kick)}">${esc(own ? v : '')}</textarea></label>
       <p class="note"></p></div>
-    ${own || q.tiles ? '' : `<button class="other" type="button" data-a="own">Something else? Say it your way</button>`}
+    ${own || q.tiles ? '' : `<button class="other" type="button" data-a="own">Want to say more? Use your own words</button>`}
   </section>` + (own ? foot('next', false) : ''); qPanel();
   const ta = app.querySelector('textarea');
   ta.addEventListener('input', () => { if (Math.random() < .35) sparkle(ta); app.querySelector('.field').classList.remove('bad'); app.querySelector('.note').classList.remove('on'); });
@@ -732,7 +733,8 @@ async function send(text) {
 /* ---------- taps ---------- */
 app.addEventListener('click', e => {
   const ixs = e.target.closest('.ix'); if (ixs && Date.now() - ixSwiped < 400) return; if (ixs && !e.target.closest('a,button,svg') && !IX[S.ip || 0].ask && !IX[S.ip || 0].play && !IX[S.ip || 0].door && !IX[S.ip || 0].pitch) { app.querySelector('[data-a=ix-next]')?.click(); return; }
-  const pk = e.target.closest('[data-pick]'); if (pk) { app.querySelectorAll('.pick,.tile').forEach(x => x.classList.toggle('on', x === pk)); react(); { const k = Q[S.at - 1].k; S.a[k] = k === 'door' ? (pk.dataset.pick.startsWith('Doing more') ? 'have' : 'new') : pk.dataset.pick; } flyStar(pk); return advance(S.at - 1); }
+  const pk = e.target.closest('[data-pick]'); if (pk && S.own && pk.classList.contains('pick')) { const ta = app.querySelector('.mine textarea'); if (ta) { ta.value = pk.dataset.pick + ' '; app.querySelectorAll('.pick').forEach(x => x.classList.toggle('on', x === pk)); const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; } }
+  if (pk) { app.querySelectorAll('.pick,.tile').forEach(x => x.classList.toggle('on', x === pk)); react(); { const k = Q[S.at - 1].k; S.a[k] = k === 'door' ? (pk.dataset.pick.startsWith('Doing more') ? 'have' : 'new') : pk.dataset.pick; } flyStar(pk); return advance(S.at - 1); }
   const c = e.target.closest('[data-chip]'); if (c) { const on = !c.classList.contains('on'); app.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.toggle('on', on); return; }
   const idea = e.target.closest('[data-idea]'); if (idea) { const ta = app.querySelector('textarea'); ta.value = idea.dataset.idea; const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; }
   const opt = e.target.closest('[data-opt]'); if (opt) return send(opt.dataset.opt);
@@ -776,7 +778,7 @@ app.addEventListener('click', e => {
     if (open && !kit.childElementCount) pfLoad().then(({ k, m }) => { pfCtl = k.mountChoices(kit, { draw: f => m.avatarSvg(f), start: S.pface, onChange: x => { S.pface = x; pfPaint(); } }); });
     if (open) ev('persona_edit'); return; }
   if (a === 'pf-namepick') { const inp = app.querySelector('.pf-name input'); const pool = NAMES.filter(n => n !== inp.value); inp.value = pool[Math.floor(Math.random() * pool.length)]; inp.dispatchEvent(new Event('input')); const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; }
-  if (a === 'own') { S.own = Q[S.at - 1].k; question(S.at - 1); typeOn(); return; }
+  if (a === 'own') { const q = Q[S.at - 1]; S.own = q.k; question(S.at - 1); const ta = app.querySelector('.mine textarea'), sel = app.querySelector('.pick.on'); if (ta && !ta.value && sel) ta.value = sel.dataset.pick + ' '; typeOn(); return; }
   if (a === 'next') {
     const i = S.at - 1, v = readQ(i);
     if (!v) { const f = app.querySelector('.field'); f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); const n = app.querySelector('.note'); n.textContent = Q[i].need || 'A few words is plenty.'; n.classList.add('on'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
