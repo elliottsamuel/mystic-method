@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.46';
+const VERSION = '0.47';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -76,6 +76,26 @@ function react() {
   document.body.append(z); setTimeout(() => z.remove(), 1300); if (navigator.vibrate) navigator.vibrate(6);
 }
 if (location.hostname === 'localhost') setTimeout(() => { window.__S = S; window.__render = render; });
+/* her song: asked for on the first page, then a small sound-wave under the logo to pause or play. Fades in and out, and sits lower once the game and the call begin */
+const song = (() => { let au = null, want = 0, raf = 0, playing = false;
+  const el = () => au || (au = Object.assign(new Audio('/img/mystica-song.m4a'), { loop: true, preload: 'auto', volume: 0 }));
+  const level = () => (!S.won || !S.intro) && !(S.won && S.seen) ? .55 : .2;
+  const fade = (to, then) => { cancelAnimationFrame(raf); const a = el(), v0 = a.volume, t0 = performance.now();
+    const st = now => { const k = Math.min(1, (now - t0) / 1100); a.volume = Math.max(0, Math.min(1, v0 + (to - v0) * k)); if (k < 1) raf = requestAnimationFrame(st); else if (then) then(); }; raf = requestAnimationFrame(st); };
+  const api = {
+    on: () => playing,
+    play() { const a = el(); want = level(); a.play().then(() => { playing = true; fade(want); api.paint(); }).catch(() => { playing = false; api.paint(); }); },
+    stop() { playing = false; fade(0, () => el().pause()); api.paint(); },
+    duck() { if (playing && Math.abs(level() - want) > .01) { want = level(); fade(want); } },
+    paint() { let b = document.querySelector('.snd'); if (!S.snd) { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement('button'); b.className = 'snd'; b.type = 'button'; b.innerHTML = '<i></i><i></i><i></i><i></i>'; document.body.append(b);
+        b.onclick = () => { if (playing) { S.snd = 'off'; api.stop(); } else { S.snd = 'on'; api.play(); } keep(); ev('song_toggle_' + S.snd); }; }
+      b.classList.toggle('on', playing); b.setAttribute('aria-label', playing ? 'Pause Mystica’s song' : 'Play Mystica’s song');
+      const av = document.querySelector('.brand .lg-av')?.getBoundingClientRect(); if (av) { b.style.left = (av.left + av.width / 2) + 'px'; b.style.top = (av.bottom + 8) + 'px'; } } };
+  /* a returning visitor who left it on: phones need a tap first, so the first tap anywhere brings it back */
+  addEventListener('pointerdown', () => { if (S.snd === 'on' && !playing && !api.tried) { api.tried = true; api.play(); } }, { capture: true });
+  return api; })();
+
 function fitInk() { requestAnimationFrame(() => app.querySelectorAll('.ix-bub,.ix-cap,.ix-side').forEach(el => { el.style.transition = 'none'; el.style.width = ''; const w0 = el.offsetWidth, h0 = el.offsetHeight; let lo = 60, hi = w0;
   while (hi - lo > 2) { const m = (lo + hi) >> 1; el.style.width = m + 'px'; if (el.offsetHeight > h0) lo = m; else hi = m; } el.style.width = hi + 'px'; void el.offsetWidth; el.style.transition = ''; })); }
 function render() {
@@ -93,7 +113,7 @@ function render() {
   else snapshot();
   const key = onCall ? 'call' : S.paid && !S.meet?.startsWith?.('ask') ? 'paid' : null;
   if (key && S.tb !== key && S.left > 0) { S.tb = key; keep(); timeBadge(); }
-  typeOn(); runClock(); fitInk();
+  typeOn(); runClock(); fitInk(); song.duck(); requestAnimationFrame(() => song.paint());
 }
 /* the time you have, called out as a badge in the middle; you start it yourself, then it settles into the timer */
 function timeBadge() {
@@ -122,7 +142,7 @@ const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 /* ---------- first: Mystica tells you a story, comic-book style (draft words: Mystic shapes these) ---------- */
 const IX = [
-  { img: 'hello', say: 'Hi. I’m <b>Mystica.</b>', sub: 'I’ve been hoping you’d find your way here.', you: 'Me? Why?' },
+  { img: 'hello', say: 'Hi. I’m <b>Mystica.</b>', sub: 'Would you like to hear my song?', song: true, more: 'I’ve been hoping you’d find your way here.', you2: 'Me? Why?' },
   { img: 'secret', say: 'Because of who you might be.', sub: 'Let me tell you a secret.', you: 'What is it?' },
   { img: 'stars', cap: 'A long time ago…', say: 'Some of the stars got curious about Earth.', you: 'Then what happened?', more: 'They came down to see it up close.', you2: 'And then?' },
   { img: 'squint', cap: 'There was just one problem…', say: 'To regular earthlings, their light was blinding.', you: 'What did they say?', side: 'Too much! Too bright! Tone it down!', you2: 'Oh no. What did they do?' },
@@ -146,7 +166,7 @@ function intro() {
         <p class="ix-cap rule">Land your star in the middle of the lake and win <b>${NUM[MINUTES]} minutes</b> with me.</p>
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep go" type="button" data-a="ix-play">Let’s play ${ARROW}</button></span></div></div>`
     : `<div class="ix-say${p.ask ? ' ask' : ''}">${p.cap ? `<p class="ix-cap">${p.cap}</p>` : ''}<p class="ix-bub">${p.more && S.ib ? p.more : p.say}${p.sub ? `<small>${p.sub}</small>` : ''}</p>${p.side && S.ib ? `<p class="ix-side">${p.side}</p>` : ''}
-        <div class="ix-you">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : '<span></span>'}<span class="ix-reps">${p.ask ? `<button class="ix-rep soft" type="button" data-a="ix-maybe">I’m not sure</button><button class="ix-rep" type="button" data-a="ix-yes">Yes, there is</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${(p.more || p.side) && S.ib ? p.you2 : p.you}</button>`}</span></div></div>`}
+        <div class="ix-you">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : '<span></span>'}<span class="ix-reps">${p.song && !S.ib ? `<button class="ix-rep soft" type="button" data-a="song-no">Not now</button><button class="ix-rep" type="button" data-a="song-yes">Yes, play it ♪</button>` : p.ask ? `<button class="ix-rep soft" type="button" data-a="ix-maybe">I’m not sure</button><button class="ix-rep" type="button" data-a="ix-yes">Yes, there is</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${(p.more || p.side) && S.ib ? p.you2 : p.you}</button>`}</span></div></div>`}
   </section>`;
   const nx = IX[i + 1]; if (nx) { const im = new Image(); im.src = `/img/comic/${nx.img}.webp`; }
   if (i === 0) ev('intro_seen');
@@ -161,7 +181,7 @@ function ixBeat(on) { const p = IX[S.ip || 0], bub = app.querySelector('.ix-say 
     bub.animate([{ transform: `rotateX(${-80 * dir}deg) scale(.9)`, opacity: 0 }, { transform: `rotateX(${8 * dir}deg) scale(1.03)`, opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1.2)' }); };
   if (p.side) { if (on) { bub.insertAdjacentHTML('afterend', `<p class="ix-side">${p.side}</p>`); fitInk(); } else { const sd = app.querySelector('.ix-side'); if (sd) sd.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.5) rotate(-8deg)' }], { duration: 220, easing: 'ease-in' }).onfinish = () => sd.remove(); } }
   if (b) { b.style.opacity = 0; setTimeout(() => { b.textContent = on ? p.you2 : p.you; b.style.opacity = ''; b.animate([{ opacity: 0, transform: `translateX(${20 * dir}px) scale(.8)` }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, 380); } }
-function ixGo(d) { if (d < 0 && S.ib) return ixBeat(0); const n = Math.max(0, Math.min(IX.length - 1, (S.ip || 0) + d)); if (n === (S.ip || 0) || ixBusy) return; ixBusy = true; S.ib = 0;
+function ixGo(d) { if (d < 0 && S.ib) { if (IX[S.ip || 0].song) { S.ib = 0; keep(); return render(); } return ixBeat(0); } const n = Math.max(0, Math.min(IX.length - 1, (S.ip || 0) + d)); if (n === (S.ip || 0) || ixBusy) return; ixBusy = true; S.ib = 0;
   const sec = app.querySelector('.ix'); if (sec) sec.classList.add(d > 0 ? 'leave' : 'leaveb');
   setTimeout(() => { ixFrom = S.ip || 0; ixDir = d; S.ip = n; keep(); ixBusy = false; render(); }, sec ? 230 : 0); }
 /* swipe through the pages: left for the next, right to go back (never past the question unanswered) */
@@ -595,6 +615,10 @@ app.addEventListener('click', e => {
   if (a === 'ix-next') { const p = IX[S.ip || 0];
     if ((p.more || p.side) && !S.ib) return ixBeat(1);
     return ixGo(1); }
+  if (a === 'song-yes' || a === 'song-no') { const p = IX[S.ip || 0]; S.snd = a === 'song-yes' ? 'on' : 'off'; keep(); if (S.snd === 'on') song.play(); song.paint(); ev('song_' + S.snd);
+    const reps = app.querySelector('.ix-reps'); ixBeat(1); if (reps) { reps.style.opacity = 0; setTimeout(() => { reps.innerHTML = `<button class="ix-rep" type="button" data-a="ix-next">${p.you2}</button>`; reps.style.opacity = '';
+      reps.firstChild.animate([{ opacity: 0, transform: 'translateX(20px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, 380); } return; }
+  if (a === 'snd') { if (song.on()) { S.snd = 'off'; song.stop(); } else { S.snd = 'on'; song.play(); } keep(); song.paint(); ev('song_toggle_' + S.snd); return; }
   if (a === 'ix-back') return ixGo(-1);
   if (a === 'ix-yes' || a === 'ix-maybe') { S.dream = a === 'ix-yes' ? 'yes' : 'maybe'; ev('intro_' + S.dream); return ixGo(1); }
   if (a === 'ix-play') { ixFrom = -1; S.intro = true; ev('intro_play'); return render(); }
@@ -629,7 +653,7 @@ else render();
 (() => {
   const dr = document.createElement('div'); dr.className = 'secret'; dr.setAttribute('aria-hidden', 'true'); dr.textContent = 'v' + VERSION; document.body.append(dr);
   let y0 = null, x0 = 0, swiped = false, t = 0, onBrand = false;
-  const open = on => { const av = document.querySelector('.brand .lg-av')?.getBoundingClientRect(); if (on && av) { dr.style.left = (av.left + av.width / 2) + 'px'; dr.style.top = (av.bottom + 6) + 'px'; } dr.classList.toggle('on', on); dr.setAttribute('aria-hidden', String(!on)); clearTimeout(t); if (on) { ev('secret'); t = setTimeout(() => open(false), 4000); } };
+  const open = on => { const av = document.querySelector('.brand .lg-av')?.getBoundingClientRect(); if (on && av) { dr.style.left = (av.left + av.width / 2) + 'px'; dr.style.top = (av.bottom + (document.querySelector('.snd') ? 40 : 6)) + 'px'; } dr.classList.toggle('on', on); dr.setAttribute('aria-hidden', String(!on)); clearTimeout(t); if (on) { ev('secret'); t = setTimeout(() => open(false), 4000); } };
   document.addEventListener('pointerdown', e => { y0 = e.clientY; x0 = e.clientX; swiped = false; onBrand = !!e.target.closest('.brand');
     if (e.target.closest('.brand')) e.target.closest('.brand').addEventListener('dragstart', d => d.preventDefault(), { once: true }); }, true);
   document.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0, flat = Math.abs(e.clientX - x0) < 60;
