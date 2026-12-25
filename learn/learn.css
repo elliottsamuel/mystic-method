@@ -1429,3 +1429,7 @@ html.embed-story,html.embed-story body{background:#000!important}
 /* beta sits on the same line as its label, centred on the letters rather than floating above them */
 small:has(>.beta){display:flex;align-items:center;gap:7px}
 small>.beta{margin:0;padding:3px 6px 2px;line-height:1;vertical-align:0;flex:none;position:relative;top:-.5px}
+
+/* the love coach, full height under the bar */
+.love-frame{position:fixed;left:0;right:0;bottom:0;top:var(--bar-h,64px);width:100%;height:calc(100% - var(--bar-h,64px));border:0;background:#000;z-index:5}
+html.on-love,html.on-love body{overflow:hidden;background:#000}

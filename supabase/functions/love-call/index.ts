@@ -1,4 +1,4 @@
-// Love call (secret, staging): a FaceTime-style call with an AI love coach who helps people feel good about themselves
+// Love coach (inside Mystic Meadow, for accounts it’s switched on for): a FaceTime-style call with an AI love coach who helps people feel good about themselves
 // and love themselves, especially through hard feelings and shame.
 // POST { messages: [{ role: "user" | "assistant", text }] }  ->  { say, options: [3–4 short replies they could tap], care? }
 // care: true when someone may be in danger; the page then keeps crisis support on screen.
@@ -56,8 +56,15 @@ Deno.serve(async req => {
   if (!Deno.env.get("ANTHROPIC_API_KEY")) return out({ error: "not_ready" }, 503);
   const body = await req.json().catch(() => ({}));
 
+  // only a signed-in account that an admin has switched the love coach on for
+  const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const { data: u } = jwt ? await admin.auth.getUser(jwt) : { data: { user: null } };
+  if (!u?.user) return out({ error: "sign_in" }, 401);
+  const { data: ent } = await admin.from("entitlements").select("product").eq("user_id", u.user.id).eq("product", "love").maybeSingle();
+  if (!ent) return out({ error: "not_on" }, 403);
+
   const day = new Date().toISOString().slice(0, 10);
-  const who = await sha(req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown");
+  const who = await sha(u.user.id);
   const { data: rows } = await admin.from("mystica_moments").select("visitor,replies").eq("day", day).in("visitor", [who, "*"]);
   const mine = rows?.find(r => r.visitor === who)?.replies || 0, all = rows?.find(r => r.visitor === "*")?.replies || 0;
   if (mine >= PER_VISITOR || all >= ALL_VISITORS) return out({ error: "resting" }, 429);
