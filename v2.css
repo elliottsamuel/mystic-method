@@ -1437,7 +1437,7 @@ p,li,.state,.feel{text-wrap:pretty}
 .tour .slide h1 em{text-shadow:0 2px 22px rgba(8,10,22,.75),0 1px 4px rgba(8,10,22,.6)}
 .tour .slide h1 em{text-shadow:0 0 26px rgba(8,10,22,.9),0 2px 8px rgba(8,10,22,.7),0 1px 2px rgba(8,10,22,.5)}
 /* the paper foot on every step */
-.tour.footed:not(.typing) .slide .infoot{display:none}
+.tour:not(.typing) .slide .infoot{display:none}
 .tour.footed:not(.typing) .slide:not([data-i="0"]){padding-bottom:calc(var(--foot-h,112px) + 14px)}
 .tour.typing .tour-foot{transform:translateY(110%);opacity:0;pointer-events:none}
 .tour-foot.nobtn > .btn{display:none}
@@ -1447,10 +1447,28 @@ p,li,.state,.feel{text-wrap:pretty}
 .slide.on>.wants .clar:nth-child(1){transition-delay:.32s}.slide.on>.wants .clar:nth-child(2){transition-delay:.42s}.slide.on>.wants .clar:nth-child(3){transition-delay:.52s}
 .slide.on>.wants .clar:nth-child(4){transition-delay:.62s}.slide.on>.wants .clar:nth-child(5){transition-delay:.72s}
 /* with the paper foot carrying the button, the step's own button row takes no room, so the words sit snug on the foot */
-.tour.footed:not(.typing) .slide .btns:has(.infoot){display:none}
+.tour:not(.typing) .slide .btns:has(.infoot){display:none}
 /* each circle's note wears that circle's colour */
 .ctoast{background:color-mix(in srgb,var(--c) 30%,rgba(16,18,34,.94));border-color:color-mix(in srgb,var(--c) 70%,transparent);box-shadow:0 8px 26px -10px var(--c)}
 /* the words rest snug on the paper foot, like every other step */
-.tour.footed:not(.typing) .slide:not([data-i="0"]):has(.btns .infoot){padding-bottom:calc(var(--foot-h,100px) + 10px)}
-.tour.footed:not(.typing) .slide:has(>.btns .infoot)>:nth-last-child(2){margin-bottom:0}
+.tour:not(.typing) .slide:not([data-i="0"]):has(.btns .infoot){padding-bottom:calc(var(--foot-h,100px) + 10px)}
+.tour:not(.typing) .slide:has(>.btns .infoot)>:nth-last-child(2){margin-bottom:0}
 @media (max-height:700px){.slide>.cdia{margin-bottom:6px}.slide:has(>.cdia)>h1{font-size:clamp(28px,8.4vw,34px)}}
+/* “Or talk it through”: a short scene that plays itself, then the invitation */
+.vgp .mys-row.solo{justify-content:center;margin:6px 0 22px}
+.vgp h2{text-align:center;text-wrap:balance}
+.vg-scene{margin:20px 0 18px;min-height:178px}
+.vgp[data-ctx=old] .c-new,.vgp[data-ctx=new] .c-old{display:none}
+.vg-scene .chat{margin:0}
+.vg-scene .chat p{opacity:0;transform:translateY(10px) scale(.97)}
+.vgp.up .vg-scene .chat p{animation:vgBub .55s cubic-bezier(.16,1,.3,1) forwards}
+.vgp.up .vg-scene .chat p:nth-child(1){animation-delay:.6s}
+.vgp.up .vg-scene .chat p:nth-child(2){animation-delay:1.9s}
+.vgp.up .vg-scene .chat p:nth-child(3){animation-delay:3.3s}
+@keyframes vgBub{to{opacity:1;transform:none}}
+.vgp .vg-lead{text-wrap:pretty}
+.vgp .vg-offer .vg-k{display:block;margin:0 0 6px}
+.vg-keep{display:block;margin:18px auto 0;padding:10px 16px;border:0;background:none;color:rgba(238,241,247,.7);font:400 15px var(--sans)}
+@media (prefers-reduced-motion:reduce){.vg-scene .chat p{opacity:1;transform:none}.vgp.up .vg-scene .chat p{animation:none}}
+/* room between “That’s who you’re becoming.” and the card */
+.slide>h1+.selfcard.pcard.first{margin-top:18px}

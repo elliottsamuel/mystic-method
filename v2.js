@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.39';
+const VERSION = 'v1.44';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1136,6 +1136,10 @@ const SELF_SUG = {
        new: ['Honest and close', 'Valued for who I am', 'Saying what I mean', 'Respected and trusted', 'Surrounded by the right people'] },
   3: { old: ['Believing my impact is small', 'Playing small', 'Waiting for permission', 'Busy but not fulfilled', 'Hiding my real gifts'],
        new: ['Making a bigger impact than I imagined', 'Trusting that my work matters', 'Sharing my gifts boldly', 'Leading from who I am', 'Paid well for my gifts'] } };
+const SUG_SAY = {
+  'At home in my body': 'I’m at home in my body', 'Trusting myself': 'I trust myself', 'Rested and clear': 'I’m rested and clear', 'Kind to myself': 'I’m kind to myself', 'Doing what lights me up': 'I’m doing what lights me up',
+  'Honest and close': 'I’m honest and close', 'Valued for who I am': 'I’m valued for who I am', 'Saying what I mean': 'I say what I mean', 'Respected and trusted': 'I’m respected and trusted', 'Surrounded by the right people': 'I’m surrounded by the right people',
+  'Making a bigger impact than I imagined': 'I’m making a bigger impact than I imagined', 'Trusting that my work matters': 'I trust that my work matters', 'Sharing my gifts boldly': 'I share my gifts boldly', 'Leading from who I am': 'I lead from who I am', 'Paid well for my gifts': 'I’m paid well for my gifts' };
 const sugChips = (k, pos) => (SELF_SUG[pos] || SELF_SUG[1])[k].map(t => `<button type="button" class="qchip sug" data-tour="sug" data-f="${k}" data-s="${esc(t)}"><i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>${esc(t)}</button>`).join('');
 /* the voice guide, coming January 2027: a button beside the words, and a page that tells them about it */
 const MYSTICA = (() => { const q = new URLSearchParams(location.search).get('mystica'); if (q != null) { try { localStorage.setItem('mm-mystica', q || '1'); } catch (e) {} } try { return localStorage.getItem('mm-mystica'); } catch (e) { return q; } })();
@@ -1157,20 +1161,21 @@ function reditHtml() { return `<div class="qposter vgp redit" aria-hidden="true"
   <div class="askbox">${field({ name: 're', ph: '', tone: 'lk', tall: true })}<button type="button" class="vg-btn" data-tour="vguide"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"/></svg><span>Make it even bigger with Mystica</span><em>Soon</em></button></div>
   <div class="btns"><button class="btn" type="button" data-tour="re-close">Back</button><button class="btn primary" type="button" data-tour="re-save">Save</button></div>
 </div></div></div>`; }
-function vgHtml() { return `<div class="qposter vgp" aria-hidden="true"><div class="qp-in"><button class="qp-x" type="button" data-tour="vg-close" aria-label="Close">×</button><div class="vg-body">
-  <small class="vg-k">Coming January 2027</small><h2>Your biggest vision deserves <em>a believer.</em></h2>
-  <p class="vg-lead">Most people never have someone in their corner who truly believes they can do the biggest thing they can imagine. Mystica does.</p>
-  <div class="mys-row"><div class="mys" aria-hidden="true"><i class="mys-orb"></i><i class="mys-s s1">✦</i><i class="mys-s s2">✧</i><i class="mys-s s3">✦</i><i class="mys-s s4">✧</i></div>
-  <p><b>Meet Mystica,</b> your biggest cheerleader. Bring her your most ambitious visions and wildest ideas. She’ll help you make them bigger, then help you make them real.</p></div>
-  <ul class="vg-wins"><li><b>Stretch the vision.</b> “What if there’s an even bigger version of this?”</li><li><b>Clarify your marketing.</b> Who it’s for, and how to talk about it so they feel it.</li><li><b>Shape the experience.</b> What to build, and how it should feel for the people you serve.</li></ul>
-  <div class="chats"><small class="vg-k">A taste of it</small>
-  <div class="chat"><p class="u">I want to run a pottery workshop in my garage.</p><p class="m">Love it. Picture a year from now, going better than you dared hope. Who’s there?</p><p class="u">Honestly? People flying in for a weekend retreat.</p><p class="m">Then the garage is the first version of that retreat. Let’s design it that way from day one. Who’s your first guest?</p></div>
-  <div class="chat"><p class="u">I’m starting a small newsletter about grief.</p><p class="m">What would it mean to someone who finds it on their hardest night?</p><p class="u">It might be the only thing that helps.</p><p class="m">Then it isn’t small. What if it became the place people find each other?</p></div></div>
-  <p class="vg-cred">Built on Mystic’s 25 years helping businesses of every size figure out what to build and how to talk about it.</p>
-  <p class="vg-price">$50 a month when it opens.</p>
-  <div class="vg-offer"><b>Founding offer</b><p>Pre-order now and get your whole first year for $50. The Mystic Method course ($500) is included.</p>
+/* “Or talk it through”: they’re mid-sentence about themselves and short of words. Meet them right there:
+   a little scene plays on its own (someone just as stuck, Mystica asking the one question that opens it up),
+   then the invitation. Few words, big orb, one pink button, and an easy way back to writing. */
+function vgHtml() { return `<div class="qposter vgp" data-ctx="old" aria-hidden="true"><div class="qp-in"><button class="qp-x" type="button" data-tour="vg-close" aria-label="Close">×</button><div class="vg-body">
+  <div class="mys-row solo"><div class="mys" aria-hidden="true"><i class="mys-orb"></i><i class="mys-s s1">✦</i><i class="mys-s s2">✧</i><i class="mys-s s3">✦</i><i class="mys-s s4">✧</i></div></div>
+  <h2>Lost for words? <em>Talk it through.</em></h2>
+  <div class="vg-scene">
+    <div class="chat c-old"><p class="u">I don’t know… I’ve just been busy.</p><p class="m">Busy doing what, and mostly for who?</p><p class="u">Honestly? Taking care of everyone but me.</p></div>
+    <div class="chat c-new"><p class="u">I just want to feel more alive.</p><p class="m">Picture a day you feel that way. What are you doing?</p><p class="u">Making things. Out loud, with people.</p></div>
+  </div>
+  <p class="vg-lead"><b>Mystica</b> listens, asks the right question, and helps you find your words. Then she cheers you on as you live them.</p>
+  <div class="vg-offer"><small class="vg-k">Arriving January · Founding offer</small><p>Your first year for $50, with the Mystic Method course included.</p>
   <a class="btn primary" href="${VG_BUY}" target="_blank" rel="noopener" data-tour="vg-buy">Pre-order for $50</a></div>
-  <form class="vg-form" novalidate><p>Or we’ll let you know when it opens.</p><div class="vg-row"><div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email"></div><button class="btn" type="submit">Notify me</button></div><p class="micnote"></p></form>
+  <form class="vg-form" novalidate><p>Or get a note when she arrives.</p><div class="vg-row"><div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email"></div><button class="btn" type="submit">Notify me</button></div><p class="micnote"></p></form>
+  <button class="vg-keep" type="button" data-tour="vg-close">Keep writing</button>
 </div></div></div>`; }
 /* tapping a chip: a check slips in, the chip swells and settles, and its neighbours spring over to make room */
 function chipFlip(b, on) {
@@ -1363,7 +1368,7 @@ const FLOW = [
     ${signed ? `<div class="btns"><button class="btn" type="button" data-tour="f-back">Back</button><button class="btn primary" data-tour="f-save">Add it to my lake</button></div>`
     : `<form id="tourForm" novalidate><p class="f-lede">Enter your email and we’ll send you a link to sign in. No password, nothing to download. Your answers are saved to your account, and your other 4 circles will be ready when you are.</p>
     <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
-    <label class="mini-opt"><input type="checkbox" name="mini"><span>Also send me the free 5-day mini course: one short email a day to get clear on what I want in 2027.</span></label>
+    <label class="mini-opt"><input type="checkbox" name="mini"><span>Also send me the free 5-day course: get clear on 2027.</span></label>
     <p class="micnote" id="tourNote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn" type="button" data-tour="f-back">Back</button><button class="btn primary" type="submit">Save and step in</button></div></form>`}`,
 ];
 /* the earlier guided flow (clarity, dream, heroes), kept for when it returns inside the app */
@@ -1536,8 +1541,8 @@ function tourGo(i) {
    and pressing it presses that one, so every step keeps its own logic. */
 function footFor(ft) {
   const sl = $(`.slide[data-i="${tourAt}"]`, tour), fb = $('.tour-foot > .btn', ft);
-  $$('.infoot', tour).forEach(x => x.classList.remove('infoot'));
   if (tourAt === 0) { fb.dataset.tour = 'feel-next'; softText(fb, 'Next'); ft.classList.remove('gone'); tour.classList.add('footed'); return; }
+  $$('.slide .btns .btn.primary', tour).forEach(x => x.classList.add('infoot'));   // every step's own button stays tucked away from the start, so none flashes in as a step arrives
   const own = sl && ($('.btns .btn.primary', sl) || $('button[type=submit].primary', sl));
   /* steps without a bottom button (tapping a choice moves you on) have no foot at all */
   tour.classList.toggle('footed', !!own); ft.classList.toggle('gone', !own);
@@ -1548,7 +1553,12 @@ function closeTour() { clearInterval(tourCycle); document.documentElement.classL
   tour.classList.add('leaving'); setTimeout(() => { tour.hidden = true; tour.classList.remove('leaving'); }, 560); }
 /* while they type, the paper foot steps aside and the step’s own button comes back beside the field */
 tour.addEventListener('focusin', e => { if (e.target.matches('textarea,input') && e.target.closest('.slide') && matchMedia('(pointer: coarse)').matches) tour.classList.add('typing'); });   // phones only: a computer has no keyboard to make room for
-tour.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (!(a && a.matches('textarea,input') && tour.contains(a))) tour.classList.remove('typing'); }, 120));
+/* a tap on the step's own button while typing must land: the keyboard closing can't tuck that button away mid-tap */
+let tapBtnAt = 0;
+tour.addEventListener('pointerdown', e => { if (e.target.closest('.slide .btns button, .slide form button')) tapBtnAt = Date.now(); }, true);
+const untype = () => { const a = document.activeElement; if (a && a.matches('textarea,input') && tour.contains(a)) return;
+  if (Date.now() - tapBtnAt < 700) return setTimeout(untype, 250); tour.classList.remove('typing'); };
+tour.addEventListener('focusout', () => setTimeout(untype, 120));
 tour.addEventListener('focusin', e => { if (e.target.matches('input') && kbGuess && vv && innerHeight - vv.height < 60) tour.style.height = (innerHeight - kbGuess) + 'px'; });
 tour.addEventListener('mousedown', e => { if (e.target.closest('button,label.mini-opt') && document.activeElement && document.activeElement.matches('input')) e.preventDefault(); });
 const tval = n => (($(`[name="${n}"]`, tour) || {}).value || '').trim();
@@ -1599,7 +1609,7 @@ tour.addEventListener('click', async e => {
     const nil = $('[data-tour="okay"][data-v="Nothing right now"]', tour); nil.hidden = light; if (light) { nil.classList.toggle('on', false); $('.ok-care', tour).hidden = true; }
     $('.ok-k', tour).textContent = k; $('.ok-h', tour).innerHTML = h; $('.ok-p', tour).textContent = q; return tourGo(1); }
   /* a suggestion goes into their words, or comes back out; they can write around it */
-  if (t === 'sug') { const ta = $(`[name="${b.dataset.f}"]`, tour), ph = b.dataset.s; if (!ta) return;
+  if (t === 'sug') { const ta = $(`[name="${b.dataset.f}"]`, tour), ph = (b.dataset.f === 'new' && SUG_SAY[b.dataset.s]) || b.dataset.s; if (!ta) return;
     const parts = ta.value.split(/\.\s*/).map(x => x.trim()).filter(Boolean), at = parts.findIndex(x => x.toLowerCase() === ph.toLowerCase());
     if (at >= 0) parts.splice(at, 1); else parts.push(ph);
     ta.value = parts.length ? parts.join('. ') + '.' : ''; grow(ta); chipFlip(b, at < 0);
@@ -1610,7 +1620,7 @@ tour.addEventListener('click', async e => {
     $$('.vgp.up', tour).forEach(v => { v.classList.toggle('up', false); v.setAttribute('aria-hidden', 'true'); });
     window.Mystica && Mystica.open({ preview: MYSTICA === 'preview', token: async () => { const { data } = await client.auth.getSession(); return data.session && data.session.access_token; },
       onSave: () => { toast('Save your answers first, then Mystica is ready for you.'); tourGo(ADS); } }); return; }
-  if (t === 'vguide') { const v = $('.vgp:not(.redit)', tour); stopMic(); if (document.activeElement) document.activeElement.blur(); v.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => v.classList.add('up')); if (window.mmTrack) mmTrack('voice_guide_open'); return; }
+  if (t === 'vguide') { const v = $('.vgp:not(.redit)', tour); v.dataset.ctx = !b.closest('.redit') && b.closest('.slide') && $('textarea[name=old]', b.closest('.slide')) ? 'old' : 'new'; const sc = $('.vg-body', v); if (sc) sc.scrollTop = 0; stopMic(); if (document.activeElement) document.activeElement.blur(); v.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => v.classList.add('up')); if (window.mmTrack) mmTrack('voice_guide_open'); return; }
   /* the reveal: tap a line to change it or say more; Mystica can help it grow */
   if (t === 'r-edit') { const f = b.dataset.f, v = $('.redit', tour), ta = $('[name="re"]', v); v.dataset.f = f;
     $('.re-k', v).textContent = f === 'old' ? 'Who I’ve been' : 'Who I’m becoming';
@@ -1623,7 +1633,7 @@ tour.addEventListener('click', async e => {
     if (t === 're-save') { const nv = $('[name="re"]', v).value.trim(), src = $(`[name="${f}"]`, tour);
       if (nv && src) { src.value = nv; softText($(f === 'old' ? '.r-old' : '.r-new', tour), one(nv)); } }
     v.classList.remove('up'); v.setAttribute('aria-hidden', 'true'); return; }
-  if (t === 'foot-next') { const own = $('.infoot', tour); if (own) own.click(); return; }
+  if (t === 'foot-next') { const own = $(`.slide[data-i="${tourAt}"] .infoot`, tour); if (own) own.click(); return; }
   if (t === 'of-close') { const v = $('.offer', tour); v.classList.remove('up'); v.setAttribute('aria-hidden', 'true'); return; }
   if (t === 'vg-close') { const v = $('.vgp:not(.redit)', tour); v.classList.remove('up'); v.setAttribute('aria-hidden', 'true'); return; }
   if (t === 'of-buy') { if (window.mmTrack) mmTrack('offer_claim_click'); return; }
