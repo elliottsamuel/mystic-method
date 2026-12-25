@@ -530,3 +530,12 @@ body.oncall .minsl,.minsl{display:none}
 @keyframes moreIn{from{opacity:0;filter:blur(6px)}}
 .ix-bub::before{opacity:.22}
 .ix-bub,.rv .ix-bub{background:#fdf7e8}
+
+/* the logo sits centred at the top, “from midlife mystic” */
+.brand .lg-from{font:italic 400 15px/1 var(--serif);color:rgba(255,248,238,.72);margin-right:-1px}
+.top{justify-content:flex-end;min-height:calc(var(--safe-t) + 60px)}
+.top>.brand,.ix-top>.brand{position:absolute;left:50%;top:calc(var(--safe-t) + 14px);transform:translateX(-50%);white-space:nowrap}
+.ix-top{justify-content:center;min-height:calc(var(--safe-t) + 52px)}
+.lake-top{left:0;right:0;padding:0 22px;align-items:center}
+.lake-top .lk-back{align-self:flex-start}
+body.oncall .top>.brand{top:calc(var(--safe-t) + 14px)}
