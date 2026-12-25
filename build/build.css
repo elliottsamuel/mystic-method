@@ -290,3 +290,17 @@ body.oncall .tile small{display:none}
 body.oncall .tile b{font-size:16px}
 body.oncall .mys.first{margin:0 0 2px}
 body.oncall .step h2{margin-bottom:10px}
+
+/* who’s behind Mystica + Market like a Mystic */
+.meet .me{display:flex;gap:16px;align-items:center;margin:8px 0 18px}
+.meet .me img{width:84px;height:84px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 2px var(--pink),0 0 30px rgba(255,79,160,.45)}
+.meet .me .kick{margin:0 0 4px}
+.meet .who{margin:0;font-size:16px;line-height:1.45;color:var(--soft);text-wrap:pretty}
+.meet .mlam{border:1.5px solid rgba(255,79,160,.6);border-radius:22px;padding:20px;background:linear-gradient(160deg,rgba(255,79,160,.14),rgba(140,70,220,.12))}
+.meet .tag{font:600 12px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.meet .mlam h2{font-size:clamp(26px,7vw,34px);margin:10px 0 12px;text-wrap:balance}
+.meet .mlam ul{margin:0;padding-left:20px;display:grid;gap:6px;font-size:16px;color:var(--ink)}
+.meet .mlam b{color:var(--pink2)}
+.meet .price{margin:14px 0 0;font:500 30px/1 var(--serif);color:#fff}
+.meet .price small{font:400 15px var(--sans);color:var(--soft)}
+.meet .lede{margin-top:16px;font-size:16px;color:var(--soft);text-wrap:pretty}
