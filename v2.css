@@ -1414,3 +1414,21 @@ p,li,.state,.feel{text-wrap:pretty}
 .askbox textarea{min-height:54px}
 /* the chosen circle, named */
 .cbadge{display:inline-block;margin:0 0 12px;padding:6px 12px;border-radius:99px;border:1px solid color-mix(in srgb,var(--c,#ff8fc4) 55%,transparent);background:color-mix(in srgb,var(--c,#ff8fc4) 16%,rgba(12,16,30,.5));color:#fff;font:500 12.5px/1 var(--sans);letter-spacing:.02em;transition:border-color .4s,background .4s}
+/* desktop: the welcome (and Mystica) sit in a centred column, the shape they were designed in, over a softly blurred lake */
+@media (min-width:760px){
+  html.locked body{background:#0c1020 url(img/lake.webp) center 55%/cover fixed}
+  html.locked body::before{content:"";position:fixed;inset:0;z-index:1;background:radial-gradient(ellipse at 50% 40%,rgba(12,16,32,.45),rgba(8,10,20,.88) 75%);backdrop-filter:blur(26px) saturate(1.15);-webkit-backdrop-filter:blur(26px) saturate(1.15)}
+  .tour{left:calc(50% - 240px);right:auto;width:480px;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 30px 90px -20px rgba(0,0,0,.8)}
+  .mys-call{left:calc(50% - 240px);right:auto;width:480px;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 30px 90px -20px rgba(0,0,0,.8)}
+  .mys-call::before{content:"";position:fixed;inset:0;z-index:-1;background:rgba(8,10,20,.7);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+  /* the paper strip runs edge to edge, but its five places gather under the app column */
+  #nav{padding-left:max(10px,calc(50% - 290px));padding-right:max(10px,calc(50% - 290px))}
+  .fab{right:max(18px,calc(50% - 262px))}
+}
+@media (min-width:760px){
+  #nav{--pad:max(10px,calc(50% - 290px));padding-left:var(--pad);padding-right:var(--pad)}
+  .nav-pill{left:calc(var(--pad) + .5 * (100% - 2 * var(--pad)) / 5 - 26px)}
+  /* the pages sliding between tabs keep the app’s column too */
+  .strip-p>*:not(.hero){max-width:560px;margin-left:auto;margin-right:auto}
+  .strip-p .hero{max-width:560px;margin-left:auto;margin-right:auto}
+}

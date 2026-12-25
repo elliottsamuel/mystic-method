@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.27';
+const VERSION = 'v1.28';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -338,11 +338,13 @@ function paintNav() {
   if (nav.children.length !== TABS.length + 1) nav.innerHTML = TABS.map(([k, n]) => `<button data-act="tab" data-tab="${k}"><img src="img/nav-${k === 'ripples' ? 'trees' : k}.png" alt="" width="26" height="26">${n}</button>`).join('') + `<i class="nav-pill" aria-hidden="true"><span class="lens-sh"><img src="img/lens.png" alt="" width="52" height="52"></span></i>`;
   const i = Math.max(0, TABS.findIndex(t => t[0] === S.tab));
   $$('button', nav).forEach(b => b.classList.toggle('on', !S.detail && b.dataset.tab === S.tab));
-  const pill = $('.nav-pill', nav); pill.classList.toggle('off', !!S.detail); pill.style.setProperty('--i', i); pill.style.setProperty('--rot', MAG_ROT[i] + 'deg'); pill.style.setProperty('--step', (nav.clientWidth - 20) / 5 + 'px');
+  const pill = $('.nav-pill', nav); pill.classList.toggle('off', !!S.detail); pill.style.setProperty('--i', i); pill.style.setProperty('--rot', MAG_ROT[i] + 'deg'); pill.style.setProperty('--step', navStep() + 'px');
 }
+/* the distance between two tabs, measured, so the lens lands on them wherever the bar puts them (on desktop they gather in the middle) */
+function navStep() { const b = nav.querySelectorAll('button'); return b.length > 1 ? b[1].offsetLeft - b[0].offsetLeft : (nav.clientWidth - 20) / 5; }
 /* a hidden one: the lens can be picked up and rolled along the bar; let go and it settles on the nearest tab */
 (() => { let x0 = null, i0 = 0, moved = false, quiet = 0;
-  const pill = () => $('.nav-pill', nav), step = () => (nav.clientWidth - 20) / 5;
+  const pill = () => $('.nav-pill', nav), step = navStep;
   nav.addEventListener('touchstart', e => { const pl = pill(); if (!pl || pl.classList.contains('off')) return;
     const r = pl.getBoundingClientRect(), t = e.touches[0];
     if (Math.abs(t.clientX - (r.left + r.width / 2)) > 34) return;
@@ -402,7 +404,7 @@ function paintNav() {
   /* the flowing river is fetched once the app is idle, so it’s ready before the first ride */
   setTimeout(() => { const im = new Image(); im.src = 'img/river-flow.webp'; }, 4000);
   /* a tap rides the same way: the lens glides to the tab and the sheet slides beneath it */
-  window.lensRide = to => { const pl = pill(); if (!pl || pl.classList.contains('off') || x0 != null || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  window.lensRide = to => { const pl = pill(); if (!pl || pl.classList.contains('off') || x0 != null || innerWidth >= 760 || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
     const from = +pl.style.getPropertyValue('--i') || 0; if (Math.round(from) === to) return false;
     glide(from, to, 480 + 180 * Math.abs(to - from), u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2); return true; };
   /* the tap that ends a roll is not a tap on a tab */
