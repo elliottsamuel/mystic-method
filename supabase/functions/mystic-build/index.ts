@@ -67,9 +67,13 @@ Deno.serve(async req => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return out({ error: "email" }, 400);
     if (!key) return out({ error: "not_ready" }, 503);
     const kit = (path: string, payload: unknown) => fetch(`https://api.kit.com/v4${path}`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "X-Kit-Api-Key": key }, body: JSON.stringify(payload) });
-    const r1 = await kit("/subscribers", { email_address: email, fields: { signup_source: "mm_build" } });
+    const f: Record<string, string> = { signup_source: "mm_build" }, given = body.fields && typeof body.fields === "object" ? body.fields : {};
+    for (const k of ["mystica_door", "mystica_built", "campaign", "traffic_source"]) if (given[k]) f[k] = clip(given[k], 80);   // who they are: choices, never their words
+    const r1 = await kit("/subscribers", { email_address: email, fields: f });
     const tag = body.what === "mystica" ? 27856808 : 27856290;   // Mystica membership interest, or MLAM call interest
-    const r2 = await kit(`/tags/${tag}/subscribers`, { email_address: email });
+    const sid = r1.ok ? (await r1.clone().json().catch(() => ({})))?.subscriber?.id : null;   // tag by id: a brand-new subscriber isn’t findable by email for a moment
+    let r2 = sid ? await kit(`/tags/${tag}/subscribers/${sid}`, {}) : await kit(`/tags/${tag}/subscribers`, { email_address: email });
+    if (!r2.ok) { await new Promise(res => setTimeout(res, 1500)); r2 = await kit(`/tags/${tag}/subscribers`, { email_address: email }); }
     return r1.ok && r2.ok ? out({ ok: true }) : out({ error: "kit" }, 502);
   }
   const mode = Object.keys(TASK).includes(body.mode) ? body.mode : "nudge";
