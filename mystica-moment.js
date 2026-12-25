@@ -25,6 +25,21 @@
            2: 'Picture a year from now with the people who matter most. What’s different about how you are together?',
            3: 'Picture your work a year from now, going better than you dared hope. What are you doing, and who is it for?' },
   };
+  /* three answers to tap, for each of her written questions (the AI writes its own, from what they’ve said) */
+  const FIRST_OPTS = {
+    old: { 1: ['Busy from the moment I wake up', 'Taking care of everyone but me', 'The same thing, every day'],
+           2: ['I keep the peace', 'I give more than I get', 'I hold back what I feel'],
+           3: ['Busy, but not fulfilled', 'Doing what’s expected of me', 'Working hard, playing small'] },
+    new: { 1: ['I feel rested and light', 'I wake up excited', 'I feel at home in my body'],
+           2: ['We laugh more', 'I say what I really feel', 'We’re closer than ever'],
+           3: ['Doing work I love', 'Helping people I care about', 'Sharing my real gifts'] },
+    bigger: ['I wake up excited', 'I’m doing what I love', 'I feel free'],
+  };
+  const NEXT_OPTS = {
+    old: [['Everyone else comes first', 'My health gets left out', 'My own dreams wait'], ['For getting me through', 'For working so hard', 'For never giving up']],
+    new: [['I’d make time for me', 'I’d say no more often', 'I’d follow my heart'], ['I feel free', 'I feel calm and sure', 'I feel alive']],
+    bigger: [['Doing it with people I love', 'Reaching more people', 'Feeling it every day'], ['My family', 'The people I help', 'Everyone around me']],
+  };
   const NEXT = {
     old: ['Thank you for telling me. In the middle of all that, what usually comes first for you, and what gets left out?',
           'That version of you got you here. If you could thank them for one thing, what would it be?'],
@@ -47,7 +62,7 @@
     const soft = heavy.length ? ' We’ll go gently.' : '';
     el = document.createElement('div'); el.className = 'mm-moment'; el.dataset.s = 'talk';   // straight into the conversation: her hello is the first message
     el.innerHTML = `<div class="mc-bg"></div>
-      <div class="mc-top"><button class="mc-back" type="button" data-mm="close">Back</button><span class="mm-safe">Nothing you say is saved</span></div>
+      <div class="mc-top"><button class="mc-back" type="button" data-mm="close">Back</button></div>
       <section class="mm-hello">
         <div class="mc-orb"><i class="mc-ring r3"></i><i class="mc-ring r2"></i><i class="mc-ring"></i><i class="mc-core"></i></div>
         <div class="mm-copy"><h2>Hi, I’m <em>Mystica.</em></h2><p>${greet}${soft}</p>
@@ -60,6 +75,7 @@
         <div class="mm-draft" hidden><small>Your words</small><p class="mm-d"></p>
           <div class="mm-picks" hidden></div>
           <button class="btn primary" type="button" data-mm="use">Use these words</button><button class="mm-alt" type="button" data-mm="notquite">Not quite</button></div>
+        <div class="mm-opts" hidden></div>
         <form class="mc-compose" novalidate>
           ${SR ? `<button class="mm-mic" type="button" data-mm="mic" aria-label="Talk">${MIC}</button>` : ''}
           <div class="mc-field"><textarea name="say" rows="1" placeholder="${SR ? 'Tap the mic and talk, or type' : 'Type here'}"></textarea></div>
@@ -111,12 +127,13 @@
       st.onUse && st.onUse(t); track('mystica_moment_use', { mode: st.mode, turns: st.userTurns, ai: st.ai }); el.dataset.s = 'done'; stopMic(); return; }
     if (a === 'notquite') { el.querySelector('.mm-draft').hidden = true; say(st.ai ? 'Tell me what’s missing, in a few words.' : 'Tell me a little more, in your own words.'); el.querySelector('textarea').placeholder = 'What’s missing?'; return; }
     if (a === 'pick') { b.classList.toggle('on'); const on = [...el.querySelectorAll('.mm-picks .on')].map(x => x.dataset.t); el.querySelector('.mm-d').textContent = on.join(' '); return; }
+    if (a === 'opt') { const ta = el.querySelector('textarea'); ta.value = b.textContent; track('mystica_moment_opt', { mode: st.mode }); return send(); }
     if (a === 'more') track('mystica_moment_more', { mode: st.mode });
   }
 
   function begin(talk) {
     const first = st.mode === 'bigger' ? 'Picture it completely true a year from now. What does a normal day look like?' : FIRST[st.mode][st.k] || FIRST[st.mode][1];
-    say(first);
+    say(first); opts3(st.mode === 'bigger' ? FIRST_OPTS.bigger : FIRST_OPTS[st.mode][st.k] || FIRST_OPTS[st.mode][1]);
     if (talk) setTimeout(startMic, 900);   // the tap on “Talk with me” is the permission; the browser asks once
     track('mystica_moment_begin', { mode: st.mode, talk });
   }
@@ -125,11 +142,19 @@
     const log = el.querySelector('.mc-log'), p = document.createElement('p'); p.className = cls; p.textContent = text;
     log.appendChild(p); requestAnimationFrame(() => p.classList.add('in')); log.scrollTop = log.scrollHeight; return p;
   }
+  /* three ways to answer: tap one of three, type, or speak */
+  function opts3(list) {
+    const box = el && el.querySelector('.mm-opts'); if (!box) return;
+    if (!list || !list.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.innerHTML = list.slice(0, 3).map((t, i) => `<button type="button" class="qchip" data-mm="opt" style="--d:${i * 70}ms">${esc(t)}</button>`).join('');
+    box.hidden = false;
+    requestAnimationFrame(() => { const log = el.querySelector('.mc-log'); log.scrollTop = log.scrollHeight; });   // her latest words stay in view above the options
+  }
   function say(text) { st.msgs.push({ role: 'assistant', text }); return bubble('m', text); }
 
   async function send() {
     const ta = el.querySelector('textarea'), text = ta.value.trim(); if (!text || el.classList.contains('thinking')) return;
-    stopMic(); ta.value = ''; grow(ta); ta.placeholder = SR ? 'Tap the mic and talk, or type' : 'Type here';
+    stopMic(); opts3(null); ta.value = ''; grow(ta); ta.placeholder = SR ? 'Tap the mic and talk, or type' : 'Type here';
     bubble('u', text); st.msgs.push({ role: 'user', text }); st.answers.push(text); st.userTurns++;
     el.querySelector('.mm-draft').hidden = true;
     const dots = bubble('m dots', ''); dots.innerHTML = '<i></i><i></i><i></i>'; el.classList.add('thinking');
@@ -143,10 +168,10 @@
     }
     await new Promise(z => setTimeout(z, r ? 200 : 900));
     if (!el) return; dots.parentNode && dots.parentNode.removeChild(dots); el.classList.remove('thinking');
-    if (r) { say(r.say); if (r.draft) offer(r.draft); return; }
+    if (r) { say(r.say); if (r.draft) offer(r.draft); else opts3(r.options); return; }
     /* her written path: two questions, then their own lines to choose from */
     const n = st.answers.length;
-    if (n <= 2 && NEXT[st.mode][n - 1]) { say(NEXT[st.mode][n - 1]); return; }
+    if (n <= 2 && NEXT[st.mode][n - 1]) { say(NEXT[st.mode][n - 1]); opts3(NEXT_OPTS[st.mode][n - 1]); return; }
     say('Thank you. Here’s what you told me. Tap the lines that ring truest, and they become your words.');
     offer(null);
   }

@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.60';
+const VERSION = 'v1.62';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1200,14 +1200,14 @@ const SELF_SUG = {
   2: { old: ['Keeping the peace at my own cost', 'Saying yes when I mean no', 'Holding back what I feel', 'Shrinking around certain people', 'Trying to earn approval'],
        new: ['Honest and close', 'Valued for who I am', 'Saying what I mean', 'Respected and trusted', 'Surrounded by the right people'] },
   3: { old: ['Believing my impact is small', 'Playing small', 'Waiting for permission', 'Busy but not fulfilled', 'Hiding my real gifts'],
-       new: ['Making a bigger impact than I imagined', 'Trusting that my work matters', 'Sharing my gifts boldly', 'Leading from who I am', 'Paid well for my gifts'] } };
+       new: ['Having a bigger impact than I imagined', 'Trusting that my work matters', 'Sharing my gifts boldly', 'Leading from who I am', 'Paid well for my gifts'] } };
 const SUG_SAY = {
   'Running on empty': 'I used to run on empty', 'Putting myself last': 'I used to put myself last', 'Waiting to feel ready': 'I used to wait to feel ready', 'Hard on myself': 'I used to be hard on myself', 'Living in my head': 'I used to live in my head',
   'Keeping the peace at my own cost': 'I used to keep the peace at my own cost', 'Saying yes when I mean no': 'I used to say yes when I meant no', 'Holding back what I feel': 'I used to hold back what I felt', 'Shrinking around certain people': 'I used to shrink around certain people', 'Trying to earn approval': 'I used to try to earn approval',
   'Believing my impact is small': 'I used to believe my impact was small', 'Playing small': 'I used to play small', 'Waiting for permission': 'I used to wait for permission', 'Busy but not fulfilled': 'I used to be busy but not fulfilled', 'Hiding my real gifts': 'I used to hide my real gifts',
   'At home in my body': 'I’m at home in my body', 'Trusting myself': 'I trust myself', 'Rested and clear': 'I’m rested and clear', 'Kind to myself': 'I’m kind to myself', 'Doing what lights me up': 'I’m doing what lights me up',
   'Honest and close': 'I’m honest and close', 'Valued for who I am': 'I’m valued for who I am', 'Saying what I mean': 'I say what I mean', 'Respected and trusted': 'I’m respected and trusted', 'Surrounded by the right people': 'I’m surrounded by the right people',
-  'Making a bigger impact than I imagined': 'I’m making a bigger impact than I imagined', 'Trusting that my work matters': 'I trust that my work matters', 'Sharing my gifts boldly': 'I share my gifts boldly', 'Leading from who I am': 'I lead from who I am', 'Paid well for my gifts': 'I’m paid well for my gifts' };
+  'Having a bigger impact than I imagined': 'I’m having a bigger impact than I imagined', 'Trusting that my work matters': 'I trust that my work matters', 'Sharing my gifts boldly': 'I share my gifts boldly', 'Leading from who I am': 'I lead from who I am', 'Paid well for my gifts': 'I’m paid well for my gifts' };
 const sugChips = (k, pos) => (SELF_SUG[pos] || SELF_SUG[1])[k].map(t => `<button type="button" class="qchip sug" data-tour="sug" data-f="${k}" data-s="${esc(t)}"><i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>${esc(t)}</button>`).join('');
 /* the voice guide, coming January 2027: a button beside the words, and a page that tells them about it */
 const MYSTICA = (() => { const q = new URLSearchParams(location.search).get('mystica'); if (q != null) { try { localStorage.setItem('mm-mystica', q || '1'); } catch (e) {} } try { return localStorage.getItem('mm-mystica'); } catch (e) { return q; } })();
@@ -1264,6 +1264,7 @@ const FEELS_UP = ['Excited', 'Hopeful', 'Calm', 'Grateful', 'Inspired'], FEELS_D
 const OKAY = ['Growing into who I’m becoming', 'The people I love', 'Something I’m creating', 'Making a difference', 'Living my purpose', 'Nothing right now'];
 let tourFeel = [];
 const F_AREA = 2, F_CIRC = 3, F_REVEAL = 6;
+const AREA_IN = ['In my own life', 'In my relationships', 'In my work in the world'];
 const CIRC_LIVES = ['<b>Your personal goals</b> live', '<b>Your relationships</b> live', '<b>The impact you want to have on the world</b> lives'];
 const CIRC_SHORT = ['Me', 'My relationships', 'My work in the world', 'What I leave behind', 'Why I’m here'];
 /* the lake painting behind is the diagram, as on the app’s home screen: its rings light with the chosen circle */
@@ -1292,9 +1293,9 @@ const SLIDES = [
   pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-trees.webp);--y:-150px"></div></div><small>Your new self</small><h1>Who are you <em>becoming?</em></h1>
     <p>Say it as if it’s already true.</p>
     <div class="sugs" data-f="new"></div><div class="askbox">${field({ name: 'new', ph: 'I’m becoming someone who…', tone: 'lk' })}${vgBtn()}</div>${gBtns('Next', 'new')}`,
-  () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Your first circle</small><h1>That’s who <em>you’re becoming.</em></h1>
-    <div class="glass pcard first selfcard"><h3 class="t-area">Me</h3><button type="button" class="self-old" data-tour="r-edit" data-f="old"><i>Who I’ve been</i><span class="r-old"></span></button><button type="button" class="self-new" data-tour="r-edit" data-f="new"><i>Who I’m becoming</i><span class="r-new"></span></button><p class="r-hint">Tap either one to change it or say more.</p></div>
-    <div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button><button class="btn primary" type="button" data-tour="g-save">Keep it</button></div>`,
+  () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Where you’re growing</small><h1>This is who <em>you’re becoming.</em></h1>
+    <div class="glass pcard first selfcard"><h3 class="t-area">In my own life</h3><button type="button" class="self-old" data-tour="r-edit" data-f="old"><i>Who I’ve been</i><span class="r-old"></span></button><button type="button" class="self-new" data-tour="r-edit" data-f="new"><i>Who I’m becoming</i><span class="r-new"></span></button><p class="r-hint">Tap either one to change it or say more.</p></div>
+    <div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button><button class="btn primary" type="button" data-tour="g-save">I’m ready</button></div>`,
 ];
 const ADS = SLIDES.length;   // the frames people swipe through; after these comes their first current
 
@@ -1592,7 +1593,7 @@ function tourGo(i) {
   if (tourAt !== prevAt) { track('tour_step', { frame: tourAt, from: prevAt }); toastOff(); }   // moving on clears a note from the last step
   const signMove = tourAt === SIGN || prevAt === SIGN;   // Step in fades over the frame you were on: nothing else moves
   const tin = $('.tour-in', tour); if (tin) tin.classList.toggle('gone', tourAt === tourLast() + 1);
-  $$('.t-area', tour).forEach(n => n.textContent = AREAS[(tourCirc || 1) - 1][0]);
+  $$('.t-area', tour).forEach(n => n.textContent = AREA_IN[(tourCirc || 1) - 1]);
   $$('.t-circ', tour).forEach(n => { n.innerHTML = wordWrap(CIRC_LIVES[(tourCirc || 1) - 1]); n.style.setProperty('--cc', COL[tourCirc || 1]); }); wordSwap.k = tourCirc || 1;
   if (tourAt === F_REVEAL) { $('.r-old', tour).textContent = one(tval('old')); $('.r-new', tour).textContent = one(tval('new')); }
   $$('.slide:not(.ws)', tour).forEach(s => { const k = +s.dataset.i; s.classList.toggle('on', k === tourAt); if (!signMove) s.classList.toggle('past', k < tourAt); });
@@ -1635,7 +1636,7 @@ tour.addEventListener('click', async e => {
   const t = b.dataset.tour;
   if (t === 'start') { stopMic(); return tourGo(ADS); }
   if (t === 'circ') { const k = +b.dataset.pos, n = $('.cnote', tour);
-    if (k <= 3) { toastOff(); tourCirc = k; softShow(n, false); paintCirc(); $$('.t-area', tour).forEach(x => softText(x, AREAS[k - 1][0])); const dir = k >= (wordSwap.k || 1) ? 1 : -1; wordSwap.k = k; $$('.t-circ', tour).forEach(x => wordSwap(x, CIRC_LIVES[k - 1], dir, COL[k]));
+    if (k <= 3) { toastOff(); tourCirc = k; softShow(n, false); paintCirc(); $$('.t-area', tour).forEach(x => softText(x, AREA_IN[k - 1])); const dir = k >= (wordSwap.k || 1) ? 1 : -1; wordSwap.k = k; $$('.t-circ', tour).forEach(x => wordSwap(x, CIRC_LIVES[k - 1], dir, COL[k]));
       $$('[data-tour="area"]', tour).forEach(x => x.classList.toggle('on', +x.dataset.pos === k));
       $$('#tourLake .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === k); g.classList.toggle('under', +g.dataset.ring < k); }); return; }
     /* the two deepest circles grow out of the first three: we start closer to home, and they wait inside */
@@ -1691,7 +1692,7 @@ tour.addEventListener('click', async e => {
     const re = b.closest('.redit'), f = re ? re.dataset.f : ($('textarea[name=old]', b.closest('.slide') || tour) && b.closest('.slide') && $('textarea[name=old]', b.closest('.slide')) ? 'old' : 'new');
     const ta = re ? $('[name=re]', re) : $(`[name="${f}"]`, tour), k = tourCirc || 1;
     MysticaMoment.open({ mode: re && f === 'new' ? 'bigger' : f, buy: VG_BUY,
-      ctx: { pos: k, area: AREAS[k - 1][0], feelings: tourFeel, hopes: $$('[data-tour="okay"].on', tour).map(x => x.dataset.v),
+      ctx: { pos: k, area: AREAS[k - 1][0] + ': ' + AREAS[k - 1][1], feelings: tourFeel, hopes: $$('[data-tour="okay"].on', tour).map(x => x.dataset.v),
         picked: $$(`.slide.on [data-tour="sug"].on`, tour).map(x => x.dataset.s), current: ta ? ta.value.trim() : '', old: f === 'new' ? tval('old') : '' },
       onUse: text => { if (!ta) return; ta.value = text; grow(ta); ta.dispatchEvent(new Event('input', { bubbles: true }));
         const box = ta.closest('.fbox'); if (box) { box.classList.add('glow'); setTimeout(() => box.classList.remove('glow'), 900); } } });
