@@ -699,3 +699,4 @@ body.oncall .top>.brand{top:calc(var(--safe-t) + 14px)}
 body.has-mini .ix-say{bottom:calc(var(--safe-b) + 66px)}
 body.has-mini .foot,body.has-mini .won{padding-bottom:calc(var(--safe-b) + 64px)}
 body.has-mini .step,body.has-mini .call{padding-bottom:calc(var(--safe-b) + 120px)}
+.rv .making{min-height:0}
