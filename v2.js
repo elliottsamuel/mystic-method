@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.72';
+const VERSION = 'v1.73';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1407,6 +1407,26 @@ const FEELS_UP = ['Excited', 'Hopeful', 'Calm', 'Grateful', 'Inspired'], FEELS_D
 /* one for each circle, in plain words (the circles aren’t named yet): me, my relationships, my work in the world, what I leave behind, why I’m here */
 const OKAY = ['Growing into who I’m becoming', 'The people I love', 'Something I’m creating', 'Making a difference', 'Living my purpose', 'Not sure'];
 let tourFeel = [];
+/* each hope points at an area they can begin in: making a difference grows through their work, living their purpose through who they are */
+const HOPE_AREA = [1, 2, 3, 3, 1];
+/* how the Mystic Method helps with each hope, said simply */
+const HOPE_HELP = ['See who you’ve been and who you’re becoming, then take one small step a day toward them.',
+  'Picture the relationships you long for, and grow toward them one loving step at a time.',
+  'Give what you’re creating a clear vision, and a next step you can take today.',
+  'Get clear on the difference you want to make, and the small steps that get you there.',
+  'Get clear on what you’re here for, and start living it in small ways every day.'];
+const HOPE_SAY = ['growing into who you’re becoming', 'the people you love', 'something you’re creating', 'making a difference', 'living your purpose'];
+/* the page after ‘hopeful’ answers it: what they said, and how the app helps with each; tap one to begin there */
+function paintArea() { const w = $('.wants:not(.hopes)', tour), hw = $('.hopes', tour); if (!w || !hw) return;
+  const idx = $$('[data-tour="okay"].on', tour).map(x => OKAY.indexOf(x.dataset.v)).filter(i => i >= 0 && i < HOPE_AREA.length);
+  const h = $('.area-h', tour), q = $('.area-p', tour), k = $('.area-k', tour);
+  w.hidden = !!idx.length; hw.hidden = !idx.length;
+  if (!idx.length) { k.textContent = 'Where to begin'; h.innerHTML = 'Where are you most drawn <em>to grow right now?</em>'; q.textContent = 'Choose the one that calls to you most.'; return; }
+  const say = idx.map(i => HOPE_SAY[i]), list = say.length === 1 ? say[0] : say.slice(0, -1).join(', ') + ' and ' + say[say.length - 1];
+  k.textContent = 'What gives you hope';
+  h.innerHTML = idx.length === 1 ? `You’re hopeful about <em>${list}.</em>` : 'You’re hopeful about <em>so much.</em>';
+  q.textContent = idx.length === 1 ? 'Here’s how the Mystic Method helps. Tap to begin.' : 'Here’s how the Mystic Method helps with each. Tap one to begin.';
+  hw.innerHTML = idx.map(i => { const a = HOPE_AREA[i], ic = AREAS[a - 1][2]; return `<button type="button" class="want clar area hope" data-tour="area" data-pos="${a}" style="--c:${COL[a]}"><i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><span><em class="hope-t">${OKAY[i]}</em><b>${HOPE_HELP[i]}</b><small>Begin ${['in your own life', 'in your relationships', 'in your work in the world'][a - 1]}</small></span><b class="go" aria-hidden="true">›</b></button>`; }).join(''); }
 const F_AREA = 2, F_CIRC = 3, F_REVEAL = 6;
 const AREA_IN = ['In my own life', 'In my relationships', 'In my work in the world'];
 const CIRC_LIVES = ['<b>Your personal goals</b> live', '<b>Your relationships</b> live', '<b>The impact you want to have on the world</b> lives'];
@@ -1424,9 +1444,9 @@ const SLIDES = [
   () => `<div class="bg"><div class="river-bg"></div></div><small class="ok-k">Thank you</small><h1 class="ok-h">That’s worth <em>noticing.</em></h1>
     <p class="ok-p">Alongside it, is there anything, even small, that feels good right now?</p>
     <div class="sugs okays">${OKAY.map(f => `<button type="button" class="qchip" data-tour="okay" data-v="${f}"><i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>${f}</button>`).join('')}</div>${gBtns('Next')}`,
-  () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>Where to begin</small><h1>Where are you most drawn <em>to grow right now?</em></h1>
-    <p>Choose the one that calls to you most.</p>
-    <div class="wants">${SELF_AREAS.map(k => { const [n, d, ic] = AREAS[k - 1]; return `<button type="button" class="want clar area" data-tour="area" data-pos="${k}" style="--c:${COL[k]}"><i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><span><b>${n}</b><small>${d}</small></span><b class="go" aria-hidden="true">›</b></button>`; }).join('')}</div>
+  () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small class="area-k">Where to begin</small><h1 class="area-h">Where are you most drawn <em>to grow right now?</em></h1>
+    <p class="area-p">Choose the one that calls to you most.</p>
+    <div class="wants">${SELF_AREAS.map(k => { const [n, d, ic] = AREAS[k - 1]; return `<button type="button" class="want clar area" data-tour="area" data-pos="${k}" style="--c:${COL[k]}"><i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><span><b>${n}</b><small>${d}</small></span><b class="go" aria-hidden="true">›</b></button>`; }).join('')}</div><div class="wants hopes" hidden></div>
     <div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button></div>`,
   () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW2 })}</div>${circDia()}<small>The 5 circles</small><h1>Grow your whole life, <em>not just one part.</em></h1>
     <p><span class="t-circ" style="--cc:${COL[1]}">${wordWrap(CIRC_LIVES[0])}</span> inside one of 5 circles. The Mystic Method helps you grow a vision for all 5, so your whole life moves forward together.</p>${gBtns('Next')}`,
@@ -1738,6 +1758,7 @@ function tourGo(i) {
   const tin = $('.tour-in', tour); if (tin) tin.classList.toggle('gone', tourAt === tourLast() + 1);
   $$('.t-area', tour).forEach(n => n.textContent = AREA_IN[(tourCirc || 1) - 1]);
   $$('.t-circ', tour).forEach(n => { n.innerHTML = wordWrap(CIRC_LIVES[(tourCirc || 1) - 1]); n.style.setProperty('--cc', COL[tourCirc || 1]); }); wordSwap.k = tourCirc || 1;
+  if (tourAt === F_AREA && prevAt < F_AREA) paintArea();
   if (tourAt === F_REVEAL) { $('.r-old', tour).textContent = one(tval('old')); $('.r-new', tour).textContent = one(tval('new')); }
   $$('.slide:not(.ws)', tour).forEach(s => { const k = +s.dataset.i; s.classList.toggle('on', k === tourAt); if (!signMove) s.classList.toggle('past', k < tourAt); });
   if (tourAt < ADS) placeSheet(sheetX(tourAt));   // saving and signing in sit on the painting they came from
