@@ -208,13 +208,13 @@ const CRAFTS = ['Illustration', 'Animation', 'Music', 'Voice', 'Writing', 'Film'
 function involve(story) {
   const v = document.createElement('div'); v.className = 'st-inv'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'Get involved');
   v.innerHTML = `<div class="si-scroll"><button class="si-back" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back</button>
-    <div class="si-page si-note">
-      <small class="si-kick">A story still being told</small>
+    <div class="si-page si-note"><div class="si-letter"><i class="si-seal" aria-hidden="true">M</i>
       <h2>Help bring <em>Kumara</em> to life</h2>
       <p>Kumara’s story came to me in a burst of inspiration, through a number of profound and, in some cases, mystical experiences. I’m committed to bringing their story to life in whatever ways best honor the spirit in which it came to me.</p>
       <p>Right now I’m using AI to tell Kumara’s story and get it out into the world. But what I ultimately want is to support the work of real artists.</p>
       <p>If you’re one, and this story has spoken to you, I’d love to hear from you.</p>
-      <p class="si-sign">Mystic</p>
+      <p class="si-sign">Mystic</p></div>
+      <div class="si-reply"><i class="si-tape" aria-hidden="true"></i><p class="si-rh">Write back</p>
       <form class="si-form" novalidate>
         <label class="si-f"><span>Your name</span><input name="name" maxlength="120" autocomplete="name" required><em class="si-err">Your name, please.</em></label>
         <label class="si-f"><span>Your email</span><input name="email" type="email" inputmode="email" maxlength="200" autocomplete="email" required><em class="si-err">An email I can reach you at, please.</em></label>
@@ -222,14 +222,14 @@ function involve(story) {
         <label class="si-f"><span>Where can I see your work? <i>Optional</i></span><input name="link" maxlength="400" inputmode="url" autocomplete="url" placeholder="Your site, Instagram, a portfolio"></label>
         <label class="si-f"><span>Anything you’d like to tell me? <i>Optional</i></span><textarea name="note" rows="3" maxlength="4000" placeholder="What drew you in, or what you’d love to make"></textarea></label>
         <button class="si-go" type="submit">Count me in</button><p class="si-fail" hidden>That didn’t go through. Please try again in a moment.</p>
-      </form>
+      </form></div>
     </div>
-    <div class="si-page si-thanks" hidden>
+    <div class="si-page si-thanks" hidden><div class="si-letter"><i class="si-seal" aria-hidden="true">M</i>
       <h2>Thank <em>you.</em></h2>
       <p>Thank you so much for appreciating this story, and for wanting to be part of it.</p>
       <p>I may plan a Zoom call for everyone who reaches out. Either way, I’ll definitely keep you in the loop.</p>
       <p class="si-sign">Mystic</p>
-      <button class="si-go si-done" type="button">Back to the story</button>
+      <button class="si-go si-done" type="button">Back to the story</button></div>
     </div></div>`;
   story.appendChild(v); requestAnimationFrame(() => v.classList.add('on'));
   const q = s => v.querySelector(s), form = q('.si-form');
