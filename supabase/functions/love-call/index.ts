@@ -64,9 +64,22 @@ Deno.serve(async req => {
   const danger = msgs.some((m: { role: string; content: string }) => m.role === "user" && DANGER.test(m.content.replace(/’/g, "'")));
 
   try {
-    const r = await new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") }).messages.create({ model: MODEL, max_tokens: 700, thinking: { type: "disabled" }, system: SYSTEM, messages: msgs });
-    const text = r.content.map(c => (c.type === "text" ? c.text : "")).join("").trim();
-    const j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+    const ai = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });
+    let j: { say?: string; options?: unknown[]; care?: boolean } | null = null;
+    for (let attempt = 0; attempt < 3 && !j; attempt++) {   // a garbled reply gets a quiet second try
+      try {
+        const r = await ai.messages.create({ model: MODEL, max_tokens: 700, thinking: { type: "disabled" }, system: SYSTEM, messages: msgs });
+        const text = r.content.map(c => (c.type === "text" ? c.text : "")).join("").trim();
+        try { j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); }
+        catch {   // lenient: pull the fields out even if the JSON is slightly off
+          const say = text.match(/"say"\s*:\s*"([\s\S]*?)"\s*,\s*"options"/)?.[1];
+          const opts = [...(text.match(/"options"\s*:\s*\[([\s\S]*?)\]/)?.[1] || "").matchAll(/"([^"]+)"/g)].map(m => m[1]);
+          if (say) j = { say, options: opts, care: /"care"\s*:\s*true/.test(text) };
+        }
+        if (j && !clip(j.say)) j = null;
+      } catch (e) { console.error(e); await new Promise(r => setTimeout(r, 600)); }
+    }
+    if (!j) throw new Error("no reply");
     await admin.from("mystica_moments").upsert([{ day, visitor: who, replies: mine + 1 }, { day, visitor: "*", replies: all + 1 }]);
     const curl = (x: string) => x.replace(/(^|[\s(“])'/g, "$1‘").replace(/'/g, "’");
     return out({ say: curl(clip(j.say, 600)), options: (Array.isArray(j.options) ? j.options : []).slice(0, 4).map((o: unknown) => curl(clip(o, 80))), care: !!j.care || danger });
