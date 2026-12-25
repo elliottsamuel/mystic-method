@@ -1,0 +1,130 @@
+/* Build like a Mystic: calm paper, ink, and pink for what matters */
+:root{--paper:#f6efe3;--card:#fffdf8;--ink:#2a2440;--soft:#6b6280;--faint:#a79fb3;--line:rgba(42,36,64,.14);--pink:#e0458f;--pink2:#c42f78;
+  --serif:"Fraunces",Georgia,serif;--sans:"Jost",system-ui,sans-serif;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font:400 17px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(120% 70% at 50% 0%,#fffaf1,var(--paper) 60%) fixed}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3{font-family:var(--serif);font-weight:400;margin:0;text-wrap:balance}
+p{text-wrap:pretty}
+em{font-style:italic;color:var(--pink)}
+
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:calc(var(--safe-t) + 14px) 22px 10px;background:linear-gradient(var(--paper) 70%,rgba(246,239,227,0))}
+.brand{font:500 19px/1 var(--serif);letter-spacing:-.01em}
+.brand b{font-weight:500;color:var(--pink)}
+.dots{display:flex;gap:6px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line);transition:background .3s,transform .3s}
+.dots i.on{background:var(--pink);transform:scale(1.15)}
+.dots i.done{background:rgba(224,69,143,.45)}
+.mins{font:600 14px/1 var(--sans);color:var(--pink);padding:7px 12px;border:1.5px solid rgba(224,69,143,.35);border-radius:999px;font-variant-numeric:tabular-nums}
+.mins.low{background:var(--pink);color:#fff}
+
+.step{max-width:560px;margin:0 auto;padding:18px 24px calc(var(--safe-b) + 130px);animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.kick{display:block;font:600 12px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:#a0789a;margin:18px 0 14px}
+.step h1{font-size:clamp(34px,9.5vw,46px);line-height:1.06;letter-spacing:-.015em;margin-bottom:14px}
+.step h2{font-size:clamp(28px,7.6vw,36px);line-height:1.1;margin-bottom:10px}
+.lede{font-size:18px;color:var(--soft);margin:0 0 22px}
+.promise{display:grid;gap:12px;margin:26px 0 0;padding:0;list-style:none}
+.promise li{display:flex;gap:12px;align-items:flex-start;font-size:16.5px}
+.promise li i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(224,69,143,.12);color:var(--pink);font:600 13px/1 var(--sans);font-style:normal}
+
+/* Mystica: a small pink star, and her words in italic */
+.mys{display:flex;gap:10px;align-items:flex-start;margin:0 0 18px}
+.star{flex:none;width:30px;height:30px;color:var(--pink);animation:breathe 3.6s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(.84) rotate(16deg);opacity:.8}}
+.mys p{margin:3px 0 0;font:italic 400 17px/1.45 var(--serif);color:var(--soft)}
+
+/* fields */
+.field{position:relative;display:block;border-radius:18px;background:var(--card);border:1.5px solid var(--line);overflow:hidden;transition:border-color .2s,box-shadow .2s}
+.field:focus-within{border-color:var(--pink);box-shadow:0 0 0 4px rgba(224,69,143,.12)}
+.field textarea,.field input{display:block;width:100%;border:0;background:transparent;color:var(--ink);font:400 17px/1.45 var(--sans);padding:15px 16px;outline:none;resize:none;border-radius:inherit}
+.field textarea{min-height:112px}
+.field textarea::placeholder,.field input::placeholder{color:var(--faint)}
+.field input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px var(--card) inset;-webkit-text-fill-color:var(--ink);transition:background-color 99999s}
+.field.bad{border-color:var(--pink);box-shadow:0 0 0 4px rgba(224,69,143,.16);animation:nudge .4s ease}
+@keyframes nudge{20%{transform:translateX(-6px)}50%{transform:translateX(5px)}80%{transform:translateX(-2px)}}
+.field.glow{animation:glow 1.2s ease}
+@keyframes glow{30%{box-shadow:0 0 0 6px rgba(224,69,143,.22)}}
+.note{min-height:22px;margin:8px 4px 0;font-size:14.5px;color:var(--pink2);opacity:0;transition:opacity .25s}
+.note.on{opacity:1}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.chip{min-height:42px;padding:9px 15px;border-radius:999px;border:1.5px solid var(--line);background:transparent;font-size:15.5px;line-height:1.25;text-align:left;transition:background .2s,border-color .2s,color .2s}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.help{display:inline-flex;align-items:center;gap:7px;margin:12px 0 0;padding:9px 14px 9px 11px;border-radius:999px;border:1.5px solid rgba(224,69,143,.35);background:transparent;color:var(--pink2);font:500 15px/1 var(--sans)}
+.help svg{width:16px;height:16px}
+.help[disabled]{opacity:.55}
+.ideas{display:grid;gap:8px;margin:12px 0 0}
+.ideas button{text-align:left;padding:12px 14px;border-radius:14px;border:1.5px dashed rgba(224,69,143,.4);background:rgba(255,255,255,.5);font-size:15.5px;line-height:1.35;animation:rise .4s both}
+.ideas button:nth-child(2){animation-delay:.08s}.ideas button:nth-child(3){animation-delay:.16s}
+
+/* the foot: the way back, and the way on */
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:10px;justify-content:center;padding:12px 20px calc(var(--safe-b) + 16px);background:linear-gradient(rgba(246,239,227,0),var(--paper) 30%)}
+.foot>*{max-width:520px}
+.btn{height:54px;border-radius:999px;padding:0 24px;border:1.5px solid rgba(42,36,64,.25);background:transparent;font:500 17px/1 var(--sans);display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink)}
+.btn.back{flex:none;padding:0 20px}
+.btn.go{flex:1;border:0;background:var(--pink);color:#fff;box-shadow:0 12px 26px -14px rgba(224,69,143,.95)}
+.btn.go[disabled]{opacity:.6}
+.btn svg{width:18px;height:18px}
+
+/* making the snapshot */
+.making{display:grid;place-items:center;text-align:center;min-height:60vh}
+.making .star{width:64px;height:64px;animation:breathe 2.2s ease-in-out infinite}
+.making p{font:italic 400 20px/1.4 var(--serif);color:var(--soft);margin:18px 0 0;min-height:1.4em;transition:opacity .4s}
+
+/* the snapshot: a note you’d keep */
+.snap{position:relative;margin:8px 0 0;padding:28px 24px 24px;background:var(--card);border-radius:6px;box-shadow:0 30px 60px -30px rgba(60,30,50,.45),0 2px 8px -4px rgba(0,0,0,.15);transform:rotate(-.4deg)}
+.snap .kick{margin:0 0 8px}
+.snap h2{font-size:clamp(30px,8vw,38px);margin-bottom:6px}
+.snap .line{font:400 18px/1.45 var(--serif);color:var(--soft);margin:0 0 20px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 18px}
+.pair section{padding:14px;border-radius:14px;background:rgba(246,239,227,.7)}
+.pair h3{font:600 12px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#a0789a;margin-bottom:10px}
+.pair p{margin:0;font-size:15px;line-height:1.4}
+.pair p+p{margin-top:8px}
+.pair .arrow{display:block;color:var(--pink);font-size:14px;margin:4px 0}
+.bridge{font:italic 400 18px/1.5 var(--serif);margin:0 0 18px;padding-left:14px;border-left:3px solid var(--pink)}
+.next{padding:16px;border-radius:14px;background:var(--ink);color:#fff}
+.next h3{font:600 12px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#f6b8d0;margin-bottom:8px}
+.next p{margin:0;font-size:16.5px;line-height:1.45}
+.cheer{margin:16px 0 0;font:italic 400 16px/1.45 var(--serif);color:var(--soft)}
+.cheer::before{content:'— Mystica · '}
+
+/* the offer: $5 for five minutes */
+.offer{margin:34px 0 0;padding:24px 22px;border-radius:22px;background:linear-gradient(160deg,#fff,#fdf1f6);border:1.5px solid rgba(224,69,143,.28)}
+.offer h2{font-size:clamp(26px,7vw,32px)}
+.offer ul{margin:14px 0 18px;padding:0;list-style:none;display:grid;gap:9px}
+.offer li{position:relative;padding-left:24px;font-size:16px}
+.offer li::before{content:'';position:absolute;left:2px;top:.55em;width:10px;height:10px;border-radius:50%;background:var(--pink)}
+.offer .btn.go{width:100%}
+.offer small{display:block;margin-top:10px;text-align:center;color:var(--faint);font-size:13.5px}
+.save{margin:22px 0 0;display:grid;gap:10px}
+.save p{margin:0;font-size:15px;color:var(--soft)}
+.save .row{display:flex;gap:8px}
+.save .field{flex:1}
+.save .field input{height:48px;padding:0 16px}
+.save .btn{height:48px;padding:0 18px;border:0;background:var(--ink);color:#fff;font-size:15.5px}
+
+/* paid: the path and the companion */
+.path{display:grid;gap:12px;margin:8px 0 26px;counter-reset:s}
+.path article{position:relative;padding:16px 16px 16px 58px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);animation:rise .4s both}
+.path article::before{counter-increment:s;content:counter(s);position:absolute;left:16px;top:15px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--pink);color:#fff;font:600 14px/1 var(--sans)}
+.path h3{font:500 19px/1.2 var(--serif);margin-bottom:4px}
+.path p{margin:0;font-size:15px;line-height:1.4;color:var(--soft)}
+.path p.do{color:var(--ink);margin-top:6px}
+.path .ask{margin-top:10px;padding:7px 12px;border-radius:999px;border:1.5px solid rgba(224,69,143,.35);background:transparent;color:var(--pink2);font-size:14px}
+.chat{display:grid;gap:10px;margin:0 0 14px}
+.chat .m{max-width:88%;padding:11px 15px;border-radius:18px;font-size:16px;line-height:1.42;animation:rise .3s both}
+.chat .m.her{justify-self:start;background:var(--card);border:1.5px solid var(--line);font-family:var(--serif)}
+.chat .m.me{justify-self:end;background:var(--ink);color:#fff}
+.chat .m.dots{color:var(--faint);letter-spacing:.2em}
+.ask-row{display:flex;gap:8px;align-items:flex-end}
+.ask-row .field{flex:1}
+.ask-row textarea{min-height:52px;max-height:160px}
+.ask-row .send{flex:none;width:52px;height:52px;border-radius:50%;border:0;background:var(--pink);color:#fff;display:grid;place-items:center}
+.out{margin:8px 0 0;padding:22px;border-radius:20px;background:var(--ink);color:#fff}
+.out h2{color:#fff}
+.out p{color:rgba(255,255,255,.8)}
+.out .btn.go{width:100%;margin-top:8px}
+.ver{margin:30px 0 0;text-align:center;font-size:12px;color:var(--faint)}
