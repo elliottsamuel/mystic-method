@@ -109,9 +109,13 @@
   const grow = ta => { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; };
   function fit() { if (!el) return; if (vv) { el.style.top = vv.offsetTop + 'px'; el.style.height = vv.height + 'px'; } }
 
+  const met = () => { try { return sessionStorage.getItem('mm-met') === '1'; } catch (e) { return false; } };
+  const markMet = () => { try { sessionStorage.setItem('mm-met', '1'); } catch (e) {} };
   function close(now) {
     stopMic();
     if (!el) return; const x = el; el = null;
+    if (st && (st.userTurns >= 2 || st.used)) markMet();
+    if (!now && st && st.onClose) setTimeout(() => st.onClose({ met: met() }), 480);
     document.documentElement.classList.remove('mys-open');
     vv && vv.removeEventListener('resize', fit); vv && vv.removeEventListener('scroll', fit);
     if (now) { x.parentNode && x.parentNode.removeChild(x); return; }
@@ -124,7 +128,7 @@
     if (a === 'talk' || a === 'type') { begin(a === 'talk'); return; }
     if (a === 'mic') return rec ? stopMic() : startMic();
     if (a === 'use') { const t = el.querySelector('.mm-d').textContent.trim(); if (!t) return;
-      st.onUse && st.onUse(t); track('mystica_moment_use', { mode: st.mode, turns: st.userTurns, ai: st.ai }); el.dataset.s = 'done'; stopMic(); return; }
+      st.onUse && st.onUse(t); st.used = true; markMet(); track('mystica_moment_use', { mode: st.mode, turns: st.userTurns, ai: st.ai }); el.dataset.s = 'done'; stopMic(); return; }
     if (a === 'notquite') { el.querySelector('.mm-draft').hidden = true; say(st.ai ? 'Tell me what’s missing, in a few words.' : 'Tell me a little more, in your own words.'); el.querySelector('textarea').placeholder = 'What’s missing?'; return; }
     if (a === 'pick') { b.classList.toggle('on'); const on = [...el.querySelectorAll('.mm-picks .on')].map(x => x.dataset.t); el.querySelector('.mm-d').textContent = on.join(' '); return; }
     if (a === 'opt') { const ta = el.querySelector('textarea'); ta.value = b.textContent; track('mystica_moment_opt', { mode: st.mode }); return send(); }
@@ -199,5 +203,5 @@
   }
   function stopMic() { if (rec) { try { rec.stop(); } catch (e) {} rec = null; } el && el.classList.remove('listening'); }
 
-  window.MysticaMoment = { open, close };
+  window.MysticaMoment = { open, close, met };
 })();

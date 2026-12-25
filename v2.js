@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.63';
+const VERSION = 'v1.64';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1764,7 +1764,17 @@ tour.addEventListener('submit', async e => {
   if (error) { btn.textContent = back ? 'Send my link' : 'Save and step in'; note.textContent = 'Couldn’t send it. ' + error.message; return; }
   f.outerHTML = back ? `<p class="f-sent">Your link is on its way to ${esc(email)}. Open it on this phone and you’ll arrive in your lake.</p>` : `<p class="f-sent">Your link is on its way to ${esc(email)}. Open it on this phone, and who you’re becoming will be waiting in your lake.</p>`;
   { const ft = $('.tour-foot', tour); if (ft && !back) { footFor(ft); const sl = $('.slide.on', tour); softHtml(sl && $('h1', sl), 'Check <em>your email.</em>'); } }   // the link is sent: no button left to press, so the paper foot steps away and the note stands alone
-  if (!back) setTimeout(() => { const v = $('.offer', tour); if (!v) return; v.setAttribute('aria-hidden', 'false'); v.classList.add('up'); if (window.mmTrack) mmTrack('offer_shown'); }, 1600);
+  /* the offer comes only after they’ve felt what Mystica gives them. If they haven’t talked with her yet, the wait for
+     their email becomes the invitation: make who they’re becoming even bigger, with her */
+  const showOffer = (ms = 1600) => setTimeout(() => { const v = $('.offer', tour); if (!v) return; v.setAttribute('aria-hidden', 'false'); v.classList.add('up'); if (window.mmTrack) mmTrack('offer_shown'); }, ms);
+  if (!back && window.MysticaMoment && !MysticaMoment.met()) {
+    const sent = $('.f-sent', tour), nw = one(tval('new'));
+    if (sent && nw) { sent.insertAdjacentHTML('afterend', `<button type="button" class="mm-wait" data-tour="mm-wait"><i class="mm-wait-orb" aria-hidden="true"></i><span><b>While you wait, dream it bigger</b><small>Two minutes with Mystica, our guide</small></span></button>`);
+      $('.mm-wait', tour).addEventListener('click', () => { if (window.mmTrack) mmTrack('mm_wait_open');
+        MysticaMoment.open({ mode: 'bigger', buy: VG_BUY, ctx: { pos: tourCirc || 1, area: AREAS[(tourCirc || 1) - 1][0] + ': ' + AREAS[(tourCirc || 1) - 1][1], feelings: tourFeel, hopes: [], picked: [], current: nw, old: one(tval('old')) },
+          onUse: text => { const ta = $('[name=new]', tour); if (ta) ta.value = text; },
+          onClose: ({ met }) => { if (met) showOffer(500); } }); }); }
+  } else if (!back) showOffer();
 });
 /* swipe up on the paper at the foot of the first frame (or tap it): a quote poster rises; swipe it down to put it away */
 (() => { let y0 = null, inP = null, dy = 0, top0 = 0;
