@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.52';
+const VERSION = 'v1.53';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1054,11 +1054,12 @@ function brandOn(btn) {
   if ($('.bpop')) return brandOff();
   const r = btn.getBoundingClientRect(), w = Math.min(340, innerWidth - 32), left = Math.max(16, Math.min(r.left, innerWidth - w - 16));
   const box = document.createElement('div'); box.className = 'bpop'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'About Midlife Mystic');
-  box.style.cssText = `top:${Math.round(r.bottom + 12)}px;left:${Math.round(left)}px;width:${w}px;--tip:${Math.round(r.left - left + Math.min(28, r.width / 2))}px`;
-  box.innerHTML = `<div class="bp-art" aria-hidden="true"><i class="bp-r r1"></i><i class="bp-r r2"></i><i class="bp-r r3"></i><i class="bp-sp s1">✦</i><i class="bp-sp s2">✧</i><i class="bp-sp s3">✦</i><i class="bp-sp s4">✧</i><svg class="bp-stamp" viewBox="0 0 100 100"><defs><path id="bpc" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0"/></defs><text><textPath href="#bpc" textLength="234" lengthAdjust="spacing">every river finds its way home ✦ </textPath></text><circle cx="50" cy="50" r="5"/></svg></div>
+  box.style.cssText = `top:${Math.round(r.bottom + 12)}px;max-height:${Math.round(innerHeight - r.bottom - 28)}px;left:${Math.round(left)}px;width:${w}px;--tip:${Math.round(r.left - left + Math.min(28, r.width / 2))}px`;
+  box.innerHTML = `<div class="bp-art" aria-hidden="true"></div>
     <div class="bp-in"><small>from The Midlife Mystic</small><h3>Become who you <em class="bp-sq">already are.<svg viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9 C 30 2, 50 13, 80 7 S 140 2, 197 8"/></svg></em></h3>
     <p>The journey you’re on, at its highest level, is a journey of becoming who you really and already are.</p>
-    <p class="bp-q"><i class="bp-tape" aria-hidden="true"></i>Your river is your story, everything you’ve lived through. Your lake is who you really are, your eternal home. And your work is an expression of that.<span>~ Mystic</span></p>
+    <p class="bp-q"><i class="bp-tape" aria-hidden="true"></i>Every river finds its way home <em>to the lake.</em><span>~ Mystic</span></p>
+    <button type="button" class="kcard bp-story" data-story="${tourSigned ? 'app' : 'welcome'}" aria-label="Play the story of Kumara"><img src="learn/img/story/lake.webp" alt=""><span><b>The story of Kumara</b><small>4 min · sound on</small></span><i class="bp-play" aria-hidden="true"></i></button>
     <div class="bp-btns"><a class="btn primary" href="${ABOUT_URL}" target="_blank" rel="noopener" data-bp="more">Learn more</a><button class="btn" type="button" data-bp="close">Close</button></div></div>`;
   document.body.appendChild(box); btn.setAttribute('aria-expanded', 'true'); brandOn.btn = btn;
   requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('in')));
@@ -1068,6 +1069,7 @@ function brandOff() { const box = $('.bpop'); if (!box) return; if (brandOn.btn)
   box.classList.remove('in'); box.classList.add('out'); setTimeout(() => box.parentNode && box.parentNode.removeChild(box), 320); }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-brand]'); if (b) { e.stopPropagation(); return brandOn(b); }
+  if (e.target.closest('.bpop .kcard')) { if (window.mmTrack) mmTrack('brand_about_story'); setTimeout(brandOff, 300); return; }
   const x = e.target.closest('[data-bp]'); if (x) { if (x.dataset.bp === 'more' && window.mmTrack) mmTrack('brand_about_more'); return brandOff(); }
   if ($('.bpop') && !e.target.closest('.bpop')) brandOff();
 }, true);
