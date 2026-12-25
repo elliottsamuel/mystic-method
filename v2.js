@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.62';
+const VERSION = 'v1.63';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1435,7 +1435,7 @@ const FLOW = [
     ${signed ? `<div class="btns"><button class="btn" type="button" data-tour="f-back">Back</button><button class="btn primary" data-tour="f-save">Add it to my lake</button></div>`
     : `<form id="tourForm" novalidate><p class="f-lede">Enter your email and we’ll send you a link to sign in. No password, nothing to download. Your answers are saved to your account, and your other 4 circles will be ready when you are.</p>
     <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
-    <label class="mini-opt"><input type="checkbox" name="mini"><span>Also send me the free 5-day course: get clear on 2027.</span></label>
+    <label class="mini-opt"><input type="checkbox" name="mini"><span>Yes, help me get clear on 2027 with the free 5-day email course.</span></label>
     <p class="micnote" id="tourNote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn" type="button" data-tour="f-back">Back</button><button class="btn primary" type="submit">Save and step in</button></div></form>`}`,
 ];
 /* the earlier guided flow (clarity, dream, heroes), kept for when it returns inside the app */
