@@ -1618,3 +1618,7 @@ html.self-was #hero>svg{filter:saturate(.55) brightness(.8)}
   #app .hero,.strip-p .hero{height:clamp(600px,calc(100svh - 150px),900px);border-radius:0 0 4px 4px;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 30px 90px -20px rgba(0,0,0,.8)}
 }
 .cf-known b{color:var(--cc);font-weight:500}
+/* who I’ve been is gold, as it is everywhere else in the app; who I’m becoming stays pink */
+.selftog[data-v=old] .st-th{background:linear-gradient(135deg,#ffd27a,#e0a84a)!important;box-shadow:0 4px 18px -4px rgba(255,190,90,.7)!important}
+.selftog[data-v=old] button.on{color:#2a1d08!important}
+.state.was{color:rgba(255,226,170,.86)}
