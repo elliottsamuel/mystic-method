@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.69';
+const VERSION = 'v1.70';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -616,46 +616,96 @@ function currentView(c) {
     </section></div>`;
 }
 
-/* ---------- one circle’s own little welcome: what lives here, who you’ve been, who you’re becoming, then it’s planted ---------- */
+/* ---------- one circle’s own journey, shaped by Neville Goddard’s teaching: know what you want, feel why,
+   step into the scene where it’s already true, become the one who has it, meet what’s in the way, and take one step from the end ---------- */
+const CF_WANT = {
+  1: [['Energy that lasts all day', 'I want energy that lasts all day.'], ['Time that’s truly mine', 'I want time that’s truly mine.'], ['Peace in my own mind', 'I want peace in my own mind.'], ['A body I love living in', 'I want a body I love living in.'], ['To do what lights me up', 'I want to do what lights me up.']],
+  2: [['Deep closeness with my family', 'I want deep closeness with my family.'], ['A partner who truly sees me', 'I want a partner who truly sees me.'], ['Friends who feel like home', 'I want friends who feel like home.'], ['More time with the people I love', 'I want more time with the people I love.'], ['To be fully present with my kids', 'I want to be fully present with my kids.']],
+  3: [['To be paid well for work I love', 'I want to be paid well for work I love.'], ['Work that changes lives', 'I want my work to change lives.'], ['Freedom over my time', 'I want freedom over my time.'], ['A thriving business', 'I want a thriving business.'], ['To be known for my gifts', 'I want to be known for my gifts.']],
+  4: [['People living better because of me', 'I want people living better because of me.'], ['A family that feels my love long after', 'I want my family to feel my love long after I’m gone.'], ['Something that outlives me', 'I want to build something that outlives me.'], ['To give generously', 'I want to give generously.'], ['A name that stands for kindness', 'I want my name to stand for kindness.']],
+  5: [['To know why I’m here', 'I want to know why I’m here.'], ['To live my calling every day', 'I want to live my calling every day.'], ['To feel guided', 'I want to feel guided.'], ['To use my gifts fully', 'I want to use my gifts fully.'], ['Peace that I’m on my path', 'I want to know I’m on my path.']] };
+const CF_WHY = [['More time with my family', 'More time with my family.'], ['Freedom', 'Freedom to choose how I live.'], ['Peace of mind', 'Peace of mind.'], ['To feel fully alive', 'To feel fully alive.'], ['To give more', 'To give more to the people I love.'], ['Adventure', 'Adventure, and room to explore.']];
+const CF_WHY_Q = ['Why do you want that?', 'And what would that make possible?', 'And what would that open up for the people you love?'];
+const CF_BLOCK = ['I don’t deserve it', 'Wanting this is selfish', 'I’ll be too much', 'It isn’t safe to have it', 'I have to earn it first', 'It’s too late for me'];
 function circleFlow(pos) {
   if (!pos || $('.cflow')) return;
   const ci = circle(pos); if (!ci) return visionSheet(pos);
-  const nm = esc(cname(pos)), c = COL[pos];
-  const chips = k => (SELF_SUG[pos] || SELF_SUG[1])[k].map(t => `<button type="button" class="qchip sug" data-cf="sug" data-f="${k}" data-s="${esc(t)}"><i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>${esc(t)}</button>`).join('');
-  const btns = (next, need) => `<div class="btns"><button class="btn" type="button" data-cf="back">Back</button><button class="btn primary" type="button" data-cf="next"${need ? ` data-need="${need}"` : ''}>${next}</button></div>`;
-  const box = document.createElement('div'); box.className = 'tour cflow'; box.style.setProperty('--cc', c);
-  box.innerHTML = `
-    <section class="slide on" data-i="0"><div class="bg">${lakeSvg(pos, { view: TOUR_VIEW2 })}</div><small class="cf-k"><i></i>Circle ${pos} · ${nm}</small><h1>Who are you becoming <em>${CIRC_ASK[pos - 1]}?</em></h1>
-      <p>Let’s look at who you’ve been here, and who you’re becoming.</p>${btns('Let’s begin')}</section>
-    <section class="slide" data-i="1"><div class="bg"><div class="pic-bg" style="background-image:url(img/w-today.webp);--y:-70px"></div></div><small class="cf-k"><i></i>${nm} · Your old self</small><h1>Who have you <em>been?</em></h1>
-      <p>How did the old you show up here?</p><div class="sugs">${chips('old')}</div>${field({ name: 'old', ph: 'I used to…', tone: 'a', mic: false })}${btns('Next', 'old')}</section>
-    <section class="slide" data-i="2"><div class="bg"><div class="pic-bg" style="background-image:url(img/w-trees.webp);--y:-150px"></div></div><small class="cf-k"><i></i>${nm} · Your new self</small><h1>Who are you <em>becoming?</em></h1>
-      <p>Say it as if it’s already true.</p><div class="sugs">${chips('new')}</div>${field({ name: 'new', ph: 'I’m becoming someone who…', tone: 'lk', mic: false })}${btns('Next', 'new')}</section>
-    <section class="slide" data-i="3"><div class="bg">${lakeSvg(pos, { view: TOUR_VIEW })}</div><h1>This is who you’re becoming <em>${CIRC_ASK[pos - 1]}.</em></h1>
+  const nm = esc(cname(pos)), c = COL[pos], ask = CIRC_ASK[pos - 1];
+  const ck = '<i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>';
+  const say = (f, list) => list.map(([t, s]) => `<button type="button" class="qchip sug" data-cf="say" data-f="${f}" data-s="${esc(s)}">${ck}${esc(t)}</button>`).join('');
+  const sug = k => (SELF_SUG[pos] || SELF_SUG[1])[k].map(t => [t, SUG_SAY[t] || t]);
+  const btns = (next, need, skip) => `<div class="btns"><button class="btn" type="button" data-cf="back">Back</button><button class="btn primary" type="button" data-cf="next"${need ? ` data-need="${need}"` : ''}${skip ? ' data-skip' : ''}>${next}</button></div>`;
+  const k = (t) => `<small class="cf-k"><i></i>${nm} · ${t}</small>`;
+  const bg = (img, y) => `<div class="bg"><div class="pic-bg" style="background-image:url(img/${img}.webp);--y:${y}px"></div></div>`;
+  const STEPS = [
+    `<div class="bg">${lakeSvg(pos, { view: TOUR_VIEW2 })}</div><small class="cf-k"><i></i>Circle ${pos} · ${nm}</small><h1>Who are you becoming <em>${ask}?</em></h1>
+      <p>Let’s paint the life you want here so clearly it feels like it already exists.</p>${btns('Let’s begin')}`,
+    `${bg('w-today', -70)}${k('Who you’ve been')}<h1>Who have you <em>been?</em></h1>
+      <p>Honour the version of you that got you here. How did the old you show up?</p><div class="sugs">${say('old', sug('old'))}</div>${field({ name: 'old', ph: 'I used to…', tone: 'a', mic: false })}${btns('Next', 'old')}`,
+    `${bg('w-ease', -40)}${k('What you want')}<h1>What do you <em>really want?</em></h1>
+      <p>Let yourself want it fully. Don’t worry about how yet.</p><div class="sugs">${say('want', CF_WANT[pos] || CF_WANT[1])}</div>${field({ name: 'want', ph: 'I want…', tone: 'lk', mic: false })}${btns('Next', 'want')}`,
+    `${bg('w-ease', -40)}${k('Why it matters')}<h1 class="cf-whyq">${CF_WHY_Q[0]}</h1>
+      <div class="cf-echo"></div><div class="sugs">${say('why', CF_WHY)}</div>${field({ name: 'why', ph: 'Because…', tone: 'lk', mic: false })}${btns('Next', 'why')}`,
+    `${bg('w-trees', -150)}${k('Step into it')}<h1>Now, live it <em>as if it’s done.</em></h1>
+      <p>Picture one moment that could only happen if it were already true. Where are you? Who’s with you? What do you hear them say?</p>
+      ${field({ name: 'scene', ph: 'I’m sitting with…', tone: 'lk', mic: false })}<p class="cf-how">There are a hundred ways it could come together. The how isn’t yours to carry.</p>${btns('Next', 'scene')}`,
+    `${bg('w-trees', -150)}${k('Who you are now')}<h1>Who are you, <em>living this?</em></h1>
+      <p>Say it as if it’s already true.</p><div class="sugs">${say('new', sug('new'))}</div>${field({ name: 'new', ph: 'I am…', tone: 'lk', mic: false })}${btns('Next', 'new')}`,
+    `${bg('w-today', -70)}${k('What’s in the way')}<h1>What part of you <em>doesn’t believe it yet?</em></h1>
+      <p>Most of us carry a quiet voice that says we can’t have this. Tap any you hear.</p>
+      <div class="sugs">${CF_BLOCK.map(t => `<button type="button" class="qchip sug" data-cf="pick" data-s="${esc(t)}">${ck}${esc(t)}</button>`).join('')}</div>
+      <p class="cf-sub">What would the you who already has this say to that part?</p>${field({ name: 'truth', ph: 'I’d say…', tone: 'lk', mic: false })}${btns('Next', '', true)}`,
+    `${bg('w-ease', -40)}${k('One step')}<h1>One step <em>from the end.</em></h1>
+      <p>Not to make it happen, but to live as if it already has. What’s one thing the you who has this would do this week?</p>
+      ${field({ name: 'step', ph: 'This week I’ll…', tone: 'lk', mic: false })}${btns('Next', '', true)}`,
+    `<div class="bg">${lakeSvg(pos, { view: TOUR_VIEW })}</div><h1>This is who you’re becoming <em>${ask}.</em></h1>
       <p class="cf-known">In the Mystic Method app, ${CIRC_KNOWN[pos - 1]} <b>${nm}</b>.</p>
-      <div class="glass pcard first selfcard"><div class="self-old"><i>Who I’ve been</i><span class="r-old"></span></div><div class="self-new"><i>Who I’m becoming</i><span class="r-new"></span></div></div>
-      <div class="btns"><button class="btn" type="button" data-cf="back">Back</button><button class="btn primary" type="button" data-cf="save">I’m ready</button></div></section>`;
+      <div class="glass pcard first selfcard cf-card"></div>
+      <div class="btns"><button class="btn" type="button" data-cf="back">Back</button><button class="btn primary" type="button" data-cf="save">I’m ready</button></div>`];
+  const LAST = STEPS.length - 1, WHY = 3;
+  const box = document.createElement('div'); box.className = 'tour cflow'; box.style.setProperty('--cc', c);
+  box.innerHTML = STEPS.map((h, i) => `<section class="slide${i ? '' : ' on'}" data-i="${i}">${h}</section>`).join('');
   document.body.appendChild(box); document.documentElement.classList.add('locked'); nav.hidden = true; fab.hidden = true;
   $$('textarea', box).forEach(grow); track('circle_flow_open', { circle: pos });
-  let at = 0;
-  const val = n => ($(`[name="${n}"]`, box) || {}).value || '';
-  const go = i => { at = i; $$('.slide', box).forEach(sl => { const k = +sl.dataset.i; sl.classList.toggle('on', k === at); sl.classList.toggle('past', k < at); });
-    if (at === 3) { $('.r-old', box).textContent = one(val('old')); $('.r-new', box).textContent = one(val('new')); } track('circle_flow_step', { circle: pos, step: at }); };
+  let at = 0; const whys = [], blocks = [];
+  const val = n => (($(`[name="${n}"]`, box) || {}).value || '').trim();
+  const row = (label, text, cls = '') => text ? `<div class="cf-row ${cls}"><i>${label}</i><span>${esc(text)}</span></div>` : '';
+  const paintWhy = () => { const q = $('.cf-whyq', box), e = $('.cf-echo', box);
+    softText(q, CF_WHY_Q[Math.min(whys.length, CF_WHY_Q.length - 1)]);
+    e.innerHTML = whys.map(w => `<span>${esc(w)}</span>`).join('');
+    $$('[data-f=why]', box).forEach(x => x.classList.remove('on')); q.closest('.slide').scrollTo({ top: 0, behavior: 'smooth' }); };
+  const go = i => { at = Math.max(0, Math.min(LAST, i));
+    $$('.slide', box).forEach(sl => { const n = +sl.dataset.i; sl.classList.toggle('on', n === at); sl.classList.toggle('past', n < at); });
+    const cur = $(`.slide[data-i="${at}"]`, box); if (cur) cur.scrollTop = 0;
+    if (at === LAST) $('.cf-card', box).innerHTML = row('The picture', one(val('scene')), 'big') + row('What I want', one(val('want'))) + row('Why it matters', whys.join(' '))
+      + row('Who I am now', one(val('new')), 'new') + row('Who I’ve been', one(val('old')), 'old')
+      + row('What I’m letting go of', blocks.join(' · ')) + row('What I know now', one(val('truth'))) + row('My first step', one(val('step')), 'step');
+    track('circle_flow_step', { circle: pos, step: at }); };
   const close = () => { box.classList.add('out'); document.documentElement.classList.remove('locked'); nav.hidden = false; fab.hidden = S.tab === 'lake' && !S.detail; setTimeout(() => box.remove(), 600); };
   requestAnimationFrame(() => box.classList.add('in'));
   box.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') grow(e.target); });
   box.addEventListener('click', async e => {
     const b = e.target.closest('[data-cf]'); if (!b) return; const t = b.dataset.cf;
-    if (t === 'back') return at ? go(at - 1) : (track('circle_flow_close', { circle: pos, step: 0 }), close());
-    if (t === 'sug') { const ta = $(`[name="${b.dataset.f}"]`, box), say = SUG_SAY[b.dataset.s] || b.dataset.s, on = !b.classList.contains('on'); b.classList.toggle('on', on);
-      const parts = ta.value.split(/(?<=\.)\s+/).map(x => x.trim()).filter(Boolean).filter(x => x.replace(/\.$/, '') !== say);
-      if (on) parts.push(say + '.'); ta.value = parts.join(' '); grow(ta); track('circle_flow_chip', { circle: pos, f: b.dataset.f }); return; }
-    if (t === 'next') { if (b.dataset.need && !val(b.dataset.need).trim()) { const ta = $(`[name="${b.dataset.need}"]`, box); ta.focus(); ta.closest('.field') && ta.closest('.field').classList.add('nudge'); setTimeout(() => ta.closest('.field') && ta.closest('.field').classList.remove('nudge'), 900); return; }
+    if (t === 'back') {
+      if (at === WHY && whys.length) { const ta = $('[name=why]', box); ta.value = whys.pop(); grow(ta); return paintWhy(); }   // back through the why answers one at a time
+      return at ? go(at - 1) : (track('circle_flow_close', { circle: pos, step: 0 }), close()); }
+    if (t === 'say') { const ta = $(`[name="${b.dataset.f}"]`, box), line = b.dataset.s, on = !b.classList.contains('on'); b.classList.toggle('on', on);
+      const parts = ta.value.split(/(?<=[.!?])\s+/).map(x => x.trim()).filter(Boolean).filter(x => x.replace(/[.!?]$/, '') !== line.replace(/[.!?]$/, ''));
+      if (on) parts.push(/[.!?]$/.test(line) ? line : line + '.'); ta.value = parts.join(' '); grow(ta); track('circle_flow_chip', { circle: pos, f: b.dataset.f }); return; }
+    if (t === 'pick') { const on = !b.classList.contains('on'); b.classList.toggle('on', on); const i = blocks.indexOf(b.dataset.s);
+      if (on && i < 0) blocks.push(b.dataset.s); if (!on && i >= 0) blocks.splice(i, 1); track('circle_flow_block', { circle: pos }); return; }
+    if (t === 'next') {
+      if (b.dataset.need && !val(b.dataset.need)) { const ta = $(`[name="${b.dataset.need}"]`, box), f = ta.closest('.field'); ta.focus(); if (f) { f.classList.add('nudge'); setTimeout(() => f.classList.remove('nudge'), 900); } return; }
+      if (at === WHY) { whys.push(one(val('why'))); const ta = $('[name=why]', box); ta.value = ''; grow(ta);
+        if (whys.length < CF_WHY_Q.length) return paintWhy(); }   // three rounds of why, each one opening the picture wider
       return go(at + 1); }
-    if (t === 'save') { b.disabled = true; const up = { updated_at: nowIso() };
-      if (val('old').trim()) up.old_self = one(val('old')); if (val('new').trim()) up.vision_lake = one(val('new'));
-      try { await patch('circles', ci, up); } catch (er) { b.disabled = false; return; }
-      track('circle_flow_saved', { circle: pos }); close();
+    if (t === 'save') { b.disabled = true;
+      const deep = { want: one(val('want')), why: whys, scene: one(val('scene')), blocks, truth: one(val('truth')), step: one(val('step')), at: nowIso() };
+      const up = { updated_at: nowIso(), deep };
+      if (val('old')) up.old_self = one(val('old')); if (val('new')) up.vision_lake = one(val('new')); if (val('scene')) up.vision_river = one(val('scene'));
+      try { await patch('circles', ci, up); if (deep.step) await insert('drops', { title: deep.step, current_id: null, position: 0, notes: '', priority: 0 }); }
+      catch (er) { b.disabled = false; return; }
+      track('circle_flow_saved', { circle: pos, step: !!deep.step, blocks: blocks.length }); close();
       S.circle = null; selectCircle(pos); }
   });
 }
