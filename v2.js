@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.54';
+const VERSION = 'v1.55';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -820,7 +820,7 @@ function dropSheet(d, preset = {}) {
   const isNew = !d, cur = d || { title: '', current_id: preset.current || null, step: preset.step || null, scheduled_on: preset.day || null };
   openSheet(`<p class="eyebrow">${isNew ? 'A new drop' : 'Drop'}</p><h2>${isNew ? 'What’s the action?' : esc(cur.title)}</h2>
     ${field({ name: 'title', label: 'Action', value: cur.title, ph: 'Tap to write, or speak it…' })}
-    <label class="field"><span>Current</span><div class="fbox"><select name="cur"><option value="">Choose a current</option>${currentOptions(cur.current_id).replace('<option value="">Not within another current</option>', '')}</select></div></label>
+    <label class="field"><span>Current <small class="opt">optional</small></span><div class="fbox"><select name="cur"><option value="">No current (it stands on its own)</option>${currentOptions(cur.current_id).replace('<option value="">Not within another current</option>', '')}</select></div></label>
     <div class="field"><span>Where is it in the flow?</span>${stepChips(cur.step)}</div>
     <label class="field"><span>Day</span><div class="fbox"><input name="day" type="date" value="${cur.scheduled_on || ''}" style="padding-right:15px"></div></label>
     <label class="imptog"><input type="checkbox" name="imp"${isImp(cur) ? ' checked' : ''}><i>★</i><span><b>Important</b><small>Shows first, wherever your drops are</small></span></label>
@@ -830,7 +830,7 @@ function dropSheet(d, preset = {}) {
     ${isNew ? '' : `<div class="btns" style="margin-top:10px"><button class="btn" data-act="tick" data-id="${d.id}" data-close>${doneOn(d) ? 'Not done yet' : 'Done'}</button><button class="btn" data-act="set-down" data-id="${d.id}">Set it down</button></div>`}`,
   async () => {
     const title = one(val('title')); if (!title) return need('title', 'Write the action first.');
-    const current_id = val('cur') || null; if (!current_id) { toast('Choose the current it moves.'); return false; }
+    const current_id = val('cur') || null;   // a drop can move a current, or stand on its own
     let url = val('url').trim(); if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
     if (url) { try { new URL(url); } catch (e) { return need('url', 'That doesn’t look like a link.'); } }
     const changes = { title, current_id, step: chipVals(card, 'step')[0] || null, scheduled_on: val('day') || null, url: url || null, priority: $('[name=imp]', card).checked ? 1 : null };
