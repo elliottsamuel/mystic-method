@@ -1473,3 +1473,4 @@ html.on-love,html.on-love body{overflow:hidden;background:#000}
 .sg-big{margin-top:14px;padding:16px 18px;border-radius:20px;background:linear-gradient(135deg,rgba(255,79,154,.2),rgba(255,79,154,.06));border:1px solid rgba(255,79,154,.5)}
 .sg-big small{display:block;font-size:.76rem;letter-spacing:.06em;text-transform:uppercase;color:#FF7FB6}
 .sg-big p{margin:.35rem 0 0;font-size:1.1rem;color:var(--ink);text-wrap:pretty}
+.sg-or{margin:16px 0 0!important;font-size:.92rem}

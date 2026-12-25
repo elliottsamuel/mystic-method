@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.208';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.209';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
 const EMBED = (location.search.match(/[?&]embed=(feedback|avatar|story)\b/) || [])[1] || null;
@@ -845,8 +845,10 @@ function strategyPage() {
     ${[2, 3, 4].map(lockd).join('')}
     <div class="sg-more">${so ? `<a class="solid pinkbtn" href="${MYSTICA}?resume=1">Continue with Mystica · ${min} min left</a>` : ''}
       <h2>Keep going with <em>Mystica.</em></h2>
-      <p>From January, Mystica will be $500 a month. In the beta, until December 31, you can save a spot for a whole year for $500: 5 hours with her every month, a live call with Mystic every month to ask questions, workshop ideas and work through challenges in your business, and the Mystic Method. Voice is coming soon, so you’ll be able to talk with her live.</p>
-      ${S.yearSpot ? '<p class="sg-ok">Your spot is saved at the beta price. Mystic will let you know the moment doors open.</p>' : `<button class="solid ${so ? 'ghosty' : 'pinkbtn'}" data-act="year-spot">Save my spot · nothing to pay today</button>`}
+      <p>From January, Mystica will be $500 a month. In the beta, until December 31, you can get a whole year for $500: 5 hours with her every month, a live call with Mystic every month to ask questions, workshop ideas and work through challenges in your business, and the Mystic Method. Voice is coming soon, so you’ll be able to talk with her live.</p>
+      <a class="solid ${so ? 'ghosty' : 'pinkbtn'}" href="https://buy.stripe.com/bJe5kD6KZcU0cSf2Ex7ok0f" target="_blank" rel="noopener">Get my year · $500</a>
+      <p class="sg-or">Not ready yet?</p>
+      ${S.yearSpot ? '<p class="sg-ok">Thank you. Mystic will send you more about it.</p>' : '<button class="solid ghosty" data-act="year-spot">Send me more info</button>'}
       <a class="ghost sg-sub2" href="https://midlifemystic.substack.com/" target="_blank" rel="noopener">Not yet? Follow along free on Substack ↗</a></div>
   </div>`;
 }
