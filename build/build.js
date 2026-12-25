@@ -119,7 +119,7 @@ const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 /* ---------- first: Mystica tells you a story, comic-book style (draft words: Mystic shapes these) ---------- */
 const IX = [
   { img: 'hello', cap: 'From Midlife Mystic', say: 'Hi. I’m <b>Mystica.</b>', sub: 'Let me tell you a secret.', you: 'What is it?' },
-  { img: 'stars', cap: 'A long time ago…', say: 'Some stars got curious about Earth. So they beamed themselves here.', you: 'Then what happened?' },
+  { img: 'stars', cap: 'A long time ago…', say: 'Some stars got curious about Earth. So they came down to see it up close.', you: 'Then what happened?' },
   { img: 'ordinary', cap: 'Down on Earth…', say: 'They dimmed their light to fit in. Jobs. Bills. Laundry.', you: 'Sounds familiar…' },
   { img: 'forgot', cap: 'Years went by.', say: 'They got so good at it that most of them forgot who they really are.', you: 'Did they ever remember?' },
   { img: 'dream', cap: 'But energy can’t be destroyed.', say: 'It shows up as a dream that keeps calling you.', you: 'Wait. I know that feeling.' },
