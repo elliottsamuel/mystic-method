@@ -1193,7 +1193,7 @@ let tourFeel = [];
 const F_AREA = 2, F_CIRC = 3, F_REVEAL = 7;
 const CIRC_SHORT = ['Me', 'My relationships', 'My work in the world', 'What I leave behind', 'Why I’m here'];
 /* the lake painting behind is the diagram, as on the app’s home screen: its rings light with the chosen circle */
-const circDia = () => `<div class="cdia"><span class="cbadge">Circle 1 · Self</span><div class="crow">${[1, 2, 3, 4, 5].map(k => `<button type="button" class="ring cpick" data-tour="circ" data-pos="${k}" style="--c:${COL[k]}" aria-label="Circle ${k}, ${esc(CIRC_SHORT[k - 1])}"><span class="o">${k}</span></button>`).join('')}</div>
+const circDia = () => `<div class="cdia"><span class="cbadge">Circle 1 · Self</span><div class="crow">${[1, 2, 3, 4, 5].map(k => `<button type="button" class="ring cpick" data-tour="circ" data-pos="${k}" style="--c:${COL[k]}" aria-label="Circle ${k}, ${esc(NAMES[k - 1])}"><span class="o">${k}</span></button>`).join('')}</div>
   <p class="cnote" hidden></p></div>`;
 /* the words under the circles keep one height whichever circle is named, so switching never moves the screen: only the name crossfades */
 function holdCircText() { const p = $('.slide.on .t-area', tour) && $('.slide.on .t-area', tour).closest('p'); if (!p || p.dataset.mh) return;
