@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.73';
+const VERSION = 'v1.74';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1416,17 +1416,23 @@ const HOPE_HELP = ['See who you’ve been and who you’re becoming, then take o
   'Get clear on the difference you want to make, and the small steps that get you there.',
   'Get clear on what you’re here for, and start living it in small ways every day.'];
 const HOPE_SAY = ['growing into who you’re becoming', 'the people you love', 'something you’re creating', 'making a difference', 'living your purpose'];
-/* the page after ‘hopeful’ answers it: what they said, and how the app helps with each; tap one to begin there */
+const GOAL_PH = ['e.g. Feel strong in my body again', 'e.g. A weekly date night', 'e.g. Finish what I’m making', 'e.g. Mentor someone starting out', 'e.g. Share my story'];
+/* the page after ‘hopeful’ answers it: their life in 5 circles, the ones they’re hopeful about open, each with how the app helps and room for a goal */
 function paintArea() { const w = $('.wants:not(.hopes)', tour), hw = $('.hopes', tour); if (!w || !hw) return;
-  const idx = $$('[data-tour="okay"].on', tour).map(x => OKAY.indexOf(x.dataset.v)).filter(i => i >= 0 && i < HOPE_AREA.length);
-  const h = $('.area-h', tour), q = $('.area-p', tour), k = $('.area-k', tour);
+  const idx = $$('[data-tour="okay"].on', tour).map(x => OKAY.indexOf(x.dataset.v)).filter(i => i >= 0 && i < 5), hit = idx.map(i => i + 1);
+  const h = $('.area-h', tour), q = $('.area-p', tour), k = $('.area-k', tour), btns = $('.btns', w.closest('.slide'));
   w.hidden = !!idx.length; hw.hidden = !idx.length;
-  if (!idx.length) { k.textContent = 'Where to begin'; h.innerHTML = 'Where are you most drawn <em>to grow right now?</em>'; q.textContent = 'Choose the one that calls to you most.'; return; }
-  const say = idx.map(i => HOPE_SAY[i]), list = say.length === 1 ? say[0] : say.slice(0, -1).join(', ') + ' and ' + say[say.length - 1];
+  const nx = $('[data-tour="hope-next"]', btns);
+  if (!idx.length) { if (nx) nx.remove(); k.textContent = 'Where to begin'; h.innerHTML = 'Where are you most drawn <em>to grow right now?</em>'; q.textContent = 'Choose the one that calls to you most.'; return; }
+  if (!nx) btns.insertAdjacentHTML('beforeend', '<button class="btn primary" type="button" data-tour="hope-next">Next</button>');
+  const say = idx.map(i => HOPE_SAY[i]);
   k.textContent = 'What gives you hope';
-  h.innerHTML = idx.length === 1 ? `You’re hopeful about <em>${list}.</em>` : 'You’re hopeful about <em>so much.</em>';
-  q.textContent = idx.length === 1 ? 'Here’s how the Mystic Method helps. Tap to begin.' : 'Here’s how the Mystic Method helps with each. Tap one to begin.';
-  hw.innerHTML = idx.map(i => { const a = HOPE_AREA[i], ic = AREAS[a - 1][2]; return `<button type="button" class="want clar area hope" data-tour="area" data-pos="${a}" style="--c:${COL[a]}"><i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><span><em class="hope-t">${OKAY[i]}</em><b>${HOPE_HELP[i]}</b><small>Begin ${['in your own life', 'in your relationships', 'in your work in the world'][a - 1]}</small></span><b class="go" aria-hidden="true">›</b></button>`; }).join(''); }
+  h.innerHTML = idx.length === 1 ? `You’re hopeful about <em>${say[0]}.</em>` : 'You’re hopeful about <em>so much.</em>';
+  q.textContent = idx.length === 1 ? 'The Mystic Method holds your life in 5 circles. Yours is open: add a goal if one comes to mind.' : 'The Mystic Method holds your life in 5 circles. Yours are open: add a goal to any of them, if one comes to mind.';
+  const kept = {}; $$('[name^="goal"]', hw).forEach(x => { kept[x.name] = x.value; });   // their goals stay if they come back
+  hw.innerHTML = [1, 2, 3, 4, 5].map(c => { const open = hit.includes(c), g = kept['goal' + c] || '';
+    return `<div class="cbox${open ? ' open hoped' : ''}" style="--c:${COL[c]}"><button type="button" class="cb-h" data-tour="cbox" aria-expanded="${open}"><span class="o">${c}</span><span class="cb-n"><small>Circle ${c}</small><b>${CIRC_SHORT[c - 1]}</b></span></button>
+      <div class="cb-b"><em class="hope-t">${OKAY[c - 1]}</em><p>${HOPE_HELP[c - 1]}</p><button type="button" class="cb-add" data-tour="cb-add"${g ? ' hidden' : ''}>+ Add a goal</button><div class="cb-f"${g ? '' : ' hidden'}>${field({ name: 'goal' + c, ph: GOAL_PH[c - 1], value: g, input: true, mic: false })}</div></div></div>`; }).join(''); }
 const F_AREA = 2, F_CIRC = 3, F_REVEAL = 6;
 const AREA_IN = ['In my own life', 'In my relationships', 'In my work in the world'];
 const CIRC_LIVES = ['<b>Your personal goals</b> live', '<b>Your relationships</b> live', '<b>The impact you want to have on the world</b> lives'];
@@ -1718,7 +1724,10 @@ async function plantSelf(f) {
   const up = { updated_at: nowIso() };
   if (f.new && !(ci.vision_lake || '').trim()) up.vision_lake = one(f.new);
   if (f.old && !(ci.old_self || '').trim()) up.old_self = one(f.old);
-  await patch('circles', ci, up); firstSet(null); return ci;
+  await patch('circles', ci, up);
+  for (const [c, g] of Object.entries(f.goals || {})) { const title = one(g).replace(/[.!]+$/, '');
+    if (title && !S.currents.some(x => x.title === title)) await insert('currents', { title, circles: [+c], status: 'active', shifts: [], a_text: '', b_text: '', a_history: [], b_history: [] }); }
+  firstSet(null); return ci;
 }
 let tourAt = 0, tourSigned = false, tourCycle = 0;
 function openTour(signed) {
@@ -1793,7 +1802,8 @@ tour.addEventListener('focusout', () => setTimeout(untype, 120));
 tour.addEventListener('focusin', e => { if (e.target.matches('input') && kbGuess && vv && innerHeight - vv.height < 60) tour.style.height = (innerHeight - kbGuess) + 'px'; });
 tour.addEventListener('mousedown', e => { if (e.target.closest('button,label.mini-opt') && document.activeElement && document.activeElement.matches('input')) e.preventDefault(); });
 const tval = n => (($(`[name="${n}"]`, tour) || {}).value || '').trim();
-const tourAnswers = () => ({ want: '', b: '', a: '', lake: '', old: tval('old'), new: tval('new'), circle: tourCirc || 1 });
+const tourAnswers = () => ({ want: '', b: '', a: '', lake: '', old: tval('old'), new: tval('new'), circle: tourCirc || 1,
+  goals: Object.fromEntries([1, 2, 3, 4, 5].map(c => [c, one(tval('goal' + c) || '')]).filter(([, g]) => g)) });
 tour.addEventListener('input', e => { if (e.target.matches('textarea')) grow(e.target); if (e.target.name === 'dream') dreamNext(); });
 tour.addEventListener('click', async e => {
   const b = e.target.closest('[data-tour]'); if (!b) return;
@@ -1809,6 +1819,14 @@ tour.addEventListener('click', async e => {
     $$('.sugs[data-f]', tour).forEach(w => setHtml(w, sugChips(w.dataset.f, tourCirc)));
     ['old', 'new'].forEach(n => { const ta = $(`[name="${n}"]`, tour); if (ta && ta.dataset.area && ta.dataset.area !== String(tourCirc)) { ta.value = ''; grow(ta); } if (ta) ta.dataset.area = tourCirc; });
     return setTimeout(() => tourGo(F_CIRC), 260); }
+  if (t === 'cbox') { const bx = b.closest('.cbox'), on = !bx.classList.contains('open'); bx.classList.toggle('open', on); b.setAttribute('aria-expanded', on); return; }
+  if (t === 'cb-add') { const f = $('.cb-f', b.closest('.cbox')); b.hidden = true; f.hidden = false; return; }   /* no focus from code (forms-on-phones rule 1): they tap into it */
+  if (t === 'hope-next') { const hit = $$('[data-tour="okay"].on', tour).map(x => OKAY.indexOf(x.dataset.v)).filter(i => i >= 0 && i < 5);
+    /* the journey begins in the first circle they’re hopeful about that it can begin in */
+    tourCirc = (hit.map(i => i + 1).find(c => c <= 3)) || HOPE_AREA[hit[0]] || 1;
+    $$('.sugs[data-f]', tour).forEach(w => setHtml(w, sugChips(w.dataset.f, tourCirc)));
+    ['old', 'new'].forEach(n => { const ta = $(`[name="${n}"]`, tour); if (ta && ta.dataset.area && ta.dataset.area !== String(tourCirc)) { ta.value = ''; grow(ta); } if (ta) ta.dataset.area = tourCirc; });
+    stopMic(); if (document.activeElement) document.activeElement.blur(); return tourGo(F_CIRC); }
   if (t === 'g-back') { stopMic(); return tourGo(tourAt - 1); }
   if (t === 'g-next') { const el = b.dataset.need ? $(`[name="${b.dataset.need}"]`, tour) : null;
     if (el && !one(el.value)) { const box = el.closest('.fbox'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); return; }
