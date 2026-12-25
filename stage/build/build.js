@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.64';
+const VERSION = '0.66';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -477,6 +477,8 @@ function badge(still) {
   </div>`);
   const h = lake.querySelector('.hint'); if (h) h.className = 'hint'; if (navigator.vibrate) navigator.vibrate([20, 40, 30]);
 }
+/* words over her picture always sit on a soft dark panel, so they’re easy to read */
+function qPanel() { const sec = app.querySelector('.step'); if (!sec) return; const w = document.createElement('div'); w.className = 'q-panel'; w.append(...sec.childNodes); sec.append(w); }
 function persona(i) {
   const q = Q[i];
   app.innerHTML = top(dots(i)) + `<section class="step persona">
@@ -491,7 +493,7 @@ function persona(i) {
       <div class="pf-btns"><button class="pf-b" type="button" data-a="pf-shuffle"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg>Surprise me</button>
         <button class="pf-b" type="button" data-a="pf-edit" aria-expanded="false">Change the look</button></div></div>
     <div class="pf-kit" hidden></div>
-  </section>` + foot('next', false);
+  </section>` + foot('next', false); qPanel();
   const inp = app.querySelector('.pf-name input');
   inp.addEventListener('input', () => { S.a.pname = inp.value.trim(); app.querySelector('.field').classList.remove('bad'); app.querySelector('.note').classList.remove('on'); keep(); });
   app.querySelectorAll('.pf-b,.other,.btn').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
@@ -511,7 +513,7 @@ function question(i) {
       <label class="field"><textarea rows="3" maxlength="600" placeholder="${canTalk ? 'or type it here' : nm(q.ph)}" aria-label="${esc(q.kick)}">${esc(own ? v : '')}</textarea></label>
       <p class="note"></p></div>
     ${own || q.tiles ? '' : `<button class="other" type="button" data-a="own">Something else? Say it your way</button>`}
-  </section>` + (own ? foot('next', false) : '');
+  </section>` + (own ? foot('next', false) : ''); qPanel();
   const ta = app.querySelector('textarea');
   ta.addEventListener('input', () => { if (Math.random() < .35) sparkle(ta); app.querySelector('.field').classList.remove('bad'); app.querySelector('.note').classList.remove('on'); });
   app.querySelectorAll('.pick,.tile,.mic,.other,.btn,.q-back').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
@@ -524,8 +526,8 @@ const ICON = {
   heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/><path d="M12 3v1.5M5 5l1 1M19 5l-1 1"/></svg>',
 };
 const VOICE = {   // whose voice each answer is in, so the options read right
-  who: 'describing the imagined person by name: their life and what they’re living with right now, starting with their name',
-  want: 'in the imagined person’s own voice, starting “I want…”',
+  who: 'describing the person by name: their life and what they’re living with right now, starting with their name, and using they/them (never he or she: we don’t know their gender)',
+  want: 'describing what the person wants most, starting with their name and “wants…”, using they/them (never he or she, never “I”)',
   offer: 'as the builder, naming what the idea gives that person, starting with a noun or “A way to…”, never in the customer’s first person',
   goal: 'in their own voice, bold and concrete, as if it already happened',
   working: 'in their own voice, naming something specific that already works in their business or practice, never implying anything is failing',

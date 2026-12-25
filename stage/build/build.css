@@ -861,3 +861,10 @@ body.oncall .step{min-height:calc(100dvh - var(--step-top,115px))}
 .step.waiting .tile.on,.step.waiting .pick.on{animation:waitBreath 1.1s ease-in-out infinite}
 @keyframes waitBreath{50%{transform:scale(1.04);box-shadow:0 0 28px rgba(244,236,75,.55)}}
 .tile b{text-wrap:balance}
+
+body.oncall .q-panel{margin:0 -24px;padding:56px 24px 4px;background:linear-gradient(to bottom,rgba(11,8,32,0),rgba(11,8,32,.72) 56px,rgba(11,8,32,.86) 140px,rgba(11,8,32,.9));border-radius:0}
+body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgba(11,8,32,.9)}
+
+.step.waiting .field,.step.waiting .pf,.step.waiting .q-sub,.step.waiting .pf-k,.step.waiting .pf-nrow{opacity:.35;transition:opacity .4s}
+.step.waiting + .foot .btn.go{animation:waitBreath 1.1s ease-in-out infinite;pointer-events:none}
+.ix-say .ix-cap{white-space:nowrap;max-width:none!important;font-size:clamp(13px,3.9vw,17px)}
