@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = 'b0.7';
+const VERSION = 'b0.8';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -86,56 +86,100 @@ function welcome() {
 const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 /* tap-first: answers to tap (Mystica fits them to what they’ve said); talking or typing only if they want */
-/* ---------- first: skip a stone across the lake; every skip wins a minute with Mystica ---------- */
+/* ---------- first: skip a stone across the lake. Hold to wind up, drag to aim, let go on gold. Each skip wins a minute ---------- */
+const NUM = ['zero', 'one', 'two', 'three', 'four', 'five'];
 function game() {
   app.innerHTML = `<section class="lake">
     <canvas id="pond" aria-hidden="true"></canvas>
     <div class="lake-top"><a class="brand" href="https://midlife-mystic.com/">Midlife <b>Mystic</b></a></div>
-    <div class="lake-words"><h1>Skip a stone across the <em>lake.</em></h1><p class="scrawl">every skip wins a minute with Mystica</p></div>
+    <div class="lake-words"><h1>Skip a stone across the <em>lake.</em></h1>
+      <ol class="how"><li><b>Hold</b> the stone</li><li><b>Slide</b> to aim</li><li><b>Let go</b> when it glows gold</li></ol></div>
     <div class="score" aria-live="polite"></div>
-    <button class="tapstone" type="button" data-a="throw" aria-label="Skip the stone"><i></i><span>tap to skip</span></button>
+    <div class="tapstone" aria-hidden="true"><span>hold me</span></div>
+    <button class="sr" type="button" data-a="throw">Skip the stone</button>
   </section>` + `<nav class="foot"><a class="btn back" href="https://midlife-mystic.com/">${BACK}Back</a></nav>`;
   const c = app.querySelector('#pond'), x = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+  const lbl = app.querySelector('.tapstone span'), how = app.querySelector('.how');
   const size = () => { c.width = innerWidth * dpr; c.height = innerHeight * dpr; }; size();
-  const rings = [], skips = [[.5, .78], [.43, .66], [.55, .57], [.47, .505], [.53, .465]];   // five skips into the distance
-  let t0 = 0, thrown = false, n = 0;
-  const stoneAt = t => {   // where the stone is: hops between the skip points
-    const seg = Math.min(4.999, t / .42), i = Math.floor(seg), u = seg - i;
-    const a = i === 0 ? [.5, .8] : skips[i - 1], b = skips[i];
+  const BASE = [[.5, .71], [.43, .63], [.55, .57], [.47, .505], [.53, .465]], HOME = [.5, .8], GOLD = [.74, .93], HOP = .42;
+  const rings = [];
+  let st = 'ready', hold0 = 0, x0 = 0, aim = 0, pow = 0, t0 = 0, n = 0, k = 5, path = BASE, wasGold = false;
+  const power = tm => .5 - .5 * Math.cos((tm - hold0) / 1000 * Math.PI / .75);   // swells and eases back, over and over, while held
+  const lineFor = a => BASE.map(([px, py], i) => [px + a * (i + 1) * .9 * (1 - i * .08), py]);
+  const stoneAt = t => {
+    const seg = Math.min(k - .001, t / HOP), i = Math.floor(seg), u = seg - i;
+    const a = i === 0 ? HOME : path[i - 1], b = path[i];
     const y = a[1] + (b[1] - a[1]) * u - (.05 * (1 - i * .16)) * Math.sin(Math.PI * u);
     return [a[0] + (b[0] - a[0]) * u, y, 1 - (i + u) * .17];
   };
+  const stone = (px, py, sc, glow) => { const W2 = c.width, H2 = c.height, r = 13 * sc * dpr;
+    if (glow) { const g = x.createRadialGradient(px * W2, py * H2, 0, px * W2, py * H2, r * 4.5); g.addColorStop(0, `rgba(255,210,122,${.55 * glow})`); g.addColorStop(1, 'rgba(255,210,122,0)'); x.fillStyle = g; x.beginPath(); x.arc(px * W2, py * H2, r * 4.5, 0, 6.3); x.fill(); }
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(px * W2, py * H2 + r * 1.4, r, r * .35, 0, 0, 6.3); x.fill();
+    const g = x.createRadialGradient(px * W2 - r * .4, py * H2 - r * .4, 1, px * W2, py * H2, r * 1.2); g.addColorStop(0, '#f3eadc'); g.addColorStop(1, '#7c7486');
+    x.fillStyle = g; x.beginPath(); x.ellipse(px * W2, py * H2, r * 1.25, r * .8, -.2, 0, 6.3); x.fill(); };
   function frame(tm) {
     x.clearRect(0, 0, c.width, c.height); const W2 = c.width, H2 = c.height;
     for (const r of rings) { const age = (tm - r.t) / 1000; if (age > 2.2) continue; const rr = (12 + 120 * age) * r.s * dpr;
       x.strokeStyle = `rgba(255,240,250,${.8 * (1 - age / 2.2)})`; x.lineWidth = 2 * dpr; x.beginPath(); x.ellipse(r.x * W2, r.y * H2, rr, rr * .28, 0, 0, 6.3); x.stroke(); }
-    let p = null;
-    if (thrown) {
-      const t = Math.max(0, (tm - t0) / 1000); p = stoneAt(t);
-      const hit = Math.min(5, Math.floor(t / .42));
-      while (n < hit) { const [sx, sy] = skips[n]; rings.push({ x: sx, y: sy, s: 1 - n * .17, t: tm }); n++; pop(n); }
-      if (t > 5 * .42 + .25 && !S.won) { S.won = true; S.left = MINUTES * 60; ev('won'); setTimeout(render, 1400); }
-      if (t > 5 * .42) p = null;
+    if (st === 'ready') stone(HOME[0], HOME[1] + .006 * Math.sin(tm / 300), 1.5, .5 + .3 * Math.sin(tm / 400));
+    if (st === 'hold') {
+      pow = power(tm); const gold = pow >= GOLD[0] && pow <= GOLD[1], L = lineFor(aim);
+      if (gold && !wasGold && navigator.vibrate) navigator.vibrate(8); wasGold = gold;
+      L.forEach(([px, py], i) => {   // where it will skip: dotted landing marks that reach further the harder you wind up
+        const on = i < 3 + (pow > .45) + (pow > GOLD[0] - .02);
+        x.strokeStyle = `rgba(255,${gold ? 210 : 240},${gold ? 122 : 250},${on ? .75 - i * .1 : .14})`; x.lineWidth = 2.5 * dpr; x.setLineDash([4 * dpr, 4 * dpr]);
+        x.beginPath(); x.ellipse(px * W2, py * H2, (26 - i * 3.5) * dpr, (8 - i * 1.1) * dpr, 0, 0, 6.3); x.stroke(); x.setLineDash([]); });
+      const cx = HOME[0] * W2, cy = HOME[1] * H2, R = 46 * dpr;   // the wind-up ring: fills, with the gold sweet spot marked
+      x.lineWidth = 6 * dpr; x.lineCap = 'round';
+      x.strokeStyle = 'rgba(255,255,255,.18)'; x.beginPath(); x.arc(cx, cy, R, 0, 6.3); x.stroke();
+      x.strokeStyle = 'rgba(255,210,122,.45)'; x.beginPath(); x.arc(cx, cy, R, -Math.PI / 2 + GOLD[0] * 6.283, -Math.PI / 2 + GOLD[1] * 6.283); x.stroke();
+      x.strokeStyle = gold ? '#ffd27a' : '#fff'; x.beginPath(); x.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + pow * 6.283); x.stroke();
+      stone(HOME[0] + aim * .4, HOME[1] + .01 * pow, 1.5 + .15 * pow, gold ? 1 : .2);
+      lbl.textContent = gold ? 'let go!' : 'wait for gold…'; lbl.classList.toggle('gold', gold);
     }
-    if (p) { const r = 13 * p[2] * dpr; x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(p[0] * W2, p[1] * H2 + r * 1.4, r, r * .35, 0, 0, 6.3); x.fill();
-      const g = x.createRadialGradient(p[0] * W2 - r * .4, p[1] * H2 - r * .4, 1, p[0] * W2, p[1] * H2, r * 1.2); g.addColorStop(0, '#f3eadc'); g.addColorStop(1, '#7c7486');
-      x.fillStyle = g; x.beginPath(); x.ellipse(p[0] * W2, p[1] * H2, r * 1.25, r * .8, -.2, 0, 6.3); x.fill(); }
+    if (st === 'fly') {
+      const t = Math.max(0, (tm - t0) / 1000), p = t < k * HOP ? stoneAt(t) : null, hit = Math.min(k, Math.floor(t / HOP));
+      while (n < hit) { const [sx, sy] = path[n]; rings.push({ x: sx, y: sy, s: 1 - n * .17, t: tm }); n++; pop(n); }
+      if (p) stone(p[0], p[1], p[2], 0);
+      if (t > k * HOP + .3) { st = 'done'; landed(); }
+    }
     if (app.querySelector('#pond') === c) requestAnimationFrame(frame);
   }
-  function pop(k) {
-    const sc = app.querySelector('.score'); sc.innerHTML = `<b>${k}</b><span>${k === 1 ? 'minute' : 'minutes'}</span>`; sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump');
+  function pop(m) {
+    const sc = app.querySelector('.score'); sc.innerHTML = `<b>${m}</b><span>${m === 1 ? 'minute' : 'minutes'}</span>`; sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump');
     if (navigator.vibrate) navigator.vibrate(12);
   }
-  const go = () => { if (thrown) return; thrown = true; t0 = performance.now(); app.querySelector('.tapstone').classList.add('gone'); app.querySelector('.lake-words').classList.add('away'); ev('throw'); };
-  game.go = go;
-  app.querySelector('.lake').addEventListener('pointerdown', e => { if (!e.target.closest('a')) go(); });   // a tap anywhere on the lake
+  function landed() {
+    if (k === 5 || game.tries >= 3) { S.won = true; S.skips = k; S.left = k * 60; ev('won', { skips: k }); setTimeout(render, 1300); return; }
+    lbl.textContent = ''; how.innerHTML = `<li><b>${NUM[k][0].toUpperCase() + NUM[k].slice(1)} skips.</b> Hold longer and let go right on the gold for five.</li>`;
+    app.querySelector('.lake-words').classList.remove('away');
+    app.querySelector('.foot').innerHTML = `<a class="btn back" href="https://midlife-mystic.com/">${BACK}Back</a><button class="btn ghost" type="button" data-a="keep">Keep ${k}</button><button class="btn go" type="button" data-a="retry">Throw again</button>`;
+    game.keep = () => { S.won = true; S.skips = k; S.left = k * 60; ev('won', { skips: k }); render(); };
+    game.retry = () => { st = 'ready'; n = 0; app.querySelector('.score').innerHTML = ''; app.querySelector('.tapstone').classList.remove('gone'); lbl.textContent = 'hold me';
+      app.querySelector('.foot').innerHTML = `<a class="btn back" href="https://midlife-mystic.com/">${BACK}Back</a>`; };
+  }
+  const press = e => { if (st !== 'ready' || e.target.closest('a,button')) return; e.preventDefault(); st = 'hold'; hold0 = performance.now(); x0 = e.clientX; aim = 0; wasGold = false;
+    app.querySelector('.lake-words').classList.add('away'); try { e.target.setPointerCapture(e.pointerId); } catch (_) {} };
+  const move = e => { if (st === 'hold') aim = Math.max(-.1, Math.min(.1, (e.clientX - x0) / innerWidth * .5)); };
+  const release = () => { if (st !== 'hold') return;
+    const p = power(performance.now()), gold = p >= GOLD[0] && p <= GOLD[1];
+    k = gold ? 5 : p > .55 || Math.abs(p - GOLD[0]) < .1 || Math.abs(p - GOLD[1]) < .06 ? 4 : 3;
+    game.tries = (game.tries || 0) + 1; path = lineFor(aim); st = 'fly'; t0 = performance.now(); n = 0;
+    app.querySelector('.tapstone').classList.add('gone'); ev('throw', { skips: k, try: game.tries }); };
+  game.tries = 0;
+  game.go = () => { if (st !== 'ready') return; hold0 = performance.now() - 650; st = 'hold'; release(); };   // keyboard: a fair throw
+  const lake = app.querySelector('.lake');
+  lake.addEventListener('pointerdown', press); lake.addEventListener('pointermove', move);
+  lake.addEventListener('pointerup', release); lake.addEventListener('pointercancel', release);
+  lake.addEventListener('contextmenu', e => e.preventDefault());
   requestAnimationFrame(frame);
 }
 function prize() {
+  const k = S.skips || 5, w = NUM[k];
   app.innerHTML = top() + `<section class="step prize">
     <div class="bigorb" aria-hidden="true"><b></b></div>
-    <span class="kick">Five skips!</span>
-    <h1>You won five minutes with <em>Mystica.</em></h1>
+    <span class="kick">${w[0].toUpperCase() + w.slice(1)} skips!</span>
+    <h1>You won ${w} minutes with <em>Mystica.</em></h1>
     <p class="lede">She’ll help you build the idea that won’t leave you alone.</p>
   </section>` + `<nav class="foot"><button class="btn back" type="button" data-a="again">${BACK}Back</button><button class="btn go" type="button" data-a="spend">Let’s go ${ARROW}</button></nav>`;
 }
@@ -287,6 +331,8 @@ app.addEventListener('click', e => {
   if (a === 'back' && S.at <= 1 && !S.paid) { S.seen = false; return render(); }
   if (a === 'back') { if (S.at > 0 && S.at <= STEPS) readQ(S.at - 1); if (rec) rec.stop(); S.own = null; S.at = Math.max(1, S.at - 1); if (S.at <= STEPS) S.snap = S.snap; return render(); }
   if (a === 'throw') return game.go && game.go();
+  if (a === 'retry') return game.retry && game.retry();
+  if (a === 'keep') return game.keep && game.keep();
   if (a === 'again') { S.won = false; S.left = 0; return render(); }
   if (a === 'spend') { S.seen = true; S.at = 1; ev('spend'); return render(); }
   if (a === 'mic') return listen();
