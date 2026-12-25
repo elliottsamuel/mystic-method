@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.31';
+const VERSION = 'v1.34';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1097,9 +1097,9 @@ function softText(el, t) { if (!el || el.textContent === t) return; if (!el.text
   el.classList.add('soft-out'); clearTimeout(el._st); el._st = setTimeout(() => { glide(glideScope(el), () => (el.textContent = t)); el.classList.remove('soft-out'); el.classList.remove('soft-in'); el.offsetWidth; el.classList.add('soft-in'); }, 160); }
 function softHtml(el, h) { if (!el || el.innerHTML === h) return; if (CALM()) { el.innerHTML = h; return; }
   el.classList.add('soft-out'); clearTimeout(el._st); el._st = setTimeout(() => { glide(glideScope(el), () => (el.innerHTML = h)); el.classList.remove('soft-out', 'soft-in'); el.offsetWidth; el.classList.add('soft-in'); }, 160); }
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); clearTimeout(toast.h);
+function toast(msg, ms = 2800) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); clearTimeout(toast.h);
   requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('in')));
-  toast.t = setTimeout(toastOff, 2800); }
+  toast.t = setTimeout(toastOff, ms); }
 function toastOff() { const t = $('#toast'); clearTimeout(toast.t); clearTimeout(toast.h); if (t.hidden) return; t.classList.remove('in'); toast.h = setTimeout(() => (t.hidden = true), 420); }
 
 /* ---------- welcome tour (new people) ---------- */
@@ -1441,7 +1441,7 @@ const QUOTES = [
 let qDeck = [], qAt = -1;
 const qLift = t => esc(t).replace(/\*([^*]+)\*/g, '<em>$1</em>');
 function posterHtml() { return `<div class="qposter" aria-hidden="true"><div class="qp-in"><button class="qp-x" type="button" data-tour="p-close" aria-label="Close">×</button><div class="qp-art"></div>
-  <div class="qp-foot"><button class="btn primary" type="button" data-tour="p-next">Another</button><p class="qp-ver">Mystic Method ${VERSION}</p></div></div></div>`; }
+  <div class="qp-foot"><button class="btn primary" type="button" data-tour="p-next">Another</button><p class="qp-ver">${VERSION}</p></div></div></div>`; }
 function paintPoster(swap) {
   if (!$('.qposter:not(.vgp)', tour)) return;
   if (!qDeck.length) { qDeck = QUOTES.map((_, i) => i).sort(() => Math.random() - .5); if (qDeck[0] === qAt) qDeck.push(qDeck.shift()); }
@@ -1513,22 +1513,36 @@ let tourFrom = 0;
 function tourGo(i) {
   const prevAt = tourAt, SIGN = tourLast() + 1;
   tourAt = Math.max(0, Math.min(tourLast() + (tourSigned ? 0 : 1), i));
-  if (tourAt !== prevAt) track('tour_step', { frame: tourAt, from: prevAt });
+  if (tourAt !== prevAt) { track('tour_step', { frame: tourAt, from: prevAt }); toastOff(); }   // moving on clears a note from the last step
   const signMove = tourAt === SIGN || prevAt === SIGN;   // Step in fades over the frame you were on: nothing else moves
   const tin = $('.tour-in', tour); if (tin) tin.classList.toggle('gone', tourAt === tourLast() + 1);
   $$('.t-area', tour).forEach(n => n.textContent = AREAS[(tourCirc || 1) - 1][0]);
   if (tourAt === F_REVEAL) { $('.r-old', tour).textContent = one(tval('old')); $('.r-new', tour).textContent = one(tval('new')); }
   $$('.slide:not(.ws)', tour).forEach(s => { const k = +s.dataset.i; s.classList.toggle('on', k === tourAt); if (!signMove) s.classList.toggle('past', k < tourAt); });
   if (tourAt < ADS) placeSheet(sheetX(tourAt));   // saving and signing in sit on the painting they came from
-  const ft = $('.tour-foot', tour); if (ft) { ft.classList.toggle('gone', tourAt > 0); $$('.dots button', ft).forEach((b, k) => b.classList.toggle('on', k === tourAt));
+  const ft = $('.tour-foot', tour); if (ft) { footFor(ft); $$('.dots button', ft).forEach((b, k) => b.classList.toggle('on', k === tourAt));
     ft.classList.toggle('last', tourAt === ADS - 1); }
   clearInterval(tourCycle);
   if (tourAt === F_CIRC) { paintCirc(); const n = $('.cnote', tour); if (n) n.hidden = true; }
   if (tourAt === F_CIRC) $$('#tourLake .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === tourCirc); g.classList.toggle('under', +g.dataset.ring < tourCirc); });
 }
+/* the paper foot stays on every step, so the quotes are always a drag away: its button carries this step’s own main button,
+   and pressing it presses that one, so every step keeps its own logic. */
+function footFor(ft) {
+  const sl = $(`.slide[data-i="${tourAt}"]`, tour), fb = $('.tour-foot > .btn', ft);
+  $$('.infoot', tour).forEach(x => x.classList.remove('infoot'));
+  if (tourAt === 0) { fb.dataset.tour = 'feel-next'; softText(fb, 'Next'); ft.classList.remove('gone'); tour.classList.add('footed'); return; }
+  const own = sl && ($('.btns .btn.primary', sl) || $('button[type=submit].primary', sl));
+  /* steps without a bottom button (tapping a choice moves you on) have no foot at all */
+  tour.classList.toggle('footed', !!own); ft.classList.toggle('gone', !own);
+  if (own) { own.classList.add('infoot'); fb.dataset.tour = 'foot-next'; softText(fb, own.textContent.trim()); }
+}
 function closeTour() { clearInterval(tourCycle); document.documentElement.classList.remove('locked'); if (store) render();
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { tour.hidden = true; return; }
   tour.classList.add('leaving'); setTimeout(() => { tour.hidden = true; tour.classList.remove('leaving'); }, 560); }
+/* while they type, the paper foot steps aside and the step’s own button comes back beside the field */
+tour.addEventListener('focusin', e => { if (e.target.matches('textarea,input') && e.target.closest('.slide') && matchMedia('(pointer: coarse)').matches) tour.classList.add('typing'); });   // phones only: a computer has no keyboard to make room for
+tour.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (!(a && a.matches('textarea,input') && tour.contains(a))) tour.classList.remove('typing'); }, 120));
 tour.addEventListener('focusin', e => { if (e.target.matches('input') && kbGuess && vv && innerHeight - vv.height < 60) tour.style.height = (innerHeight - kbGuess) + 'px'; });
 tour.addEventListener('mousedown', e => { if (e.target.closest('button,label.mini-opt') && document.activeElement && document.activeElement.matches('input')) e.preventDefault(); });
 const tval = n => (($(`[name="${n}"]`, tour) || {}).value || '').trim();
@@ -1543,7 +1557,7 @@ tour.addEventListener('click', async e => {
       $$('[data-tour="area"]', tour).forEach(x => x.classList.toggle('on', +x.dataset.pos === k));
       $$('#tourLake .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === k); g.classList.toggle('under', +g.dataset.ring < k); }); return; }
     /* the two deepest circles grow out of the first three: we start closer to home, and they wait inside */
-    b.blur(); toast(`You’ll learn more about Circle ${k} later.`); return; }   // nothing changes: their circle stays chosen
+    b.blur(); toast(`You’ll learn more about Circle ${k} later.`, 1600); return; }   // nothing changes: their circle stays chosen
   if (t === 'area') { tourCirc = +b.dataset.pos; $$('[data-tour="area"]', tour).forEach(x => x.classList.toggle('on', x === b));
     $$('.sugs[data-f]', tour).forEach(w => setHtml(w, sugChips(w.dataset.f, tourCirc)));
     ['old', 'new'].forEach(n => { const ta = $(`[name="${n}"]`, tour); if (ta && ta.dataset.area && ta.dataset.area !== String(tourCirc)) { ta.value = ''; grow(ta); } if (ta) ta.dataset.area = tourCirc; });
@@ -1575,7 +1589,9 @@ tour.addEventListener('click', async e => {
        ['Thank you', 'That’s a lot <em>to hold.</em>', 'Thank you for letting yourself notice it all. You don’t have to sort it out first. When you look ahead, what are you hopeful about?']],
       [['Thank you', 'All of it, <em>all at once.</em>', 'That’s honest, and more human than you might think. Even with everything, the light is winning. What’s got you excited about what’s ahead?'],
        ['Thank you', 'All of it, <em>all at once.</em>', 'That’s honest, and more human than you might think. Every feeling belongs here. When you look ahead, what are you hopeful about?']]];
-    const [k, h, q] = REPLY[lvl][light ? 0 : 1];
+    const [k, h] = REPLY[lvl][light ? 0 : 1];
+    /* the words under the headline stay simple: every feeling belongs */
+    const q = n === 1 ? 'That feeling belongs.' : 'Every one of your feelings belongs.';
     const nil = $('[data-tour="okay"][data-v="Nothing right now"]', tour); nil.hidden = light; if (light) { nil.classList.toggle('on', false); $('.ok-care', tour).hidden = true; }
     $('.ok-k', tour).textContent = k; $('.ok-h', tour).innerHTML = h; $('.ok-p', tour).textContent = q; return tourGo(1); }
   /* a suggestion goes into their words, or comes back out; they can write around it */
@@ -1603,6 +1619,7 @@ tour.addEventListener('click', async e => {
     if (t === 're-save') { const nv = $('[name="re"]', v).value.trim(), src = $(`[name="${f}"]`, tour);
       if (nv && src) { src.value = nv; softText($(f === 'old' ? '.r-old' : '.r-new', tour), one(nv)); } }
     v.classList.remove('up'); v.setAttribute('aria-hidden', 'true'); return; }
+  if (t === 'foot-next') { const own = $('.infoot', tour); if (own) own.click(); return; }
   if (t === 'of-close') { const v = $('.offer', tour); v.classList.remove('up'); v.setAttribute('aria-hidden', 'true'); return; }
   if (t === 'vg-close') { const v = $('.vgp:not(.redit)', tour); v.classList.remove('up'); v.setAttribute('aria-hidden', 'true'); return; }
   if (t === 'of-buy') { if (window.mmTrack) mmTrack('offer_claim_click'); return; }

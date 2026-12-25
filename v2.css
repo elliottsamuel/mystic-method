@@ -1436,3 +1436,13 @@ p,li,.state,.feel{text-wrap:pretty}
 .tour .slide h1{text-shadow:0 2px 22px rgba(8,10,22,.55),0 1px 3px rgba(8,10,22,.35)}
 .tour .slide h1 em{text-shadow:0 2px 22px rgba(8,10,22,.75),0 1px 4px rgba(8,10,22,.6)}
 .tour .slide h1 em{text-shadow:0 0 26px rgba(8,10,22,.9),0 2px 8px rgba(8,10,22,.7),0 1px 2px rgba(8,10,22,.5)}
+/* the paper foot on every step */
+.tour.footed:not(.typing) .slide .infoot{display:none}
+.tour.footed:not(.typing) .slide:not([data-i="0"]){padding-bottom:calc(var(--foot-h,112px) + 14px)}
+.tour.typing .tour-foot{transform:translateY(110%);opacity:0;pointer-events:none}
+.tour-foot.nobtn > .btn{display:none}
+.tour-foot.nobtn{padding-bottom:calc(10px + var(--safe-b))}
+/* the area choices arrive promptly: a quick cascade right after the question */
+.slide.on>.wants{transition-delay:.3s}
+.slide.on>.wants .clar:nth-child(1){transition-delay:.32s}.slide.on>.wants .clar:nth-child(2){transition-delay:.42s}.slide.on>.wants .clar:nth-child(3){transition-delay:.52s}
+.slide.on>.wants .clar:nth-child(4){transition-delay:.62s}.slide.on>.wants .clar:nth-child(5){transition-delay:.72s}
