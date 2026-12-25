@@ -377,7 +377,7 @@ body.oncall .step h2{margin-bottom:10px}
 @media (prefers-reduced-motion:reduce){.ix [class] {animation-duration:.01s!important}}
 
 /* leaving a page: the words step out in depth while the picture holds, so nothing blinks */
-.ix-say,.ix-title{transform-style:preserve-3d}
+
 .ix.leave .ix-say,.ix.leave .ix-title{animation:sayOut .23s cubic-bezier(.5,0,.8,.4) both}
 .ix.leaveb .ix-say,.ix.leaveb .ix-title{animation:sayOutB .23s cubic-bezier(.5,0,.8,.4) both}
 .ix.leave .ix-art img,.ix.leaveb .ix-art img{transition:transform .23s;transform:scale(1.03)}
@@ -430,7 +430,7 @@ body.oncall .tiles{gap:10px}
 body.oncall .tile,.tile{aspect-ratio:auto;min-height:0;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;padding:12px 14px 12px 12px;border-radius:20px;
   background:linear-gradient(160deg,rgba(42,20,88,.78),rgba(110,29,104,.62));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1.5px solid rgba(255,205,110,.45);box-shadow:3px 3px 0 rgba(11,8,32,.85);
   animation:tileIn .5s var(--d,0ms) cubic-bezier(.3,1.5,.5,1) both;transition:transform .15s,box-shadow .2s,border-color .2s}
-.tile::before,.tile::after{display:none!important}
+.tile::after{display:none!important}
 .tile .tic{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff3c4,#ffcd6e 45%,#f08a3c);border:2px solid #0b0820}
 .tile .tic svg{width:22px;height:22px;fill:none;stroke:#2a1458;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 body.oncall .tile b,.tile b{font:500 16px/1.2 var(--sans);color:#fff8ee;text-align:left}
@@ -474,3 +474,59 @@ body.oncall .minsl,.minsl{display:none}
 @keyframes zapS{from{transform:translate(-50%,-50%) rotate(var(--a)) translateY(0)}to{opacity:0;transform:translate(-50%,-50%) rotate(var(--a)) translateY(-70px)}}
 .tb-in .btn.go{height:56px;font-size:18px;margin-top:4px}
 .lake:has(.won) .lk-back{display:none}
+
+/* the reveal on the call */
+.rv{position:fixed;inset:0;z-index:2;pointer-events:none}
+.rv .ix-say{pointer-events:auto}
+.rv.leave .ix-say{animation:sayOut .23s cubic-bezier(.5,0,.8,.4) both}.rv.leaveb .ix-say{animation:sayOutB .23s cubic-bezier(.5,0,.8,.4) both}
+.rv .ix-bub{font-size:clamp(21px,5.8vw,26px)}
+.rv .making{display:block}.rv .mk-t{transition:opacity .4s}
+.rv .thinking{padding:12px 0 0;justify-content:flex-start}
+.snapfold{margin:0 0 18px}.snapfold summary{cursor:pointer;font:500 15px/1 var(--sans);color:rgba(255,248,238,.7);padding:10px 0;list-style:none}
+.snapfold summary::before{content:"✦ ";color:#ffcd6e}
+
+/* newsprint: every box gets paper grain and a little halftone, like a printed comic */
+.ix-bub,.ix-cap,.ix-rep,.tile,.pick,.tb-in,.btn.go,.ix-back,.btn.back,.mins{isolation:isolate}
+.ix-bub::before,.ix-cap::before,.ix-rep::before,.tile::before,.pick::before,.tb-in::before,.btn.go::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  background:url(/img/newsprint.png) 0 0/180px,radial-gradient(rgba(11,8,32,.22) .9px,transparent 1.3px) 0 0/4px 4px;mix-blend-mode:overlay;opacity:.55}
+.tile::before{display:block!important}
+.ix-cap::before{mix-blend-mode:multiply;opacity:.35}
+.btn.go{position:relative}
+/* your reply: a clean pointed corner instead of the little triangle */
+.ix-rep::after{display:none}
+.ix-rep{border-radius:22px 22px 4px 22px}
+/* layers hold steady through every animation: Back, then the caption over the bubble */
+.ix-say>.ix-back{position:relative;z-index:3}
+.ix-say>.ix-cap{position:relative;z-index:2}
+.ix-say>.ix-bub{z-index:1}
+.ix-say>.ix-you{position:relative;z-index:1}
+
+/* ---------- comic lettering: narration box up top, a balloon sized to her words ---------- */
+.ix-cap{position:absolute;z-index:3;left:16px;top:calc(var(--safe-t) + 66px);max-width:72%;margin:0;padding:10px 14px 9px;display:block;
+  background:#f6d44a;color:#1a1033;font:700 clamp(15px,4.3vw,18px)/1.15 var(--sans);letter-spacing:.09em;text-transform:uppercase;
+  border:2.5px solid #0b0820;border-radius:2px;box-shadow:4px 4px 0 #0b0820;transform:rotate(-1.5deg);animation:capSlam .55s .1s cubic-bezier(.3,1.6,.5,1) both}
+.ix-cap::before{mix-blend-mode:multiply;opacity:.45}
+@keyframes capSlam{from{opacity:0;transform:translate(-24px,-10px) rotate(-8deg) scale(1.15)}}
+.rv .ix-cap{top:calc(var(--safe-t) + 96px)}
+.ix-say{display:flex;flex-direction:column;align-items:center}
+.ix-bub,.rv .ix-bub{width:fit-content;max-width:min(100%,460px);text-align:center;color:#1a1033;background:#fbf4e2;border:3px solid #0b0820;border-radius:34px;padding:18px 24px;
+  font-size:clamp(22px,6.1vw,27px);box-shadow:5px 5px 0 rgba(11,8,32,.9),0 0 40px rgba(255,79,160,.25)}
+.ix-bub::before{mix-blend-mode:multiply;opacity:.4}
+.ix-bub b{color:#d1145a;font-weight:600}
+.ix-bub small{color:#4a3466;font-size:18px}
+.ix-bub::after{left:50%;top:-20px;width:26px;height:22px;margin-left:-30px;background:#fbf4e2;border:3px solid #0b0820;border-bottom:0;border-right:0;transform:skewX(32deg) rotate(-6deg)}
+.ix-say.ask .ix-bub{font-size:clamp(25px,7vw,32px)}
+.ix-you{width:100%;justify-content:space-between;align-items:center;margin-top:20px;flex-wrap:nowrap}
+.ix-reps{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.ix-you .ix-back{margin:0;flex:none}
+.ix-title .ix-you{justify-content:space-between}
+.ix-title .ix-back{position:static}
+.ix-title .ix-bub{font-size:20px}
+.rv .making{color:#1a1033}.rv .thinking i{background:#d1145a;box-shadow:none}
+.ix.leave .ix-cap,.rv.leave .ix-cap{animation:capOut .2s ease-in both}.ix.leaveb .ix-cap,.rv.leaveb .ix-cap{animation:capOut .2s ease-in both}
+@keyframes capOut{to{opacity:0;transform:translate(-20px,-6px) rotate(-5deg)}}
+
+.ix-bub .more{display:inline;animation:moreIn .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes moreIn{from{opacity:0;filter:blur(6px)}}
+.ix-bub::before{opacity:.22}
+.ix-bub,.rv .ix-bub{background:#fdf7e8}
