@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.38';
+const VERSION = 'v1.39';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1191,14 +1191,11 @@ const FEELS_UP = ['Excited', 'Hopeful', 'Calm', 'Grateful', 'Inspired'], FEELS_D
 const OKAY = ['Growing into who I’m becoming', 'The people I love', 'Something I’m creating', 'Making a difference', 'Living my purpose', 'Nothing right now'];
 let tourFeel = [];
 const F_AREA = 2, F_CIRC = 3, F_REVEAL = 7;
+const CIRC_LIVES = ['<b>Your personal goals</b> live', '<b>Your relationships</b> live', '<b>The impact you want to have on the world</b> lives'];
 const CIRC_SHORT = ['Me', 'My relationships', 'My work in the world', 'What I leave behind', 'Why I’m here'];
 /* the lake painting behind is the diagram, as on the app’s home screen: its rings light with the chosen circle */
 const circDia = () => `<div class="cdia"><span class="cbadge">Circle 1 · Self</span><div class="crow">${[1, 2, 3, 4, 5].map(k => `<button type="button" class="ring cpick" data-tour="circ" data-pos="${k}" style="--c:${COL[k]}" aria-label="Circle ${k}, ${esc(NAMES[k - 1])}"><span class="o">${k}</span></button>`).join('')}</div>
   <p class="cnote" hidden></p></div>`;
-/* the words under the circles keep one height whichever circle is named, so switching never moves the screen: only the name crossfades */
-function holdCircText() { const p = $('.slide.on .t-area', tour) && $('.slide.on .t-area', tour).closest('p'); if (!p || p.dataset.mh) return;
-  const n = p.querySelector('.t-area'), was = n.textContent; let h = 0;
-  AREAS.slice(0, 3).forEach(a => { n.textContent = a[0]; h = Math.max(h, p.offsetHeight); }); n.textContent = was; p.style.minHeight = h + 'px'; p.dataset.mh = 1; }
 function paintCirc(peek) { const k = peek || tourCirc || 1; softText($('.cbadge', tour), `Circle ${k} · ${NAMES[k - 1]}`); $('.cbadge', tour) && $('.cbadge', tour).style.setProperty('--c', COL[k]); $$('.cpick', tour).forEach(c => c.classList.toggle('sel', +c.dataset.pos === (peek || tourCirc)));
   $$('#tourLake .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === (peek || tourCirc)); g.classList.toggle('under', +g.dataset.ring < (peek || tourCirc)); }); }
 const SLIDES = [
@@ -1215,7 +1212,7 @@ const SLIDES = [
     <div class="wants">${SELF_AREAS.map(k => { const [n, d, ic] = AREAS[k - 1]; return `<button type="button" class="want clar area" data-tour="area" data-pos="${k}" style="--c:${COL[k]}"><i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><span><b>${n}</b><small>${d}</small></span><b class="go" aria-hidden="true">›</b></button>`; }).join('')}</div>
     <div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button></div>`,
   () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW2 })}</div>${circDia()}<small>The 5 circles</small><h1>Grow your whole life, <em>not just one part.</em></h1>
-    <p><b class="t-area">Me</b> lives inside one of 5 circles of your life. The Mystic Method helps you grow a vision for all 5, so your whole life moves forward together.</p>${gBtns('Next')}`,
+    <p><span class="t-circ">${CIRC_LIVES[0]}</span> inside one of 5 circles of your life. The Mystic Method helps you grow a vision for all 5, so your whole life moves forward together.</p>${gBtns('Next')}`,
   () => `<div class="bg"><div class="river-bg"></div></div><small>Who you’re becoming</small><h1>Who have you been, <em>and who are you becoming?</em></h1>
     <p>One of the hardest parts of growth can be letting go of who we used to be.</p>${gBtns('I know!')}`,
   pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-today.webp);--y:-70px"></div></div><small>Your old self</small><h1>Who have you <em>been?</em></h1>
@@ -1525,6 +1522,7 @@ function tourGo(i) {
   const signMove = tourAt === SIGN || prevAt === SIGN;   // Step in fades over the frame you were on: nothing else moves
   const tin = $('.tour-in', tour); if (tin) tin.classList.toggle('gone', tourAt === tourLast() + 1);
   $$('.t-area', tour).forEach(n => n.textContent = AREAS[(tourCirc || 1) - 1][0]);
+  $$('.t-circ', tour).forEach(n => n.innerHTML = CIRC_LIVES[(tourCirc || 1) - 1]);
   if (tourAt === F_REVEAL) { $('.r-old', tour).textContent = one(tval('old')); $('.r-new', tour).textContent = one(tval('new')); }
   $$('.slide:not(.ws)', tour).forEach(s => { const k = +s.dataset.i; s.classList.toggle('on', k === tourAt); if (!signMove) s.classList.toggle('past', k < tourAt); });
   if (tourAt < ADS) placeSheet(sheetX(tourAt));   // saving and signing in sit on the painting they came from
@@ -1561,7 +1559,7 @@ tour.addEventListener('click', async e => {
   const t = b.dataset.tour;
   if (t === 'start') { stopMic(); return tourGo(ADS); }
   if (t === 'circ') { const k = +b.dataset.pos, n = $('.cnote', tour);
-    if (k <= 3) { toastOff(); tourCirc = k; softShow(n, false); paintCirc(); $$('.t-area', tour).forEach(x => softText(x, AREAS[k - 1][0]));
+    if (k <= 3) { toastOff(); tourCirc = k; softShow(n, false); paintCirc(); $$('.t-area', tour).forEach(x => softText(x, AREAS[k - 1][0])); $$('.t-circ', tour).forEach(x => softHtml(x, CIRC_LIVES[k - 1]));
       $$('[data-tour="area"]', tour).forEach(x => x.classList.toggle('on', +x.dataset.pos === k));
       $$('#tourLake .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === k); g.classList.toggle('under', +g.dataset.ring < k); }); return; }
     /* the two deepest circles grow out of the first three: we start closer to home, and they wait inside */
