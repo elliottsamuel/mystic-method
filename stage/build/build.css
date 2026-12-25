@@ -242,3 +242,7 @@ em{font-style:italic;color:var(--pink2)}
 .prize .lede{font-size:21px;color:var(--ink)}
 .btn.ghost{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);color:#fff}
 .foot .btn{white-space:nowrap}
+
+.lakever{position:fixed;right:12px;top:calc(var(--safe-t) + 20px);margin:0;font-size:12px;color:rgba(255,255,255,.6);z-index:30}
+.tapstone span.nudge{display:inline-block;animation:nudge .45s}
+@keyframes nudge{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
