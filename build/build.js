@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = 'b0.2';
+const VERSION = 'b0.3';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -11,7 +11,7 @@ const MLAM = 'https://marketlikeamystic.com/';
 const MINUTES = 5;
 const KEY = 'mm-build';
 const app = document.getElementById('app');
-const S = Object.assign({ at: 0, a: {}, snap: null, path: null, chat: [], left: MINUTES * 60, paid: false }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+const S = Object.assign({ at: 1, a: {}, snap: null, path: null, chat: [], left: MINUTES * 60, paid: false }, JSON.parse(localStorage.getItem(KEY) || '{}'));
 const keep = () => localStorage.setItem(KEY, JSON.stringify(S));
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const curly = s => String(s ?? '').replace(/(^|[\s(“])'/g, '$1‘').replace(/'/g, '’').replace(/(^|[\s(‘])"/g, '$1“').replace(/"/g, '”');
@@ -27,7 +27,7 @@ const ev = (name, props = {}) => { try { fetch(`${SB}/rest/v1/app_events`, { met
 
 /* ---------- the questions (SCALE: you, then them) ---------- */
 const Q = [
-  { k: 'idea', kick: 'Your idea', h: 'What do you want to <em>build?</em>', mys: 'An app, a business, a project. A sentence or two is plenty, messy is fine.', ph: 'An app that…', need: 'Tell me a little about it, even one line.' },
+  { k: 'idea', kick: 'Your idea', h: 'What’s the idea that won’t leave you <em>alone?</em>', mys: 'Hi, I’m Mystica. An app, a business, a project: tell me about it. Messy is fine.', ph: 'An app that…', need: 'Tell me a little about it, even one line.' },
   { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['Just an idea', 'I’ve sketched it out', 'I’ve started building', 'It’s live, but stuck'], ph: 'Anything else about where it’s at (optional)', opt: true },
   { k: 'goal', kick: 'Where you’re going', h: 'A year from now, what would make you <em>proud?</em>', mys: 'Picture it going even better than you’d dare hope.', ph: 'People are…' },
   { k: 'who', kick: 'Who it’s for', h: 'Who is it <em>for?</em>', mys: 'The one person you most want to help. Picture them.', ph: 'People who…' },
@@ -62,7 +62,6 @@ const foot = (go, back = true, goLabel = 'Next') => `<nav class="foot">${back ? 
 function render() {
   keep(); window.scrollTo(0, 0);
   if (S.paid) paid();
-  else if (S.at === 0) welcome();
   else if (S.at <= STEPS) question(S.at - 1);
   else if (!S.snap) making();
   else snapshot();
@@ -83,8 +82,8 @@ function question(i) {
   const q = Q[i], v = S.a[q.k] || '', chips = q.chips || [];
   const chosen = chips.find(c => v.startsWith(c));
   app.innerHTML = top(dots(i)) + `<section class="step">
-    <span class="kick">${q.kick}</span><h2>${q.h}</h2>
-    ${q.mys ? say(q.mys) : ''}
+    ${i === 0 ? say(q.mys).replace('class="mys"', 'class="mys first"') : ''}<span class="kick">${q.kick}</span><h2>${q.h}</h2>
+    ${q.mys && i > 0 ? say(q.mys) : ''}
     ${chips.length ? `<div class="chips">${chips.map(c => `<button type="button" class="chip${c === chosen ? ' on' : ''}" data-chip="${esc(c)}">${c}</button>`).join('')}</div>` : ''}
     <label class="field"><textarea rows="3" maxlength="600" placeholder="${esc(q.ph)}" aria-label="${esc(q.kick)}">${esc(chosen ? v.slice(chosen.length).replace(/^\s*[·.—-]\s*/, '') : v)}</textarea></label>
     <p class="note"></p>
@@ -207,7 +206,8 @@ app.addEventListener('click', e => {
   const st = e.target.closest('[data-ask]'); if (st) return send(`Help me start “${st.dataset.ask}”.`);
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
   if (a === 'start') { S.at = 1; ev('start'); return render(); }
-  if (a === 'back') { if (S.at > 0 && S.at <= STEPS) readQ(S.at - 1); S.at = Math.max(0, S.at - 1); if (S.at <= STEPS) S.snap = S.snap; return render(); }
+  if (a === 'back' && S.at <= 1 && !S.paid) { location.href = 'https://midlife-mystic.com/'; return; }
+  if (a === 'back') { if (S.at > 0 && S.at <= STEPS) readQ(S.at - 1); S.at = Math.max(1, S.at - 1); if (S.at <= STEPS) S.snap = S.snap; return render(); }
   if (a === 'help') return help(S.at - 1);
   if (a === 'next') {
     const i = S.at - 1, v = readQ(i);
