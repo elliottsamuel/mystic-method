@@ -218,6 +218,18 @@ em{font-style:italic;color:var(--pink2)}
 .score span{font:700 34px/1 var(--hand);color:var(--gold)}
 .score.bump b{animation:bump .4s cubic-bezier(.3,1.6,.5,1)}
 @keyframes bump{from{transform:scale(1.5)}}
-.hint{position:absolute;left:0;right:0;bottom:calc(var(--safe-b) + 108px);margin:0;text-align:center;font:600 26px/1 var(--hand);color:#fff;transition:opacity .4s;animation:tw 1.8s ease-in-out infinite}
+.hint-old{position:absolute;left:0;right:0;bottom:calc(var(--safe-b) + 108px);margin:0;text-align:center;font:600 26px/1 var(--hand);color:#fff;transition:opacity .4s;animation:tw 1.8s ease-in-out infinite}
 .prize{text-align:left}
 .prize .bigorb{width:120px;height:120px;margin:16px 0 4px}
+
+/* the stone to tap: glowing, breathing, impossible to miss */
+.tapstone{position:absolute;left:50%;bottom:calc(var(--safe-b) + 110px);transform:translateX(-50%);display:grid;justify-items:center;gap:10px;border:0;background:none;color:#fff;transition:opacity .3s}
+.tapstone i{position:relative;width:64px;height:40px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fbf3e6,#9a90a6 70%);box-shadow:0 0 0 0 rgba(255,210,122,.7),0 10px 20px rgba(0,0,0,.45);animation:stonepulse 1.6s ease-out infinite}
+.tapstone span{font:600 28px/1 var(--hand);text-shadow:0 2px 10px rgba(18,15,43,.8)}
+.tapstone.gone{opacity:0;pointer-events:none}
+@keyframes stonepulse{0%{box-shadow:0 0 0 0 rgba(255,210,122,.75),0 10px 20px rgba(0,0,0,.45);transform:translateY(0)}50%{transform:translateY(-6px)}100%{box-shadow:0 0 0 26px rgba(255,210,122,0),0 10px 20px rgba(0,0,0,.45);transform:translateY(0)}}
+.lake{cursor:pointer}
+/* a softer, glowing orb with no hard edge */
+.bigorb{background:radial-gradient(circle at 50% 50%,#fff 0 5%,#ffd9ec 14%,#ff86c3 30%,rgba(214,70,160,.55) 46%,rgba(120,50,170,.18) 60%,rgba(80,30,120,0) 70%);box-shadow:none}
+.prize .bigorb{width:150px;height:150px;margin:20px 0 0 -14px}
+.prize .lede{font-size:21px;color:var(--ink)}

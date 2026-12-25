@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = 'b0.6';
+const VERSION = 'b0.7';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -93,8 +93,8 @@ function game() {
     <div class="lake-top"><a class="brand" href="https://midlife-mystic.com/">Midlife <b>Mystic</b></a></div>
     <div class="lake-words"><h1>Skip a stone across the <em>lake.</em></h1><p class="scrawl">every skip wins a minute with Mystica</p></div>
     <div class="score" aria-live="polite"></div>
-    <p class="hint">flick the stone ↑</p>
-  </section>` + `<nav class="foot"><a class="btn back" href="https://midlife-mystic.com/">${BACK}Back</a><button class="btn go" type="button" data-a="throw">Skip it ${ARROW}</button></nav>`;
+    <button class="tapstone" type="button" data-a="throw" aria-label="Skip the stone"><i></i><span>tap to skip</span></button>
+  </section>` + `<nav class="foot"><a class="btn back" href="https://midlife-mystic.com/">${BACK}Back</a></nav>`;
   const c = app.querySelector('#pond'), x = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
   const size = () => { c.width = innerWidth * dpr; c.height = innerHeight * dpr; }; size();
   const rings = [], skips = [[.5, .78], [.43, .66], [.55, .57], [.47, .505], [.53, .465]];   // five skips into the distance
@@ -109,7 +109,7 @@ function game() {
     x.clearRect(0, 0, c.width, c.height); const W2 = c.width, H2 = c.height;
     for (const r of rings) { const age = (tm - r.t) / 1000; if (age > 2.2) continue; const rr = (12 + 120 * age) * r.s * dpr;
       x.strokeStyle = `rgba(255,240,250,${.8 * (1 - age / 2.2)})`; x.lineWidth = 2 * dpr; x.beginPath(); x.ellipse(r.x * W2, r.y * H2, rr, rr * .28, 0, 0, 6.3); x.stroke(); }
-    let p = [.5, .8, 1.15];
+    let p = null;
     if (thrown) {
       const t = Math.max(0, (tm - t0) / 1000); p = stoneAt(t);
       const hit = Math.min(5, Math.floor(t / .42));
@@ -126,9 +126,9 @@ function game() {
     const sc = app.querySelector('.score'); sc.innerHTML = `<b>${k}</b><span>${k === 1 ? 'minute' : 'minutes'}</span>`; sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump');
     if (navigator.vibrate) navigator.vibrate(12);
   }
-  const go = () => { if (thrown) return; thrown = true; t0 = performance.now(); app.querySelector('.hint').style.opacity = 0; app.querySelector('.lake-words').classList.add('away'); ev('throw'); };
+  const go = () => { if (thrown) return; thrown = true; t0 = performance.now(); app.querySelector('.tapstone').classList.add('gone'); app.querySelector('.lake-words').classList.add('away'); ev('throw'); };
   game.go = go;
-  let sy = null; c.addEventListener('pointerdown', e => sy = e.clientY); c.addEventListener('pointerup', e => { if (sy !== null && sy - e.clientY > 30) go(); sy = null; });
+  app.querySelector('.lake').addEventListener('pointerdown', e => { if (!e.target.closest('a')) go(); });   // a tap anywhere on the lake
   requestAnimationFrame(frame);
 }
 function prize() {
@@ -136,9 +136,8 @@ function prize() {
     <div class="bigorb" aria-hidden="true"><b></b></div>
     <span class="kick">Five skips!</span>
     <h1>You won five minutes with <em>Mystica.</em></h1>
-    <p class="lede">Mystica is the guide Mystic made to help you build the idea that won’t leave you alone. Spend your five minutes with her and you’ll see where you are, who it’s for, and the one next step that matters most.</p>
-    <p class="scrawl">mostly tapping, hardly any typing ✦</p>
-  </section>` + `<nav class="foot"><button class="btn back" type="button" data-a="again">${BACK}Back</button><button class="btn go" type="button" data-a="spend">Spend my five minutes ${ARROW}</button></nav>`;
+    <p class="lede">She’ll help you build the idea that won’t leave you alone.</p>
+  </section>` + `<nav class="foot"><button class="btn back" type="button" data-a="again">${BACK}Back</button><button class="btn go" type="button" data-a="spend">Let’s go ${ARROW}</button></nav>`;
 }
 function question(i) {
   const q = Q[i], v = S.a[q.k] || '', own = S.own === q.k;
