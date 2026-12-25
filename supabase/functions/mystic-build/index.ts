@@ -46,6 +46,7 @@ Reply with JSON only:
  "them": {"now": "the person they imagined, by name, and what they’re living with now, one short sentence", "want": "what that person wants most, one short sentence"},
  "bridge": "one or two sentences connecting what they want to build with what those people want: the emotional heart of it",
  "step": "their very next step, the SCALE way: a moment of emotional connection with the person they imagined, not a task. Invite them to picture that person, by name, in a specific moment once what they’re building is working for them, and to notice how it feels, for that person and for themselves. Something they can do right now in about a minute, eyes closed if they like. One sentence, under 25 words, starting with a verb, warm and inviting. No writing, lists, research, planning or homework, and never ask them to find or contact real people. Use only what they shared: don’t assume their job or role (for example, don’t call it teaching unless they did)",
+ "message": "only if the notes above ask for it: a first glimpse of their Mystic Message, one or two sentences; otherwise leave it out",
  "cheer": "one short, specific, honest line of encouragement"}`,
   path: `They paid to keep going. Write their step-by-step build path for this idea, from where they are now to where they want to go: 6 steps, in order, each small enough to start this week, using AI tools where they truly help (for example: talk to 5 people from the audience; sketch the core screen; build a clickable prototype with an AI app builder; get 10 people using it; listen and refine; ask the first people to pay). Fit each step to their idea and their audience.
 Reply with JSON only: {"steps": [{"name": "2–5 words", "why": "one sentence: why this step matters for them", "do": "one or two sentences: exactly what to do first"}]}`,
@@ -89,7 +90,7 @@ Deno.serve(async req => {
     body.snapshot ? `Their snapshot: ${clip(JSON.stringify(body.snapshot), 1500)}` : "",
     body.path ? `Their build path: ${clip(JSON.stringify(body.path), 2000)}` : "",
   ].filter(Boolean).join("\n");
-  const system = `${BASE}\n\n${have ? HAVE + "\n\n" : ""}${TASK[mode]}\n\nWhat they’ve shared:\n${known || "(nothing yet)"}${extra ? "\n" + extra : ""}`;
+  const system = `${BASE}\n\n${have ? HAVE + "\n\n" : ""}${TASK[mode]}${have && mode === "snapshot" ? "\nFor this person the \"message\" field is required: include it in the JSON." : ""}\n\nWhat they’ve shared:\n${known || "(nothing yet)"}${extra ? "\n" + extra : ""}`;
   let msgs = (Array.isArray(body.messages) ? body.messages : []).slice(-20)
     .map((m: { role: string; text: string }) => ({ role: m.role === "assistant" ? "assistant" : "user", content: clip(m.text, 800) })).filter((m: { content: string }) => m.content);
   while (msgs.length && msgs[0].role !== "user") msgs.shift();
