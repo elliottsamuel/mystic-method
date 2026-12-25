@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.207';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.208';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
 const EMBED = (location.search.match(/[?&]embed=(feedback|avatar|story)\b/) || [])[1] || null;
@@ -831,7 +831,9 @@ function strategyPage() {
   return `<div class="strat fade">${back}
     <div class="sg-head"><span class="tag">Your marketing strategy · Part 1</span>
       <h1>${esc(st.title || 'Where you’re going')}</h1>${st.line ? `<p class="sg-line">${esc(st.line)}</p>` : ''}
-      <p class="fine">Written by Mystica from what you shared${st.made ? ', ' + new Date(st.made).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : ''}.</p></div>
+      <p class="fine sg-by">Written by Mystica from what you shared${st.made ? ', ' + new Date(st.made).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : ''}.</p></div>
+    ${st.insight ? `<div class="sg-big"><small>Your big insight</small><p>${esc(st.insight)}</p></div>` : ''}
+    ${st.commit ? `<div class="sg-big"><small>What you committed to</small><p>${esc(st.commit)}</p></div>` : ''}
     <div class="sg-step open"><span class="sg-n">1</span><div><b>${MM_STEPS[0]}</b>
       <div class="sg-side"><h3>You</h3>${f('Where you are', y.now)}${f('Where you’re going', y.want)}${f('Why it matters', y.why)}${f('How it will feel', y.feel)}</div>
       <div class="sg-side"><h3>${esc(who)}</h3>${f('Where they are', t.now)}${f('Where they want to be', t.want)}${f('Why it matters to them', t.why)}${f('How it will feel for them', t.feel)}</div>
@@ -843,8 +845,8 @@ function strategyPage() {
     ${[2, 3, 4].map(lockd).join('')}
     <div class="sg-more">${so ? `<a class="solid pinkbtn" href="${MYSTICA}?resume=1">Continue with Mystica · ${min} min left</a>` : ''}
       <h2>Keep going with <em>Mystica.</em></h2>
-      <p>Time with Mystica is $100 an hour. Doors open in January for a whole year with her, 5 hours every month, for $500, with a limited number of spots.</p>
-      ${S.yearSpot ? '<p class="sg-ok">Your spot is saved. Mystic will let you know the moment doors open.</p>' : `<button class="solid ${so ? 'ghosty' : 'pinkbtn'}" data-act="year-spot">Save my spot</button>`}
+      <p>From January, Mystica will be $500 a month. In the beta, until December 31, you can save a spot for a whole year for $500: 5 hours with her every month, a live call with Mystic every month to ask questions, workshop ideas and work through challenges in your business, and the Mystic Method. Voice is coming soon, so you’ll be able to talk with her live.</p>
+      ${S.yearSpot ? '<p class="sg-ok">Your spot is saved at the beta price. Mystic will let you know the moment doors open.</p>' : `<button class="solid ${so ? 'ghosty' : 'pinkbtn'}" data-act="year-spot">Save my spot · nothing to pay today</button>`}
       <a class="ghost sg-sub2" href="https://midlifemystic.substack.com/" target="_blank" rel="noopener">Not yet? Follow along free on Substack ↗</a></div>
   </div>`;
 }
