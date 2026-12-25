@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.33';
+const VERSION = '0.34';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -129,8 +129,8 @@ const IX = [
   { img: 'ordinary', say: 'So they dimmed their light to fit in. Jobs. Bills. Laundry.', you: 'Sounds familiar…' },
   { img: 'forgot', cap: 'Over time…', say: 'some of them forgot who they really were.', you: 'Did they ever remember?' },
   { img: 'dream', say: 'Many around the world are receiving transmissions as we speak.', you: 'Transmissions?', more: 'They show up as a dream that keeps calling you.', you2: 'Wait. I know that feeling.' },
-  { img: 'you', cap: 'Between us…', say: 'I came to Earth to find the ones who are starting to remember. <b>Like you.</b>', you: 'Me?' },
-  { img: 'you', ask: true, say: 'Is there a dream you’ve been carrying?' },
+  { img: 'you', say: 'I came to Earth to find the ones who are starting to remember. <b>Like you.</b>', you: 'Me?' },
+  { img: 'you', ask: true, say: 'Is there a dream that’s been calling you?' },
   { img: 'hello', play: true },
 ];
 const FX = ['iris', 'pop', 'wipe', 'slam', 'flip', 'glitch', 'spin', 'pop', 'iris', 'wipe', 'pop'];
