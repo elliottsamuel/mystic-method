@@ -262,3 +262,31 @@ em{font-style:italic;color:var(--pink2)}
 .secret b{font:500 30px/1 var(--serif);color:var(--pink2)}
 .secret span{font-size:13px;color:rgba(255,255,255,.75)}
 .secret small{font:600 15px/1 var(--hand);color:var(--gold);margin-top:6px}
+
+/* the call: Mystica’s face fills the screen behind the questions; the timer is big and clear */
+#call{position:fixed;inset:0;z-index:0;display:none;background:#120f2b}
+#call video{width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+#call .shade{position:absolute;inset:0;background:linear-gradient(rgba(18,15,43,.55),rgba(18,15,43,0) 22%,rgba(18,15,43,0) 38%,rgba(18,15,43,.78) 62%,rgba(18,15,43,.96))}
+.minsl{display:none}
+body.oncall #call{display:block;animation:fadein .9s ease both}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+body.oncall #sky{display:none}
+body.oncall #app{position:relative;z-index:1}
+body.oncall .top{background:none;flex-wrap:wrap;row-gap:6px}
+body.oncall .topr{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+body.oncall .mins{font-size:26px;padding:10px 18px;background:rgba(18,15,43,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1.5px solid var(--pink);color:#fff;box-shadow:0 0 24px rgba(255,79,160,.45)}
+body.oncall .mins.low{background:var(--pink)}
+body.oncall .minsl{display:block;font:600 19px/1 var(--hand);color:var(--pink2);text-shadow:0 1px 8px rgba(0,0,0,.7)}
+body.oncall .cons{order:3;width:100%;height:22px}
+body.oncall .step{padding-top:31vh}
+body.oncall .mys .orb{display:none}
+body.oncall .mys.first p,body.oncall .mys p{font-size:17px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.8)}
+body.oncall .step h2{text-shadow:0 2px 20px rgba(0,0,0,.7);font-size:clamp(28px,7.6vw,38px)}
+body.oncall .kick{text-shadow:0 2px 10px rgba(0,0,0,.7)}
+body.oncall .pick{background:rgba(18,15,43,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-color:rgba(255,255,255,.22)}
+body.oncall .tiles{grid-template-columns:1fr 1fr;gap:9px}
+body.oncall .tile{aspect-ratio:auto;min-height:54px;padding:10px 14px;justify-content:center;background:rgba(18,15,43,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+body.oncall .tile small{display:none}
+body.oncall .tile b{font-size:16px}
+body.oncall .mys.first{margin:0 0 2px}
+body.oncall .step h2{margin-bottom:10px}
