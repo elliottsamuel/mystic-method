@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.37';
+const VERSION = 'v1.38';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1193,13 +1193,13 @@ let tourFeel = [];
 const F_AREA = 2, F_CIRC = 3, F_REVEAL = 7;
 const CIRC_SHORT = ['Me', 'My relationships', 'My work in the world', 'What I leave behind', 'Why I’m here'];
 /* the lake painting behind is the diagram, as on the app’s home screen: its rings light with the chosen circle */
-const circDia = () => `<div class="cdia"><span class="cbadge">Circle 1 · Me</span><div class="crow">${[1, 2, 3, 4, 5].map(k => `<button type="button" class="ring cpick" data-tour="circ" data-pos="${k}" style="--c:${COL[k]}" aria-label="Circle ${k}, ${esc(CIRC_SHORT[k - 1])}"><span class="o">${k}</span></button>`).join('')}</div>
+const circDia = () => `<div class="cdia"><span class="cbadge">Circle 1 · Self</span><div class="crow">${[1, 2, 3, 4, 5].map(k => `<button type="button" class="ring cpick" data-tour="circ" data-pos="${k}" style="--c:${COL[k]}" aria-label="Circle ${k}, ${esc(CIRC_SHORT[k - 1])}"><span class="o">${k}</span></button>`).join('')}</div>
   <p class="cnote" hidden></p></div>`;
 /* the words under the circles keep one height whichever circle is named, so switching never moves the screen: only the name crossfades */
 function holdCircText() { const p = $('.slide.on .t-area', tour) && $('.slide.on .t-area', tour).closest('p'); if (!p || p.dataset.mh) return;
   const n = p.querySelector('.t-area'), was = n.textContent; let h = 0;
   AREAS.slice(0, 3).forEach(a => { n.textContent = a[0]; h = Math.max(h, p.offsetHeight); }); n.textContent = was; p.style.minHeight = h + 'px'; p.dataset.mh = 1; }
-function paintCirc(peek) { const k = peek || tourCirc || 1; softText($('.cbadge', tour), `Circle ${k} · ${CIRC_SHORT[k - 1]}`); $('.cbadge', tour) && $('.cbadge', tour).style.setProperty('--c', COL[k]); $$('.cpick', tour).forEach(c => c.classList.toggle('sel', +c.dataset.pos === (peek || tourCirc)));
+function paintCirc(peek) { const k = peek || tourCirc || 1; softText($('.cbadge', tour), `Circle ${k} · ${NAMES[k - 1]}`); $('.cbadge', tour) && $('.cbadge', tour).style.setProperty('--c', COL[k]); $$('.cpick', tour).forEach(c => c.classList.toggle('sel', +c.dataset.pos === (peek || tourCirc)));
   $$('#tourLake .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === (peek || tourCirc)); g.classList.toggle('under', +g.dataset.ring < (peek || tourCirc)); }); }
 const SLIDES = [
   () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>Welcome</small><h1>How do you feel<br><em>right now?</em></h1>
