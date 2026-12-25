@@ -1467,7 +1467,7 @@ small>.beta{margin:0;padding:3px 6px 2px;line-height:1;vertical-align:0;flex:non
 @keyframes siSeal{from{transform:scale(1.6);opacity:0}}
 .st-inv h2{margin:0 0 14px;font:500 clamp(2rem,9vw,2.5rem)/1.05 'Caveat',cursive;color:#2a2440;text-wrap:balance;text-align:center}
 .st-inv h2 em{font-style:normal;color:#e0458f}
-.si-letter p{margin:0 0 12px;font:500 22px/1.42 'Caveat',cursive;color:#33294d;text-wrap:pretty}
+.si-letter p{margin:0 0 14px;font:400 17.5px/1.62 var(--display);color:#33294d;text-wrap:pretty}
 .st-inv .si-sign{font:400 2.7rem/1 'Mrs Saint Delafield',cursive;color:#2a2440;margin:10px 0 0;text-align:right;padding-right:6px}
 .si-reply{margin:26px 10px 0;padding:30px 22px 24px;transform:rotate(.9deg);animation:siUp .8s .55s cubic-bezier(.2,.8,.2,1) both;background-color:#fffdf7}
 @keyframes siUp{from{opacity:0;transform:translateY(30px) rotate(.9deg)}}
@@ -1475,22 +1475,22 @@ small>.beta{margin:0;padding:3px 6px 2px;line-height:1;vertical-align:0;flex:non
 .si-rh{margin:0 0 6px;font:500 28px/1 'Caveat',cursive;color:#e0458f;text-align:center}
 .si-form{display:grid;gap:16px}
 .si-f{display:grid;gap:2px;border:0;margin:0;padding:0;min-width:0}
-.si-f>span,.si-f legend{font:500 20px/1.2 'Caveat',cursive;color:#5b5070;padding:0;margin-bottom:2px}
-.si-f>span i{font-style:normal;color:#a59bb0;margin-left:4px;font-size:17px}
-.si-f input,.si-f textarea{width:100%;box-sizing:border-box;height:44px;padding:0 2px;border:0;border-bottom:1.5px solid rgba(42,36,64,.3);border-radius:0;background:transparent;color:#2a2440;font:500 21px/1.3 'Caveat',cursive;outline:none;transition:border-color .2s}
+.si-f>span,.si-f legend{font:500 15px/1.3 var(--body);color:#5b5070;padding:0;margin-bottom:2px}
+.si-f>span i{font-style:normal;font-weight:400;color:#a59bb0;margin-left:4px}
+.si-f input,.si-f textarea{width:100%;box-sizing:border-box;height:44px;padding:0 2px;border:0;border-bottom:1.5px solid rgba(42,36,64,.3);border-radius:0;background:transparent;color:#2a2440;font:400 17px/1.3 var(--display);outline:none;transition:border-color .2s}
 .si-f input::placeholder,.si-f textarea::placeholder{color:#b9b0c2}
 .si-f textarea{height:auto;min-height:88px;padding:8px 2px;resize:vertical;line-height:30px;border:0;
   background:repeating-linear-gradient(transparent 0 29px,rgba(42,36,64,.22) 29px 30px);background-attachment:local}
 .si-f input:focus{border-bottom-color:#e0458f}
 .si-f input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #fffdf7 inset;-webkit-text-fill-color:#2a2440;transition:background-color 99999s}
-.si-f .si-err{display:none;font:500 18px/1.2 'Caveat',cursive;color:#d23a82;margin-top:4px}
+.si-f .si-err{display:none;font:400 14px/1.3 var(--body);color:#d23a82;margin-top:6px}
 .si-f.bad input{border-bottom-color:#e0458f;border-bottom-width:2px}
 .si-f.bad .si-err{display:block;animation:fadein .3s ease}
 .si-f.nudge{animation:siNudge .4s ease}
 @keyframes siNudge{20%{transform:translateX(-6px)}50%{transform:translateX(5px)}80%{transform:translateX(-2px)}}
 .si-chips{display:flex;flex-wrap:wrap;gap:2px 6px;margin-top:2px}
 /* picking a craft: the word gets circled in pink, as if by hand */
-.si-chip{position:relative;height:40px;padding:0 10px;border:0;background:none;color:#2a2440;font:500 21px/1 'Caveat',cursive;cursor:pointer}
+.si-chip{position:relative;height:40px;padding:0 10px;border:0;background:none;color:#2a2440;font:400 17px/1 var(--display);cursor:pointer}
 .si-chip::before{content:'';position:absolute;inset:3px -1px 2px;border:2px solid #e0458f;border-radius:52% 48% 55% 45%/60% 50% 50% 40%;transform:rotate(-3deg) scale(.6);opacity:0;transition:transform .3s cubic-bezier(.3,1.5,.5,1),opacity .2s}
 .si-chip:nth-child(2n)::before{border-radius:45% 55% 48% 52%/50% 60% 40% 50%;transform:rotate(4deg) scale(.6)}
 .si-chip[aria-pressed="true"]{color:#c42f78}
@@ -1499,5 +1499,5 @@ small>.beta{margin:0;padding:3px 6px 2px;line-height:1;vertical-align:0;flex:non
 .si-go{height:52px;margin-top:4px;border:0;border-radius:999px;background:#e0458f;color:#fff;font:500 17px/1 var(--body);cursor:pointer;box-shadow:0 10px 24px -12px rgba(224,69,143,.9)}
 .si-go:disabled{opacity:.7}
 .si-done{width:100%;margin-top:22px}
-.si-fail{margin:0;color:#d23a82;font:500 18px/1.2 'Caveat',cursive!important}
+.si-fail{margin:0;color:#d23a82;font:400 15px/1.3 var(--body)!important}
 .si-thanks{padding-top:30px}
