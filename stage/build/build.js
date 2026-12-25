@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.21';
+const VERSION = '0.22';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -132,8 +132,8 @@ function intro() {
   const i = Math.min(S.ip || 0, IX.length - 1), p = IX[i], pv = IX[ixFrom] && ixFrom !== i ? IX[ixFrom].img : null;
   app.innerHTML = `<section class="ix${p.play ? ' play' : ''}${pv ? ` fx-${ixDir < 0 ? 'back' : FX[i]}` : ''}" data-i="${i}">
     ${pv ? `<div class="ix-prev"><img src="/img/comic/${pv}.webp" alt="" draggable="false"></div>` : ''}<div class="ix-art"><img src="/img/comic/${p.img}.webp" alt="" draggable="false"></div><i class="ix-dots"></i>
-    <div class="lake-top ix-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a><span class="ix-n" aria-label="Page ${i + 1} of ${IX.length}">${IX.map((_, k) => `<i class="${k < i ? 'on' : k === i ? 'now' : ''}"></i>`).join('')}</span></div>
-    ${p.play ? `<div class="ix-title">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : `<a class="ix-back" href="https://midlife-mystic.com/">${BACK}Back</a>`}
+    <div class="lake-top ix-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a></div>
+    ${p.play ? `<div class="ix-title">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : ''}
         <p class="ix-bub">${S.dream === 'maybe' ? 'That’s how remembering starts. ' : 'Then I want to hear all about it. '}But first, a little game.</p>
         <svg class="sk-logo" viewBox="0 0 320 150" role="img" aria-label="Starskip"><defs><linearGradient id="skg" x1="0" x2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset=".5" stop-color="#ff86c0"/><stop offset="1" stop-color="#ff4fa0"/></linearGradient></defs>
           <g fill="none" stroke="#fff8ee" stroke-width="2" opacity=".75"><ellipse cx="248" cy="128" rx="58" ry="11"/><ellipse cx="248" cy="128" rx="34" ry="6.5" opacity=".7"/><ellipse cx="248" cy="128" rx="12" ry="2.5"/></g>
@@ -143,7 +143,7 @@ function intro() {
         <p class="ix-rule">Land your star in the middle of the lake and you win <b>${NUM[MINUTES]} minutes with me.</b></p>
         <p class="ix-hope">I think you’ll be good at this.</p>
         <div class="ix-you"><button class="ix-rep go" type="button" data-a="ix-play">Let’s play ${ARROW}</button></div></div>`
-    : `<div class="ix-say${p.ask ? ' ask' : ''}">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : `<a class="ix-back" href="https://midlife-mystic.com/">${BACK}Back</a>`}${p.cap ? `<span class="ix-cap">${p.cap}</span>` : ''}<p class="ix-bub">${p.say}${p.sub ? `<small>${p.sub}</small>` : ''}</p>
+    : `<div class="ix-say${p.ask ? ' ask' : ''}">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : ''}${p.cap ? `<span class="ix-cap">${p.cap}</span>` : ''}<p class="ix-bub">${p.say}${p.sub ? `<small>${p.sub}</small>` : ''}</p>
         <div class="ix-you">${p.ask ? `<button class="ix-rep soft" type="button" data-a="ix-maybe">I’m not sure</button><button class="ix-rep" type="button" data-a="ix-yes">Yes, there is</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${p.you}</button>`}</div></div>`}
   </section>`;
   const nx = IX[i + 1]; if (nx) { const im = new Image(); im.src = `/img/comic/${nx.img}.webp`; }
