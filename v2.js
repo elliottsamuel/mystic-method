@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.64';
+const VERSION = 'v1.66';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -335,7 +335,7 @@ function render() {
   nav.hidden = false;
   /* one highlight that slides to the tab you tap (it has its own view-transition name, so it glides between the two pages) */
   paintNav();
-  fab.hidden = false; onScroll();
+  fab.hidden = S.tab === 'lake' && !S.detail; onScroll();   // the lake is for looking; adding lives on the River, Today and Drops
   if (!hdr.firstChild) hdr.innerHTML = HDR(); hdr.hidden = false;
 }
 function paintNav() {
@@ -436,10 +436,23 @@ function capHtml() {
   const c = circle(sel) || {}, v = (c.vision_river || c.vision || '').trim(), nw = (c.vision_lake || '').trim(), old = (c.old_self || '').trim();
   const showOld = S.selfView === 'old' && !!old, main = showOld ? old : (nw || v), sub = showOld ? '' : (nw && v ? v : '');
   /* new self first, always: the old self is there to look back on, and the toggle comes back to new each time a circle is chosen */
-  const tog = old ? `<span class="selftog" style="--c:${COL[sel]}"><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">New self</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Old self</button></span>` : '';
-  return `<small>${esc(cname(sel))} · ${showOld ? 'who I’ve been' : 'who I’m becoming'}</small>${tog}${main
-    ? `<button class="state${showOld ? ' was' : ''}" data-act="vision">${esc(main)}${sub ? `<span class="feel">${esc(sub)}</span>` : ''}${ICON.pen}</button>`
+  /* the circle’s name on top, the words in the middle, and beneath them one switch with a sliding thumb */
+  const tog = old ? `<span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[sel]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I’m becoming</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I’ve been</button></span>` : '';
+  return `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>${tog}${main
+    ? `<button class="state${showOld ? ' was' : ''}" data-act="vision">${stateInner(main, sub)}</button>`
     : `<button class="invite" data-act="vision" style="border-color:${COL[sel]}88"><span class="plus">+</span><b>Who are you becoming in ${esc(cname(sel))}?</b><span>Name who you’ve been, and who you’re becoming.</span></button>`}`;
+}
+const stateInner = (main, sub) => `${wordWrap(esc(main))}${ICON.pen}${sub ? `<span class="feel">${wordWrap(esc(sub))}</span>` : ''}`;
+/* switching between who they’ve been and who they’re becoming: the thumb slides, and the words swap one by one.
+   Who they’ve been sinks away beneath; who they’re becoming rises into place */
+function swapSelf(v) {
+  const cap = $('#lakecap'), tog = cap && $('.selftog', cap), st = cap && $('.state', cap), c = circle(S.circle) || {};
+  if (!tog || !st) return crossfade($('#lakecap .cap-l') || $('#lakecap'), capHtml());
+  const old = (c.old_self || '').trim(), nw = (c.vision_lake || '').trim(), vr = (c.vision_river || c.vision || '').trim(), showOld = v === 'old' && !!old;
+  tog.dataset.v = showOld ? 'old' : 'new';
+  $$('button', tog).forEach(b => { const on = b.dataset.v === tog.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  st.classList.toggle('was', showOld); document.documentElement.classList.toggle('self-was', showOld);
+  wordSwap(st, stateInner(showOld ? old : (nw || vr), showOld ? '' : (nw && vr ? vr : '')), showOld ? -1 : 1, '');
 }
 const named = p => { const c = circle(p) || {}; return !!((c.vision_lake || '').trim() || (c.old_self || '').trim() || (c.vision_river || c.vision || '').trim()); };
 function nudgeHtml() {
@@ -598,7 +611,7 @@ function currentView(c) {
 /* ---------- circle selection: one smooth change, nothing re-rendered above ---------- */
 let capTimer = 0;
 function selectCircle(pos) {
-  S.circle = S.circle === pos ? null : pos; S.selfView = 'new';
+  S.circle = S.circle === pos ? null : pos; S.selfView = 'new'; document.documentElement.classList.remove('self-was');
   $$('#hero .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === S.circle); g.classList.toggle('under', !!S.circle && +g.dataset.ring < S.circle); }); moveBadge(S.circle);
   $$('#hero .ring').forEach(r => { const on = +r.dataset.pos === S.circle; r.classList.toggle('sel', on); r.setAttribute('aria-pressed', on); });
   crossfade($('#lakecap'), `<div class="cap-l">${capHtml()}</div>`); crossfade($('#below'), belowHtml());
@@ -1007,7 +1020,7 @@ document.addEventListener('click', async e => {
     case 'open': closeSheet(true); return openCurrent(id);
     case 'back': if (history.state && history.state.detail) return history.back(); S.detail = null; return render();
     case 'vision': return visionSheet(+el.dataset.pos || S.circle);
-    case 'selfview': S.selfView = el.dataset.v; return crossfade($('#lakecap .cap-l') || $('#lakecap'), capHtml());
+    case 'selfview': if (S.selfView === el.dataset.v) return; S.selfView = el.dataset.v; return swapSelf(el.dataset.v);
     case 'nudge': { const pos = +el.dataset.pos; selectCircle(pos); return setTimeout(() => visionSheet(pos), 450); }
     case 'journey': return journeySheet();
     case 'feelings': return feelingsSheet(S.circle);

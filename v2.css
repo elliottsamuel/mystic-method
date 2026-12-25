@@ -1575,3 +1575,27 @@ button.brand:active{transform:scale(.96)}
 .mm-wait b{display:block;font:400 19px/1.2 var(--serif);color:#fff}
 .mm-wait small{display:block;margin-top:3px;font-size:13px;color:#ff8fc0}
 .slide .mm-wait small{text-transform:none;letter-spacing:0;font:400 13.5px/1.35 var(--sans);color:#ff8fc0;margin:4px 0 0}.mm-wait b{text-wrap:balance}
+/* the lake caption: circle name, words, then the switch with a sliding thumb */
+.cap-k{display:inline-flex!important;align-items:center;gap:8px;padding:6px 13px 6px 10px;border-radius:99px;background:rgba(10,16,30,.42);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);letter-spacing:.12em!important;margin-bottom:14px!important}
+.cap-k i{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+#lakecap .state{text-shadow:0 2px 20px rgba(6,10,22,.7),0 0 2px rgba(6,10,22,.5);perspective:500px}
+#lakecap .state .w{display:inline-block;transform-origin:50% 100%}
+.state.was{color:rgba(238,241,247,.72);font-style:italic}
+.selftog{position:relative;display:inline-grid!important;grid-template-columns:1fr 1fr;gap:0!important;margin:16px 0 0!important;padding:4px!important;background:rgba(10,16,30,.45)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.selftog button{position:relative;z-index:1;padding:9px 16px!important;white-space:nowrap;transition:color .4s!important}
+.selftog button.on{background:none!important;color:#fff!important}
+.st-th{position:absolute;z-index:0;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:99px;background:var(--pink,#e0458f);box-shadow:0 4px 18px -4px rgba(224,69,143,.8);transition:transform .55s cubic-bezier(.3,1.35,.5,1),background .5s}
+.selftog[data-v=old] .st-th{transform:translateX(100%);background:color-mix(in srgb,var(--pink,#e0458f) 55%,#3a3550)}
+/* looking back at who they’ve been, the lake’s light dims a little */
+#hero>svg{transition:filter .8s}
+html.self-was #hero>svg{filter:saturate(.55) brightness(.8)}
+#lakecap .selftog{display:grid!important;width:max-content;margin:0 auto 16px!important}
+#lakecap .cap-k{margin-bottom:12px!important}
+#hdr button.brand{color:#2f2c2a;background:none;padding:0}#hdr button.brand b{color:#e0458f}
+/* the logo window’s story row: the story card’s shading layer must stay inside the row, never over the window */
+.bpop .bp-story{position:relative;overflow:hidden}
+.bpop .bp-story::before,.bpop .bp-story::after{display:none!important;content:none!important}
+/* the active tab’s name sits clear beneath the magnifying glass */
+#nav button.on{transform:translateY(12px);transition:transform .5s cubic-bezier(.34,1.25,.5,1),color .6s ease}
+#nav button{transition:transform .5s cubic-bezier(.34,1.25,.5,1),color .6s ease}
+#nav button.on img{transform:scale(1.3) translateY(-11px)}
