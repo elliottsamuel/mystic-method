@@ -1677,19 +1677,19 @@ html.self-was #hero>svg{filter:saturate(.55) brightness(.8)}
 .tour-foot .btn[hidden]{display:none}
 .tour-foot.solo{grid-template-columns:1fr}
 .tour-foot.solo .tk-foot{justify-self:center}
-.tk-foot{display:flex;align-items:center;gap:9px;height:56px;padding:0 18px 0 8px;border-radius:999px;color:#2a1d14;font-size:15.5px;font-weight:600;white-space:nowrap;
-  background:linear-gradient(#fbf6ec,#fbf6ec) padding-box,conic-gradient(from var(--tk-a,0deg),#ff8fc4,#ffd27a,#7fe0c8,#8fc8ff,#b79bff,#ff8fc4) border-box;border:2px solid transparent;animation:tkSpin 8s linear infinite;box-shadow:0 8px 20px -12px rgba(120,60,90,.5);transition:transform .2s}
-.tk-foot:active,.tk-mini:active{transform:scale(.95)}
-.tk-orb{position:relative;flex:none;width:38px;height:38px;border-radius:50%;background:conic-gradient(from 200deg,#ff8fc4,#ffd27a,#7fe0c8,#8fc8ff,#b79bff,#ff8fc4);box-shadow:0 0 14px rgba(255,143,196,.55);animation:cfOrb 6s linear infinite}
-.tk-orb i{position:absolute;inset:10px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#ffe6f2 45%,rgba(255,255,255,0) 72%)}
+/* quiet, on the paper: an ink outline, her words in italic, and a small pink star that breathes */
+.tk-foot{display:flex;align-items:center;justify-content:center;gap:7px;height:56px;padding:0 20px 0 16px;border-radius:999px;background:transparent;border:1.5px solid rgba(42,29,20,.28);color:#2a1d14;
+  font:italic 400 18px/1 var(--serif);letter-spacing:.005em;white-space:nowrap;transition:transform .2s,border-color .3s,background .3s}
+.tk-foot:hover{border-color:rgba(42,29,20,.5);background:rgba(255,255,255,.35)}
+.tk-foot:active,.tk-mini:active{transform:scale(.96)}
+.tk-star{flex:none;color:#e0458f;animation:tkBreathe 3.6s ease-in-out infinite}
+@keyframes tkBreathe{50%{transform:scale(.82) rotate(18deg);opacity:.75}}
+@media (prefers-reduced-motion:reduce){.tk-star{animation:none}}
 /* the circle journey: a round Mystica between Back and Next */
 .cflow .btns{align-items:center}
-.tk-mini{flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;padding:0;
-  background:linear-gradient(rgba(16,20,40,.85),rgba(16,20,40,.85)) padding-box,conic-gradient(from var(--tk-a,0deg),#ff8fc4,#ffd27a,#7fe0c8,#8fc8ff,#b79bff,#ff8fc4) border-box;border:2px solid transparent;animation:tkSpin 8s linear infinite}
-.tk-mini .tk-orb{width:36px;height:36px}
+.tk-mini{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;padding:0;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.3)}
+.tk-mini .tk-star{width:20px;height:20px;color:#ff8fc0}
 /* in the app, Mystica lives in the header, beside Beta */
-#hdr .tk-hdr{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px 0 4px;margin-right:8px;border-radius:999px;color:#fff;font-size:14px;font-weight:600;vertical-align:middle;
-  background:linear-gradient(#1b2040,#1b2040) padding-box,conic-gradient(from var(--tk-a,0deg),#ff8fc4,#ffd27a,#7fe0c8,#8fc8ff,#b79bff,#ff8fc4) border-box;border:1.5px solid transparent;animation:tkSpin 8s linear infinite;box-shadow:0 6px 18px -8px rgba(255,143,196,.7)}
-#hdr .tk-hdr .tk-orb{position:relative;width:26px;height:26px;border-radius:50%;background:conic-gradient(from 200deg,#ff8fc4,#ffd27a,#7fe0c8,#8fc8ff,#b79bff,#ff8fc4);animation:cfOrb 6s linear infinite}
-#hdr .tk-hdr .tk-orb i{position:absolute;inset:7px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#ffe6f2 45%,rgba(255,255,255,0) 72%)}
+#hdr .tk-hdr{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px 0 10px;margin-right:8px;border-radius:999px;vertical-align:middle;background:transparent;border:1.5px solid rgba(42,29,20,.25);color:#2a1d14;font:italic 400 16px/1 var(--serif)}
+#hdr .tk-hdr .tk-star{width:15px;height:15px}
 #hdr .tk-hdr:active{transform:scale(.95)}
