@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = 'b1.3';
+const VERSION = 'b1.4';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -70,6 +70,7 @@ function render() {
   const v = CALL.querySelector('video'); if (onCall) v.play().catch(() => {}); else v.pause();
   if (!S.won) game();
   else if (!S.seen) prize();
+  else if (S.paid && S.meet === 'ask') meet();
   else if (S.paid) paid();
   else if (S.at <= STEPS) question(S.at - 1);
   else if (!S.snap) making();
@@ -347,7 +348,28 @@ async function saveSnap(e) {
   const d = new FormData(); d.append('email_address', v); d.append('fields[signup_source]', 'mm_build'); const url = 'https://app.kit.com/forms/10309781/subscriptions';
   fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, body: d }).catch(() => fetch(url, { method: 'POST', mode: 'no-cors', body: d })).catch(() => {});
   fetch(`${SB}/rest/v1/build_snapshots`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ email: v, snapshot: S.snap }) }).catch(() => {});
-  document.activeElement?.blur(); S.email = v; S.left += MINUTES * 60; S.paid = true; ev('email_minutes'); render();
+  document.activeElement?.blur(); S.email = v; S.left += MINUTES * 60; S.paid = true; S.meet = 'ask'; ev('email_minutes'); render();
+}
+
+/* ---------- after the email: who’s behind Mystica, and Market like a Mystic (draft: Mystic shapes these words) ---------- */
+function meet() {
+  app.innerHTML = top() + `<section class="step meet">
+    <div class="me"><img src="/img/mystic-painted.jpg" alt="Mystic" width="96" height="96"><div><span class="kick">Who’s behind Mystica</span><p class="who">I’m Mystic. Former Tesla designer, Stanford lecturer, named inventor on over 100 patents. I built Mystica because I want more people to learn what took me years.</p></div></div>
+    <article class="mlam">
+      <span class="tag">Market like a Mystic · 5 weeks · starts January 11</span>
+      <h2>Find your <em>Mystic Message,</em> and make five real pieces of marketing with it.</h2>
+      <ul><li>Every member starts with a <b>one-on-one call with me</b>, and a plan made for you</li><li>Weekly live workshops: bring your real work and we shape it together</li><li>Every surface of your business, seen from a new perspective</li></ul>
+      <p class="price">$5,000 <small>· the group program</small></p>
+    </article>
+    <p class="lede">Curious? Tap below and I’ll be in touch about a short call. No commitment.</p>
+  </section>` + `<nav class="foot"><button class="btn back" type="button" data-a="meet-no">${BACK}Back to Mystica</button><button class="btn go" type="button" data-a="meet-yes">I’d like a call ${ARROW}</button></nav>`;
+  ev('meet_seen');
+}
+function meetAnswer(yes) {
+  if (yes && S.email) { const d = new FormData(); d.append('email_address', S.email); d.append('fields[signup_source]', 'mm_build'); d.append('fields[mlam_interest]', 'call');
+    const url = 'https://app.kit.com/forms/10309781/subscriptions'; fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, body: d }).catch(() => fetch(url, { method: 'POST', mode: 'no-cors', body: d })).catch(() => {}); }
+  ev(yes ? 'meet_yes' : 'meet_no'); S.meet = yes ? 'yes' : 'no'; render();
+  if (yes) setTimeout(() => { const c = app.querySelector('.chat'); if (c) c.insertAdjacentHTML('afterbegin', '<p class="m her">Lovely. Mystic will be in touch about a call. Now, which step shall we start on?</p>'); }, 50);
 }
 
 /* ---------- paid: five minutes with Mystica ---------- */
@@ -404,6 +426,8 @@ app.addEventListener('click', e => {
   if (a === 'start') { S.at = 1; ev('start'); return render(); }
   if (a === 'back' && S.at <= 1 && !S.paid) { S.seen = false; return render(); }
   if (a === 'back') { if (S.at > 0 && S.at <= STEPS) readQ(S.at - 1); if (rec) rec.stop(); S.own = null; S.at = Math.max(1, S.at - 1); if (S.at <= STEPS) S.snap = S.snap; return render(); }
+  if (a === 'meet-yes') return meetAnswer(true);
+  if (a === 'meet-no') return meetAnswer(false);
   if (a === 'throw') return game.go && game.go();
   if (a === 'retry') return game.retry && game.retry();
   if (a === 'keep') return game.keep && game.keep();
