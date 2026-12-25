@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.23';
+const VERSION = '0.27';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -75,9 +75,10 @@ function react() {
   z.innerHTML = `<i class="zap-burst"></i><b>${ZAP[zapN++ % ZAP.length]}</b>${Array.from({ length: 7 }, (_, k) => `<i class="zap-s" style="--a:${k * 51 + Math.random() * 20}deg">✦</i>`).join('')}`;
   document.body.append(z); setTimeout(() => z.remove(), 1300); if (navigator.vibrate) navigator.vibrate(6);
 }
+if (location.hostname === 'localhost') setTimeout(() => { window.__S = S; window.__render = render; });
 function render() {
   keep(); window.scrollTo(0, 0);
-  const onCall = S.won && S.seen && !S.paid && S.at <= STEPS; document.body.classList.toggle('oncall', onCall);
+  const onCall = S.won && S.seen && !S.paid && (S.at <= STEPS || !S.rvDone); document.body.classList.toggle('oncall', onCall);
   const v = CALL.querySelector('video'); if (onCall) v.play().catch(() => {}); else v.pause();
   if (!S.won && !S.intro) intro();
   else if (!S.won) game();
@@ -86,6 +87,7 @@ function render() {
   else if (S.paid) paid();
   else if (S.at <= STEPS) question(S.at - 1);
   else if (!S.snap) making();
+  else if (!S.rvDone) reveal();
   else snapshot();
   const key = onCall ? 'call' : S.paid && !S.meet?.startsWith?.('ask') ? 'paid' : null;
   if (key && S.tb !== key && S.left > 0) { S.tb = key; keep(); timeBadge(); }
@@ -120,8 +122,8 @@ const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 const IX = [
   { img: 'hello', cap: 'From Midlife Mystic', say: 'Hi. I’m <b>Mystica.</b>', sub: 'I’ve been hoping you’d find your way here.', you: 'Me? Why?' },
   { img: 'secret', say: 'Because of who you might be.', sub: 'Let me tell you a secret.', you: 'What is it?' },
-  { img: 'stars', cap: 'A long time ago…', say: 'Some of the stars got curious about Earth. So they came down to see it up close.', you: 'Then what happened?' },
-  { img: 'ordinary', cap: 'Down on Earth…', say: 'They dimmed their light to fit in. Jobs. Bills. Laundry.', you: 'Sounds familiar…' },
+  { img: 'stars', cap: 'A long time ago…', say: 'Some of the stars got curious about Earth.', you: 'Then what happened?', more: 'So they came down to see it up close.', you2: 'And then?' },
+  { img: 'ordinary', cap: 'There was just one problem…', say: 'On Earth, their light was too blinding for others.', you: 'What did they do?', more: 'They dimmed it to fit in. Jobs. Bills. Laundry.', you2: 'Sounds familiar…' },
   { img: 'forgot', cap: 'Years went by.', say: 'They got so good at it that most of them forgot who they really are.', you: 'Did they ever remember?' },
   { img: 'dream', cap: 'But energy can’t be destroyed.', say: 'It shows up as a dream that keeps calling you.', you: 'Wait. I know that feeling.' },
   { img: 'you', cap: 'Between us…', say: 'I came to Earth to find the ones who are starting to remember. <b>Like you.</b>', you: 'Me?' },
@@ -134,7 +136,7 @@ function intro() {
   app.innerHTML = `<section class="ix${p.play ? ' play' : ''}${pv ? ` fx-${ixDir < 0 ? 'back' : FX[i]}` : ''}" data-i="${i}">
     ${pv ? `<div class="ix-prev"><img src="/img/comic/${pv}.webp" alt="" draggable="false"></div>` : ''}<div class="ix-art"><img src="/img/comic/${p.img}.webp" alt="" draggable="false"></div><i class="ix-dots"></i>
     <div class="lake-top ix-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a></div>
-    ${p.play ? `<div class="ix-title">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : ''}
+    ${p.play ? `<div class="ix-title">
         <p class="ix-bub">${S.dream === 'maybe' ? 'That’s how remembering starts. ' : 'Then I want to hear all about it. '}But first, a little game.</p>
         <svg class="sk-logo" viewBox="0 0 320 150" role="img" aria-label="Starskip"><defs><linearGradient id="skg" x1="0" x2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset=".5" stop-color="#ff86c0"/><stop offset="1" stop-color="#ff4fa0"/></linearGradient></defs>
           <g fill="none" stroke="#fff8ee" stroke-width="2" opacity=".75"><ellipse cx="248" cy="128" rx="58" ry="11"/><ellipse cx="248" cy="128" rx="34" ry="6.5" opacity=".7"/><ellipse cx="248" cy="128" rx="12" ry="2.5"/></g>
@@ -143,9 +145,9 @@ function intro() {
           <text x="160" y="78" text-anchor="middle" class="sk-word">STARSKIP</text></svg>
         <p class="ix-rule">Land your star in the middle of the lake and you win <b>${NUM[MINUTES]} minutes with me.</b></p>
         <p class="ix-hope">I think you’ll be good at this.</p>
-        <div class="ix-you"><button class="ix-rep go" type="button" data-a="ix-play">Let’s play ${ARROW}</button></div></div>`
-    : `<div class="ix-say${p.ask ? ' ask' : ''}">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : ''}${p.cap ? `<span class="ix-cap">${p.cap}</span>` : ''}<p class="ix-bub">${p.say}${p.sub ? `<small>${p.sub}</small>` : ''}</p>
-        <div class="ix-you">${p.ask ? `<button class="ix-rep soft" type="button" data-a="ix-maybe">I’m not sure</button><button class="ix-rep" type="button" data-a="ix-yes">Yes, there is</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${p.you}</button>`}</div></div>`}
+        <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep go" type="button" data-a="ix-play">Let’s play ${ARROW}</button></span></div></div>`
+    : `${p.cap ? `<p class="ix-cap">${p.cap}</p>` : ''}<div class="ix-say${p.ask ? ' ask' : ''}"><p class="ix-bub">${p.say}${p.more && S.ib ? ` <span class="more">${p.more}</span>` : ''}${p.sub ? `<small>${p.sub}</small>` : ''}</p>
+        <div class="ix-you">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : '<span></span>'}<span class="ix-reps">${p.ask ? `<button class="ix-rep soft" type="button" data-a="ix-maybe">I’m not sure</button><button class="ix-rep" type="button" data-a="ix-yes">Yes, there is</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${p.more && S.ib ? p.you2 : p.you}</button>`}</span></div></div>`}
   </section>`;
   const nx = IX[i + 1]; if (nx) { const im = new Image(); im.src = `/img/comic/${nx.img}.webp`; }
   if (i === 0) ev('intro_seen');
@@ -153,7 +155,7 @@ function intro() {
 let ixFrom = -1, ixDir = 1, ixSwiped = 0;
 let ixBusy = false;
 IX.forEach(p => { const im = new Image(); im.src = `/img/comic/${p.img}.webp`; });
-function ixGo(d) { const n = Math.max(0, Math.min(IX.length - 1, (S.ip || 0) + d)); if (n === (S.ip || 0) || ixBusy) return; ixBusy = true;
+function ixGo(d) { if (d < 0 && S.ib) { S.ib = 0; keep(); return render(); } const n = Math.max(0, Math.min(IX.length - 1, (S.ip || 0) + d)); if (n === (S.ip || 0) || ixBusy) return; ixBusy = true; S.ib = 0;
   const sec = app.querySelector('.ix'); if (sec) sec.classList.add(d > 0 ? 'leave' : 'leaveb');
   setTimeout(() => { ixFrom = S.ip || 0; ixDir = d; S.ip = n; keep(); ixBusy = false; render(); }, sec ? 230 : 0); }
 /* swipe through the pages: left for the next, right to go back (never past the question unanswered) */
@@ -424,12 +426,33 @@ function readQ(i) {
 function advance(i) { document.activeElement?.blur(); ev('answered', { q: Q[i].k }); if (rec) rec.stop(); S.own = null; S.at++; if (S.at > STEPS) S.snap = null; else { const nq = Q[S.at - 1]; if (!nq.tiles && !opts(nq)) loadOpts(S.at - 1); } setTimeout(render, 420); }
 
 function making() {
-  app.innerHTML = top() + `<section class="step making"><div><svg class="drawing" viewBox="0 0 200 120" aria-hidden="true"><path d="M20 90 L60 40 L100 70 L140 25 L180 60"/>${[[20, 90], [60, 40], [100, 70], [140, 25], [180, 60]].map(([x, y], j) => `<circle cx="${x}" cy="${y}" r="4" style="animation-delay:${j * .35}s"/>`).join('')}</svg><p>Reading what you shared…</p></div></section>` + foot(null);
-  const lines = ['Reading what you shared…', 'Connecting your star to theirs…', 'Finding the heart of it…', 'Looking for your next step…'], p = app.querySelector('.making p'); let n = 0;
-  const tick = setInterval(() => { p.style.opacity = 0; setTimeout(() => { p.textContent = lines[++n % lines.length]; p.style.opacity = 1; }, 400); }, 2200);
-  ask('snapshot').then(j => { S.snap = j; ev('snapshot'); }).catch(() => { S.snapErr = true; })
-    .finally(() => { clearInterval(tick); if (!S.snap) { app.querySelector('.making p').innerHTML = 'Mystica couldn’t finish just now.<br><button class="help" type="button" data-a="retry">Try again</button>'; return; } render(); });
+  app.innerHTML = top() + `<section class="rv"><div class="ix-say"><p class="ix-bub"><span class="making"><span class="mk-t">Give me a moment. I’m putting it all together…</span></span><span class="thinking"><i></i><i></i><i></i></span></p></div></section>`;
+  const lines = ['Give me a moment. I’m putting it all together…', 'Connecting your star to theirs…', 'Finding the heart of it…', 'Looking for your next step…'], p = app.querySelector('.mk-t'); let n = 0;
+  const tick = setInterval(() => { p.style.opacity = 0; setTimeout(() => { p.textContent = lines[++n % lines.length]; p.style.opacity = 1; }, 400); }, 2400);
+  ask('snapshot').then(j => { S.snap = j; S.rv = 0; ev('snapshot'); }).catch(() => { S.snapErr = true; })
+    .finally(() => { clearInterval(tick); if (!S.snap) { app.querySelector('.mk-t').innerHTML = 'I couldn’t quite finish that. <button class="help" type="button" data-a="retry">Try again</button>'; app.querySelector('.thinking')?.remove(); return; } render(); });
 }
+/* ---------- what she found, one piece at a time, on the call (her words come from the snapshot; tags and replies are drafts) ---------- */
+const RV = s => [
+  { tag: 'Here’s what I’m hearing', say: s.title, sub: s.line, you: 'Yes, that’s it' },
+  { tag: 'Where you are', say: s.you?.now, you: 'That’s true' },
+  { tag: 'Where you’re going', say: s.you?.next, you: 'Yes. I want that' },
+  { tag: 'Who it’s for', say: s.them?.now, you: 'I know them' },
+  { tag: 'What they want most', say: s.them?.want, you: 'That’s it exactly' },
+  { tag: 'The line between you', say: s.bridge, you: 'Oh. Wow.' },
+  { tag: 'Your very next step', say: s.step, you: 'I can do that' },
+  { tag: '', say: s.cheer, you: 'Thank you, Mystica' },
+].filter(p => p.say);
+function reveal() {
+  const P = RV(S.snap), i = Math.min(S.rv || 0, P.length - 1), p = P[i];
+  app.innerHTML = top() + `<section class="rv">
+    ${p.tag ? `<p class="ix-cap">${p.tag}</p>` : ''}<div class="ix-say"><p class="ix-bub">${esc(curly(p.say))}${p.sub ? `<small>${esc(curly(p.sub))}</small>` : ''}</p>
+      <div class="ix-you"><button class="ix-back" type="button" data-a="rv-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep" type="button" data-a="rv-next">${p.you}</button></span></div></div></section>`;
+  if (i === 0) ev('reveal_start');
+}
+function rvGo(d) { const sec = app.querySelector('.rv'); if (sec) sec.classList.add(d > 0 ? 'leave' : 'leaveb');
+  setTimeout(() => { const n = (S.rv || 0) + d, L = RV(S.snap).length;
+    if (n < 0) { S.at = STEPS; S.snap = null; } else if (n >= L) { S.rvDone = true; ev('reveal_done'); } else S.rv = n; keep(); render(); }, 230); }
 
 const snapCard = s => `<article class="snap">
     <span class="kick">Your constellation</span><h2>${esc(curly(s.title))}</h2><p class="line">${esc(curly(s.line))}</p>
@@ -445,7 +468,7 @@ const snapCard = s => `<article class="snap">
 
 function snapshot() {
   app.innerHTML = top() + `<section class="step">
-    ${snapCard(S.snap)}
+    <details class="snapfold"><summary>See it all on one page</summary>${snapCard(S.snap)}</details>
     ${S.email ? `<button class="btn go wide" type="button" data-a="tomys">Back to Mystica ${ARROW}</button>` : `<form class="offer save" novalidate>
       <svg class="glass" viewBox="0 0 40 60" aria-hidden="true"><path class="frame" d="M6 4h28M6 56h28M9 4c0 14 22 18 22 26S9 42 9 56M31 4c0 14-22 18-22 26s22 12 22 26"/><path class="sandT" d="M12 12h16c-2 6-6 9-8 12-2-3-6-6-8-12z"/><path class="sandB" d="M11 54h18c-2-6-6-8-9-10-3 2-7 4-9 10z"/><line class="drip" x1="20" y1="28" x2="20" y2="46"/></svg>
       <span class="kick">Want ${NUM[MINUTES]} more minutes?</span>
@@ -512,7 +535,7 @@ function paid() {
   if (!S.path) ask('path', { snapshot: S.snap }).then(j => { S.path = j.steps || []; ev('path'); render(); }).catch(() => {});
 }
 /* the minutes run while they’re answering or talking with Mystica (never while she’s writing their snapshot) */
-function runClock() { clearInterval(clock); if (S.won && S.seen && S.left > 0 && (S.paid || S.at <= STEPS) && S.tb && S.tbGo === S.tb) clock = setInterval(tickClock, 1000); }
+function runClock() { clearInterval(clock); if (S.won && S.seen && S.left > 0 && (S.paid || S.at <= STEPS || !S.rvDone) && S.tb && S.tbGo === S.tb) clock = setInterval(tickClock, 1000); }
 /* the minutes count while they’re here and engaged (or Mystica is answering); they rest when the page is away or idle */
 function tickClock() {
   if (document.hidden || (!busy && Date.now() - lastAct > 45000)) return;
@@ -536,7 +559,7 @@ async function send(text) {
 
 /* ---------- taps ---------- */
 app.addEventListener('click', e => {
-  const ixs = e.target.closest('.ix'); if (ixs && Date.now() - ixSwiped < 400) return; if (ixs && !e.target.closest('a,button,svg') && !IX[S.ip || 0].ask && !IX[S.ip || 0].play) return ixGo(1);
+  const ixs = e.target.closest('.ix'); if (ixs && Date.now() - ixSwiped < 400) return; if (ixs && !e.target.closest('a,button,svg') && !IX[S.ip || 0].ask && !IX[S.ip || 0].play) { app.querySelector('[data-a=ix-next]')?.click(); return; }
   const pk = e.target.closest('[data-pick]'); if (pk) { app.querySelectorAll('.pick,.tile').forEach(x => x.classList.toggle('on', x === pk)); react(); S.a[Q[S.at - 1].k] = pk.dataset.pick; flyStar(pk); return advance(S.at - 1); }
   const c = e.target.closest('[data-chip]'); if (c) { const on = !c.classList.contains('on'); app.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.toggle('on', on); return; }
   const idea = e.target.closest('[data-idea]'); if (idea) { const ta = app.querySelector('textarea'); ta.value = idea.dataset.idea; const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; }
@@ -546,7 +569,13 @@ app.addEventListener('click', e => {
   if (a === 'start') { S.at = 1; ev('start'); return render(); }
   if (a === 'back' && S.at <= 1 && !S.paid) { S.seen = false; return render(); }
   if (a === 'back') { if (S.at > 0 && S.at <= STEPS) readQ(S.at - 1); if (rec) rec.stop(); S.own = null; S.at = Math.max(1, S.at - 1); if (S.at <= STEPS) S.snap = S.snap; return render(); }
-  if (a === 'ix-next') return ixGo(1);
+  if (a === 'rv-next') { react(); return rvGo(1); }
+  if (a === 'rv-back') return rvGo(-1);
+  if (a === 'ix-next') { const p = IX[S.ip || 0];
+    if (p.more && !S.ib) { S.ib = 1; keep(); const bub = app.querySelector('.ix-say .ix-bub'); bub.insertAdjacentHTML('beforeend', ` <span class="more">${p.more}</span>`);
+      bub.animate([{ transform: 'scale(.97)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+      b.style.opacity = 0; setTimeout(() => { b.textContent = p.you2; b.style.opacity = ''; b.animate([{ opacity: 0, transform: 'translateX(20px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, 500); return; }
+    return ixGo(1); }
   if (a === 'ix-back') return ixGo(-1);
   if (a === 'ix-yes' || a === 'ix-maybe') { S.dream = a === 'ix-yes' ? 'yes' : 'maybe'; ev('intro_' + S.dream); return ixGo(1); }
   if (a === 'ix-play') { ixFrom = -1; S.intro = true; ev('intro_play'); return render(); }
@@ -592,4 +621,11 @@ else render();
   document.addEventListener('click', e => { if (swiped || (onBrand && !e.target.closest('.brand'))) { e.preventDefault(); e.stopPropagation(); swiped = false; onBrand = false; } }, true);
 })();
 
+
+/* first load: a quiet bar fills while the pictures and type arrive, then the page appears all at once */
+{ const boot = document.getElementById('boot'), bar = document.getElementById('bootbar');
+  if (boot) { const srcs = [...new Set(IX.map(p => `/img/comic/${p.img}.webp`))].concat(['/img/brand-avatar.webp', '/img/newsprint.png', '/img/lake.webp']); let done = 0;
+    const step = () => { done++; bar.style.width = (6 + 94 * done / (srcs.length + 1)) + '%'; };
+    const jobs = srcs.map(u => new Promise(r => { const im = new Image(); im.onload = im.onerror = () => { step(); r(); }; im.src = u; })).concat(document.fonts.ready.then(step));
+    Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 7000))]).then(() => { bar.style.width = '100%'; setTimeout(() => { boot.style.opacity = 0; setTimeout(() => boot.remove(), 500); render(); }, 220); }); } }
 })();
