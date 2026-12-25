@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = 'b1.4';
+const VERSION = 'b1.5';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -68,7 +68,8 @@ function render() {
   keep(); window.scrollTo(0, 0);
   const onCall = S.won && S.seen && !S.paid && S.at <= STEPS; document.body.classList.toggle('oncall', onCall);
   const v = CALL.querySelector('video'); if (onCall) v.play().catch(() => {}); else v.pause();
-  if (!S.won) game();
+  if (!S.won && !S.intro) intro();
+  else if (!S.won) game();
   else if (!S.seen) prize();
   else if (S.paid && S.meet === 'ask') meet();
   else if (S.paid) paid();
@@ -90,6 +91,40 @@ function welcome() {
 
 const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+/* ---------- first: Mystica tells you a story, comic-book style (draft words: Mystic shapes these) ---------- */
+const IX = [
+  { img: 'hello', cap: 'From Midlife Mystic', say: 'Hi. I’m <b>Mystica.</b>', sub: 'Let me tell you a secret.' },
+  { img: 'stars', cap: 'A long time ago…', say: 'Some of the stars got curious about Earth. So they came down to see it up close.' },
+  { img: 'ordinary', cap: 'They blended in.', say: 'They wrapped their light in ordinary lives. Jobs. Bills. School runs.' },
+  { img: 'forgot', cap: 'Years went by.', say: 'They did it so well, most of them forgot they were ever stars.' },
+  { img: 'dream', cap: 'But light doesn’t go out.', say: 'It shows up as a dream that won’t leave you alone.' },
+  { img: 'you', cap: 'Between us…', say: 'I look for the ones who are starting to remember. <b>Like you.</b>' },
+  { img: 'you', ask: true, say: 'Is there a dream you’ve been carrying?' },
+  { img: 'hello', play: true },
+];
+function intro() {
+  const i = Math.min(S.ip || 0, IX.length - 1), p = IX[i];
+  app.innerHTML = `<section class="ix${p.play ? ' play' : ''}" data-i="${i}">
+    <div class="ix-art"><img src="/img/comic/${p.img}.webp" alt="" draggable="false"></div><i class="ix-dots"></i>
+    <div class="lake-top ix-top"><a class="brand" href="https://midlife-mystic.com/">Midlife <b>Mystic</b></a><span class="ix-n">${IX.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</span></div>
+    ${p.play ? `<div class="ix-title">
+        <p class="ix-bub">${S.dream === 'maybe' ? 'That’s how remembering starts. ' : 'Then I want to hear all about it. '}But first, a little game.</p>
+        <svg class="sk-logo" viewBox="0 0 320 150" role="img" aria-label="Starskip"><defs><linearGradient id="skg" x1="0" x2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset=".5" stop-color="#ff86c0"/><stop offset="1" stop-color="#ff4fa0"/></linearGradient></defs>
+          <g fill="none" stroke="#fff8ee" stroke-width="2" opacity=".75"><ellipse cx="248" cy="128" rx="58" ry="11"/><ellipse cx="248" cy="128" rx="34" ry="6.5" opacity=".7"/><ellipse cx="248" cy="128" rx="12" ry="2.5"/></g>
+          <path d="M30 120 Q 90 60 130 112 Q 170 70 205 115 Q 228 92 244 124" fill="none" stroke="#ffd27a" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>
+          <path d="M248 106 l5 11 12 1.5 -9 8 2.5 12 -10.5 -6 -10.5 6 2.5 -12 -9 -8 12 -1.5z" fill="#ffd27a" transform="translate(0 -30) rotate(12 248 120)"/>
+          <text x="160" y="78" text-anchor="middle" class="sk-word">STARSKIP</text></svg>
+        <p class="ix-rule">Land your star in the middle of the lake and you win <b>five minutes with me.</b></p>
+        <p class="ix-hope">I think you’ll be good at this.</p></div>`
+    : `<div class="ix-say${p.ask ? ' ask' : ''}">${p.cap ? `<span class="ix-cap">${p.cap}</span>` : ''}<p class="ix-bub">${p.say}${p.sub ? `<small>${p.sub}</small>` : ''}</p>${p.ask ? '' : '<span class="ix-tap">tap</span>'}</div>`}
+  </section>` + `<nav class="foot">${i ? `<button class="btn back" type="button" data-a="ix-back">${BACK}Back</button>` : `<a class="btn back" href="https://midlife-mystic.com/">${BACK}Back</a>`}${
+    p.ask ? `<button class="btn soft" type="button" data-a="ix-maybe">I’m not sure</button><button class="btn go" type="button" data-a="ix-yes">Yes, there is</button>`
+    : p.play ? `<button class="btn go" type="button" data-a="ix-play">Play Starskip ${ARROW}</button>` : `<button class="btn go" type="button" data-a="ix-next">Next ${ARROW}</button>`}</nav>`;
+  const nx = IX[i + 1]; if (nx) { const im = new Image(); im.src = `/img/comic/${nx.img}.webp`; }
+  if (i === 0) ev('intro_seen');
+}
+function ixGo(d) { S.ip = Math.max(0, Math.min(IX.length - 1, (S.ip || 0) + d)); keep(); const sec = app.querySelector('.ix'); if (sec) { sec.classList.add(d > 0 ? 'out' : 'outb'); setTimeout(render, 260); } else render(); }
+
 /* tap-first: answers to tap (Mystica fits them to what they’ve said); talking or typing only if they want */
 /* ---------- first: skip a stone into the middle circle. Pull back to aim and set power; let go to throw.
    After two learning throws the lake plays its part: a frog, the wind or a fish changes the throw, and each shows a tell first, so you aim for what’s coming ---------- */
@@ -101,7 +136,7 @@ function game() {
     <div class="lake-words"><h1>Land it in the <em>middle.</em></h1></div>
     <div class="hint" aria-live="polite"></div>
     <button class="sr" type="button" data-a="throw">Throw the stone</button>
-  </section>` + `<nav class="foot"><a class="btn back" href="https://midlife-mystic.com/">${BACK}Back</a></nav>`;
+  </section>` + `<nav class="foot"><button class="btn back" type="button" data-a="ix-again">${BACK}Back</button></nav>`;
   const c = app.querySelector('#pond'), x = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), hint = app.querySelector('.hint');
   // the painted rings: their middle in the picture, mapped through background-size: cover
   const IMG = [1152, 2064], RING = [587, 1025], RX_IMG = 112, RY_IMG = 22;
@@ -417,6 +452,7 @@ async function send(text) {
 
 /* ---------- taps ---------- */
 app.addEventListener('click', e => {
+  const ixs = e.target.closest('.ix'); if (ixs && !e.target.closest('a,button,svg') && !IX[S.ip || 0].ask && !IX[S.ip || 0].play) return ixGo(1);
   const pk = e.target.closest('[data-pick]'); if (pk) { const r = pk.getBoundingClientRect(), rp = document.createElement('i'); rp.className = 'ripple'; rp.style.left = (e.clientX - r.left) + 'px'; rp.style.top = (e.clientY - r.top) + 'px'; pk.appendChild(rp); app.querySelectorAll('.pick').forEach(x => x.classList.toggle('on', x === pk)); S.a[Q[S.at - 1].k] = pk.dataset.pick; flyStar(pk); return advance(S.at - 1); }
   const c = e.target.closest('[data-chip]'); if (c) { const on = !c.classList.contains('on'); app.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.toggle('on', on); return; }
   const idea = e.target.closest('[data-idea]'); if (idea) { const ta = app.querySelector('textarea'); ta.value = idea.dataset.idea; const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; }
@@ -426,6 +462,11 @@ app.addEventListener('click', e => {
   if (a === 'start') { S.at = 1; ev('start'); return render(); }
   if (a === 'back' && S.at <= 1 && !S.paid) { S.seen = false; return render(); }
   if (a === 'back') { if (S.at > 0 && S.at <= STEPS) readQ(S.at - 1); if (rec) rec.stop(); S.own = null; S.at = Math.max(1, S.at - 1); if (S.at <= STEPS) S.snap = S.snap; return render(); }
+  if (a === 'ix-next') return ixGo(1);
+  if (a === 'ix-back') return ixGo(-1);
+  if (a === 'ix-yes' || a === 'ix-maybe') { S.dream = a === 'ix-yes' ? 'yes' : 'maybe'; ev('intro_' + S.dream); return ixGo(1); }
+  if (a === 'ix-play') { S.intro = true; ev('intro_play'); return render(); }
+  if (a === 'ix-again') { S.intro = false; S.ip = IX.length - 1; return render(); }
   if (a === 'meet-yes') return meetAnswer(true);
   if (a === 'meet-no') return meetAnswer(false);
   if (a === 'throw') return game.go && game.go();

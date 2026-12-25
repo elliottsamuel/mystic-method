@@ -304,3 +304,33 @@ body.oncall .step h2{margin-bottom:10px}
 .meet .price{margin:14px 0 0;font:500 30px/1 var(--serif);color:#fff}
 .meet .price small{font:400 15px var(--sans);color:var(--soft)}
 .meet .lede{margin-top:16px;font-size:16px;color:var(--soft);text-wrap:pretty}
+
+/* ---------- the story: Mystica, comic-book style ---------- */
+.ix{position:fixed;inset:0;overflow:hidden;background:#0b0820;animation:ixin .5s cubic-bezier(.2,.8,.2,1) both;cursor:pointer}
+.ix.out{animation:ixout .26s ease-in both}.ix.outb{animation:ixoutb .26s ease-in both}
+@keyframes ixin{from{opacity:0;transform:scale(1.04)}}@keyframes ixout{to{opacity:0;transform:translateX(-6%) rotate(-1deg)}}@keyframes ixoutb{to{opacity:0;transform:translateX(6%) rotate(1deg)}}
+.ix-art{position:absolute;inset:0}
+.ix-art img{width:100%;height:100%;object-fit:cover;animation:ixken 9s ease-out both;user-select:none;-webkit-user-select:none}
+@keyframes ixken{from{transform:scale(1.12)}to{transform:scale(1)}}
+.ix-dots{position:absolute;inset:0;background:radial-gradient(rgba(0,0,0,.35) 1px,transparent 1.4px) 0 0/5px 5px,linear-gradient(rgba(11,8,32,.55),transparent 22%,transparent 48%,rgba(11,8,32,.9) 82%);pointer-events:none}
+.ix-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(var(--safe-t) + 16px) 22px 0;z-index:2}
+.ix-n{display:flex;gap:5px}.ix-n i{width:16px;height:4px;border-radius:2px;background:rgba(255,248,238,.3)}.ix-n i.on{background:var(--pink)}
+.ix-say{position:absolute;left:18px;right:18px;bottom:calc(var(--safe-b) + 104px);max-width:520px;margin:0 auto;z-index:2;animation:ixpop .55s .15s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes ixpop{from{opacity:0;transform:translateY(14px) scale(.94) rotate(-1.5deg)}}
+.ix-cap{display:inline-block;background:var(--gold);color:#1a1033;font:700 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;padding:8px 12px;border:2.5px solid #0b0820;box-shadow:4px 4px 0 #0b0820;transform:rotate(-2deg) translate(6px,10px);position:relative;z-index:1}
+.ix-bub{position:relative;margin:0;background:#fff8ee;color:#1a1033;font:500 clamp(22px,6.2vw,28px)/1.25 var(--serif);padding:20px 22px;border:3px solid #0b0820;border-radius:26px;box-shadow:6px 6px 0 #0b0820,0 0 50px rgba(255,79,160,.35);text-wrap:balance}
+.ix-bub::after{content:"";position:absolute;right:42px;top:-19px;width:26px;height:22px;background:#fff8ee;border:3px solid #0b0820;border-bottom:0;border-right:0;transform:skewX(-35deg) rotate(8deg);clip-path:polygon(0 0,100% 100%,0 100%)}
+.ix-bub b{color:#d81f78}
+.ix-bub small{display:block;margin-top:8px;font:400 18px/1.35 var(--sans);color:#5a3a78}
+.ix-tap{position:absolute;right:16px;bottom:-26px;font:700 20px/1 var(--hand);color:var(--gold);animation:tw 1.8s ease-in-out infinite}
+.ix-say.ask .ix-bub{font-size:clamp(26px,7.4vw,34px);text-align:center}
+.btn.soft{flex:none;padding:0 18px;background:rgba(255,248,238,.08)}
+.ix.play .ix-art img{filter:saturate(1.15) brightness(.55)}
+.ix-title{position:absolute;left:20px;right:20px;top:50%;transform:translateY(-52%);max-width:480px;margin:0 auto;text-align:center;z-index:2}
+.ix-title .ix-bub{font-size:20px;display:inline-block;padding:14px 18px;margin-bottom:8px;animation:ixpop .5s .1s cubic-bezier(.3,1.5,.5,1) both}
+.ix-title .ix-bub::after{left:50%;right:auto;top:auto;bottom:-19px;transform:translateX(-50%) skewX(-35deg) rotate(188deg)}
+.sk-logo{width:min(100%,380px);height:auto;display:block;margin:18px auto 6px;overflow:visible;filter:drop-shadow(0 0 24px rgba(255,79,160,.55));animation:ixlogo .9s .35s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes ixlogo{from{opacity:0;transform:scale(.6) rotate(-6deg)}}
+.sk-word{font:400 76px/1 "Bangers","Impact",sans-serif;letter-spacing:.04em;fill:url(#skg);stroke:#0b0820;stroke-width:5;paint-order:stroke;transform:skewY(-6deg) rotate(-3deg);transform-origin:160px 60px}
+.ix-rule{margin:6px 0 4px;font:400 19px/1.4 var(--sans);color:var(--ink);text-wrap:balance}.ix-rule b{color:var(--pink2)}
+.ix-hope{margin:0;font:700 26px/1.1 var(--hand);color:var(--gold);transform:rotate(-2deg)}
