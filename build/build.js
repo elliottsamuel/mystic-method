@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = 'b1.5';
+const VERSION = 'b1.6';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -51,7 +51,7 @@ const STEPS = Q.length;
 const CP = [[6, 20], [28, 8], [48, 22], [70, 10], [92, 22], [112, 12]];
 const dots = i => `<svg class="cons" viewBox="0 0 118 30" aria-label="Question ${i + 1} of ${Q.length}">${CP.slice(1).map((p, j) => `<line x1="${CP[j][0]}" y1="${CP[j][1]}" x2="${p[0]}" y2="${p[1]}" class="${j < i ? 'lit' : ''}"/>`).join('')}${CP.map((p, j) => `<circle cx="${p[0]}" cy="${p[1]}" r="${j === i ? 4.2 : 3}" class="${j === i ? 'on' : j < i ? 'done' : ''}"/>`).join('')}</svg>`;
 const mins = () => S.won ? `<span class="mins${S.left < 60 ? ' low' : ''}" aria-live="polite">${S.left > 0 ? mmss(S.left) : 'Time’s up'}</span><small class="minsl">left with Mystica</small>` : '';
-const top = right => `<header class="top"><a class="brand" href="https://midlife-mystic.com/">Midlife <b>Mystic</b></a><span class="topr">${right || ''}${mins()}</span></header>`;
+const top = right => `<header class="top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a><span class="topr">${right || ''}${mins()}</span></header>`;
 const ORB = '<i class="orb" aria-hidden="true"><b></b></i>';
 const say = t => `<div class="mys">${ORB}<p class="typed" data-t="${esc(t)}"></p></div>`;
 function typeOn() { app.querySelectorAll('.typed').forEach(p => { const t = p.dataset.t; let n = 0; p.textContent = ''; const go = () => { n += 2; p.textContent = t.slice(0, n); if (n < t.length) setTimeout(go, 18); }; setTimeout(go, 250); }); }
@@ -93,21 +93,22 @@ const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 /* ---------- first: Mystica tells you a story, comic-book style (draft words: Mystic shapes these) ---------- */
 const IX = [
-  { img: 'hello', cap: 'From Midlife Mystic', say: 'Hi. I’m <b>Mystica.</b>', sub: 'Let me tell you a secret.' },
-  { img: 'stars', cap: 'A long time ago…', say: 'Some of the stars got curious about Earth. So they came down to see it up close.' },
-  { img: 'ordinary', cap: 'They blended in.', say: 'They wrapped their light in ordinary lives. Jobs. Bills. School runs.' },
-  { img: 'forgot', cap: 'Years went by.', say: 'They did it so well, most of them forgot they were ever stars.' },
-  { img: 'dream', cap: 'But light doesn’t go out.', say: 'It shows up as a dream that won’t leave you alone.' },
-  { img: 'you', cap: 'Between us…', say: 'I look for the ones who are starting to remember. <b>Like you.</b>' },
+  { img: 'hello', cap: 'From Midlife Mystic', say: 'Hi. I’m <b>Mystica.</b>', sub: 'Let me tell you a secret.', you: 'What is it?' },
+  { img: 'stars', cap: 'A long time ago…', say: 'Some stars got curious about Earth. So they beamed themselves here.', you: 'Then what happened?' },
+  { img: 'ordinary', cap: 'Down on Earth…', say: 'They dimmed their light to fit in. Jobs. Bills. Laundry.', you: 'Sounds familiar…' },
+  { img: 'forgot', cap: 'Years went by.', say: 'They did it so well, most of them forgot they were ever stars.', you: 'Did they ever remember?' },
+  { img: 'dream', cap: 'But light doesn’t go out.', say: 'It shows up as a dream that won’t leave you alone.', you: 'Wait. I know that feeling.' },
+  { img: 'you', cap: 'Between us…', say: 'I look for the ones who are starting to remember. <b>Like you.</b>', you: 'Me?' },
   { img: 'you', ask: true, say: 'Is there a dream you’ve been carrying?' },
   { img: 'hello', play: true },
 ];
+const FX = ['iris', 'wipe', 'flip', 'slam', 'glitch', 'spin', 'pop', 'iris'];
 function intro() {
-  const i = Math.min(S.ip || 0, IX.length - 1), p = IX[i];
-  app.innerHTML = `<section class="ix${p.play ? ' play' : ''}" data-i="${i}">
-    <div class="ix-art"><img src="/img/comic/${p.img}.webp" alt="" draggable="false"></div><i class="ix-dots"></i>
-    <div class="lake-top ix-top"><a class="brand" href="https://midlife-mystic.com/">Midlife <b>Mystic</b></a><span class="ix-n">${IX.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</span></div>
-    ${p.play ? `<div class="ix-title">
+  const i = Math.min(S.ip || 0, IX.length - 1), p = IX[i], pv = IX[ixFrom] && ixFrom !== i ? IX[ixFrom].img : null;
+  app.innerHTML = `<section class="ix${p.play ? ' play' : ''}${pv ? ` fx-${ixDir < 0 ? 'back' : FX[i]}` : ''}" data-i="${i}">
+    ${pv ? `<div class="ix-prev"><img src="/img/comic/${pv}.webp" alt="" draggable="false"></div>` : ''}<div class="ix-art"><img src="/img/comic/${p.img}.webp" alt="" draggable="false"></div><i class="ix-dots"></i>
+    <div class="lake-top ix-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a><span class="ix-n" aria-label="Page ${i + 1} of ${IX.length}">${IX.map((_, k) => `<i class="${k < i ? 'on' : k === i ? 'now' : ''}"></i>`).join('')}</span></div>
+    ${p.play ? `<div class="ix-title">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : `<a class="ix-back" href="https://midlife-mystic.com/">${BACK}Back</a>`}
         <p class="ix-bub">${S.dream === 'maybe' ? 'That’s how remembering starts. ' : 'Then I want to hear all about it. '}But first, a little game.</p>
         <svg class="sk-logo" viewBox="0 0 320 150" role="img" aria-label="Starskip"><defs><linearGradient id="skg" x1="0" x2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset=".5" stop-color="#ff86c0"/><stop offset="1" stop-color="#ff4fa0"/></linearGradient></defs>
           <g fill="none" stroke="#fff8ee" stroke-width="2" opacity=".75"><ellipse cx="248" cy="128" rx="58" ry="11"/><ellipse cx="248" cy="128" rx="34" ry="6.5" opacity=".7"/><ellipse cx="248" cy="128" rx="12" ry="2.5"/></g>
@@ -115,24 +116,38 @@ function intro() {
           <path d="M248 106 l5 11 12 1.5 -9 8 2.5 12 -10.5 -6 -10.5 6 2.5 -12 -9 -8 12 -1.5z" fill="#ffd27a" transform="translate(0 -30) rotate(12 248 120)"/>
           <text x="160" y="78" text-anchor="middle" class="sk-word">STARSKIP</text></svg>
         <p class="ix-rule">Land your star in the middle of the lake and you win <b>five minutes with me.</b></p>
-        <p class="ix-hope">I think you’ll be good at this.</p></div>`
-    : `<div class="ix-say${p.ask ? ' ask' : ''}">${p.cap ? `<span class="ix-cap">${p.cap}</span>` : ''}<p class="ix-bub">${p.say}${p.sub ? `<small>${p.sub}</small>` : ''}</p>${p.ask ? '' : '<span class="ix-tap">tap</span>'}</div>`}
-  </section>` + `<nav class="foot">${i ? `<button class="btn back" type="button" data-a="ix-back">${BACK}Back</button>` : `<a class="btn back" href="https://midlife-mystic.com/">${BACK}Back</a>`}${
-    p.ask ? `<button class="btn soft" type="button" data-a="ix-maybe">I’m not sure</button><button class="btn go" type="button" data-a="ix-yes">Yes, there is</button>`
-    : p.play ? `<button class="btn go" type="button" data-a="ix-play">Play Starskip ${ARROW}</button>` : `<button class="btn go" type="button" data-a="ix-next">Next ${ARROW}</button>`}</nav>`;
+        <p class="ix-hope">I think you’ll be good at this.</p>
+        <div class="ix-you"><button class="ix-rep go" type="button" data-a="ix-play">Let’s play ${ARROW}</button></div></div>`
+    : `<div class="ix-say${p.ask ? ' ask' : ''}">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : `<a class="ix-back" href="https://midlife-mystic.com/">${BACK}Back</a>`}${p.cap ? `<span class="ix-cap">${p.cap}</span>` : ''}<p class="ix-bub">${p.say}${p.sub ? `<small>${p.sub}</small>` : ''}</p>
+        <div class="ix-you">${p.ask ? `<button class="ix-rep soft" type="button" data-a="ix-maybe">I’m not sure</button><button class="ix-rep" type="button" data-a="ix-yes">Yes, there is</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${p.you}</button>`}</div></div>`}
+  </section>`;
   const nx = IX[i + 1]; if (nx) { const im = new Image(); im.src = `/img/comic/${nx.img}.webp`; }
   if (i === 0) ev('intro_seen');
 }
-function ixGo(d) { S.ip = Math.max(0, Math.min(IX.length - 1, (S.ip || 0) + d)); keep(); const sec = app.querySelector('.ix'); if (sec) { sec.classList.add(d > 0 ? 'out' : 'outb'); setTimeout(render, 260); } else render(); }
+let ixFrom = -1, ixDir = 1, ixSwiped = 0;
+let ixBusy = false;
+IX.forEach(p => { const im = new Image(); im.src = `/img/comic/${p.img}.webp`; });
+function ixGo(d) { const n = Math.max(0, Math.min(IX.length - 1, (S.ip || 0) + d)); if (n === (S.ip || 0) || ixBusy) return; ixBusy = true;
+  const sec = app.querySelector('.ix'); if (sec) sec.classList.add(d > 0 ? 'leave' : 'leaveb');
+  setTimeout(() => { ixFrom = S.ip || 0; ixDir = d; S.ip = n; keep(); ixBusy = false; render(); }, sec ? 230 : 0); }
+/* swipe through the pages: left for the next, right to go back (never past the question unanswered) */
+(() => { let x0 = null, y0 = 0, art = null, say = null;
+  app.addEventListener('pointerdown', e => { if (!e.target.closest('.ix') || e.target.closest('a,button,.brand')) return; x0 = e.clientX; y0 = e.clientY; art = app.querySelector('.ix-art'); say = app.querySelector('.ix-say,.ix-title'); [art, say].forEach(el => el && (el.style.transition = 'none')); });
+  app.addEventListener('pointermove', e => { if (x0 === null || !art) return; const dx = e.clientX - x0; if (Math.abs(dx) > 6) { art.style.transform = `translateX(${dx * .25}px) scale(1.03) rotate(${dx * .008}deg)`; if (say) say.style.transform = `perspective(900px) translateX(${dx * .7}px) rotateY(${dx * .04}deg)`; } });
+  const up = e => { if (x0 === null) return; const dx = e.clientX - x0, dy = e.clientY - y0, p = IX[S.ip || 0]; x0 = null; [art, say].forEach(el => { if (el) { el.style.transition = 'transform .35s cubic-bezier(.3,1.5,.5,1)'; el.style.transform = ''; } });
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { ixSwiped = Date.now(); if (dx < 0 && !p.ask && !p.play) ixGo(1); else if (dx > 0) ixGo(-1); } };
+  app.addEventListener('pointerup', up); app.addEventListener('pointercancel', () => { x0 = null; if (art) art.style.transform = ''; });
+})();
 
 /* tap-first: answers to tap (Mystica fits them to what they’ve said); talking or typing only if they want */
 /* ---------- first: skip a stone into the middle circle. Pull back to aim and set power; let go to throw.
    After two learning throws the lake plays its part: a frog, the wind or a fish changes the throw, and each shows a tell first, so you aim for what’s coming ---------- */
+const LOGO = '<img class="lg-av" src="/img/brand-avatar.webp" alt="" width="34" height="34"><span class="lg-w">midlife <i>mystic</i></span>';
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five'];
 function game() {
   app.innerHTML = `<section class="lake">
     <canvas id="pond" aria-hidden="true"></canvas>
-    <div class="lake-top"><a class="brand" href="https://midlife-mystic.com/">Midlife <b>Mystic</b></a></div>
+    <div class="lake-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a></div>
     <div class="lake-words"><h1>Land it in the <em>middle.</em></h1></div>
     <div class="hint" aria-live="polite"></div>
     <button class="sr" type="button" data-a="throw">Throw the stone</button>
@@ -452,7 +467,7 @@ async function send(text) {
 
 /* ---------- taps ---------- */
 app.addEventListener('click', e => {
-  const ixs = e.target.closest('.ix'); if (ixs && !e.target.closest('a,button,svg') && !IX[S.ip || 0].ask && !IX[S.ip || 0].play) return ixGo(1);
+  const ixs = e.target.closest('.ix'); if (ixs && Date.now() - ixSwiped < 400) return; if (ixs && !e.target.closest('a,button,svg') && !IX[S.ip || 0].ask && !IX[S.ip || 0].play) return ixGo(1);
   const pk = e.target.closest('[data-pick]'); if (pk) { const r = pk.getBoundingClientRect(), rp = document.createElement('i'); rp.className = 'ripple'; rp.style.left = (e.clientX - r.left) + 'px'; rp.style.top = (e.clientY - r.top) + 'px'; pk.appendChild(rp); app.querySelectorAll('.pick').forEach(x => x.classList.toggle('on', x === pk)); S.a[Q[S.at - 1].k] = pk.dataset.pick; flyStar(pk); return advance(S.at - 1); }
   const c = e.target.closest('[data-chip]'); if (c) { const on = !c.classList.contains('on'); app.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.toggle('on', on); return; }
   const idea = e.target.closest('[data-idea]'); if (idea) { const ta = app.querySelector('textarea'); ta.value = idea.dataset.idea; const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; }
@@ -465,8 +480,8 @@ app.addEventListener('click', e => {
   if (a === 'ix-next') return ixGo(1);
   if (a === 'ix-back') return ixGo(-1);
   if (a === 'ix-yes' || a === 'ix-maybe') { S.dream = a === 'ix-yes' ? 'yes' : 'maybe'; ev('intro_' + S.dream); return ixGo(1); }
-  if (a === 'ix-play') { S.intro = true; ev('intro_play'); return render(); }
-  if (a === 'ix-again') { S.intro = false; S.ip = IX.length - 1; return render(); }
+  if (a === 'ix-play') { ixFrom = -1; S.intro = true; ev('intro_play'); return render(); }
+  if (a === 'ix-again') { ixFrom = -1; S.intro = false; S.ip = IX.length - 1; return render(); }
   if (a === 'meet-yes') return meetAnswer(true);
   if (a === 'meet-no') return meetAnswer(false);
   if (a === 'throw') return game.go && game.go();
