@@ -601,7 +601,7 @@ body.oncall .top>.brand{top:calc(var(--safe-t) + 14px)}
 /* ---------- comic lettering, take two: crisp black ink, rectangular balloons, big and easy to read ---------- */
 .ix-dots{background:radial-gradient(rgba(0,0,0,.3) 1px,transparent 1.4px) 0 0/5px 5px,linear-gradient(rgba(11,8,32,.5),transparent 20%,transparent 62%,rgba(11,8,32,.45) 100%)}
 .ix-say .ix-bub::before,.ix-say .ix-cap::before,.ix-say .ix-side::before,.ix-rep::before,.ix-say .ix-bub::after,.ix-say .ix-side::after{filter:none}
-.ix-say .ix-bub{width:100%!important;max-width:none;border-radius:14px;padding:20px 22px 21px;font-size:clamp(25px,6.9vw,30px);line-height:1.22}
+.ix-say .ix-bub{max-width:none;border-radius:14px;padding:20px 22px 21px;font-size:clamp(25px,6.9vw,30px);line-height:1.22}
 .ix-say .ix-bub small{font-size:19px;margin-top:8px}
 .ix-say .ix-bub::before{border-width:3.5px;box-shadow:5px 5px 0 #0b0820;background:radial-gradient(rgba(120,90,40,.07) 1px,transparent 1.5px) 0 0/4px 4px,#fbf3dd}
 .ix-say .ix-bub::after{background:#fbf3dd;border-width:3.5px}
@@ -619,3 +619,25 @@ body.oncall .top>.brand{top:calc(var(--safe-t) + 14px)}
 .ix-say .ix-cap{padding:12px 18px 11px}
 .ix-say .ix-bub{padding:24px 28px 25px}
 .ix-say .ix-side{padding:16px 24px}
+
+/* tails: real comic points, overlapping the balloon edge */
+.ix-say .ix-bub::after{content:"";left:auto;right:20%;top:-36px;width:34px;height:40px;margin:0;border:0!important;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2040%22%3E%3Cpath%20d%3D%22M3%2040%20L22%202%20L33%2040%20Z%22%20fill%3D%22%23faf0e2%22/%3E%3Cpath%20d%3D%22M3%2034%20L22%202%20L33%2034%22%20fill%3D%22none%22%20stroke%3D%22%230b0820%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") no-repeat 0 0/100% 100%!important;transform:none;clip-path:none;filter:none;z-index:1}
+.ix-say.play .ix-bub::after{right:24%}
+.ix-rep{border-radius:16px}
+.ix-rep::after{content:"";display:block!important;position:absolute;right:14px;bottom:-27px;width:30px;height:30px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M2%200%20L30%2030%20L22%200%20Z%22%20fill%3D%22%23ff4fa0%22/%3E%3Cpath%20d%3D%22M8%202%20L30%2030%20L22%202%22%20fill%3D%22none%22%20stroke%3D%22%230b0820%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") no-repeat 0 0/100% 100%;z-index:1;pointer-events:none}
+.ix-rep.soft::after{display:none!important}
+.ix-you{margin-top:26px;margin-bottom:14px}
+
+.ix-rep::after{clip-path:none!important;transform:none!important;border:0!important}
+.ix-rep{white-space:nowrap;padding:17px 24px 18px}
+.ix-say .ix-side::after{content:"";left:auto;right:18%;top:-34px;bottom:auto;width:30px;height:38px;border:0!important;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2040%22%3E%3Cpath%20d%3D%22M3%2040%20L26%202%20L31%2040%20Z%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M3%2034%20L26%202%20L31%2034%22%20fill%3D%22none%22%20stroke%3D%22%230b0820%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") no-repeat 0 0/100% 100%!important;transform:none!important;filter:none;z-index:1}
+
+
+.ix-say .ix-side::after{top:auto!important;bottom:-27px;left:22%;right:auto;width:30px;height:30px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M10%200%20L2%2030%20L30%200%20Z%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M10%202%20L2%2030%20L24%202%22%20fill%3D%22none%22%20stroke%3D%22%230b0820%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") no-repeat 0 0/100% 100%!important}
+.ix-say .ix-bub{transition:width .3s cubic-bezier(.3,1.3,.5,1)}
+/* brand palette only (from the logo): pink #ff4fa0, gold #ffcd6e, cream #faf0e2, night #120f2b */
+.ix-say .ix-bub::before{background:radial-gradient(rgba(18,15,43,.06) 1px,transparent 1.5px) 0 0/4px 4px,#faf0e2}
+.ix-say .ix-cap::before{background:radial-gradient(rgba(18,15,43,.1) 1px,transparent 1.5px) 0 0/4px 4px,#ffcd6e}
+.ix-bub b,.ix-say.play .ix-cap.rule b{color:#ff4fa0}
+.ix-say .ix-bub,.ix-say .ix-cap{color:#120f2b}
+.ix-say .ix-bub small{color:rgba(18,15,43,.72)}
