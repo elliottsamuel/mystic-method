@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.22';
+const VERSION = '0.23';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -118,8 +118,9 @@ const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 /* ---------- first: Mystica tells you a story, comic-book style (draft words: Mystic shapes these) ---------- */
 const IX = [
-  { img: 'hello', cap: 'From Midlife Mystic', say: 'Hi. I’m <b>Mystica.</b>', sub: 'Let me tell you a secret.', you: 'What is it?' },
-  { img: 'stars', cap: 'A long time ago…', say: 'Some stars got curious about Earth. So they came down to see it up close.', you: 'Then what happened?' },
+  { img: 'hello', cap: 'From Midlife Mystic', say: 'Hi. I’m <b>Mystica.</b>', sub: 'I’ve been hoping you’d find your way here.', you: 'Me? Why?' },
+  { img: 'secret', say: 'Because of who you might be.', sub: 'Let me tell you a secret.', you: 'What is it?' },
+  { img: 'stars', cap: 'A long time ago…', say: 'Some of the stars got curious about Earth. So they came down to see it up close.', you: 'Then what happened?' },
   { img: 'ordinary', cap: 'Down on Earth…', say: 'They dimmed their light to fit in. Jobs. Bills. Laundry.', you: 'Sounds familiar…' },
   { img: 'forgot', cap: 'Years went by.', say: 'They got so good at it that most of them forgot who they really are.', you: 'Did they ever remember?' },
   { img: 'dream', cap: 'But energy can’t be destroyed.', say: 'It shows up as a dream that keeps calling you.', you: 'Wait. I know that feeling.' },
@@ -127,7 +128,7 @@ const IX = [
   { img: 'you', ask: true, say: 'Is there a dream you’ve been carrying?' },
   { img: 'hello', play: true },
 ];
-const FX = ['iris', 'wipe', 'flip', 'slam', 'glitch', 'spin', 'pop', 'iris'];
+const FX = ['iris', 'pop', 'wipe', 'flip', 'slam', 'glitch', 'spin', 'pop', 'iris', 'wipe'];
 function intro() {
   const i = Math.min(S.ip || 0, IX.length - 1), p = IX[i], pv = IX[ixFrom] && ixFrom !== i ? IX[ixFrom].img : null;
   app.innerHTML = `<section class="ix${p.play ? ' play' : ''}${pv ? ` fx-${ixDir < 0 ? 'back' : FX[i]}` : ''}" data-i="${i}">
