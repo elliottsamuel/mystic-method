@@ -2,7 +2,9 @@
    Everything on screen is a function of one clock (t, in seconds), so playing, pausing, jumping to a chapter and scrubbing
    all just move t. Words: Mystic’s, with the rest drafted in his voice at his request; chapters with no beats yet show as “coming soon”. */
 
+import { sketchLayer } from './river-sketches.js?v=1';
 const IMG = 'img/story/';
+const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';   // for the artists’ form (insert only)
 const MUSIC = 'audio/evena-sorel.mp3';   // learn.js passes its own copy (STORY_MUSIC), unlocked in the tap
 
 /* a beat: one picture for a while, maybe with words. from/to: the slow camera move, as [scale, x%, y%] */
@@ -40,9 +42,21 @@ const CHAPTERS = [
     { img: 'pool', secs: 9.1, wt: [2.54,2.66,4.16,4.74,5.1], text: 'At last, Kumara was <em>free.</em>', from: [1.05, 0, -2], to: [1.14, 2, 3] },
     { img: 'pool', secs: 6.6, wt: [1.33,1.45,1.57,1.77,2.51,3.51], text: 'River had led Kumara to <em>Lake.</em>', from: [1.14, 2, 3], to: [1.24, 4, 6] },
     { img: 'reunion', secs: 8, wt: [0.88,1.27,1.85,2.41,2.83,3.79], text: 'Kumara smiled, and Lake smiled <em>back.</em>', from: [1.24, 0, -14], to: [1.1, 0, -4] },
-    { img: 'reunion', secs: 7.9, wt: [0.8,1.09,1.39,1.69,1.99,2.28,2.58,2.88,5.05,5.31,5.79], text: 'Only then did Lake know what it had been <em>searching for.</em>', from: [1.1, 0, -4], to: [1.04, 0, 2] },
-    { img: 'sky', secs: 5.4, wt: [0.38,0.5,1.21,1.45,2.77,3.05,3.45,3.95,4.13], text: 'River is a wonder, never meant to be <em>held.</em>', from: [1.5, 0, 22], to: [1.38, 0, 16] },
-    { img: 'sky', secs: 6.6, wt: [0.99,1.23,1.75,2.73,3.33,4.41], text: 'And Lake is our eternal <em>home.</em>', from: [1.38, 0, 16], to: [1.3, 0, 12] },
+    { img: 'reunion', secs: 8.5, wt: [0.8,1.09,1.39,1.69,1.99,2.28,2.58,2.88,5.05,5.31,5.79], text: 'Only then did Lake know what it had been <em>searching for.</em>', from: [1.1, 0, -4], to: [1.04, 0, 2] },
+    /* River’s own dimension: a sketchbook with its own little soundtrack (no voice yet), placeholders for the final art */
+    { sketch: 'door', secs: 2.4, wt: [0.25,0.55,0.85,1.15], text: 'Meanwhile, in another <em>dimension…</em>' },
+    { sketch: 'change', secs: 3.2, wt: [0.25,0.55,0.85,1.15], text: 'River is always <em>changing,</em>' },
+    { sketch: 'things', secs: 2.8, wt: [0.25,0.55], text: 'always <em>something,</em>' },
+    { sketch: 'race', secs: 3.0, wt: [0.25,0.55], text: 'always <em>racing.</em>' },
+    { sketch: 'ice', secs: 3.8, wt: [0.25,0.55,0.85,1.15,1.45,1.75], text: 'It squeezed through mountains of <em>ice,</em>' },
+    { sketch: 'stars', secs: 3.6, wt: [0.25,0.55,0.85,1.15,1.45,1.75,2.05], text: 'and splashed its way past the <em>stars.</em>' },
+    { sketch: 'life', secs: 3.8, wt: [0.25,0.55,0.85,1.15,1.45,1.75,2.05], text: 'It’s in every whale, and every <em>fern,</em>' },
+    { sketch: 'head', secs: 3.4, wt: [0.25,0.55,0.85,1.15,1.45,1.75], text: 'and every thought in your <em>head:</em>' },
+    { sketch: 'head', secs: 4.4, wt: [0.25,0.55,0.85,1.15,1.45,1.75], text: 'every story, every worry, every <em>what-if.</em>' },
+    { sketch: 'pulse', secs: 3.2, wt: [0.25,0.55,0.85,1.15,1.45], text: 'River is life, in <em>motion.</em>' },
+    { sketch: 'bank', secs: 3.4, wt: [0.25,0.55,0.85,1.15], text: 'But River isn’t <em>you.</em>' },
+    { sketch: 'bank', secs: 4.2, wt: [0.25,0.55,0.85,1.15,1.45,1.75], text: 'You’re the one watching it <em>flow.</em>' },
+    { img: 'sky', secs: 6.6, wt: [0.99,1.23,1.75,2.73,3.33,4.41], text: 'And Lake is our eternal <em>home.</em>', from: [1.5, 0, 22], to: [1.3, 0, 12] },
     { img: 'onward', secs: 13.7, wt: [1.93,2.05,2.45,2.69,3.35,3.83,4.85,6.37], text: 'The seed of Kumara<br><em>lives inside of you.</em>', from: [1.02, 0, 0], to: [1.22, 0, -8] } ] } ];
 
 const FADE = 1.6;   // seconds of crossfade between pictures
@@ -50,30 +64,33 @@ const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 const lerp = (a, b, k) => a + (b - a) * k;
 
 /* Mystic’s voice: its own track, kept in step with the story’s clock. The music dips while he speaks (these are the stretches he’s speaking, in seconds) */
-const VOICE = 'audio/kumara-voice.mp3', SPEECH = [[2.38,51.16],[51.95,56.92],[57.93,113.01],[116.62,120.47],[122.15,122.44],[124.58,130.95],[133.33,137.91],[139.0,156.03],[157.11,166.24],[167.12,173.22],[174.01,177.11],[178.86,188.57],[189.92,196.83],[198.9,203.61],[206.72,212.29],[213.03,219.17],[220.18,226.57],[227.35,241.84],[242.91,260.39]];
+const VOICE = 'audio/kumara-voice.mp3', SPEECH = [[2.38,51.16],[51.95,56.92],[57.93,113.01],[116.62,120.47],[122.15,122.44],[124.58,130.95],[133.33,137.91],[139.0,156.03],[157.11,166.24],[167.12,173.22],[174.01,177.11],[178.86,188.57],[189.92,196.83],[198.9,203.61],[206.72,212.29],[213.03,219.17],[220.18,226.57],[227.35,237.66],[279.31,296.79]];
 const talking = t => SPEECH.some(([a, b]) => t >= a - .3 && t <= b + .4);
 /* the words in Kumara’s hand: every word its own span, sitting a little differently on the line, as if written by hand */
 const inkWords = h => { let i = 0; return h.split(/(<[^>]+>)/).map(p => p.startsWith('<') ? p : p.split(/(\s+)/).map(x => !x.trim() ? x : (++i, `<span class="w" style="--r:${(Math.sin(i * 3.1) * 1.4).toFixed(2)}deg;--y:${(Math.sin(i * 7.3) * 2).toFixed(1)}px" data-d="${Math.min(1.1, .2 + x.length * .1).toFixed(2)}">${x}</span>`)).join('')).join(''); };
-export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, music: given, gain, voice: givenVoice, vgain, mixed } = {}) {
+export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, music: given, gain, voice: givenVoice, vgain, mixed, start = 0, img: imgBase = IMG, beginLabel = 'Begin Step 1' } = {}) {
   /* lay the beats out on one timeline */
   let at = 0; const beats = [], chap = [];
   CHAPTERS.forEach((c, ci) => { const start = at; c.beats.forEach(b => { beats.push({ ...b, ci, t0: at, t1: at + b.secs }); at += b.secs; }); chap.push({ ...c, t0: start, t1: at, ready: c.beats.length > 0 }); });
-  const TOTAL = at, imgs = [...new Set(beats.map(b => b.img))];
+  const TOTAL = at, imgs = [...new Set(beats.map(b => b.img).filter(Boolean))];
+  /* a sketch that runs over several lines keeps one clock, from its first line */
+  beats.forEach((b, i) => { if (b.sketch) b.s0 = beats[i - 1]?.sketch === b.sketch ? beats[i - 1].s0 : b.t0; });
 
   const el = document.createElement('div'); el.className = 'kstory'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'The Kumara intro');
-  el.innerHTML = `<div class="st-stage">${imgs.map(k => `<img data-k="${k}" src="${IMG}${k}.webp" alt="" draggable="false">`).join('')}</div>
+  el.innerHTML = `<div class="st-stage">${imgs.map(k => `<img data-k="${k}" src="${imgBase}${k}.webp" alt="" draggable="false">`).join('')}</div>
     <div class="st-veil"></div>
     <p class="st-words" aria-live="polite"></p>
     <button class="st-x" aria-label="Close"></button>${onFeedback ? '<button class="st-fb">Feedback</button>' : ''}
     <div class="st-start"><button class="st-big" aria-label="Play"><span class="st-tri"></span></button><small>Turn your sound on</small></div>
     <div class="st-end" hidden>
-      <div class="st-credits"><span class="st-cr"><small>Story by</small><b>Mystic</b></span><i aria-hidden="true"></i><span class="st-cr"><small>Music by</small><b>Isaac Haines</b></span></div>
-      <div class="st-next"><p></p><button class="st-begin">Begin Step 1</button><button class="st-again"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Watch again</button></div></div>
+      <div class="st-credits"><span class="st-cr"><small>Story by</small><b>Mystic</b></span><i aria-hidden="true"></i><span class="st-cr"><small>Music by</small><b>Isaac Haines</b></span><button class="st-inv-open" type="button">Want to get involved?</button></div>
+      <div class="st-next"><p></p><button class="st-begin">${beginLabel}</button><button class="st-again"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Watch again</button></div></div>
     <div class="st-ctrl">
       <button class="st-pp" aria-label="Play"><span></span></button>
       <div class="st-bar" role="slider" aria-label="Chapters" tabindex="0">${chap.map((c, i) => `<span class="st-seg ${c.ready ? '' : 'soon'}" data-i="${i}"><i></i></span>`).join('')}</div>
       <span class="st-name"></span>
     </div>`;
+  const sk = sketchLayer(); el.querySelector('.st-stage').after(sk.el);
   document.body.appendChild(el); document.documentElement.classList.add('kstory-open');
   requestAnimationFrame(() => el.classList.add('st-in'));
 
@@ -93,7 +110,7 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
   const fade = on => { if (!gain) return; const c = gain.context, now = c.currentTime; if (on && c.state === 'suspended') c.resume().catch(() => {});
     gain.gain.cancelScheduledValues(now); gain.gain.setValueAtTime(gain.gain.value, now); gain.gain.setTargetAtTime(on ? (lvlNow = lvl()) : (lvlNow = 0), now, on ? .4 : .22);
     clearTimeout(pauseT); if (!on) pauseT = setTimeout(() => { if (!playing && !linger) music.pause(); }, 1000); };
-  let vFix = 0, t = 0, playing = false, last = 0, raf = 0, shown = null, done = false, linger = false, ink = [];   // linger: the music plays on over the end frame
+  let vFix = 0, mFix = 0, t = 0, playing = false, last = 0, raf = 0, shown = null, done = false, linger = false, ink = [];   // linger: the music plays on over the end frame
 
   function draw() {
     const i = Math.max(0, beats.findIndex(b => t < b.t1)), b = beats[i === -1 ? beats.length - 1 : i], prev = beats[i - 1];
@@ -101,8 +118,17 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
     const cam = (bt, kk) => { const e = ease(Math.max(0, Math.min(1, kk))), sc = lerp(bt.from[0], bt.to[0], e), lim = (sc - 1) * 50, cl = v => Math.max(-lim, Math.min(lim, v));
       return `translate(${cl(lerp(bt.from[1], bt.to[1], e))}%, ${cl(lerp(bt.from[2], bt.to[2], e))}%) scale(${sc})`; };
     /* the picture: this beat’s, crossfading in over the last one’s when the picture changes */
-    const into = prev && prev.img !== b.img ? Math.min(1, (t - b.t0) / FADE) : 1;
-    Object.entries(pics).forEach(([key, im]) => {
+    const into = prev && (prev.img !== b.img || !!prev.sketch !== !!b.sketch) ? Math.min(1, (t - b.t0) / FADE) : 1;
+    /* River’s dimension: tears in over the painting, and melts back into it */
+    const skb = b.sketch ? b : prev?.sketch && into < 1 ? prev : null;
+    if (skb) { sk.set(skb.sketch, t - skb.s0); sk.el.style.visibility = 'visible';
+      if (b.sketch && prev && !prev.sketch) { const e = Math.min(1, (t - b.t0) / .7), x = 104 - ease(e) * 112;
+        sk.el.style.clipPath = `polygon(${[0, 8, 15, 24, 31, 40, 47, 55, 63, 70, 78, 86, 93, 100].map((y, j) => `${(x + Math.sin(j * 2.7) * 3).toFixed(1)}% ${y}%`).join(',')},100% 100%,100% 0%)`; sk.el.style.opacity = 1; }
+      else { sk.el.style.clipPath = ''; sk.el.style.opacity = b.sketch ? 1 : 1 - into; } }
+    else sk.el.style.visibility = 'hidden';
+    el.classList.toggle('sketching', !!(b.sketch && (t - b.t0 > .35 || prev?.sketch)) || !!(prev?.sketch && into < .35));
+    if (b.sketch) Object.values(pics).forEach(im => im.style.opacity = prev && !prev.sketch && im.dataset.k === prev.img ? 1 : 0);
+    else Object.entries(pics).forEach(([key, im]) => {
       if (key === b.img) { im.style.opacity = into; im.style.transform = cam(b, k); im.style.zIndex = 2; }
       else if (prev && key === prev.img && into < 1) { im.style.opacity = 1; im.style.transform = cam(prev, 1 + (t - prev.t1) / prev.secs); im.style.zIndex = 1; }
       else im.style.opacity = 0; });
@@ -123,7 +149,10 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
   function tick(now) {
     const dt = Math.min(.1, (now - last) / 1000); last = now;
     /* the music is the clock: the pictures follow it, so nothing ever has to jump to catch up. The voice is nudged only if it drifts noticeably */
-    if (playing) { if (!music.paused && music.readyState > 2) t = Math.max(t, Math.min(music.currentTime, t + .25)); else t += dt; if (t >= TOTAL) { t = TOTAL - .001; finish(); } }
+    /* if the music is far from the story (a jump it couldn’t make yet), the story keeps its own time and asks the music to catch up */
+    if (playing) { const near = Math.abs(music.currentTime - t) < 2; if (!music.paused && music.readyState > 2 && near) t = Math.max(t, Math.min(music.currentTime, t + .25)); else t += dt;
+      if (!near && !music.seeking && now - mFix > 2000) { mFix = now; try { music.currentTime = t; } catch (e) {} }
+      if (t >= TOTAL) { t = TOTAL - .001; finish(); } }
     if (playing && !voice.paused && !voice.seeking && voice.readyState > 2 && t < voice.duration && Math.abs(voice.currentTime - t) > .4 && now - vFix > 3000) { vFix = now; voice.currentTime = t; }
     if (gain && (playing || linger)) { const v = lvl(); if (v !== lvlNow) { lvlNow = v; const n = gain.context.currentTime; gain.gain.cancelScheduledValues(n); gain.gain.setValueAtTime(gain.gain.value, n); gain.gain.setTargetAtTime(v, n, .45); } }
     /* the music follows play and pause, softly */
@@ -153,6 +182,7 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
   bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
   bar.addEventListener('keydown', e => { if (e.key === 'ArrowRight') t = Math.min(TOTAL - .01, t + 5); if (e.key === 'ArrowLeft') t = Math.max(0, t - 5); keepUp(); });
 
+  if (start) { t = start; music.currentTime = start; }
   $('.st-big').onclick = () => setPlaying(true);
   if (autoplay) setPlaying(true);   // opened with a tap: it starts at once
   $('.st-pp').onclick = () => setPlaying(!playing);
@@ -160,12 +190,67 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
   $('.st-begin').onclick = () => { const keep = linger && !music.paused; close(keep); onBegin?.(keep ? { music, gain } : null); };
   $('.st-again').onclick = () => { t = 0; music.currentTime = 0; voice.currentTime = 0; setPlaying(true); };
   $('.st-x').onclick = () => close();
+  $('.st-inv-open').onclick = () => involve(el);
   if (onFeedback) $('.st-fb').onclick = () => { setPlaying(false); onFeedback(); };
   /* a tap on the picture pauses or plays */
-  $('.st-stage').parentElement.addEventListener('click', e => { if (e.target === el || e.target.classList.contains('st-veil') || e.target.classList.contains('st-words')) { if (!$('.st-start').hidden) return; setPlaying(!playing); } });
+  $('.st-stage').parentElement.addEventListener('click', e => { if (e.target === el || e.target.classList.contains('st-veil') || e.target.classList.contains('st-words') || e.target.closest('.st-sketch')) { if (!$('.st-start').hidden) return; setPlaying(!playing); } });
   const onKey = e => { if (!document.body.contains(el)) return removeEventListener('keydown', onKey); if (e.key === 'Escape') close(); if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); } };
   addEventListener('keydown', onKey);
 
   last = performance.now(); raf = requestAnimationFrame(tick);
   return { close: () => close(), get t() { return t; }, set t(v) { t = v; }, get playing() { return playing; }, total: TOTAL };
+}
+
+/* Want to get involved? Kumara is a story still being told: a note from Mystic, and a short form for artists who’d like to help.
+   It goes to Supabase (kumara_artists: anyone may add, nobody can read from the browser). Forms on phones: no focus moved for them,
+   errors glow and nudge, 16px fields, a Back button at every step. */
+const CRAFTS = ['Illustration', 'Animation', 'Music', 'Voice', 'Writing', 'Film', 'Something else'];
+function involve(story) {
+  const v = document.createElement('div'); v.className = 'st-inv'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'Get involved');
+  v.innerHTML = `<div class="si-scroll"><button class="si-back" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back</button>
+    <div class="si-page si-note">
+      <small class="si-kick">A story still being told</small>
+      <h2>Help bring <em>Kumara</em> to life</h2>
+      <p>Kumara’s story came to me in a burst of inspiration, through a number of profound and, in some cases, mystical experiences. I’m committed to bringing their story to life in whatever ways best honor the spirit in which it came to me.</p>
+      <p>Right now I’m using AI to tell Kumara’s story and get it out into the world. But what I ultimately want is to support the work of real artists.</p>
+      <p>If you’re one, and this story has spoken to you, I’d love to hear from you.</p>
+      <p class="si-sign">Mystic</p>
+      <form class="si-form" novalidate>
+        <label class="si-f"><span>Your name</span><input name="name" maxlength="120" autocomplete="name" required><em class="si-err">Your name, please.</em></label>
+        <label class="si-f"><span>Your email</span><input name="email" type="email" inputmode="email" maxlength="200" autocomplete="email" required><em class="si-err">An email I can reach you at, please.</em></label>
+        <fieldset class="si-f"><legend>What do you make?</legend><div class="si-chips">${CRAFTS.map(c => `<button type="button" class="si-chip" aria-pressed="false">${c}</button>`).join('')}</div></fieldset>
+        <label class="si-f"><span>Where can I see your work? <i>Optional</i></span><input name="link" maxlength="400" inputmode="url" autocomplete="url" placeholder="Your site, Instagram, a portfolio"></label>
+        <label class="si-f"><span>Anything you’d like to tell me? <i>Optional</i></span><textarea name="note" rows="3" maxlength="4000" placeholder="What drew you in, or what you’d love to make"></textarea></label>
+        <button class="si-go" type="submit">Count me in</button><p class="si-fail" hidden>That didn’t go through. Please try again in a moment.</p>
+      </form>
+    </div>
+    <div class="si-page si-thanks" hidden>
+      <h2>Thank <em>you.</em></h2>
+      <p>Thank you so much for appreciating this story, and for wanting to be part of it.</p>
+      <p>I may plan a Zoom call for everyone who reaches out. Either way, I’ll definitely keep you in the loop.</p>
+      <p class="si-sign">Mystic</p>
+      <button class="si-go si-done" type="button">Back to the story</button>
+    </div></div>`;
+  story.appendChild(v); requestAnimationFrame(() => v.classList.add('on'));
+  const q = s => v.querySelector(s), form = q('.si-form');
+  const shut = () => { v.classList.remove('on'); setTimeout(() => v.remove(), 400); };
+  q('.si-back').onclick = shut; q('.si-done').onclick = shut;
+  v.querySelectorAll('.si-chip').forEach(c => c.onclick = () => c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'));
+  /* tapping a chip or the button while typing keeps the keyboard up */
+  v.querySelectorAll('.si-chip,.si-go').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+  const bad = (f, on) => { const box = f.closest('.si-f'); box.classList.toggle('bad', on); if (on) { box.classList.remove('nudge'); void box.offsetWidth; box.classList.add('nudge'); } };
+  form.querySelectorAll('input').forEach(i => i.addEventListener('input', () => bad(i, false)));
+  form.onsubmit = async e => {
+    e.preventDefault(); const d = Object.fromEntries(new FormData(form)); Object.keys(d).forEach(k => d[k] = String(d[k]).trim());
+    const okName = !!d.name, okMail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email);
+    bad(form.name, !okName); bad(form.email, !okMail); if (!okName || !okMail) return;
+    const go = q('.si-go'); go.disabled = true; go.textContent = 'Sending…'; q('.si-fail').hidden = true;
+    try {
+      const r = await fetch(`${SB_URL}/rest/v1/kumara_artists`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({ name: d.name, email: d.email, crafts: [...v.querySelectorAll('.si-chip[aria-pressed="true"]')].map(c => c.textContent), link: d.link || null, note: d.note || null }) });
+      if (!r.ok) throw new Error(r.status);
+      if (document.activeElement) document.activeElement.blur();
+      q('.si-note').hidden = true; q('.si-thanks').hidden = false; q('.si-scroll').scrollTop = 0;
+    } catch (err) { console.error(err); go.disabled = false; go.textContent = 'Count me in'; q('.si-fail').hidden = false; }
+  };
 }

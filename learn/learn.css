@@ -1429,3 +1429,56 @@ html.embed-story,html.embed-story body{background:#000!important}
 /* beta sits on the same line as its label, centred on the letters rather than floating above them */
 small:has(>.beta){display:flex;align-items:center;gap:7px}
 small>.beta{margin:0;padding:3px 6px 2px;line-height:1;vertical-align:0;flex:none;position:relative;top:-.5px}
+
+/* ---------- River’s dimension: the sketchbook inside Kumara’s story ---------- */
+@font-face{font-family:'Caveat';src:url(fonts/caveat.woff2) format('woff2');font-display:swap;font-weight:500}
+.kstory .st-sketch{position:absolute;inset:0;z-index:2;visibility:hidden;background:#f6efdf radial-gradient(120% 90% at 50% 45%,rgba(255,255,255,.55),rgba(170,140,100,.18));overflow:hidden}
+.kstory .st-sketch::before{content:'';position:absolute;inset:0;opacity:.35;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .2 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.kstory .st-sketch svg{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 21vh);bottom:calc(env(safe-area-inset-bottom) + 128px);width:100%;height:auto}
+.kstory .st-sketch .ink{stroke-dasharray:1 1;stroke-dashoffset:1}
+.kstory .st-sketch .wash{opacity:0;fill-opacity:.42;stroke-opacity:.3}
+.kstory .st-sketch .lbl{opacity:0;stroke:none;font-family:'Caveat',cursive;font-weight:500}
+.kstory .st-sketch .lbl:not([fill]){fill:#2b2347}
+.kstory .st-sketch .lbl:not([font-size]){font-size:28px}
+.kstory .st-note{position:absolute;left:22px;right:22px;bottom:calc(env(safe-area-inset-bottom) + 74px);margin:0;text-align:center;font:500 19px/1.2 'Caveat',cursive;color:#8b8297;transform:rotate(-1.2deg);opacity:0;text-wrap:balance}
+.kstory .st-words{transition:color .4s}
+.kstory.sketching .st-words{color:#2b2347;text-shadow:none}
+.kstory.sketching .st-words em{color:#e0458f}
+.kstory .st-veil{transition:opacity .5s}
+.kstory.sketching .st-veil{opacity:0}
+.kstory.sketching .st-name{color:rgba(43,35,71,.7)}
+.kstory.sketching .st-x{filter:invert(.85)}
+
+/* ---------- the credits: Want to get involved? ---------- */
+.kstory .st-inv-open{margin-top:6px;padding:8px 14px;border:0;background:none;color:#f6b8d0;font:500 .82rem/1 var(--body,inherit);letter-spacing:.04em;text-decoration:underline;text-decoration-color:rgba(246,184,208,.45);text-underline-offset:4px;cursor:pointer}
+.st-inv{position:absolute;inset:0;z-index:20;background:#f7f0e2;color:#2b2347;opacity:0;transform:translateY(14px);transition:opacity .4s,transform .4s cubic-bezier(.2,.8,.2,1)}
+.st-inv.on{opacity:1;transform:none}
+.st-inv .si-scroll{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 18px) 26px calc(env(safe-area-inset-bottom) + 40px)}
+.st-inv .si-back{display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 16px 0 10px;border-radius:999px;border:0;background:#e0458f;color:#fff;font:500 15px/1 inherit;font-family:inherit;cursor:pointer}
+.st-inv .si-page{max-width:520px;margin:0 auto}
+.st-inv .si-kick{display:block;margin:26px 0 8px;font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:#a0789a}
+.st-inv h2{margin:0 0 16px;font:400 clamp(2rem,8.6vw,2.6rem)/1.08 var(--display,Georgia,serif);text-wrap:balance}
+.st-inv h2 em{color:#e0458f}
+.st-inv p{margin:0 0 14px;font-size:17px;line-height:1.55;text-wrap:pretty}
+.st-inv .si-sign{font:400 2.4rem/1 'Mrs Saint Delafield',cursive;color:#2b2347;margin:6px 0 26px}
+.st-inv .si-thanks{padding-top:40px}
+.si-form{display:grid;gap:18px;padding:22px 0 0;border-top:1px solid rgba(43,35,71,.14)}
+.si-f{display:grid;gap:7px;border:0;margin:0;padding:0;min-width:0}
+.si-f>span,.si-f legend{font-size:15px;font-weight:500;padding:0;margin-bottom:7px}
+.si-f>span i{font-style:normal;font-weight:400;color:#9a90a5;margin-left:4px}
+.si-f input,.si-f textarea{width:100%;box-sizing:border-box;height:48px;padding:0 16px;border-radius:14px;border:1.5px solid rgba(43,35,71,.2);background:#fffdf8;color:#2b2347;font:16px/1.4 inherit;font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s;overflow:hidden}
+.si-f textarea{height:auto;min-height:96px;padding:12px 16px;resize:vertical}
+.si-f input:focus,.si-f textarea:focus{border-color:#e0458f;box-shadow:0 0 0 4px rgba(224,69,143,.14)}
+.si-f input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #fffdf8 inset;-webkit-text-fill-color:#2b2347;transition:background-color 99999s}
+.si-f .si-err{display:none;font-style:normal;font-size:14px;color:#c42f78}
+.si-f.bad input{border-color:#e0458f;box-shadow:0 0 0 4px rgba(224,69,143,.18)}
+.si-f.bad .si-err{display:block;animation:fadein .3s ease}
+.si-f.nudge{animation:siNudge .4s ease}
+@keyframes siNudge{20%{transform:translateX(-6px)}50%{transform:translateX(5px)}80%{transform:translateX(-2px)}}
+.si-chips{display:flex;flex-wrap:wrap;gap:8px}
+.si-chip{height:40px;padding:0 15px;border-radius:999px;border:1.5px solid rgba(43,35,71,.22);background:transparent;color:#2b2347;font:15px/1 inherit;font-family:inherit;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.si-chip[aria-pressed="true"]{background:#2b2347;border-color:#2b2347;color:#fff}
+.si-go{height:52px;border:0;border-radius:999px;background:#e0458f;color:#fff;font:500 17px/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 10px 24px -12px rgba(224,69,143,.8)}
+.si-go:disabled{opacity:.7}
+.si-done{width:100%;margin-top:12px}
+.si-fail{color:#c42f78;font-size:15px!important}
