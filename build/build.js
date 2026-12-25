@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.69';
+const VERSION = '0.70';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -504,7 +504,7 @@ function persona(i) {
     <p class="q-sub">${S.a.door === 'have' ? 'Someone you’ve served, or the kind you’d love more of. A name and a face, just for you.' : 'Make them up. A name and a face, and they’ll start to feel real.'}</p>
     <p class="pf-k">Give them a name</p>
     <div class="pf-nrow"><label class="field pf-name"><input type="text" maxlength="40" placeholder="Their name" autocomplete="off" enterkeyhint="done" aria-label="Their name" value="${esc(S.a.pname || '')}"></label>
-      <button class="pf-b pf-pick" type="button" data-a="pf-namepick">Pick one</button></div>
+      <button class="pf-b pf-pick" type="button" data-a="pf-namepick">Pick for me</button></div>
     <p class="note"></p>
     <p class="pf-k">And a face</p>
     <div class="pf"><div class="pf-face" aria-hidden="true">${S.pfSvg || ''}</div>
@@ -557,7 +557,7 @@ const picks = (q, v) => opts(q).map((o, j) => `<button type="button" class="pick
 async function loadOpts(i) {
   const q = Q[i], key = optKey(q);
   try {
-    const { options } = await ask('nudge', { q: q.k === 'idea' && S.a.door === 'have' ? `Describe the work they’ve already built (they called it “${S.a.kind || 'my work'}”; offer four specific, honestly different ways an accomplished, creative person might describe one that’s already doing well, in their own voice, each under 10 words)` : q.k === 'idea' ? `What kind of ${S.a.kind?.toLowerCase()} is it? (offer four vivid, specific, honestly different ideas of that kind that a person in midlife might be quietly dreaming of building, each starting with what it does, under 10 words, with a little whimsy)` : nm(q.h).replace(/<[^>]+>/g, '') + ' (offer four' + (VOICE[q.k] ? '; ' + VOICE[q.k] : '') + ')' });
+    const { options } = await ask('nudge', { q: q.k === 'idea' && S.a.door === 'have' ? `Describe the work they’ve already built (they called it “${S.a.kind || 'my work'}”; offer four broad, honestly different kinds, in their own voice, each under 8 words, wide enough that most people with that kind of work see themselves in one: no niches, industries or specific products)` : q.k === 'idea' ? `What kind of ${S.a.kind?.toLowerCase()} is it? (offer four broad, honestly different kinds, in their own voice, each under 8 words, wide enough that most people dreaming of one see themselves in one: no niches, industries or specific products)` : nm(q.h).replace(/<[^>]+>/g, '') + ' (offer four' + (VOICE[q.k] ? '; ' + VOICE[q.k] : '') + ')' });
     S.opts = S.opts || {}; S.opts[key] = (options || []).slice(0, 4).map(curly); keep();
   } catch (e) { S.own = q.k; }
   if (S.at - 1 === i) { question(i); typeOn(); }
