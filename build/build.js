@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.34';
+const VERSION = '0.37';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -76,7 +76,7 @@ function react() {
   document.body.append(z); setTimeout(() => z.remove(), 1300); if (navigator.vibrate) navigator.vibrate(6);
 }
 if (location.hostname === 'localhost') setTimeout(() => { window.__S = S; window.__render = render; });
-function fitInk() { requestAnimationFrame(() => app.querySelectorAll('.ix-bub,.ix-cap,.ix-side').forEach(el => { el.style.width = ''; const w0 = el.offsetWidth, h0 = el.offsetHeight; let lo = 60, hi = w0;
+function fitInk() { requestAnimationFrame(() => app.querySelectorAll('.ix-cap,.ix-side').forEach(el => { el.style.width = ''; const w0 = el.offsetWidth, h0 = el.offsetHeight; let lo = 60, hi = w0;
   while (hi - lo > 2) { const m = (lo + hi) >> 1; el.style.width = m + 'px'; if (el.offsetHeight > h0) lo = m; else hi = m; } el.style.width = hi + 'px'; })); }
 function render() {
   keep(); window.scrollTo(0, 0);
@@ -139,15 +139,11 @@ function intro() {
   app.innerHTML = `<section class="ix${p.play ? ' play' : ''}${pv ? ` fx-${ixDir < 0 ? 'back' : FX[i]}` : ''}" data-i="${i}">
     ${pv ? `<div class="ix-prev"><img src="/img/comic/${pv}.webp" alt="" draggable="false"></div>` : ''}<div class="ix-art"><img src="/img/comic/${p.img}.webp" alt="" draggable="false"></div><i class="ix-dots"></i>
     <div class="lake-top ix-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a></div>
-    ${p.play ? `<div class="ix-title">
-        <p class="ix-bub">${S.dream === 'maybe' ? 'That’s how remembering starts. ' : 'Then I want to hear all about it. '}But first, a little game.</p>
-        <svg class="sk-logo" viewBox="0 0 320 150" role="img" aria-label="Starskip"><defs><linearGradient id="skg" x1="0" x2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset=".5" stop-color="#ff86c0"/><stop offset="1" stop-color="#ff4fa0"/></linearGradient></defs>
-          <g fill="none" stroke="#fff8ee" stroke-width="2" opacity=".75"><ellipse cx="248" cy="128" rx="58" ry="11"/><ellipse cx="248" cy="128" rx="34" ry="6.5" opacity=".7"/><ellipse cx="248" cy="128" rx="12" ry="2.5"/></g>
-          <path d="M30 120 Q 90 60 130 112 Q 170 70 205 115 Q 228 92 244 124" fill="none" stroke="#ffd27a" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>
-          <path d="M248 106 l5 11 12 1.5 -9 8 2.5 12 -10.5 -6 -10.5 6 2.5 -12 -9 -8 12 -1.5z" fill="#ffd27a" transform="translate(0 -30) rotate(12 248 120)"/>
-          <text x="160" y="78" text-anchor="middle" class="sk-word">STARSKIP</text></svg>
-        <p class="ix-rule">Land your star in the middle of the lake and you win <b>${NUM[MINUTES]} minutes with me.</b></p>
-        <p class="ix-hope">I think you’ll be good at this.</p>
+    ${p.play ? `<svg class="sk-logo" viewBox="0 0 320 130" role="img" aria-label="Starskip"><defs><linearGradient id="skg" x1="0" x2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset=".5" stop-color="#ff86c0"/><stop offset="1" stop-color="#ff4fa0"/></linearGradient></defs>
+          <path d="M282 14 l6 13 14 2 -10 10 2.5 14 -12.5 -7 -12.5 7 2.5 -14 -10 -10 14 -2z" fill="#ffd27a" stroke="#0b0820" stroke-width="3" stroke-linejoin="round"/>
+          <text x="156" y="96" text-anchor="middle" class="sk-word">STARSKIP</text></svg>
+      <div class="ix-say play"><p class="ix-bub">${S.dream === 'maybe' ? 'That’s how remembering starts. ' : 'Then I want to hear all about it. '}But first, a little game.</p>
+        <p class="ix-cap rule">Land your star in the middle of the lake and win <b>${NUM[MINUTES]} minutes</b> with me.</p>
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep go" type="button" data-a="ix-play">Let’s play ${ARROW}</button></span></div></div>`
     : `<div class="ix-say${p.ask ? ' ask' : ''}">${p.cap ? `<p class="ix-cap">${p.cap}</p>` : ''}<p class="ix-bub">${p.more && S.ib ? p.more : p.say}${p.sub ? `<small>${p.sub}</small>` : ''}</p>${p.side && S.ib ? `<p class="ix-side">${p.side}</p>` : ''}
         <div class="ix-you">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : '<span></span>'}<span class="ix-reps">${p.ask ? `<button class="ix-rep soft" type="button" data-a="ix-maybe">I’m not sure</button><button class="ix-rep" type="button" data-a="ix-yes">Yes, there is</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${(p.more || p.side) && S.ib ? p.you2 : p.you}</button>`}</span></div></div>`}
@@ -230,11 +226,26 @@ function game() {
     x.fillStyle = `rgba(255,140,200,${.28 - Math.min(.2, lift * 2)})`; x.beginPath(); x.ellipse(X, Y + r * .9, r * (1 - lift), r * .28 * (1 - lift), 0, 0, 6.3); x.fill();
     const gl = .55 + (glow || 0), h = x.createRadialGradient(X, y2, 0, X, y2, r * 3.6); h.addColorStop(0, `rgba(255,220,140,${.5 * gl})`); h.addColorStop(.45, `rgba(255,79,160,${.18 * gl})`); h.addColorStop(1, 'rgba(255,79,160,0)');
     x.fillStyle = h; x.beginPath(); x.arc(X, y2, r * 3.6, 0, 6.3); x.fill();
-    x.save(); x.translate(X, y2); x.rotate(rot * .35); x.scale(1, .82 + .18 * Math.abs(Math.cos(rot * .5)));
-    x.beginPath(); for (let i = 0; i < 10; i++) { const a2 = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .46 : r * 1.15; x.lineTo(Math.cos(a2) * rr, Math.sin(a2) * rr); } x.closePath();
-    const g = x.createRadialGradient(-r * .3, -r * .35, 1, 0, 0, r * 1.2); g.addColorStop(0, '#fffbe8'); g.addColorStop(.45, '#ffd27a'); g.addColorStop(1, '#f08a3c');
-    x.fillStyle = g; x.shadowColor = 'rgba(255,200,110,.9)'; x.shadowBlur = r * .9; x.fill(); x.shadowBlur = 0;
-    x.lineWidth = Math.max(1, r * .08); x.strokeStyle = 'rgba(255,248,230,.85)'; x.stroke(); x.restore(); };
+    star3d(X, y2, r, rot, lift); };
+  /* a faceted gold star in 3D: upright and turning gently while you aim, tipped forward and spinning like a thrown star in flight */
+  const SP = []; for (let i = 0; i < 10; i++) { const a2 = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? .46 : 1.15; SP.push([Math.cos(a2) * rr, Math.sin(a2) * rr, 0]); }
+  function star3d(X, Y, r, rot, lift) { const now = performance.now(), flying = !!rot;
+    const spin = flying ? rot * .9 : 0, tilt = flying ? 1.02 + .08 * Math.sin(rot * .3) : .28, yaw = flying ? .12 : .55 * Math.sin(now / 650);
+    const cs = Math.cos(spin), sn = Math.sin(spin), ct = Math.cos(tilt), st2 = Math.sin(tilt), cy = Math.cos(yaw), sy2 = Math.sin(yaw);
+    const T = ([px, py, pz]) => { let a1 = px * cs - py * sn, b1 = px * sn + py * cs, c1 = pz;            // spin in its own plane
+      let b2 = b1 * ct - c1 * st2, c2 = b1 * st2 + c1 * ct;                                                    // tip forward
+      let a3 = a1 * cy + c2 * sy2, c3 = -a1 * sy2 + c2 * cy; return [a3, b2, c3]; };                           // turn
+    const D = .34, F = T([0, 0, D]), B = T([0, 0, -D]), P = SP.map(T), faces = [];
+    for (let i = 0; i < 10; i++) { const p1 = P[i], p2 = P[(i + 1) % 10]; faces.push([F, p1, p2], [B, p2, p1]); }
+    const L = [-.45, -.6, .66], shade = f => { const [a, b, c2] = f, u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c2[0] - a[0], c2[1] - a[1], c2[2] - a[2]];
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], m = Math.hypot(...n) || 1; return { nz: n[2] / m, d: (n[0] * L[0] + n[1] * L[1] + n[2] * L[2]) / m, z: (a[2] + b[2] + c2[2]) / 3 }; };
+    const list = faces.map(f => ({ f, ...shade(f) })).filter(o => o.nz > 0).sort((p, q) => p.z - q.z);
+    x.save(); x.translate(X, Y); x.shadowColor = 'rgba(255,200,110,.8)'; x.shadowBlur = r * .7;
+    x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p[0] * r, p[1] * r) : x.moveTo(p[0] * r, p[1] * r)); x.closePath(); x.fillStyle = '#f0a040'; x.fill(); x.shadowBlur = 0;
+    for (const o of list) { const k = Math.max(0, Math.min(1, .5 + .5 * o.d)); x.beginPath(); o.f.forEach((p, i) => i ? x.lineTo(p[0] * r, p[1] * r) : x.moveTo(p[0] * r, p[1] * r)); x.closePath();
+      x.fillStyle = `rgb(${Math.round(225 + 30 * k)},${Math.round(120 + 125 * k)},${Math.round(40 + 160 * k * k)})`; x.fill(); x.lineWidth = Math.max(.6, r * .035); x.strokeStyle = 'rgba(120,50,10,.55)'; x.stroke(); }
+    x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p[0] * r, p[1] * r) : x.moveTo(p[0] * r, p[1] * r)); x.closePath(); x.lineWidth = Math.max(1, r * .07); x.strokeStyle = 'rgba(40,16,8,.85)'; x.stroke();
+    x.restore(); }
   function splash(px, py, sc, tm, n = 9) { rings.push({ x: px, y: py, s: sc, t: tm });
     for (let i = 0; i < n; i++) drops.push({ x: px, y: py, vx: (Math.random() - .5) * .05 * sc, vy: -(.05 + Math.random() * .07) * sc, t: tm, s: sc });
     if (navigator.vibrate) navigator.vibrate(8); }

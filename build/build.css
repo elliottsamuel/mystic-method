@@ -587,3 +587,35 @@ body.oncall .top>.brand{top:calc(var(--safe-t) + 14px)}
 /* the version drops out from right under the avatar */
 .secret{right:auto!important;bottom:auto!important;transform:translate(-50%,-8px) scale(.8)!important;opacity:0;transition:opacity .25s,transform .3s cubic-bezier(.3,1.5,.5,1)!important}
 .secret.on{transform:translate(-50%,0) scale(1)!important;opacity:1}
+
+/* Starskip: one title, one balloon, one rule, one button */
+.ix .sk-logo{position:absolute;z-index:2;left:50%;top:calc(var(--safe-t) + 84px);width:min(86vw,400px);margin:0;transform:translateX(-50%);filter:drop-shadow(5px 5px 0 #0b0820);animation:skIn .7s .15s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes skIn{from{opacity:0;transform:translateX(-50%) scale(1.6) rotate(-8deg)}}
+.sk-word{font-size:84px;stroke-width:6}
+.ix-say.play .ix-cap.rule{align-self:flex-start;margin:-12px 0 0 6px;text-transform:none;letter-spacing:0;font:600 17px/1.25 var(--sans);transform:rotate(1deg)}
+.ix-say.play .ix-cap.rule b{color:#d1145a}
+.ix-say.play .ix-bub{font-size:clamp(20px,5.6vw,24px)}
+.ix.leave .sk-logo,.ix.leaveb .sk-logo{animation:capOut .2s ease-in both}
+/* her balloon back to the rounded box (no oval), still inked on paper */
+.ix-say .ix-bub{border-radius:30px;padding:18px 24px}
+/* ---------- comic lettering, take two: crisp black ink, rectangular balloons, big and easy to read ---------- */
+.ix-dots{background:radial-gradient(rgba(0,0,0,.3) 1px,transparent 1.4px) 0 0/5px 5px,linear-gradient(rgba(11,8,32,.5),transparent 20%,transparent 62%,rgba(11,8,32,.45) 100%)}
+.ix-say .ix-bub::before,.ix-say .ix-cap::before,.ix-say .ix-side::before,.ix-rep::before,.ix-say .ix-bub::after,.ix-say .ix-side::after{filter:none}
+.ix-say .ix-bub{width:100%!important;max-width:none;border-radius:14px;padding:20px 22px 21px;font-size:clamp(25px,6.9vw,30px);line-height:1.22}
+.ix-say .ix-bub small{font-size:19px;margin-top:8px}
+.ix-say .ix-bub::before{border-width:3.5px;box-shadow:5px 5px 0 #0b0820;background:radial-gradient(rgba(120,90,40,.07) 1px,transparent 1.5px) 0 0/4px 4px,#fbf3dd}
+.ix-say .ix-bub::after{background:#fbf3dd;border-width:3.5px}
+.ix-say .ix-cap{border-radius:0;font-size:clamp(16px,4.5vw,19px);padding:10px 15px 9px}
+.ix-say .ix-cap::before{border-width:3px;background:radial-gradient(rgba(150,100,0,.14) 1px,transparent 1.5px) 0 0/4px 4px,#f7d64a}
+.ix-say .ix-side::before{background:#fff}
+.ix-say.ask .ix-bub{font-size:clamp(27px,7.6vw,34px)}
+.ix-say.play .ix-bub{font-size:clamp(22px,6vw,26px)}
+/* your replies: a clean printed pink balloon, solid ink, hard shadow */
+.ix-rep{border-radius:14px 14px 3px 14px;padding:15px 22px;font-size:19px;text-shadow:none}
+.ix-rep::before{border-width:3px;box-shadow:4px 4px 0 #0b0820;background:radial-gradient(rgba(170,0,80,.22) 1px,transparent 1.6px) 0 0/4px 4px,#ff4fa0}
+.ix-rep.soft::before{background:radial-gradient(rgba(0,0,0,.3) 1px,transparent 1.6px) 0 0/4px 4px,#2b1d4f}
+/* breathing room inside every box */
+.ix-rep{padding:17px 28px 18px}
+.ix-say .ix-cap{padding:12px 18px 11px}
+.ix-say .ix-bub{padding:24px 28px 25px}
+.ix-say .ix-side{padding:16px 24px}
