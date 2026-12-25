@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = 'b1.0';
+const VERSION = 'b1.1';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -94,7 +94,6 @@ function game() {
     <div class="lake-top"><a class="brand" href="https://midlife-mystic.com/">Midlife <b>Mystic</b></a></div>
     <div class="lake-words"><h1>Land it in the <em>middle.</em></h1></div>
     <div class="hint" aria-live="polite"></div>
-    <p class="ver lakever">${VERSION}</p>
     <button class="sr" type="button" data-a="throw">Throw the stone</button>
   </section>` + `<nav class="foot"><a class="btn back" href="https://midlife-mystic.com/">${BACK}Back</a></nav>`;
   const c = app.querySelector('#pond'), x = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), hint = app.querySelector('.hint');
@@ -370,4 +369,20 @@ const qs = new URLSearchParams(location.search);
 if (qs.get('paid') && S.snap) { if (S.paidId !== qs.get('paid')) { S.paidId = qs.get('paid'); S.left += MINUTES * 60; ev('paid'); } S.paid = true; history.replaceState(null, '', location.pathname); }
 if (qs.has('reset')) { localStorage.removeItem(KEY); location.replace(location.pathname); }
 else render();
+/* a secret: swipe down on the logo and a little drawer slides out with the version */
+(() => {
+  const dr = document.createElement('div'); dr.className = 'secret'; dr.setAttribute('aria-hidden', 'true');
+  dr.innerHTML = `<b>${VERSION}</b><span>Build like a Mystic · staging</span><small>swipe up to close</small>`; document.body.append(dr);
+  let y0 = null, x0 = 0, swiped = false;
+  const open = on => { dr.classList.toggle('on', on); dr.setAttribute('aria-hidden', String(!on)); if (on) ev('secret'); };
+  document.addEventListener('pointerdown', e => { if (e.target.closest('.brand')) { y0 = e.clientY; x0 = e.clientX; swiped = false; e.target.closest('.brand').addEventListener('dragstart', d => d.preventDefault(), { once: true }); }
+    else if (dr.classList.contains('on') && !e.target.closest('.secret')) open(false); }, true);
+  document.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0;
+    if (dy > 36 && Math.abs(e.clientX - x0) < 60) { swiped = true; y0 = null; open(true); if (navigator.vibrate) navigator.vibrate(10); } }, true);
+  document.addEventListener('pointerup', () => { y0 = null; }, true);
+  document.addEventListener('click', e => { if (swiped && e.target.closest('.brand')) { e.preventDefault(); e.stopPropagation(); swiped = false; } }, true);
+  let s0 = null; dr.addEventListener('pointerdown', e => { s0 = e.clientY; }); dr.addEventListener('pointerup', e => { if (s0 !== null && s0 - e.clientY > 20) open(false); s0 = null; });
+  dr.addEventListener('click', () => open(false));
+})();
+
 })();
