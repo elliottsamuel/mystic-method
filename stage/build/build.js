@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.53';
+const VERSION = '0.54';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -152,7 +152,7 @@ const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 /* ---------- first: Mystica tells you a story, comic-book style (draft words: Mystic shapes these) ---------- */
 const IX = [
-  { img: 'hello', mouth: .47, say: 'Hi. I’m <b>Mystica.</b>', sub: 'I was hoping you’d find your way here.', you: 'Me? Why?' },
+  { img: 'hello', mouth: .5, say: 'Hi. I’m <b>Mystica.</b>', sub: 'I was hoping you’d find your way here.', you: 'Me? Why?' },
   { img: 'secret', mouth: .41, say: 'Because of who you might be.', sub: 'Let me tell you a secret.', you: 'What is it?', more: 'While I tell you, do you want to hear my song?', song: true },
   { img: 'stars', mouth: .7, cap: 'A long time ago…', say: 'Some distant stars got curious about Earth.', you: 'Then what happened?', more: 'They came down to see it up close.', you2: 'And then?' },
   { img: 'squint', mouth: .7, cap: 'They ran into a problem…', say: 'To regular earthlings, their light was blinding.', you: 'What did they say?', side: ['Too much!', 'Too bright!', 'Tone it down!'], you2: 'Oh no. What did they do?' },
@@ -161,7 +161,7 @@ const IX = [
   { img: 'dream', mouth: .7, say: 'Many around the world are receiving transmissions as we speak.', you: 'Transmissions?', more: 'Like a forgotten dream that keeps calling you.', you2: 'Wait. I know that feeling.' },
   { img: 'you', mouth: .455, say: 'I came to Earth to find the ones who are starting to remember. <b>Like you.</b>', you: 'Me?' },
   { img: 'you', mouth: .455, ask: true, say: 'Is there a dream that’s been calling you?' },
-  { img: 'hello', mouth: .47, play: true },
+  { img: 'hello', mouth: .5, play: true },
 ];
 const FX = ['iris', 'pop', 'wipe', 'slam', 'flip', 'glitch', 'spin', 'pop', 'iris', 'wipe', 'pop'];
 function intro() {
@@ -169,10 +169,7 @@ function intro() {
   app.innerHTML = `<section class="ix${p.play ? ' play' : ''}${pv ? ` fx-${ixDir < 0 ? 'back' : FX[i]}` : ''}" data-i="${i}">
     ${pv ? `<div class="ix-prev"><img src="/img/comic/${pv}.webp" alt="" draggable="false"></div>` : ''}<div class="ix-art"><img src="/img/comic/${p.img}.webp" alt="" draggable="false"></div><i class="ix-dots"></i>
     <div class="lake-top ix-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a></div>
-    ${p.play ? `<svg class="sk-logo" viewBox="0 0 320 130" role="img" aria-label="Starskip"><defs><linearGradient id="skg" x1="0" x2="1"><stop offset="0" stop-color="#f4ec4b"/><stop offset=".5" stop-color="#f15fa8"/><stop offset="1" stop-color="#ed248e"/></linearGradient></defs>
-          <path d="M282 14 l6 13 14 2 -10 10 2.5 14 -12.5 -7 -12.5 7 2.5 -14 -10 -10 14 -2z" fill="#f4ec4b" stroke="#0b0820" stroke-width="3" stroke-linejoin="round"/>
-          <text x="156" y="96" text-anchor="middle" class="sk-word">STARSKIP</text></svg>
-      <div class="ix-say play"><p class="ix-bub" data-mouth=".47">${S.dream === 'maybe' ? 'That’s how remembering starts.' : '<b>Great news!</b>'}<small>Here are 3 stars. Let’s play a little game.</small></p>
+    ${p.play ? `<div class="ix-say play"><p class="ix-bub" data-mouth=".5">${S.dream === 'maybe' ? 'That’s how remembering starts.' : '<b>Great news!</b>'}<small>Here are 3 stars. Let’s play a little game.</small><span class="ix-stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span></p>
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep go" type="button" data-a="ix-play">Let’s play ${ARROW}</button></span></div></div>`
     : `<div class="ix-say${p.ask ? ' ask' : ''}">${p.cap ? `<p class="ix-cap">${p.cap}</p>` : ''}<p class="ix-bub"${p.mouth ? ` data-mouth="${p.mouth}"` : ''}>${p.more && S.ib ? p.more : p.say}${p.sub && !(p.more && S.ib) ? `<small>${p.sub}</small>` : ''}</p>${p.side && S.ib ? shouts(p.side, true) : ''}
         <div class="ix-you">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : '<span></span>'}<span class="ix-reps">${p.song && S.ib ? `<button class="ix-rep soft" type="button" data-a="song-no">Not now</button><button class="ix-rep" type="button" data-a="song-yes">Yes, play it ♪</button>` : p.ask ? `<button class="ix-rep soft" type="button" data-a="ix-maybe">I’m not sure</button><button class="ix-rep" type="button" data-a="ix-yes">Yes, there is</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${(p.more || p.side) && S.ib ? p.you2 : p.you}</button>`}</span></div></div>`}
@@ -216,8 +213,8 @@ function game() {
   app.innerHTML = `<section class="lake">
     <canvas id="pond" aria-hidden="true"></canvas>
     <div class="lake-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a><button class="ix-back lk-back" type="button" data-a="ix-again">${BACK}Back</button></div>
-    <div class="lake-words"><h1>Land it in the <em>middle.</em></h1><p class="lk-rule">Hit the centre ring to win <b>${MINUTES} minutes</b> with me.</p></div>
-    <div class="lk-stars" aria-label="Stars left"></div><div class="lk-wind" aria-hidden="true"><span>Wind</span><i></i></div><div class="lk-mid" aria-hidden="true">${MINUTES} MIN</div>
+    <div class="lake-words"><h1>Land it in the <em>middle.</em></h1><p class="lk-rule">Hit the center ring to win <b>${MINUTES} minutes</b> with me.</p></div>
+    <div class="lk-stars" aria-label="Stars left"></div><div class="lk-wind" aria-hidden="true"><span>Wind</span><i></i></div><div class="lk-mid" aria-hidden="true">Win ${MINUTES} minutes with Mystica</div><svg class="sk-logo sk-splash" viewBox="0 0 320 130" role="img" aria-label="Starskip"><defs><linearGradient id="skg" x1="0" x2="1"><stop offset="0" stop-color="#f4ec4b"/><stop offset=".5" stop-color="#f15fa8"/><stop offset="1" stop-color="#ed248e"/></linearGradient></defs><path d="M282 14 l6 13 14 2 -10 10 2.5 14 -12.5 -7 -12.5 7 2.5 -14 -10 -10 14 -2z" fill="#f4ec4b" stroke="#0b0820" stroke-width="3" stroke-linejoin="round"/><text x="156" y="96" text-anchor="middle" class="sk-word">STARSKIP</text></svg>
     <div class="hint" aria-live="polite"></div>
     <button class="sr" type="button" data-a="throw">Throw the star</button>
   </section>`;
@@ -237,7 +234,9 @@ function game() {
   size(); place(); paintStars(); addEventListener('resize', () => { size(); place(); });
   const DECAY = .6, rings = [], drops = [], marks = [];
   let st = 'ready', tries = 0, drag = null, fly = null, shake = 0, phase = 'train', windStr = .85, windSide = Math.random() < .5 ? -1 : 1;
-  const say = (t, cls = '') => { hint.className = 'hint on ' + cls; hint.innerHTML = t; };
+  let sayN = 0;   // one line hands over to the next: the old one eases out before the new one eases in
+  const say = (t, cls = '') => { const n = ++sayN, put = () => { if (n !== sayN) return; hint.className = 'hint ' + cls; hint.innerHTML = t; void hint.offsetWidth; hint.classList.add('on'); };
+    if (hint.classList.contains('on') && hint.innerHTML !== t) { hint.classList.remove('on'); setTimeout(put, 380); } else put(); };
   const tutor = () => phase === 'train';
   // what the lake does next: chosen before each throw, its tell shown while you aim
   let ev_ = null;
@@ -391,7 +390,7 @@ function game() {
   const lake = app.querySelector('.lake');
   lake.addEventListener('pointerdown', e => { if (st !== 'ready' || e.target.closest('a,button,.won')) return; e.preventDefault();
     drag = { x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 }; st = 'drag'; app.querySelector('.lake-words').classList.add('away');
-    if (tutor()) say('now <b>pull back</b>'); else hint.className = 'hint'; try { lake.setPointerCapture(e.pointerId); } catch (_) {} });
+    if (tutor()) say('now <b>pull back</b>'); else (sayN++, hint.className = 'hint'); try { lake.setPointerCapture(e.pointerId); } catch (_) {} });
   lake.addEventListener('pointermove', e => { if (st === 'drag') { drag.dx = e.clientX - drag.x0; drag.dy = e.clientY - drag.y0; } });
   const let_go = () => { if (st !== 'drag') return;
     if (drag.dy < innerHeight * .04) { st = 'ready'; shake = performance.now() + 500; say('<b>pull back</b> on the star, then let go'); app.querySelector('.lake-words').classList.remove('away'); return; }
@@ -399,7 +398,7 @@ function game() {
     let hit = null; if (ev_ && ev_.kind === 'frog') { const raw = hops(plan(drag.dx, drag.dy), null); let acc = 0;   // when and where the star crosses the frog’s path
       for (const [z0, x0, z1, x1, d] of raw) { const dd = .16 + .42 * Math.sqrt(d / raw[0][4]); if (ev_.zc >= z0 && ev_.zc <= z1) { const f = (ev_.zc - z0) / Math.max(.001, z1 - z0); hit = { t: acc + f * dd, z: ev_.zc, x: x0 + (x1 - x0) * f }; break; } acc += dd; }
       if (!hit) hit = { t: dur * .4, z: ev_.zc, x: 0 }; }
-    fly = { h, t0: performance.now(), n: 0, dur, hit }; st = 'fly'; hint.className = 'hint'; };
+    fly = { h, t0: performance.now(), n: 0, dur, hit }; st = 'fly'; (sayN++, hint.className = 'hint'); };
   lake.addEventListener('pointerup', let_go); lake.addEventListener('pointercancel', let_go);
   lake.addEventListener('contextmenu', e => e.preventDefault());
   game.go = () => { if (st !== 'ready') return; drag = { dx: 0, dy: innerHeight * .28 * .7 }; st = 'drag'; let_go(); };
