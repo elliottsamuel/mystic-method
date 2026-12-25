@@ -97,7 +97,7 @@ const IX = [
   { img: 'stars', cap: 'A long time ago…', say: 'Some stars got curious about Earth. So they beamed themselves here.', you: 'Then what happened?' },
   { img: 'ordinary', cap: 'Down on Earth…', say: 'They dimmed their light to fit in. Jobs. Bills. Laundry.', you: 'Sounds familiar…' },
   { img: 'forgot', cap: 'Years went by.', say: 'They got so good at it that most of them forgot who they really are.', you: 'Did they ever remember?' },
-  { img: 'dream', cap: 'But energy can’t be destroyed.', say: 'It keeps glowing inside you, as a dream that keeps calling you.', you: 'Wait. I know that feeling.' },
+  { img: 'dream', cap: 'But energy can’t be destroyed.', say: 'It shows up as a dream that keeps calling you.', you: 'Wait. I know that feeling.' },
   { img: 'you', cap: 'Between us…', say: 'I came to Earth to find the ones who are starting to remember. <b>Like you.</b>', you: 'Me?' },
   { img: 'you', ask: true, say: 'Is there a dream you’ve been carrying?' },
   { img: 'hello', play: true },
