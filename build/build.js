@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.79';
+const VERSION = '0.80';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -697,10 +697,33 @@ const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2
 /* the 25 minutes: step 1 until their destination is vivid, then step 2 as play (ways it could happen if anything were possible).
    Along the way: a quick “is this helping?”, and once they’re dreaming up ways, the year with Mystica. (Draft words for Mystic to change.) */
 const SUBSTACK = window.BUILD_SUBSTACK || '';
+/* their Mystic Meadow account: the same sign-in as the Meadow (same site, same saved session). Their strategy and paused minutes live there. */
+const sbc = window.supabase ? window.supabase.createClient(SB, SB_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } }) : null;
+async function keepTo(kind, email) {
+  S.email = email; S.vid = S.vid || Math.random().toString(36).slice(2, 12); S.savedAt = Date.now(); keep();
+  const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: kind === 'report' ? 'strategy' : 'save', email, visit: S.vid,
+    a: { ...S.a, idea: [S.a.kind, S.a.idea].filter(Boolean).join(': ') }, snapshot: S.snap, messages: S.chat, session: S }) });
+  if (!r.ok) throw new Error('save');
+  if (S.acct && S.acct.toLowerCase() === email.toLowerCase()) return 'in';
+  if (!sbc) throw new Error('auth');
+  const to = kind === 'report' ? location.origin + '/learn/?for=strategy' : location.origin + location.pathname + '?resume=1';
+  const { error } = await sbc.auth.signInWithOtp({ email, options: { emailRedirectTo: to } }); if (error) throw error;
+  return 'sent';
+}
+function keepSheet(kind) {
+  const rp = kind === 'report';
+  return `<div class="tk-sheet ks-${kind}" hidden><div class="tk-in year-offer">
+    <span class="kick">${rp ? 'Your marketing strategy' : 'Pause and save'}</span>
+    <h2>${rp ? 'Part 1, <em>in your words.</em>' : 'Pick up <em>any time.</em>'}</h2>
+    <p class="yo-was">${rp ? 'I’ll write up what we got clear on, in the five steps of the Mystic Method. It will be waiting for you in your Mystic&nbsp;Meadow.' : 'I’ll keep your minutes and our conversation in your Mystic Meadow, so you can come back on any&nbsp;device.'}</p>
+    <div class="ks-body">${S.acct ? '' : `<label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email" value="${esc(S.email || '')}"></label>`}<p class="note"></p>
+      <button class="btn go" type="button" data-a="keep-go" data-k="${kind}">${rp ? 'Send it to my Meadow' : 'Save and send my link'} ${ARROW}</button></div>
+    <button class="btn back" type="button" data-a="sheet-close">${BACK}Back to Mystica</button></div></div>`;
+}
 const fbSave = (kind, rating, body) => fetch(`${SB}/rest/v1/build_feedback`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
   body: JSON.stringify({ visit: S.vid, kind, rating, body: body || null, campaign: S.src?.c || null, source: S.src?.s || null, paid: !!S.paidId }) }).catch(() => {});
 function offerSheet() {
-  return `<div class="tk-sheet" hidden><div class="tk-in year-offer"><span class="kick">A year with Mystica</span>
+  return `<div class="tk-sheet yr" hidden><div class="tk-in year-offer"><span class="kick">A year with Mystica</span>
     <h2>Keep dreaming <em>with me.</em></h2>
     <p class="yo-was">Time with me is <b>$100 an hour</b>.</p>
     <p class="pc-price"><b>$500</b><small>for a whole year</small></p>
@@ -717,8 +740,9 @@ function paid() {
   let cap = S.stage === 'ways' ? 'Ways it could happen' : 'Mystica', bub = null, reps = '', extra = '';
   if (out) {
     cap = 'That’s our time, for now';
-    bub = S.stage === 'ways' ? 'Look at you, dreaming up ways. Keep that muscle strong. Want to keep going with me this year?' : 'I loved getting clear on this with you. Want to keep going with me this year?';
-    reps = rep('data-a="sheet-open"', 'Tell me about a year with you');
+    if (!S.rep) { bub = 'I loved getting clear on this with you. Would you like a report of the parts of your marketing strategy we talked through?'; reps = rep('data-a="report-open"', 'Yes, show me my strategy') + rep('data-a="sheet-open"', 'Tell me about a year with you'); }
+    else { bub = S.stage === 'ways' ? 'Look at you, dreaming up ways. Keep that muscle strong. Want to keep going with me this year?' : 'Your strategy is waiting for you in the Meadow. Want to keep going with me this year?';
+      reps = rep('data-a="sheet-open"', 'Tell me about a year with you'); }
     extra = S.fbEnd ? '<p class="fb-ok">Thank you. That helps Mystic make me better.</p>' : `<div class="fb"><p>How helpful were these 25 minutes?</p><div class="fb-b"><button type="button" data-fb="end:very">Very</button><button type="button" data-fb="end:somewhat">Somewhat</button><button type="button" data-fb="end:not">Not really</button></div></div>`;
   } else if (last && !busy) {
     bub = last.text; reps = (S.topts || []).slice(0, 3).map(o => rep(`data-opt="${esc(curly(o))}"`, o, true)).join('');
@@ -731,8 +755,8 @@ function paid() {
       ${reps ? `<div class="tk-reps">${reps}</div>` : ''}
       ${!out ? `<div class="ask-row"><label class="field"><textarea rows="1" maxlength="800" placeholder="Or tell me in your own words" aria-label="Talk to Mystica"></textarea></label><button class="send" type="button" data-a="send" aria-label="Send">${ARROW}</button></div>` : ''}
       ${extra}
-      <div class="ix-you"><button class="ix-back" type="button" data-a="tosnap">${BACK}My snapshot</button><span class="ver">${VERSION}</span></div>
-    </div></section>` + offerSheet();
+      <div class="ix-you"><button class="ix-back" type="button" data-a="tosnap">${BACK}My snapshot</button>${out ? '' : '<button class="ix-back" type="button" data-a="pause-open">Pause and save</button>'}<span class="ver">${VERSION}</span></div>
+    </div></section>` + offerSheet() + keepSheet('report') + (out ? '' : keepSheet('pause'));
   app.querySelectorAll('.send,.ix-rep').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
   if (!out && !last && !busy) send('I’m back. Let’s keep getting clear.', true);
 }
@@ -824,11 +848,20 @@ app.addEventListener('click', e => {
     box.innerHTML = `<p>Of course. Mystic will refund your $5 within a few days.${S.email ? '' : ' Where should he send word?'}</p>${S.email ? '' : '<label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label>'}<p>What would have made it more helpful?</p><label class="field"><textarea rows="2" maxlength="1000" aria-label="Your feedback" placeholder="Anything at all"></textarea></label><div class="fb-b"><button type="button" class="on" data-a="fb-send" data-k="end" data-v="refund">Send</button></div>`; return; }
   if (a === 'fb-send' || a === 'fb-skip') { const em = b.closest('.fb')?.querySelector('input[type=email]')?.value.trim(); if (em && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { S.email = em; fbSave('refund_email', 'yes', em); } const box = b.closest('.fb'), t = box.querySelector('textarea')?.value.trim(); if (a === 'fb-send' && t) fbSave(b.dataset.k + '_words', b.dataset.v, t);
     const k = (b.dataset.k || box.querySelector('[data-k]')?.dataset.k) === 'end' ? 'fbEnd' : 'fbMid'; S[k] = 'given'; keep(); box.outerHTML = '<p class="fb-ok">Thank you. That helps Mystic make me better.</p>'; return; }
-  if (a === 'sheet-open') { ev('year_offer_seen', { stage: S.stage || 'clarify' }); app.querySelector('.tk-sheet').hidden = false; return; }
-  if (a === 'sheet-close') { app.querySelector('.tk-sheet').hidden = true; return; }
+  if (a === 'sheet-open') { ev('year_offer_seen', { stage: S.stage || 'clarify' }); app.querySelector('.tk-sheet.yr').hidden = false; return; }
+  if (a === 'sheet-close') { b.closest('.tk-sheet').hidden = true; return; }
+  if (a === 'report-open' || a === 'pause-open') { const k = a === 'report-open' ? 'report' : 'pause'; ev(k + '_open'); app.querySelector('.ks-' + k).hidden = false; return; }
+  if (a === 'keep-go') { const k = b.dataset.k, box = b.closest('.ks-body'), inp = box.querySelector('input'), v = (inp ? inp.value : S.acct || '').trim(), n = box.querySelector('.note');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { n.textContent = 'That email doesn’t look quite right.'; n.classList.add('on'); return; }
+    b.disabled = true; b.textContent = k === 'report' ? 'Writing it up…' : 'Saving…';
+    keepTo(k, v).then(res => { ev(k === 'report' ? 'report_sent' : 'pause_saved', { acct: res === 'in' }); if (k === 'report') S.rep = 1; keep();
+      box.innerHTML = res === 'in' ? (k === 'report' ? '<a class="btn go" href="/learn/#strategy">Open my strategy in the Meadow</a>' : '<p class="int-ok">Saved to your Meadow. Come back whenever you’re ready.</p>')
+        : `<p class="int-ok">${k === 'report' ? 'It’s ready. Check your email for your link into the Meadow, where your strategy is waiting.' : 'Saved. Check your email for your link, and come back to me whenever you’re ready.'}</p>`; },
+      () => { b.disabled = false; b.textContent = 'Try again'; n.textContent = 'That didn’t go through. Please try again.'; n.classList.add('on'); });
+    return; }
   if (a === 'year-spot') { const inp = app.querySelector('.year-offer input'), v = (inp?.value || S.email || '').trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { const n = app.querySelector('.year-offer .note'); if (n) { n.textContent = 'That email doesn’t look quite right.'; n.classList.add('on'); } return; }
-    S.email = v; S.mys = 'yes'; ev('year_spot'); interest(v, 'mystica'); keep(); render(); app.querySelector('.tk-sheet').hidden = false; return; }
+    S.email = v; S.mys = 'yes'; ev('year_spot'); interest(v, 'mystica'); keep(); render(); app.querySelector('.tk-sheet.yr').hidden = false; return; }
   if (a === 'mys-spot') { ev('mystica_want'); if (S.email) interest(S.email, 'mystica'); S.mys = 'yes'; keep(); return render(); }
   if (a === 'send') { const ta = app.querySelector('.ask-row textarea'); const t = ta.value.trim(); ta.value = ''; return send(t); }
   if (a === 'tosnap') { S.paid = false; S.at = STEPS + 1; return render(); }
@@ -837,6 +870,13 @@ app.addEventListener('click', e => {
 
 /* back from Stripe: ?paid=<checkout session> unlocks the five minutes (a server check comes before this goes live) */
 const qs = new URLSearchParams(location.search);
+/* signed in (the Meadow’s session, or the link in their email): pick up paused minutes saved to their account */
+if (sbc) sbc.auth.getSession().then(async ({ data }) => { const u = data?.session?.user; if (!u) return; S.acct = u.email; S.email = S.email || u.email;
+  const { data: rows } = await sbc.from('mystica_strategies').select('visit,session,updated_at').not('session', 'is', null).order('updated_at', { ascending: false }).limit(1);
+  const r = rows?.[0], want = qs.get('resume') || location.hash.includes('access_token');
+  if (location.hash.includes('access_token') || qs.get('resume')) history.replaceState(null, '', location.pathname);
+  if (r?.session?.left > 0 && r.session.paidId && (want || !S.paidId)) { Object.assign(S, r.session, { paid: true, acct: u.email, savedAt: Date.parse(r.updated_at) }); S.vid = r.visit; ev('resumed'); }
+  keep(); render(); runClock(); }).catch(() => {});
 if (qs.get('paid') && S.snap) { if (S.paidId !== qs.get('paid')) { S.paidId = qs.get('paid'); S.left += PAID_MINUTES * 60; S.cap = S.left; S.tb = null; ev('paid', { sid: S.paidId.slice(0, 80), live: S.paidId.startsWith('cs_live_') }); } S.paid = true; history.replaceState(null, '', location.pathname); keep(); if (window.opener) { try { window.close(); } catch (_) {} } }
 /* paid in the other tab: this tab picks it up and carries on with her, song and all; the checkout tab closes itself */
 addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; let n; try { n = JSON.parse(e.newValue); } catch (_) { return; }
