@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = 'b1.1';
+const VERSION = 'b1.2';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -86,7 +86,8 @@ function welcome() {
 const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 /* tap-first: answers to tap (Mystica fits them to what they’ve said); talking or typing only if they want */
-/* ---------- first: skip a stone into the middle circle. Pull back to aim and set power, let go to throw. Land it in the middle: five minutes ---------- */
+/* ---------- first: skip a stone into the middle circle. Pull back to aim and set power; let go to throw.
+   After two learning throws the lake plays its part: a frog, the wind or a fish changes the throw, and each shows a tell first, so you aim for what’s coming ---------- */
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five'];
 function game() {
   app.innerHTML = `<section class="lake">
@@ -97,42 +98,83 @@ function game() {
     <button class="sr" type="button" data-a="throw">Throw the stone</button>
   </section>` + `<nav class="foot"><a class="btn back" href="https://midlife-mystic.com/">${BACK}Back</a></nav>`;
   const c = app.querySelector('#pond'), x = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), hint = app.querySelector('.hint');
-  const size = () => { c.width = innerWidth * dpr; c.height = innerHeight * dpr; }; size();
-  // the lake in perspective: depth z (0 at your hand) and side x (world units) map to the screen
-  const HZ = .40, HY = .80, TZ = 2.9, TX = 0, WIN_Z = .3, WIN_X = .4, DECAY = .6;
-  const sy = z => HZ + (HY - HZ) / (1 + .9 * z), ss = z => 1 / (1 + .9 * z);
-  const sx = (wx, z) => .5 + wx * ss(z) * .5 * Math.min(1, innerHeight / innerWidth / 1.7) * 1.2;
-  const rings = [], drops = [], marks = [];
-  let st = 'ready', tries = 0, drag = null, fly = null, shake = 0;
+  // the painted rings: their middle in the picture, mapped through background-size: cover
+  const IMG = [1152, 2064], RING = [587, 1025], RX_IMG = 112, RY_IMG = 22;
+  let TX0, TY0, RX, RY, HZ, TZ, TX, K;
+  const HY = .8;
+  const sy = z => HZ + (HY - HZ) / (1 + .9 * z), ss = z => 1 / (1 + .9 * z), sx = (wx, z) => .5 + wx * ss(z) * K;
+  const size = () => { c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+    const sc = Math.max(innerWidth / IMG[0], innerHeight / IMG[1]), ox = (innerWidth - IMG[0] * sc) / 2, oy = (innerHeight - IMG[1] * sc) / 2;
+    TX0 = (RING[0] * sc + ox) / innerWidth; TY0 = (RING[1] * sc + oy) / innerHeight; RX = RX_IMG * sc / innerWidth; RY = RY_IMG * sc / innerHeight;
+    HZ = Math.min(.4, TY0 - .08); TZ = ((HY - HZ) / (TY0 - HZ) - 1) / .9; K = .5 * Math.min(1, innerHeight / innerWidth / 1.7) * 1.2; TX = (TX0 - .5) / (ss(TZ) * K); };
+  size(); addEventListener('resize', size);
+  const DECAY = .6, rings = [], drops = [], marks = [];
+  let st = 'ready', tries = 0, drag = null, fly = null, shake = 0, seen = {};
   const say = (t, cls = '') => { hint.className = 'hint on ' + cls; hint.innerHTML = t; };
   const tutor = () => tries < 2;
-  const plan = (dx, dy) => {   // from the pull: how far and which way the stone will go
+  // what the lake does next: chosen before each throw, its tell shown while you aim
+  let ev_ = null;
+  const pickNext = () => { if (tutor()) { ev_ = null; return; }
+    const kinds = ['frog', 'wind', 'fish'].filter(k => !ev_ || k !== ev_.kind), kind = kinds[Math.floor(Math.random() * kinds.length)], side = Math.random() < .5 ? -1 : 1;
+    ev_ = { kind, side, str: .8 + Math.random() * .4 }; };
+  const plan = (dx, dy) => {
     const L = Math.min(1, Math.hypot(dx, dy) / (innerHeight * .28)), ang = Math.atan2(-dx, Math.max(8, dy));
-    const d0 = L * 4.2 * (1 - DECAY), total = d0 / (1 - DECAY) * .93;
-    return { L, ang, d0, zEnd: total * Math.cos(ang), xEnd: total * Math.sin(ang) * 1.6 };
+    return { L, ang, d0: L * 5.2 * (1 - DECAY) };
   };
-  const hops = p => { const out = []; let z = 0, wx = 0, d = p.d0; for (let i = 0; i < 7 && d > .03; i++) { const nz = z + d * Math.cos(p.ang), nx = wx + d * Math.sin(p.ang) * 1.6; out.push([z, wx, nz, nx, d]); z = nz; wx = nx; d *= DECAY; } return out; };
+  const smooth = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+  const hops = (p, e) => {   // the path, then what the lake does to it
+    const out = []; let z = 0, wx = 0, d = p.d0; for (let i = 0; i < 7 && d > .03; i++) { const nz = z + d * Math.cos(p.ang), nx = wx + d * Math.sin(p.ang) * 1.6; out.push([z, wx, nz, nx, d]); z = nz; wx = nx; d *= DECAY; }
+    if (!e) return out;
+    const tot = out.length ? out[out.length - 1][2] : 1, bend = (zz, xx) => { const f = Math.max(0, zz) / Math.max(.5, tot);
+      if (e.kind === 'frog') return [zz, xx - e.side * .95 * e.str * smooth((f - .3) / .2)];   // it leaps across and the splash knocks the stone away from it
+      if (e.kind === 'wind') return [zz, xx + e.side * .9 * e.str * Math.pow(f, 1.4)];          // a steady push, more the longer it flies
+      return [zz + .7 * e.str * smooth((f - .5) / .15), xx]; };                                   // the fish bumps it on: further
+    return out.map(([z0, x0, z1, x1, d]) => [...bend(z0, x0), ...bend(z1, x1), d]);
+  };
   function drawTarget(tm) {
-    const W2 = c.width, H2 = c.height, cx = sx(TX, TZ) * W2, cy = sy(TZ) * H2, s0 = ss(TZ);
-    [[3, .18], [2, .28]].forEach(([r, a]) => { const rx = .07 * r * W2, ry = rx * .26;
-      x.strokeStyle = `rgba(255,240,250,${a})`; x.lineWidth = 1.5 * dpr; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 6.3); x.stroke(); });
-    const rx = .075 * W2, ry = rx * .26, pu = .5 + .5 * Math.sin(tm / 380);   // the middle circle glows: that’s the goal
-    const g = x.createRadialGradient(cx, cy, 0, cx, cy, rx); g.addColorStop(0, `rgba(255,210,122,${.35 + .2 * pu})`); g.addColorStop(1, 'rgba(255,210,122,0)');
-    x.save(); x.translate(cx, cy); x.scale(1, .26); x.fillStyle = g; x.beginPath(); x.arc(0, 0, rx, 0, 6.3); x.fill(); x.restore();
-    x.strokeStyle = `rgba(255,210,122,${.7 + .3 * pu})`; x.lineWidth = 2.2 * dpr; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 6.3); x.stroke();
+    const W2 = c.width, H2 = c.height, cx = TX0 * W2, cy = TY0 * H2, rx = RX * W2, ry = RY * H2, pu = .5 + .5 * Math.sin(tm / 380);
+    const g = x.createRadialGradient(cx, cy, 0, cx, cy, rx); g.addColorStop(0, `rgba(255,210,122,${.3 + .2 * pu})`); g.addColorStop(1, 'rgba(255,210,122,0)');
+    x.save(); x.translate(cx, cy); x.scale(1, ry / rx); x.fillStyle = g; x.beginPath(); x.arc(0, 0, rx, 0, 6.3); x.fill(); x.restore();
+    x.strokeStyle = `rgba(255,226,160,${.55 + .35 * pu})`; x.lineWidth = 2 * dpr; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 6.3); x.stroke();
   }
   const stone = (px, py, sc, rot, lift, glow) => { const W2 = c.width, H2 = c.height, r = 13 * sc * dpr, X = px * W2, Y = py * H2;
     if (glow) { const g = x.createRadialGradient(X, Y, 0, X, Y, r * 4); g.addColorStop(0, `rgba(255,210,122,${.45 * glow})`); g.addColorStop(1, 'rgba(255,210,122,0)'); x.fillStyle = g; x.beginPath(); x.arc(X, Y, r * 4, 0, 6.3); x.fill(); }
     x.fillStyle = `rgba(0,0,0,${.35 - Math.min(.25, lift * 2)})`; x.beginPath(); x.ellipse(X, Y + r * .9, r * (1 - lift), r * .3 * (1 - lift), 0, 0, 6.3); x.fill();
     const y2 = Y - lift * H2, g = x.createRadialGradient(X - r * .4, y2 - r * .4, 1, X, y2, r * 1.2); g.addColorStop(0, '#f3eadc'); g.addColorStop(1, '#7c7486');
     x.fillStyle = g; x.beginPath(); x.ellipse(X, y2, r * 1.25, r * .8 * (.75 + .25 * Math.abs(Math.cos(rot))), rot * .15 - .2, 0, 6.3); x.fill(); };
-  function splash(px, py, sc, tm) { rings.push({ x: px, y: py, s: sc, t: tm });
-    for (let i = 0; i < 9; i++) drops.push({ x: px, y: py, vx: (Math.random() - .5) * .05 * sc, vy: -(.05 + Math.random() * .07) * sc, t: tm, s: sc });
+  function splash(px, py, sc, tm, n = 9) { rings.push({ x: px, y: py, s: sc, t: tm });
+    for (let i = 0; i < n; i++) drops.push({ x: px, y: py, vx: (Math.random() - .5) * .05 * sc, vy: -(.05 + Math.random() * .07) * sc, t: tm, s: sc });
     if (navigator.vibrate) navigator.vibrate(8); }
+  // the three tells and their moments
+  const FZ = 1.5;   // where the frog sits, and the fish waits
+  function frog(px, py, sc, a = 1) { const W2 = c.width, H2 = c.height, X = px * W2, Y = py * H2, r = 14 * sc * dpr;
+    x.globalAlpha = a; x.fillStyle = '#5fae6b'; x.beginPath(); x.ellipse(X, Y, r * 1.2, r * .8, 0, 0, 6.3); x.fill();
+    x.fillStyle = '#7fd08a'; [-1, 1].forEach(s2 => { x.beginPath(); x.arc(X + s2 * r * .55, Y - r * .65, r * .38, 0, 6.3); x.fill(); });
+    x.fillStyle = '#1b1530'; [-1, 1].forEach(s2 => { x.beginPath(); x.arc(X + s2 * r * .55, Y - r * .68, r * .17, 0, 6.3); x.fill(); }); x.globalAlpha = 1; }
+  function pad(px, py, sc) { const W2 = c.width, H2 = c.height, r = 24 * sc * dpr; x.fillStyle = 'rgba(70,140,90,.9)'; x.beginPath(); x.ellipse(px * W2, py * H2, r * 1.3, r * .42, 0, .35, 6.0); x.lineTo(px * W2, py * H2); x.fill(); }
+  function tells(tm) {
+    if (!ev_) return; const W2 = c.width, H2 = c.height, t = tm / 1000;
+    if (ev_.kind === 'frog') {
+      const fx = sx(ev_.side * 1.25, FZ), fy = sy(FZ), s0 = ss(FZ) * 2.4; let fl = fly && fly.frog;
+      if (!fl) { pad(fx, fy + .004, s0); frog(fx, fy - .006 * Math.abs(Math.sin(t * 2.4)), s0); }   // ribbit: it bobs on its pad
+      else { const u = Math.min(1, (tm - fl) / 650), ex = sx(-ev_.side * 1.25, FZ);
+        pad(fx, fy + .004, s0); pad(ex, fy + .004, s0); frog(fx + (ex - fx) * u, fy - Math.sin(u * Math.PI) * .09, s0); }
+    }
+    if (ev_.kind === 'wind') {   // mist streaks drift the way the wind blows
+      for (let i = 0; i < 14; i++) { const z = .4 + (i * .37) % 3.2, sp = (t * .18 * ev_.str + i * .173) % 1, xw = ev_.side * (-1.6 + 3.2 * sp), X = sx(xw, z) * W2, Y = (sy(z) - .012) * H2, Lw = 110 * ss(z) * dpr * 1.6;
+        x.strokeStyle = `rgba(255,255,255,${.5 * Math.sin(sp * Math.PI)})`; x.lineWidth = 3 * dpr * ss(z) * 2; x.lineCap = 'round'; x.beginPath(); x.moveTo(X - Lw / 2, Y); x.lineTo(X + Lw / 2, Y); x.stroke(); }
+    }
+    if (ev_.kind === 'fish') {   // bubbles rise where a fish is waiting
+      const bz = 1.9, X = sx(0, bz) * W2, Y = sy(bz) * H2;
+      for (let i = 0; i < 6; i++) { const u = (t * .9 + i / 6) % 1; x.strokeStyle = `rgba(255,255,255,${.7 * (1 - u)})`; x.lineWidth = 1.4 * dpr; x.beginPath(); x.arc(X + Math.sin(i * 2.1 + t) * 10 * dpr, Y - u * 12 * dpr, (3 + i % 3 * 1.5) * dpr, 0, 6.3); x.stroke(); }
+      if (fly && fly.fish) { const u = Math.min(1, (tm - fly.fish) / 600); if (u < 1) { const fxp = X + (u - .5) * 60 * dpr, fyp = Y - Math.sin(u * Math.PI) * 50 * dpr;
+        x.save(); x.translate(fxp, fyp); x.rotate((u - .5) * 2); x.fillStyle = '#ff9a5a'; x.beginPath(); x.ellipse(0, 0, 13 * dpr, 6 * dpr, 0, 0, 6.3); x.fill(); x.beginPath(); x.moveTo(-11 * dpr, 0); x.lineTo(-20 * dpr, -7 * dpr); x.lineTo(-20 * dpr, 7 * dpr); x.fill(); x.restore(); } }
+    }
+  }
   function frame(tm) {
     const W2 = c.width, H2 = c.height; x.clearRect(0, 0, W2, H2);
-    drawTarget(tm);
-    for (const m of marks) { x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.arc(m[0] * W2, m[1] * H2, 2.5 * dpr, 0, 6.3); x.fill(); }   // where earlier throws ended
+    drawTarget(tm); tells(tm);
+    for (const m of marks) { x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.arc(m[0] * W2, m[1] * H2, 2.5 * dpr, 0, 6.3); x.fill(); }
     for (const r of rings) { const age = (tm - r.t) / 1000; if (age > 2.4) continue; const rr = (6 + 90 * age) * r.s * dpr;
       x.strokeStyle = `rgba(255,240,250,${.75 * (1 - age / 2.4)})`; x.lineWidth = 1.6 * dpr; x.beginPath(); x.ellipse(r.x * W2, r.y * H2, rr, rr * .27, 0, 0, 6.3); x.stroke(); }
     for (const d of drops) { const age = (tm - d.t) / 1000; if (age > .6) continue;
@@ -140,61 +182,68 @@ function game() {
     const home = [.5, HY];
     if (st === 'ready') {
       stone(home[0], home[1] - (shake > tm ? .01 * Math.abs(Math.sin((shake - tm) / 40)) : 0), 1.5, 0, 0, .45 + .3 * Math.sin(tm / 400));
-      if (tutor()) {   // a ghost finger shows the move: press the stone, pull back, let go
+      if (tutor() && !tries) {   // a ghost finger shows the move: press, pull back, let go
         const u = (tm / 1000) % 2.6, pull = u < .3 ? 0 : u < 1.5 ? Math.sin(Math.min(1, (u - .3) / 1.2) * Math.PI / 2) : u < 1.7 ? 1 - (u - 1.5) / .2 : 0;
         const fx = home[0] * W2 + pull * 18 * dpr, fy = home[1] * H2 + pull * 120 * dpr, a = u < 1.7 ? .85 : 0;
-        if (pull > .02) { x.strokeStyle = `rgba(255,210,122,${.5 * a})`; x.setLineDash([4 * dpr, 6 * dpr]); x.lineWidth = 2 * dpr; x.beginPath(); x.moveTo(home[0] * W2, home[1] * H2); x.lineTo(home[0] * W2 - pull * 18 * dpr * 1.5, home[1] * H2 - pull * 200 * dpr); x.stroke(); x.setLineDash([]); }
         x.fillStyle = `rgba(255,255,255,${.25 * a})`; x.strokeStyle = `rgba(255,255,255,${.8 * a})`; x.lineWidth = 2 * dpr; x.beginPath(); x.arc(fx, fy + 22 * dpr, 17 * dpr, 0, 6.3); x.fill(); x.stroke();
       }
     }
     if (st === 'drag') {
-      const p = plan(drag.dx, drag.dy), k = Math.min(1, Math.hypot(drag.dx, drag.dy) / (innerHeight * .28)), px = home[0] + drag.dx / innerWidth * .6, py = home[1] + Math.min(.09, Math.max(0, drag.dy / innerHeight * .4));
-      x.strokeStyle = `rgba(255,255,255,${.35 + .4 * k})`; x.lineWidth = (1 + 2 * k) * dpr; x.beginPath(); x.moveTo((home[0] - .07) * W2, home[1] * H2); x.lineTo(px * W2, py * H2); x.lineTo((home[0] + .07) * W2, home[1] * H2); x.stroke();   // the band you pull
+      const p = plan(drag.dx, drag.dy), k = p.L, px = home[0] + drag.dx / innerWidth * .6, py = home[1] + Math.min(.09, Math.max(0, drag.dy / innerHeight * .4));
+      x.strokeStyle = `rgba(255,255,255,${.35 + .4 * k})`; x.lineWidth = (1 + 2 * k) * dpr; x.beginPath(); x.moveTo((home[0] - .07) * W2, home[1] * H2); x.lineTo(px * W2, py * H2); x.lineTo((home[0] + .07) * W2, home[1] * H2); x.stroke();
       if (tutor()) {   // learning throws: see where it will land
-        hops(p).forEach(([z0, x0, z1, x1], i) => { x.fillStyle = 'rgba(255,210,122,.8)'; for (let j = 1; j <= 6; j++) { const f = j / 6, z = z0 + (z1 - z0) * f, wx = x0 + (x1 - x0) * f; x.beginPath(); x.arc(sx(wx, z) * W2, (sy(z) - Math.sin(f * Math.PI) * .03 * ss(z) * (1 - i * .2)) * H2, 1.8 * dpr, 0, 6.3); x.fill(); } });
-        const ez = sy(p.zEnd), ex = sx(p.xEnd, p.zEnd), ok = Math.abs(p.zEnd - TZ) < WIN_Z && Math.abs(p.xEnd - TX) < WIN_X;
-        x.strokeStyle = ok ? '#ffd27a' : 'rgba(255,255,255,.8)'; x.lineWidth = 2 * dpr; x.beginPath(); x.ellipse(ex * W2, ez * H2, 10 * dpr, 3.5 * dpr, 0, 0, 6.3); x.stroke();
-        say(ok ? '<b>Let go!</b>' : p.zEnd < TZ - WIN_Z ? 'pull back <b>further</b>' : p.zEnd > TZ + WIN_Z ? '<b>ease off</b> a little' : p.xEnd > TX ? 'slide a little <b>right</b>' : 'slide a little <b>left</b>', ok ? 'gold' : '');
+        const hs = hops(p, null); hs.forEach(([z0, x0, z1, x1], i) => { x.fillStyle = 'rgba(255,210,122,.8)'; for (let j = 1; j <= 6; j++) { const f = j / 6, z = z0 + (z1 - z0) * f, wx = x0 + (x1 - x0) * f; x.beginPath(); x.arc(sx(wx, z) * W2, (sy(z) - Math.sin(f * Math.PI) * .03 * ss(z) * (1 - i * .2)) * H2, 1.8 * dpr, 0, 6.3); x.fill(); } });
+        const end = hs[hs.length - 1] || [0, 0, 0, 0], ex = sx(end[3], end[2]), ey = sy(end[2]), ok = inMiddle(ex, ey);
+        x.strokeStyle = ok ? '#ffd27a' : 'rgba(255,255,255,.8)'; x.lineWidth = 2 * dpr; x.beginPath(); x.ellipse(ex * W2, ey * H2, 10 * dpr, 3.5 * dpr, 0, 0, 6.3); x.stroke();
+        say(ok ? '<b>Let go!</b>' : zOf(ey) < TZ - .4 ? 'pull back <b>further</b>' : zOf(ey) > TZ + .4 ? '<b>ease off</b> a little' : ex > TX0 ? 'slide a little <b>right</b>' : 'slide a little <b>left</b>', ok ? 'gold' : '');
       }
       stone(px, py, 1.5, 0, 0, tutor() ? 0 : .2 * k);
     }
     if (st === 'fly') {
       const t = (tm - fly.t0) / 1000; let acc = 0, done = true;
+      if (ev_ && ev_.kind === 'frog' && !fly.frog && t > .25) { fly.frog = tm; setTimeout(() => splash(sx(0, FZ), sy(FZ), ss(FZ) * 2.6, performance.now(), 14), 330); }
+      if (ev_ && ev_.kind === 'fish' && !fly.fish && t > fly.dur * .45) fly.fish = tm;
       for (let i = 0; i < fly.h.length; i++) { const [z0, x0, z1, x1, d] = fly.h[i], dur = .16 + .42 * Math.sqrt(d / fly.h[0][4]);
-        if (t < acc + dur) { const f = (t - acc) / dur, z = z0 + (z1 - z0) * f, wx = x0 + (x1 - x0) * f; stone(sx(wx, z), sy(z), 1.5 * ss(z) / ss(0) * .9 + .1, t * 22, Math.sin(f * Math.PI) * (.06 * d / fly.h[0][4] + .008) * ss(z), 0); done = false; break; }
+        if (t < acc + dur) { const f = (t - acc) / dur, z = z0 + (z1 - z0) * f, wx = x0 + (x1 - x0) * f; stone(sx(wx, z), sy(z), 1.5 * ss(z) + .1, t * 22, Math.sin(f * Math.PI) * (.06 * d / fly.h[0][4] + .008) * ss(z), 0); done = false; break; }
         acc += dur; if (fly.n <= i) { fly.n = i + 1; splash(sx(x1, z1), sy(z1), ss(z1) * 1.6, tm); } }
-      if (done) { st = 'rest'; const [, , z, wx] = fly.h[fly.h.length - 1] || [0, 0, 0, 0]; marks.push([sx(wx, z), sy(z)]); landed(z, wx); }
+      if (done) { st = 'rest'; const e = fly.h[fly.h.length - 1] || [0, 0, 0, 0]; const ex = sx(e[3], e[2]), ey = sy(e[2]); marks.push([ex, ey]); landed(ex, ey); }
     }
     if (app.querySelector('#pond') === c) requestAnimationFrame(frame);
   }
-  function landed(z, wx) {
-    const ok = Math.abs(z - TZ) < WIN_Z && Math.abs(wx - TX) < WIN_X; tries++; ev('throw', { try: tries, ok });
+  const zOf = ey => ((HY - HZ) / Math.max(.001, ey - HZ) - 1) / .9;
+  const inMiddle = (ex, ey) => ((ex - TX0) / RX) ** 2 + ((zOf(ey) - TZ) / .4) ** 2 <= 1;
+  const NAMES = { frog: 'Watch the frog.', wind: 'Feel the wind.', fish: 'Something’s under the water.' };
+  function landed(ex, ey) {
+    const ok = inMiddle(ex, ey); tries++; ev('throw', { try: tries, ok, lake: ev_ ? ev_.kind : 'calm' });
     if (ok) { say('<b>Right in the middle.</b>', 'gold big'); if (navigator.vibrate) navigator.vibrate([20, 60, 30]);
       S.won = true; S.skips = 5; S.left = MINUTES * 60; ev('won', { tries }); setTimeout(render, 1600); return; }
-    const off = z < TZ - WIN_Z ? 'A little short.' : z > TZ + WIN_Z ? 'A little far.' : wx > TX ? 'Just right of it.' : 'Just left of it.';
-    say(`${off} <span>${tries === 2 ? 'Now on your own. Throw again' : 'Throw again'}</span>`);
-    setTimeout(() => { st = 'ready'; }, 700);
+    const what = ev_ ? { frog: 'The frog got you. ', wind: 'The wind took it. ', fish: 'A fish bumped it on. ' }[ev_.kind] : '';
+    const off = zOf(ey) < TZ - .4 ? 'A little short.' : zOf(ey) > TZ + .4 ? 'A little far.' : ex > TX0 ? 'Just right of it.' : 'Just left of it.';
+    setTimeout(() => { pickNext(); const nxt = ev_ && !seen[ev_.kind] ? NAMES[ev_.kind] : null; if (ev_) seen[ev_.kind] = 1;
+      say(`${what}${off} <span>${tries === 2 ? 'Now the lake joins in.' : nxt || 'Throw again'}</span>`); if (tries === 2 && nxt) setTimeout(() => say(`<span>${nxt}</span>`), 1800);
+      st = 'ready'; }, 700);
   }
   const lake = app.querySelector('.lake');
   lake.addEventListener('pointerdown', e => { if (st !== 'ready' || e.target.closest('a,button')) return; e.preventDefault();
-    drag = { x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, t: performance.now() }; st = 'drag'; app.querySelector('.lake-words').classList.add('away');
+    drag = { x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 }; st = 'drag'; app.querySelector('.lake-words').classList.add('away');
     if (tutor()) say('now <b>pull back</b>'); else hint.className = 'hint'; try { lake.setPointerCapture(e.pointerId); } catch (_) {} });
   lake.addEventListener('pointermove', e => { if (st === 'drag') { drag.dx = e.clientX - drag.x0; drag.dy = e.clientY - drag.y0; } });
   const let_go = () => { if (st !== 'drag') return;
     if (drag.dy < innerHeight * .04) { st = 'ready'; shake = performance.now() + 500; say('<b>pull back</b> on the stone, then let go'); app.querySelector('.lake-words').classList.remove('away'); return; }
-    const p = plan(drag.dx, drag.dy); fly = { h: hops(p), t0: performance.now(), n: 0 }; st = 'fly'; hint.className = 'hint'; };
+    const h = hops(plan(drag.dx, drag.dy), ev_); let dur = 0; h.forEach(([, , , , d]) => { dur += .16 + .42 * Math.sqrt(d / h[0][4]); });
+    fly = { h, t0: performance.now(), n: 0, dur }; st = 'fly'; hint.className = 'hint'; };
   lake.addEventListener('pointerup', let_go); lake.addEventListener('pointercancel', let_go);
   lake.addEventListener('contextmenu', e => e.preventDefault());
-  game.go = () => { if (st !== 'ready') return; drag = { dx: 0, dy: innerHeight * .28 * .7 }; st = 'drag'; let_go(); };   // keyboard
+  game.go = () => { if (st !== 'ready') return; drag = { dx: 0, dy: innerHeight * .28 * .7 }; st = 'drag'; let_go(); };
+  game.dbg = () => ({ TX0, TY0, RX, RY, TZ, TX, ev: ev_, tries, st }); if (location.hostname === 'localhost') window.__game = game;
   say('<b>Press</b> the stone and <b>pull back</b>');
   requestAnimationFrame(frame);
 }
 function prize() {
-  const k = S.skips || 5, w = NUM[k];
   app.innerHTML = top() + `<section class="step prize">
     <div class="bigorb" aria-hidden="true"><b></b></div>
-    <span class="kick">${w[0].toUpperCase() + w.slice(1)} skips!</span>
-    <h1>You won ${w} minutes with <em>Mystica.</em></h1>
+    <span class="kick">Right in the middle!</span>
+    <h1>You won five minutes with <em>Mystica.</em></h1>
     <p class="lede">She’ll help you build the idea that won’t leave you alone.</p>
   </section>` + `<nav class="foot"><button class="btn back" type="button" data-a="again">${BACK}Back</button><button class="btn go" type="button" data-a="spend">Let’s go ${ARROW}</button></nav>`;
 }
