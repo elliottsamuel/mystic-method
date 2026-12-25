@@ -255,13 +255,9 @@ em{font-style:italic;color:var(--pink2)}
 .hint.big{top:38%;font-size:44px}
 
 .brand{touch-action:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
-.secret{position:fixed;z-index:50;left:16px;top:calc(var(--safe-t) - 130px);padding:16px 20px 12px;border-radius:0 0 20px 20px;min-width:220px;
-  background:rgba(18,15,43,.82);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,79,160,.45);border-top:0;color:#fff;
-  box-shadow:0 18px 40px -12px rgba(255,79,160,.5);transition:transform .55s cubic-bezier(.22,1.3,.36,1);display:grid;gap:3px}
-.secret.on{transform:translateY(130px)}
-.secret b{font:500 30px/1 var(--serif);color:var(--pink2)}
-.secret span{font-size:13px;color:rgba(255,255,255,.75)}
-.secret small{font:600 15px/1 var(--hand);color:var(--gold);margin-top:6px}
+.secret{position:fixed;z-index:50;left:24px;top:calc(var(--safe-t) + 56px);padding:4px 8px;border-radius:999px;background:rgba(11,8,32,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,134,192,.35);
+  font:500 10.5px/1 var(--sans);letter-spacing:.06em;color:rgba(255,248,238,.8);opacity:0;transform:translateY(-10px) scale(.9);transition:opacity .3s,transform .35s cubic-bezier(.3,1.5,.5,1);pointer-events:none;touch-action:none}
+.secret.on{opacity:1;transform:none}
 
 /* the call: Mystica’s face fills the screen behind the questions; the timer is big and clear */
 #call{position:fixed;inset:0;z-index:0;display:none;background:#120f2b}
