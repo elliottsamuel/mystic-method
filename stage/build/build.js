@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.28';
+const VERSION = '0.29';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -120,7 +120,7 @@ const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 /* ---------- first: Mystica tells you a story, comic-book style (draft words: Mystic shapes these) ---------- */
 const IX = [
-  { img: 'hello', cap: 'From Midlife Mystic', say: 'Hi. I’m <b>Mystica.</b>', sub: 'I’ve been hoping you’d find your way here.', you: 'Me? Why?' },
+  { img: 'hello', say: 'Hi. I’m <b>Mystica.</b>', sub: 'I’ve been hoping you’d find your way here.', you: 'Me? Why?' },
   { img: 'secret', say: 'Because of who you might be.', sub: 'Let me tell you a secret.', you: 'What is it?' },
   { img: 'stars', cap: 'A long time ago…', say: 'Some of the stars got curious about Earth.', you: 'Then what happened?', more: 'So they came down to see it up close.', you2: 'And then?' },
   { img: 'ordinary', cap: 'There was just one problem…', say: 'But they shined too bright for Earth.', you: 'What did they do?', more: 'So they dimmed their light to fit in. Jobs. Bills. Laundry.', you2: 'Sounds familiar…' },
@@ -170,7 +170,7 @@ function ixGo(d) { if (d < 0 && S.ib) { S.ib = 0; keep(); return render(); } con
 /* tap-first: answers to tap (Mystica fits them to what they’ve said); talking or typing only if they want */
 /* ---------- first: skip a stone into the middle circle. Pull back to aim and set power; let go to throw.
    After two learning throws the lake plays its part: a frog, the wind or a fish changes the throw, and each shows a tell first, so you aim for what’s coming ---------- */
-const LOGO = '<img class="lg-av" src="/img/brand-avatar.webp" alt="" width="34" height="34"><span class="lg-w">midlife <i>mystic</i></span>';
+const LOGO = '<span class="lg-from">from</span><img class="lg-av" src="/img/brand-avatar.webp" alt="" width="34" height="34"><span class="lg-w">midlife <i>mystic</i></span>';
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 function game() {
   app.innerHTML = `<section class="lake">
