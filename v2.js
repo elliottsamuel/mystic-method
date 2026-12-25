@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.47';
+const VERSION = 'v1.48';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples'];
@@ -1217,7 +1217,7 @@ const SLIDES = [
     <div class="wants">${SELF_AREAS.map(k => { const [n, d, ic] = AREAS[k - 1]; return `<button type="button" class="want clar area" data-tour="area" data-pos="${k}" style="--c:${COL[k]}"><i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><span><b>${n}</b><small>${d}</small></span><b class="go" aria-hidden="true">›</b></button>`; }).join('')}</div>
     <div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button></div>`,
   () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW2 })}</div>${circDia()}<small>The 5 circles</small><h1>Grow your whole life, <em>not just one part.</em></h1>
-    <p><span class="t-circ">${CIRC_LIVES[0]}</span> inside one of 5 circles of your life. The Mystic Method helps you grow a vision for all 5, so your whole life moves forward together.</p>${gBtns('Next')}`,
+    <p><span class="t-circ">${CIRC_LIVES[0]}</span> inside one of 5 circles. The Mystic Method helps you grow a vision for all 5, so your whole life moves forward together.</p>${gBtns('Next')}`,
   () => `<div class="bg"><div class="river-bg"></div></div><small>Who you’re becoming</small><h1>Who have you been, <em>and who are you becoming?</em></h1>
     <p>One of the hardest parts of growth can be letting go of who we used to be.</p>${gBtns('I know!')}`,
   pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-today.webp);--y:-70px"></div></div><small>Your old self</small><h1>Who have you <em>been?</em></h1>
@@ -1498,8 +1498,8 @@ function openTour(signed) {
     <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
     <p class="micnote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn" type="button" data-tour="signback">Back</button><button class="btn primary" type="submit">Send my link</button></div></form></section>`}`;
   $$('textarea', tour).forEach(grow);
-  buildSheet();
   tour.hidden = false; nav.hidden = true; fab.hidden = true; hdr.hidden = true; document.documentElement.classList.add('locked');
+  buildSheet();   // laid out once the welcome is showing, so on a computer the paintings are cut to its narrow column, not the whole window
   tourGo(0);
 }
 const tourLast = () => ADS + FLOW.length - 1;
