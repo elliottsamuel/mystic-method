@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.54';
+const VERSION = '0.58';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -43,6 +43,7 @@ const nm = t => String(t || '').replace(/\{n\}/g, esc(S.a.pname || 'them'));
 /* their face: the Meadow’s avatar maker, shared files (/learn/avatar-kit.js and /learn/avatar.js) */
 let pfMods = null; const pfLoad = () => pfMods || (pfMods = Promise.all([import('/learn/avatar-kit.js?v=5'), import('/learn/avatar.js?v=2')]).then(([k, m]) => ({ k, m })));
 const pfDraw = (k, m, x) => m.avatarSvg(k.face(x));
+setTimeout(() => { if (window.requestIdleCallback) requestIdleCallback(() => pfLoad().catch(() => {})); else pfLoad().catch(() => {}); }, 2500);
 const NAMES = ['Maya', 'Rosa', 'Dev', 'Grace', 'Marcus', 'Lena', 'Sam', 'Priya', 'Joe', 'Inés', 'Kofi', 'Ruth', 'Theo', 'Ana', 'Hiro', 'Nora', 'Leo', 'June'];
 /* the night sky behind everything: slow twinkling, now and then a shooting star */
 (() => { const c = document.getElementById('sky'), x = c.getContext('2d'); let st = [], sh = null, w, h; const dpr = Math.min(2, devicePixelRatio || 1);
@@ -130,7 +131,7 @@ function timeBadge() {
   document.querySelector('.tbadge')?.remove(); const m = Math.round(S.left / 60);
   const b = document.createElement('div'); b.className = 'tbadge'; b.setAttribute('role', 'dialog');
   b.innerHTML = `<div class="tb-in"><img src="/img/mystica-face.webp" alt=""><p class="tb-k">You have</p><b>${m} minutes</b>
-    <p class="tb-p">to talk with Mystica about a dream or a vision you’re excited about.</p><button class="btn go" type="button">Go ${ARROW}</button></div>`;
+    <p class="tb-p">Talk with Mystica about a dream or vision that’s been calling you.</p><button class="btn go" type="button">Go ${ARROW}</button></div>`;
   document.body.append(b);
   b.querySelector('button').onclick = () => { S.tbGo = S.tb; keep(); ev('call_go', { m });
     const t = document.querySelector('.mins'), r = t && t.getBoundingClientRect(), i = b.querySelector('.tb-in'), q = i.getBoundingClientRect();
@@ -152,16 +153,16 @@ const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 /* ---------- first: Mystica tells you a story, comic-book style (draft words: Mystic shapes these) ---------- */
 const IX = [
-  { img: 'hello', mouth: .5, say: 'Hi. I’m <b>Mystica.</b>', sub: 'I was hoping you’d find your way here.', you: 'Me? Why?' },
-  { img: 'secret', mouth: .41, say: 'Because of who you might be.', sub: 'Let me tell you a secret.', you: 'What is it?', more: 'While I tell you, do you want to hear my song?', song: true },
-  { img: 'stars', mouth: .7, cap: 'A long time ago…', say: 'Some distant stars got curious about Earth.', you: 'Then what happened?', more: 'They came down to see it up close.', you2: 'And then?' },
-  { img: 'squint', mouth: .7, cap: 'They ran into a problem…', say: 'To regular earthlings, their light was blinding.', you: 'What did they say?', side: ['Too much!', 'Too bright!', 'Tone it down!'], you2: 'Oh no. What did they do?' },
-  { img: 'ordinary', mouth: .7, say: 'They dimmed their light to fit in.', you: 'How?', more: 'Did what humans do. Jobs. Bills. Laundry.', you2: 'Sounds familiar…' },
-  { img: 'forgot', mouth: .7, cap: 'Over time…', say: 'Some of them forgot who they really were.', you: 'Did they ever remember?' },
-  { img: 'dream', mouth: .7, say: 'Many around the world are receiving transmissions as we speak.', you: 'Transmissions?', more: 'Like a forgotten dream that keeps calling you.', you2: 'Wait. I know that feeling.' },
-  { img: 'you', mouth: .455, say: 'I came to Earth to find the ones who are starting to remember. <b>Like you.</b>', you: 'Me?' },
-  { img: 'you', mouth: .455, ask: true, say: 'Is there a dream that’s been calling you?' },
-  { img: 'hello', mouth: .5, play: true },
+  { img: 'hello', mouth: .57, say: 'Hi. I’m <b>Mystica.</b>', sub: 'I was hoping you’d find your way here.', you: 'Me? Why?' },
+  { img: 'secret', mouth: .48, say: 'Because of who you might be.', sub: 'Let me tell you a secret.', you: 'What is it?', more: 'While I tell you, do you want to hear my song?', song: true },
+  { img: 'stars', mouth: .8, cap: 'A long time ago…', say: 'Some distant stars got curious about Earth.', you: 'Then what happened?', more: 'They came down to see it up close.', you2: 'And then?' },
+  { img: 'squint', mouth: .8, cap: 'They ran into a problem…', say: 'To regular earthlings, their light was blinding.', you: 'What did they say?', side: ['Too much!', 'Too bright!', 'Tone it down!'], you2: 'Oh no. What did they do?' },
+  { img: 'ordinary', mouth: .8, say: 'They dimmed their light to fit in.', you: 'How?', more: 'Did what humans do. Jobs. Bills. Laundry.', you2: 'Sounds familiar…' },
+  { img: 'forgot', mouth: .8, cap: 'Over time…', say: 'Some of them forgot who they really were.', you: 'Did they ever remember?' },
+  { img: 'dream', mouth: .8, say: 'Many around the world are receiving transmissions as we speak.', you: 'Transmissions?', more: 'Like a forgotten dream that keeps calling you.', you2: 'Wait. I know that feeling.' },
+  { img: 'you', mouth: .52, say: 'I came to Earth to find the ones who are starting to remember. <b>Like you.</b>', you: 'Me?' },
+  { img: 'you', mouth: .52, ask: true, say: 'Is there a dream that’s been calling you?' },
+  { img: 'hello', mouth: .57, play: true },
 ];
 const FX = ['iris', 'pop', 'wipe', 'slam', 'flip', 'glitch', 'spin', 'pop', 'iris', 'wipe', 'pop'];
 function intro() {
@@ -169,7 +170,7 @@ function intro() {
   app.innerHTML = `<section class="ix${p.play ? ' play' : ''}${pv ? ` fx-${ixDir < 0 ? 'back' : FX[i]}` : ''}" data-i="${i}">
     ${pv ? `<div class="ix-prev"><img src="/img/comic/${pv}.webp" alt="" draggable="false"></div>` : ''}<div class="ix-art"><img src="/img/comic/${p.img}.webp" alt="" draggable="false"></div><i class="ix-dots"></i>
     <div class="lake-top ix-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a></div>
-    ${p.play ? `<div class="ix-say play"><p class="ix-bub" data-mouth=".5">${S.dream === 'maybe' ? 'That’s how remembering starts.' : '<b>Great news!</b>'}<small>Here are 3 stars. Let’s play a little game.</small><span class="ix-stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span></p>
+    ${p.play ? `<div class="ix-say play"><p class="ix-bub" data-mouth=".57">${S.dream === 'maybe' ? 'That’s how remembering starts.' : '<b>Great news!</b>'}<small>Here are 3 stars. Let’s play a little game.</small><span class="ix-stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span></p>
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep go" type="button" data-a="ix-play">Let’s play ${ARROW}</button></span></div></div>`
     : `<div class="ix-say${p.ask ? ' ask' : ''}">${p.cap ? `<p class="ix-cap">${p.cap}</p>` : ''}<p class="ix-bub"${p.mouth ? ` data-mouth="${p.mouth}"` : ''}>${p.more && S.ib ? p.more : p.say}${p.sub && !(p.more && S.ib) ? `<small>${p.sub}</small>` : ''}</p>${p.side && S.ib ? shouts(p.side, true) : ''}
         <div class="ix-you">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : '<span></span>'}<span class="ix-reps">${p.song && S.ib ? `<button class="ix-rep soft" type="button" data-a="song-no">Not now</button><button class="ix-rep" type="button" data-a="song-yes">Yes, play it ♪</button>` : p.ask ? `<button class="ix-rep soft" type="button" data-a="ix-maybe">I’m not sure</button><button class="ix-rep" type="button" data-a="ix-yes">Yes, there is</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${(p.more || p.side) && S.ib ? p.you2 : p.you}</button>`}</span></div></div>`}
@@ -182,7 +183,7 @@ let ixBusy = false;
 IX.forEach(p => { const im = new Image(); im.src = `/img/comic/${p.img}.webp`; });
 /* a page's second beat, forward or back, happens in place: the balloon flips to the other words */
 /* the crowd shouts back: three separate shouts, each its own lettering, popping in one after another */
-const shouts = (list, still) => `<div class="ix-shouts${still ? ' still' : ''}" aria-live="polite">${list.map((t, i) => `<p class="ix-sh sh${i + 1}" style="--d:${still ? 0 : 120 + i * 420}ms">${t}</p>`).join('')}</div>`;
+const shouts = (list, still) => `<div class="ix-shouts${still ? ' still' : ''}" aria-live="polite">${list.map((t, i) => `<p class="ix-sh sh${i + 1}" style="--d:${still ? 0 : 120 + i * 420}ms"><span>${t}</span></p>`).join('')}</div>`;
 function ixBeat(on) { const p = IX[S.ip || 0], bub = app.querySelector('.ix-say .ix-bub'), b = app.querySelector('[data-a=ix-next]'), dir = on ? 1 : -1; S.ib = on ? 1 : 0; keep();
   if (p.more && bub) bub.animate([{ transform: 'none', opacity: 1 }, { transform: `rotateX(${80 * dir}deg) scale(.9)`, opacity: 0 }], { duration: 190, easing: 'ease-in' }).onfinish = () => {
     bub.innerHTML = on ? p.more : p.say + (p.sub ? `<small>${p.sub}</small>` : ''); fitInk();
@@ -380,15 +381,28 @@ function game() {
       if (!ok) { say(`${off} <span>Try again: the dots show where it’ll land.</span>`); setTimeout(() => { st = 'ready'; }, 700); return; }
       say('<b>That’s it!</b> <span>Now for real. No dots this time.</span>', 'gold'); phase = 'frog'; pickNext(); setTimeout(() => { st = 'ready'; }, 900); return;
     }
-    if (ok) { say('<b>Right in the middle!</b>', 'gold big'); mid.classList.add('hit'); if (navigator.vibrate) navigator.vibrate([20, 60, 30]);
-      S.won = true; S.skips = 5; S.left = MINUTES * 60; S.cap = S.left; keep(); ev('won', { tries }); setTimeout(badge, 900); return; }
-    left3--; if (left3 <= 0) { left3 = 3; setTimeout(() => say('<b>Here are 3 more stars.</b> <span>You’re getting closer.</span>'), 2600); } paintStars();
+    if (ok) { lake.classList.add('winning'); say('<b>Right in the middle!</b>', 'gold big'); mid.classList.add('hit'); if (navigator.vibrate) navigator.vibrate([20, 60, 30]);
+      S.won = true; S.skips = 5; S.left = MINUTES * 60; S.cap = S.left; keep(); ev('won', { tries }); setTimeout(badge, 1900); return; }
+    left3--; { const lost = starsEl.children[left3]; if (lost) { const r = lost.getBoundingClientRect(), f = document.createElement('i'); f.className = 'lk-fly'; f.textContent = '★'; f.style.left = r.left + 'px'; f.style.top = r.top + 'px'; document.body.append(f);   // the lost star flies off, so it’s clear
+        f.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(-6px,14px) scale(1.8)', opacity: 1, offset: .25 }, { transform: 'translate(40px,-90px) scale(.4) rotate(220deg)', opacity: 0 }], { duration: 1100, easing: 'cubic-bezier(.3,.7,.4,1)' }).onfinish = () => f.remove(); } }
+    paintStars(); if (left3 <= 0) { setTimeout(over, 1500); }
     if (phase === 'frog') { say('<b>Ha. A frog.</b> <span>Life throws things in your path. Allow for the unexpected.</span>'); phase = 'wind'; }
     else { say(`The wind took it. ${off} <span>Aim into it.</span>`); windStr = Math.max(.3, windStr - .15); }   // fair, not impossible: it eases each miss
     pickNext(); setTimeout(() => { st = 'ready'; if (phase === 'wind' && tries === 2) setTimeout(() => say('<span>Feel the wind.</span>'), 1600); }, 700);
   }
+  /* out of stars: game over, then another chance, and the three stars fill back up one by one */
+  function over() {
+    st = 'over'; sayN++; hint.className = 'hint'; ev('game_over'); if (navigator.vibrate) navigator.vibrate([30, 60, 30]);
+    lake.insertAdjacentHTML('beforeend', `<div class="lose" role="dialog" aria-label="Game over"><p class="lose-t">Game over</p><p class="lose-s">You’re out of stars. But here’s another chance.</p>
+      <div class="lose-st" aria-hidden="true"><i>★</i><i>★</i><i>★</i></div><button class="ix-rep" type="button">Try again ${ARROW}</button></div>`);
+    const L = lake.querySelector('.lose'); L.querySelector('button').onclick = () => { ev('game_retry');
+      L.querySelectorAll('.lose-st i').forEach((s2, k) => setTimeout(() => s2.classList.add('on'), k * 280));
+      setTimeout(() => { L.classList.add('out'); setTimeout(() => { L.remove(); left3 = 0; paintStars();
+        [0, 1, 2].forEach(k => setTimeout(() => { left3 = k + 1; paintStars(); const st2 = starsEl.children[k]; st2?.animate([{ transform: 'scale(.2) rotate(-60deg)' }, { transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, k * 260));
+        setTimeout(() => { st = 'ready'; say('<b>3 more stars.</b> <span>Feel the wind.</span>'); }, 900); }, 380); }, 1100); };
+  }
   const lake = app.querySelector('.lake');
-  lake.addEventListener('pointerdown', e => { if (st !== 'ready' || e.target.closest('a,button,.won')) return; e.preventDefault();
+  lake.addEventListener('pointerdown', e => { if (st !== 'ready' || e.target.closest('a,button,.won,.lose')) return; e.preventDefault();
     drag = { x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 }; st = 'drag'; app.querySelector('.lake-words').classList.add('away');
     if (tutor()) say('now <b>pull back</b>'); else (sayN++, hint.className = 'hint'); try { lake.setPointerCapture(e.pointerId); } catch (_) {} });
   lake.addEventListener('pointermove', e => { if (st === 'drag') { drag.dx = e.clientX - drag.x0; drag.dy = e.clientY - drag.y0; } });
@@ -401,7 +415,7 @@ function game() {
     fly = { h, t0: performance.now(), n: 0, dur, hit }; st = 'fly'; (sayN++, hint.className = 'hint'); };
   lake.addEventListener('pointerup', let_go); lake.addEventListener('pointercancel', let_go);
   lake.addEventListener('contextmenu', e => e.preventDefault());
-  game.go = () => { if (st !== 'ready') return; drag = { dx: 0, dy: innerHeight * .28 * .7 }; st = 'drag'; let_go(); };
+  game.go = (k = .7) => { if (st !== 'ready') return; drag = { dx: 0, dy: innerHeight * .28 * k }; st = 'drag'; let_go(); };
   game.dbg = () => ({ TX0, TY0, RX, RY, TZ, TX, ev: ev_, tries, st }); if (location.hostname === 'localhost') { window.__game = game; window.__S = S; window.__render = render; }
   say('<b>Press</b> the star and <b>pull back</b>');
   requestAnimationFrame(frame);
@@ -430,16 +444,18 @@ function badge(still) {
 function persona(i) {
   const q = Q[i];
   app.innerHTML = top(dots(i)) + `<section class="step persona">
-    <h2 class="q-h">${q.h}</h2>
-    <p class="q-sub">Make them up. Give them a face and a name, and they’ll start to feel real.</p>
+    <button class="q-back" type="button" data-a="back">${BACK}Back</button><h2 class="q-h">${q.h}</h2>
+    <p class="q-sub">Make them up. A name and a face, and they’ll start to feel real.</p>
+    <p class="pf-k">Give them a name</p>
+    <div class="pf-nrow"><label class="field pf-name"><input type="text" maxlength="40" placeholder="Their name" autocomplete="off" enterkeyhint="done" aria-label="Their name" value="${esc(S.a.pname || '')}"></label>
+      <button class="pf-b pf-pick" type="button" data-a="pf-namepick">Pick one</button></div>
+    <p class="note"></p>
+    <p class="pf-k">And a face</p>
     <div class="pf"><div class="pf-face" aria-hidden="true">${S.pfSvg || ''}</div>
       <div class="pf-btns"><button class="pf-b" type="button" data-a="pf-shuffle"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg>Surprise me</button>
         <button class="pf-b" type="button" data-a="pf-edit" aria-expanded="false">Change the look</button></div></div>
     <div class="pf-kit" hidden></div>
-    <label class="field pf-name"><input type="text" maxlength="40" placeholder="Their name" autocomplete="off" enterkeyhint="done" aria-label="Their name" value="${esc(S.a.pname || '')}"></label>
-    <button class="other" type="button" data-a="pf-namepick">Pick a name for me</button>
-    <p class="note"></p>
-  </section>` + foot('next');
+  </section>` + foot('next', false);
   const inp = app.querySelector('.pf-name input');
   inp.addEventListener('input', () => { S.a.pname = inp.value.trim(); app.querySelector('.field').classList.remove('bad'); app.querySelector('.note').classList.remove('on'); keep(); });
   app.querySelectorAll('.pf-b,.other,.btn').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
@@ -450,19 +466,19 @@ let pfCtl = null;
 function question(i) {
   const q = Q[i], v = S.a[q.k] || '', own = S.own === q.k;
   if (q.persona) return persona(i);
-  app.innerHTML = top(dots(i)) + `<section class="step">
-    <h2 class="q-h">${nm(q.h)}</h2>
+  app.innerHTML = top(dots(i)) + `<section class="step${own ? '' : ' nofoot'}">
+    <button class="q-back" type="button" data-a="back">${BACK}Back</button><h2 class="q-h">${nm(q.h)}</h2>
     ${q.tiles ? `<div class="tiles">${q.tiles.map(([t, ic], j) => `<button type="button" class="tile${t === v ? ' on' : ''}" data-pick="${esc(t)}" style="--d:${j * 70}ms"><i class="tic">${ICON[ic]}</i><b>${t}</b></button>`).join('')}</div>`
-      : `<div class="picks" aria-live="polite">${opts(q) ? picks(q, v) : '<p class="thinking" aria-label="Mystica is thinking"><i></i><i></i><i></i></p>'}</div>`}
+      : `<div class="picks" aria-live="polite">${opts(q) ? picks(q, v) : '<span class="pick-wait" aria-label="Mystica is thinking"><i></i><i></i><i></i></span>'}</div>`}
     <div class="mine"${own ? '' : ' hidden'}>
       ${canTalk ? `<button class="mic" type="button" data-a="mic">${MIC}<span>Say it</span></button>` : ''}
       <label class="field"><textarea rows="3" maxlength="600" placeholder="${canTalk ? 'or type it here' : nm(q.ph)}" aria-label="${esc(q.kick)}">${esc(own ? v : '')}</textarea></label>
       <p class="note"></p></div>
     ${own || q.tiles ? '' : `<button class="other" type="button" data-a="own">Something else? Say it your way</button>`}
-  </section>` + foot(own ? 'next' : null);
+  </section>` + (own ? foot('next', false) : '');
   const ta = app.querySelector('textarea');
   ta.addEventListener('input', () => { if (Math.random() < .35) sparkle(ta); app.querySelector('.field').classList.remove('bad'); app.querySelector('.note').classList.remove('on'); });
-  app.querySelectorAll('.pick,.tile,.mic,.other,.btn').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+  app.querySelectorAll('.pick,.tile,.mic,.other,.btn,.q-back').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
   if (!q.tiles && !opts(q)) loadOpts(i);
 }
 const ICON = {
@@ -528,7 +544,7 @@ const RV = s => [
 function reveal() {
   const P = RV(S.snap), i = Math.min(S.rv || 0, P.length - 1), p = P[i];
   app.innerHTML = top() + `<section class="rv">
-    <div class="ix-say">${p.face && S.pfSvg ? `<div class="rv-face" aria-hidden="true">${S.pfSvg}</div>` : ''}${p.tag ? `<p class="ix-cap">${p.tag}</p>` : ''}<p class="ix-bub" data-mouth=".46">${esc(curly(p.say))}${p.sub ? `<small>${esc(curly(p.sub))}</small>` : ''}</p>
+    <div class="ix-say">${p.face && S.pfSvg ? `<div class="rv-face" aria-hidden="true">${S.pfSvg}</div>` : ''}${p.tag ? `<p class="ix-cap">${p.tag}</p>` : ''}<p class="ix-bub" data-mouth=".52">${esc(curly(p.say))}${p.sub ? `<small>${esc(curly(p.sub))}</small>` : ''}</p>
       <div class="ix-you"><button class="ix-back" type="button" data-a="rv-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep" type="button" data-a="rv-next">${p.you}</button></span></div></div></section>`;
   if (i === 0) ev('reveal_start');
 }
@@ -678,7 +694,7 @@ app.addEventListener('click', e => {
   if (a === 'own') { S.own = Q[S.at - 1].k; question(S.at - 1); typeOn(); return; }
   if (a === 'next') {
     const i = S.at - 1, v = readQ(i);
-    if (!v) { const f = app.querySelector('.field'); f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); const n = app.querySelector('.note'); n.textContent = Q[i].need || 'A few words is plenty.'; n.classList.add('on'); return; }
+    if (!v) { const f = app.querySelector('.field'); f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); const n = app.querySelector('.note'); n.textContent = Q[i].need || 'A few words is plenty.'; n.classList.add('on'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     flyStar(app.querySelector('.field')); return advance(i);
   }
   if (a === 'retry') return making();

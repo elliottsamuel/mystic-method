@@ -743,7 +743,6 @@ body.has-mini .step,body.has-mini .call{padding-bottom:calc(var(--safe-b) + 120p
 .bm-go{display:block;padding:12px 18px;border-radius:999px;background:#ed248e;color:#fff;font:600 16px/1 var(--sans);text-decoration:none}
 .bm-x{display:block;margin:10px auto 0;border:0;background:none;color:rgba(254,241,248,.7);font:500 14px/1 var(--sans);padding:4px 10px;cursor:pointer}
 
-.ix-reps:has(.soft){flex-wrap:nowrap}.ix-reps:has(.soft) .ix-rep{padding:14px 15px 15px;font-size:17px}
 
 /* Starskip’s title arrives with the game, then steps aside */
 .sk-splash{position:absolute;left:50%;top:34%;width:min(84vw,380px);margin:0;transform:translate(-50%,-50%);z-index:6;pointer-events:none;animation:skSplash 2.4s cubic-bezier(.3,1.5,.5,1) both!important}
@@ -764,3 +763,59 @@ body.has-mini .step,body.has-mini .call{padding-bottom:calc(var(--safe-b) + 120p
 /* the wind tag sits under your stars, clear of the words */
 .lk-wind{left:auto;right:16px;top:calc(var(--safe-t) + 100px);transform:none}
 .lake:has(.won) .lk-wind,.lake:has(.won) .lk-mid{display:none}
+
+/* out of stars */
+.lose{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 28px;background:radial-gradient(60% 45% at 50% 45%,rgba(79,41,124,.55),rgba(11,8,32,.85));text-align:center;animation:fadeIn .35s both}
+.lose.out{opacity:0;transition:opacity .35s}
+.lose-t{margin:0;font:400 clamp(54px,16vw,76px)/1 "Bangers","Impact",sans-serif;letter-spacing:.04em;color:#ed248e;-webkit-text-stroke:2px #0b0820;text-shadow:5px 5px 0 #0b0820;transform:rotate(-3deg);animation:ixpop .6s cubic-bezier(.3,1.6,.5,1) both}
+.lose-s{margin:14px 0 18px;font:400 clamp(21px,5.8vw,26px)/1.25 var(--serif);color:#fef1f8;text-wrap:balance;animation:fadeIn .5s .35s both}
+.lose-st{display:flex;gap:10px;margin:0 0 24px;animation:fadeIn .5s .5s both}
+.lose-st i{font-style:normal;font-size:44px;line-height:1;color:rgba(254,241,248,.18);-webkit-text-stroke:1.5px rgba(254,241,248,.4);transition:color .3s,transform .4s cubic-bezier(.3,1.7,.5,1)}
+.lose-st i.on{color:#f4ec4b;-webkit-text-stroke:1.5px #0b0820;text-shadow:3px 3px 0 #0b0820,0 0 18px rgba(244,236,75,.6);transform:scale(1.2)}
+.lose .ix-rep{animation:ixyou .55s .7s cubic-bezier(.3,1.6,.5,1) both}
+
+.tb-in .btn.go{height:56px!important;min-height:56px!important;padding:0 20px!important;font-size:19px!important;display:flex!important;align-items:center;justify-content:center}
+/* winning: the moment first, then the prize */
+.lake.winning .lake-words,.lake.winning .lk-stars,.lake.winning .lk-wind,.lake.winning .lk-back{opacity:0!important;transition:opacity .4s}
+.lake.winning .lk-mid{animation:none;transform:translate(-50%,-190%) scale(1.3);transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.lake:has(.won) .hint{opacity:0!important}
+
+/* questions: Back sits above the headline; the words and answers settle low, so more of her shows */
+.q-back{display:inline-flex;align-items:center;gap:6px;margin:0 0 14px;padding:8px 14px 8px 10px;border-radius:999px;border:1px solid rgba(254,241,248,.3);background:rgba(18,15,43,.55);color:#fef1f8;font:500 14px/1 var(--sans);cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.q-back svg{width:14px;height:14px}
+body.oncall .step{display:flex;flex-direction:column;justify-content:flex-end;min-height:100dvh;box-sizing:border-box;padding-top:calc(var(--safe-t) + 90px)}
+body.oncall .step .q-back{align-self:flex-start}
+body.oncall .step.nofoot{padding-bottom:calc(var(--safe-b) + 26px)}
+body.oncall.has-mini .step.nofoot{padding-bottom:calc(var(--safe-b) + 74px)}
+.foot:empty{display:none}
+
+/* persona page */
+.persona .q-h,.persona .q-sub{text-wrap:pretty;max-width:none}
+.pf-k{margin:4px 0 8px;font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#f4ec4b}
+.pf-nrow{display:flex;gap:10px;align-items:stretch}
+.pf-nrow .pf-name{flex:1;min-width:0}
+.pf-pick{flex:none;height:52px;box-sizing:border-box}
+.persona .note{margin:6px 0 10px}
+.persona .pf{margin-top:2px}
+/* answers on their way: three soft placeholders where they’ll land */
+.pick-wait{display:grid;gap:10px}
+.pick-wait i{display:block;height:54px;border-radius:16px;background:linear-gradient(100deg,rgba(254,241,248,.06) 30%,rgba(254,241,248,.18) 50%,rgba(254,241,248,.06) 70%) 0 0/300% 100%;border:1px solid rgba(254,241,248,.12);animation:waitShine 1.4s linear infinite}
+.pick-wait i:nth-child(2){width:86%;animation-delay:.15s}.pick-wait i:nth-child(3){width:72%;animation-delay:.3s}
+@keyframes waitShine{from{background-position:100% 0}to{background-position:0 0}}
+/* game over and the win: nothing else competes */
+.lake:has(.lose) .lk-mid,.lake:has(.lose) .lake-words,.lake:has(.lose) .lk-wind{opacity:0!important}
+.lake.winning .lk-mid{opacity:0!important;transform:translate(-50%,-190%)}
+
+/* the song question: answers the same size as every other reply; Back tucks to an arrow to make room */
+.ix-reps:has(.soft[data-a=song-no]){flex-wrap:nowrap}
+.ix-reps:has(.soft[data-a=song-no]) .ix-rep{padding:17px 18px 18px}
+.ix-you:has([data-a=song-no]) .ix-back{font-size:0;gap:0;padding:10px;min-width:0}
+.ix-you:has([data-a=song-no]) .ix-back svg{margin:0}
+/* shouts, take two: hand-lettered, a burst with an inked edge, and a stamped box */
+.ix-sh.sh1{padding:0;background:none;border:0;border-radius:0;box-shadow:none;font:700 38px/1 var(--hand);color:#fff;-webkit-text-stroke:1.5px #0b0820;text-shadow:3px 3px 0 #0b0820;left:4%;top:4px}
+.ix-sh.sh2{padding:0;background:none;clip-path:none;-webkit-text-stroke:0;filter:drop-shadow(2.5px 0 0 #0b0820) drop-shadow(-2.5px 0 0 #0b0820) drop-shadow(0 2.5px 0 #0b0820) drop-shadow(0 -2.5px 0 #0b0820) drop-shadow(4px 4px 0 #0b0820)}
+.ix-sh.sh2 span{display:block;padding:18px 24px;background:#f4ec4b;color:#ed248e;-webkit-text-stroke:1.2px #0b0820;clip-path:polygon(0 18%,12% 22%,8% 0,28% 14%,40% 0,50% 16%,64% 2%,70% 18%,90% 4%,88% 24%,100% 28%,92% 46%,100% 62%,88% 70%,96% 92%,74% 82%,66% 100%,52% 84%,38% 100%,30% 82%,10% 96%,14% 74%,0 70%,8% 50%)}
+
+.lk-fly{position:fixed;z-index:30;font-style:normal;font-size:22px;line-height:1;color:#f4ec4b;text-shadow:0 0 14px rgba(244,236,75,.9),2px 2px 0 #0b0820;pointer-events:none}
+body.oncall .step>*{flex-shrink:0}
+.persona .pf-face{width:100px;height:100px}
