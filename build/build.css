@@ -624,7 +624,7 @@ body.oncall .top>.brand{top:calc(var(--safe-t) + 14px)}
 .ix-say .ix-bub::after{content:"";left:auto;right:20%;top:-36px;width:34px;height:40px;margin:0;border:0!important;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2040%22%3E%3Cpath%20d%3D%22M3%2040%20L22%202%20L33%2040%20Z%22%20fill%3D%22%23fef1f8%22/%3E%3Cpath%20d%3D%22M3%2034%20L22%202%20L33%2034%22%20fill%3D%22none%22%20stroke%3D%22%230b0820%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") no-repeat 0 0/100% 100%!important;transform:none;clip-path:none;filter:none;z-index:1}
 .ix-say.play .ix-bub::after{right:24%}
 .ix-rep{border-radius:16px}
-.ix-rep::after{content:"";display:block!important;position:absolute;right:14px;bottom:-27px;width:30px;height:30px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M2%200%20L30%2030%20L22%200%20Z%22%20fill%3D%22%23ed248e%22/%3E%3Cpath%20d%3D%22M8%202%20L30%2030%20L22%202%22%20fill%3D%22none%22%20stroke%3D%22%230b0820%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") no-repeat 0 0/100% 100%;z-index:1;pointer-events:none}
+.ix-rep::after{content:"";display:block!important;position:absolute;right:14px;bottom:-27px;width:30px;height:30px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M6.4%200%20L30%2030%20L22%200%20Z%22%20fill%3D%22%23ed248e%22/%3E%3Cpath%20d%3D%22M8%202%20L30%2030%20L22%202%22%20fill%3D%22none%22%20stroke%3D%22%230b0820%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") no-repeat 0 0/100% 100%;z-index:1;pointer-events:none}
 .ix-rep.soft::after{display:none!important}
 .ix-you{margin-top:26px;margin-bottom:14px}
 
@@ -1177,3 +1177,6 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 
 /* the triangles sit into the bubble’s border, no gap under their lines */
 .ix-say .ix-bub::after{top:-33px}
+
+/* the door slide: only the second reply keeps its tail */
+.ix-doors .ix-rep:first-child::after{display:none!important}
