@@ -203,8 +203,12 @@
       : opts.mode === 'old' ? 'Who we’ve been can be tender. Want to talk it through? Two minutes.'
       : 'Want to dream it out loud with me? Two minutes.';
     const soft = heavy.length ? ' We’ll go gently.' : '';
-    el = document.createElement('div'); el.className = 'mm-moment' + (opts.mode === 'talk' ? ' drawer' : ''); el.dataset.s = opts.intro ? 'hello' : 'talk';   // straight into the conversation unless the place asks for her intro
-    el.innerHTML = `<div class="mc-bg"></div>
+    el = document.createElement('div'); el.className = 'mm-moment' + (opts.mode === 'talk' ? ' drawer mm-look' : ''); el.dataset.s = opts.intro ? 'hello' : 'talk';   // straight into the conversation unless the place asks for her intro
+    /* in the companion drawer she’s there in person, as on the Mystica page: her face, moving (a still of her if they’d rather less motion) */
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches, img = opts.img || 'img/';
+    const her = opts.mode === 'talk' ? (still ? `<img class="mm-her" src="${img}mystica-call.webp" alt="" aria-hidden="true">`
+      : `<video class="mm-her" src="${img}mystica-call.mp4" poster="${img}mystica-call.webp" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>`) : '';
+    el.innerHTML = `<div class="mc-bg">${her}</div>
       <div class="mc-top">${opts.mode === 'talk' ? '<i class="mc-grip" aria-hidden="true"></i>' : ''}<button class="mc-back" type="button" data-mm="close">${opts.mode === 'talk' ? 'Close' : 'Back'}</button></div>
       <section class="mm-hello">
         <div class="mc-orb"><i class="mc-ring r3"></i><i class="mc-ring r2"></i><i class="mc-ring"></i><i class="mc-core"></i></div>
