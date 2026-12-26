@@ -1709,3 +1709,6 @@ html.self-was #hero>svg{filter:saturate(.55) brightness(.8)}
 .keep-file{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0 10px;padding:14px;border-radius:16px;border:1px dashed rgba(255,255,255,.25);color:var(--soft);font-size:15px;cursor:pointer}
 .keep-file input{position:absolute;opacity:0;width:1px;height:1px}
 .keep-fname{color:var(--faint);font-size:13px}
+/* v1.79: Safari squeezes the header’s view-change snapshot to its box, and the drop shadow spilling past both sides made the paper
+   narrower with dark strips beside it. Clip the header to its own width (the shadow below still shows), so nothing spills sideways. */
+#hdr,#hdr.solid{clip-path:inset(0 0 -40px 0)}
