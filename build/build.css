@@ -972,3 +972,4 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 /* the waiting dots sit centered under her words */
 .rv .ix-bub .thinking{display:flex;justify-content:center;width:100%}
 .pitch-card.bill .pc-sub{margin:0 auto;max-width:30ch;font:400 18px/1.4 var(--sans);color:rgba(254,241,248,.88);text-wrap:balance}
+.ix-say.play .ix-bub{margin-bottom:96px}
