@@ -3,30 +3,29 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.136';
-const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
+const VERSION = '0.137';
+/* Mystica herself (the conversation engine, the shared balance of minutes, her clock, paying and the mic) lives in the
+   shared core, /mystica-core/core.js, the same one the Mystic Method app uses. This page is her full builder flow and its look. */
+const MC = window.MysticaCore;
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
 const MLAM = 'https://marketlikeamystic.com/';
-const MINUTES = 3, PAID_MINUTES = 25;   // three for winning Starskip, twenty-five for $5
+const MINUTES = MC.config.freeMinutes, PAID_MINUTES = MC.config.paidMinutes;   // three for winning Starskip, twenty-five for $5
 const KEY = 'mm-build';
 const app = document.getElementById('app');
 const S = Object.assign({ at: 1, a: {}, snap: null, path: null, chat: [], left: 0, won: false, seen: false, paid: false }, JSON.parse(localStorage.getItem(KEY) || '{}'));
 const keep = () => localStorage.setItem(KEY, JSON.stringify(S));
+MC.balance.attach(S, keep);   // her minutes are the shared balance: the core reads and writes them here, and they’re saved with the rest
 /* where they came from, first touch only: the campaign and source from the link (?utm_campaign=…&utm_source=…), else the app whose in-app browser opened it (TikTok, Instagram, Threads), else the site that sent them */
 if (!S.src) { const u = new URLSearchParams(location.search), r = document.referrer && new URL(document.referrer).hostname;
   S.src = { c: (u.get('utm_campaign') || '').slice(0, 60), s: (u.get('utm_source') || (/musical_ly|Bytedance|TikTok/i.test(navigator.userAgent) ? 'tiktok' : /Instagram/.test(navigator.userAgent) ? 'instagram' : /Barcelona|Threads/.test(navigator.userAgent) ? 'threads' : '') || (r && r !== location.hostname ? r : '') || 'direct').slice(0, 60) }; keep(); }
 /* a few things about who they are, for their Kit profile (choices they tapped, never their written words) */
 const profile = () => ({ mystica_door: S.a.door === 'have' ? 'Doing more with what I’ve built' : S.a.door === 'new' ? 'Something new I’m dreaming up' : '', mystica_built: S.a.kind || '', campaign: S.src.c, traffic_source: S.src.s });
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const curly = s => String(s ?? '').replace(/(^|[\s(“])'/g, '$1‘').replace(/'/g, '’').replace(/(^|[\s(‘])"/g, '$1“').replace(/"/g, '”');
+const { esc, curly, mmss } = MC;
 const STAR = '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5z" fill="currentColor"/><circle cx="19.5" cy="18.5" r="1.4" fill="currentColor"/></svg>';
 const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-async function ask(mode, extra = {}) {
-  const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode, a: { ...S.a, idea: [S.a.kind, S.a.idea].filter(Boolean).join(': ') }, ...extra }) });
-  const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || r.status); return j;
-}
+const theirs = () => ({ ...S.a, idea: [S.a.kind, S.a.idea].filter(Boolean).join(': ') });
+const ask = (mode, extra = {}) => MC.ask(mode, { a: theirs(), ...extra });
 /* a little tracking, never their words */
 const ev = (name, props = {}) => { try { fetch(`${SB}/rest/v1/app_events`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ visit: S.vid || (S.vid = Math.random().toString(36).slice(2, 12), keep(), S.vid), event: 'build_' + name, props: { ...props, c: S.src?.c || undefined, s: S.src?.s }, version: VERSION, device: /Mobi/.test(navigator.userAgent) ? 'phone' : 'desktop' }) }).catch(() => {}); } catch (e) {} };
 
@@ -195,7 +194,7 @@ function welcome() {
 }
 
 const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+const canTalk = MC.mic.can;
 /* ---------- first: Mystica tells you a story, comic-book style (draft words: Mystic shapes these) ---------- */
 const IX = [
   { img: 'hello', mouth: .57, say: 'Hi. I’m <b>Mystica.</b>', sub: 'I was hoping you’d find your way here.', you: 'Me? Why?' },
@@ -470,7 +469,7 @@ function game() {
       say('<b>That’s it!</b> <span>Now for real. No dots this time.</span>', 'gold'); phase = 'frog'; setTimeout(showStars, 700); setTimeout(() => lake.classList.add('playing'), 1400); pickNext(); setTimeout(() => { st = 'ready'; }, 900); return;
     }
     if (ok) { lake.classList.add('winning', 'flash'); setTimeout(() => lake.classList.remove('flash'), 700); say('<b>Right in the middle!</b>', 'gold big'); mid.classList.add('hit'); if (navigator.vibrate) navigator.vibrate([20, 60, 30]);
-      S.won = true; S.skips = 5; S.left = MINUTES * 60; S.cap = S.left; keep(); ev('won', { tries }); setTimeout(badge, 1900); return; }
+      S.won = true; S.skips = 5; MC.balance.grant(MINUTES * 60); ev('won', { tries }); setTimeout(badge, 1900); return; }
     left3--; { const lost = starsEl.children[left3]; if (lost) { const r = lost.getBoundingClientRect(), f = document.createElement('i'); f.className = 'lk-fly'; f.textContent = '★'; f.style.left = r.left + 'px'; f.style.top = r.top + 'px'; document.body.append(f);   // the lost star flies off, so it’s clear
         f.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(-10px,-12px) scale(2.2)', opacity: 1, offset: .2 }, { transform: 'translate(10px,40px) scale(2) rotate(90deg)', opacity: 1, offset: .45 }, { transform: 'translate(60px,240px) scale(1.2) rotate(320deg)', opacity: 0 }], { duration: 1400, easing: 'cubic-bezier(.45,0,.8,.6)' }).onfinish = () => f.remove(); } }
     paintStars(); if (left3 <= 0) { st = 'over'; say(`${off} <span>That was your last star.</span>`); setTimeout(over, 1500); return; }
@@ -660,16 +659,14 @@ function listen() {
   const paint = () => { const all = (said + ' ' + live).trim(); if (!all) return;
     txt.innerHTML = esc(curly(said)) + (live ? ` <span class="talk-live">${esc(curly(live))}</span>` : '');
     const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80; txt.style.fontSize = Math.max(26, Math.min(48, 48 - all.length / 9)) + 'px'; if (near) box.scrollTop = box.scrollHeight; };
-  const R = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const go = () => { rec = new R(); rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = true;
-    rec.onresult = e => { live = ''; for (let k = e.resultIndex; k < e.results.length; k++) { const r = e.results[k]; if (r.isFinal) said = (said + ' ' + r[0].transcript).trim(); else live += r[0].transcript; } lastSaid = Date.now(); const f = e.results[e.results.length - 1]; if (f && f.isFinal) { finals++; react(finals % 3 === 0); } else if (Math.random() < .12) react(false); paint(); };
-    rec.onend = () => { rec = null; if (open) { try { go(); } catch (_) {} } };   // phones stop listening after a pause: keep going until they tap done
-    rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { open = false; close(); } };
-    rec.start(); };
-  const close = () => { open = false; if (rec) { try { rec.stop(); } catch (_) {} rec = null; } ov.classList.remove('on'); setTimeout(() => ov.remove(), 300); song.unhush(); };
+  const go = () => { const ctl = MC.mic.listen({ lang: 'en-US', keep: true,   // phones stop listening after a pause: keep going until they tap done
+      onResult: e => { live = ''; for (let k = e.resultIndex; k < e.results.length; k++) { const r = e.results[k]; if (r.isFinal) said = (said + ' ' + r[0].transcript).trim(); else live += r[0].transcript; } lastSaid = Date.now(); const f = e.results[e.results.length - 1]; if (f && f.isFinal) { finals++; react(finals % 3 === 0); } else if (Math.random() < .12) react(false); paint(); },
+      onDenied: () => { open = false; close(); } });
+    rec = { stop: () => { ctl.stop(); rec = null; } }; };
+  const close = () => { open = false; if (rec) rec.stop(); ov.classList.remove('on'); setTimeout(() => ov.remove(), 300); song.unhush(); };
   ov.querySelector('.talk-x').onclick = () => { ev('mic_back'); close(); };
   ov.querySelector('.talk-done').onclick = async () => {
-    const raw = (said + ' ' + live).trim(); const btn = ov.querySelector('.talk-done'); open = false; if (rec) { try { rec.stop(); } catch (_) {} }
+    const raw = (said + ' ' + live).trim(); const btn = ov.querySelector('.talk-done'); open = false; if (rec) rec.stop();
     song.unhush();   // straight away, inside the tap: phones only let the song restart from a tap
     if (!raw) return close();
     btn.disabled = true; btn.querySelector('span').textContent = 'Tidying it up…'; ov.querySelector('.talk-dot').classList.add('off');
@@ -854,15 +851,14 @@ function meet() {
   ev('meet_seen');
 }
 /* they’d like to hear more: opt them in on Kit with the MLAM call interest tag */
-const interest = (email, what, more) => fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'interest', email, what, fields: { ...profile(), ...(more || {}) } }) }).then(r => r.ok).catch(() => false);
+const interest = (email, what, more) => MC.post('interest', { email, what, fields: { ...profile(), ...(more || {}) } }).then(r => r.ok).catch(() => false);
 function meetAnswer(yes) {
   if (yes && S.email) interest(S.email);
   ev(yes ? 'meet_yes' : 'meet_no'); S.meet = yes ? 'yes' : 'no'; render();
 }
 
 /* ---------- paid: five minutes with Mystica ---------- */
-let clock = 0, lastAct = Date.now(), busy = false;
-const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+let busy = false;
 /* the 25 minutes: step 1 until their destination is vivid, then step 2 as play (ways it could happen if anything were possible).
    Along the way: a quick “is this helping?”, and once they’re dreaming up ways, the year with Mystica. (Draft words for Mystic to change.) */
 const SUBSTACK = window.BUILD_SUBSTACK || '', YEAR = window.BUILD_YEAR || '';
@@ -870,8 +866,7 @@ const SUBSTACK = window.BUILD_SUBSTACK || '', YEAR = window.BUILD_YEAR || '';
 const sbc = window.supabase ? window.supabase.createClient(SB, SB_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } }) : null;
 async function keepTo(kind, email) {
   S.email = email; S.vid = S.vid || Math.random().toString(36).slice(2, 12); S.savedAt = Date.now(); keep();
-  const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: kind === 'report' ? 'strategy' : 'save', email, visit: S.vid,
-    a: { ...S.a, idea: [S.a.kind, S.a.idea].filter(Boolean).join(': ') }, snapshot: S.snap, messages: S.chat, commit: S.commit || '', session: S }) });
+  const r = await MC.post(kind === 'report' ? 'strategy' : 'save', { email, visit: S.vid, a: theirs(), snapshot: S.snap, messages: S.chat, commit: S.commit || '', session: S });
   if (!r.ok) throw new Error('save');
   if (S.acct && S.acct.toLowerCase() === email.toLowerCase()) return 'in';
   if (!sbc) throw new Error('auth');
@@ -880,14 +875,9 @@ async function keepTo(kind, email) {
   return 'sent';
 }
 /* a thank-you for feedback: 5 more minutes with Mystica, once */
-function bonus() { if (S.bonus || !S.paidId) return false; S.bonus = 1; S.left += 300; S.cap = (S.cap || 0) + 300; S.bonusNote = true; ev('bonus'); keep(); return true; }
+function bonus() { if (!MC.balance.bonus()) return false; S.bonusNote = true; ev('bonus'); keep(); return true; }
 /* they can buy several 25-minute sessions at once: the Stripe webhook records how many, and the rest of the minutes are added here */
-function checkQty(n = 0) { if (!S.paidId || S.qtyDone || !/^cs_/.test(S.paidId)) return;
-  fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'paid', sid: S.paidId }) }).then(r => r.json()).then(j => {
-    if (!j.found) { if (n < 8) setTimeout(() => checkQty(n + 1), 2500); return; }
-    S.qtyDone = true; const q = Math.min(10, Math.max(1, j.quantity | 0));
-    if (q > 1) { S.left += (q - 1) * PAID_MINUTES * 60; S.cap = (S.cap || 0) + (q - 1) * PAID_MINUTES * 60; ev('paid_qty', { q }); }
-    keep(); render(); runClock(); }).catch(() => {}); }
+function checkQty() { MC.balance.checkQty(q => { if (q > 1) ev('paid_qty', { q }); render(); runClock(); }); }
 function keepSheet(kind) {
   const rp = kind === 'report';
   return `<div class="tk-sheet ks-${kind}" hidden><div class="tk-in year-offer">
@@ -975,19 +965,15 @@ function paid() {
   if (!out && !last && !busy) send('I’m back. Let’s keep getting clear.', true);
 }
 /* the minutes run while they’re answering or talking with Mystica (never while she’s writing their snapshot) */
-function runClock() { clearInterval(clock); if (S.won && S.seen && S.left > 0 && (S.paid || S.at <= STEPS || !S.rvDone) && S.tb && S.tbGo === S.tb) clock = setInterval(tickClock, 1000); }
-/* the minutes count while they’re here and engaged (or Mystica is answering); they rest when the page is away or idle */
-function tickClock() {
-  if (document.hidden || (!busy && Date.now() - lastAct > 45000)) return;
-  S.left = Math.max(0, S.left - 1); keep();
-  document.querySelectorAll('.mins').forEach(el => { el.textContent = S.left > 0 ? mmss(S.left) : 'Time’s up'; el.classList.toggle('low', S.left < 60); });
-  if (S.left <= 0 && !busy) { clearInterval(clock); ev('minutes_out', { paid: !!S.paidId }); if (S.paid || S.at <= STEPS || (S.snap && !S.rvDone)) render(); }
-}
-['pointerdown', 'keydown', 'scroll'].forEach(e => addEventListener(e, () => lastAct = Date.now(), { passive: true }));
+/* the minutes count while they’re here and engaged (or Mystica is answering); they rest when the page is away or idle (the clock is the core’s) */
+function runClock() { if (S.won && S.seen && S.left > 0 && (S.paid || S.at <= STEPS || !S.rvDone) && S.tb && S.tbGo === S.tb) MC.clock.run('build', { idleMs: 45000, busy: () => busy,
+    paint: left => document.querySelectorAll('.mins').forEach(el => { el.textContent = left > 0 ? mmss(left) : 'Time’s up'; el.classList.toggle('low', left < 60); }),
+    out: () => { ev('minutes_out', { paid: !!S.paidId }); if (S.paid || S.at <= STEPS || (S.snap && !S.rvDone)) render(); } });
+  else MC.clock.stop('build'); }
 async function send(text, quiet) {
   if (!text || busy || S.left <= 0) return;
   busy = true; S.chat.push({ role: 'user', text }); S.topts = []; if (!quiet) render(); else setTimeout(render);
-  try { S.bonusNote = false; const j = await ask('coach', { snapshot: S.snap, messages: S.chat, left: S.left }); S.chat.push({ role: 'assistant', text: curly(j.say) }); S.topts = (j.options || []).map(curly);
+  try { S.bonusNote = false; const j = await MC.turn('coach', { a: theirs(), snapshot: S.snap, messages: S.chat, left: S.left }); S.chat.push({ role: 'assistant', text: j.say }); S.topts = j.options || [];
     if (j.stage === 'ways') { if (S.stage !== 'ways') ev('stage_ways', { min: Math.round((S.cap - S.left) / 60) }); S.stage = 'ways'; S.nWays = (S.nWays || 0) + 1; } }
   catch (e) { S.chat.pop(); S.chat.push({ role: 'assistant', text: 'I lost the thread for a second. Try again?' }); }
   busy = false; render();
@@ -1049,7 +1035,7 @@ app.addEventListener('click', e => {
   if (a === 'throw') return game.go && game.go();
   if (a === 'retry') return game.retry && game.retry();
   if (a === 'keep') return game.keep && game.keep();
-  if (a === 'again') { S.won = false; S.left = 0; return render(); }
+  if (a === 'again') { S.won = false; MC.balance.set(0); return render(); }
   if (a === 'spend') { S.seen = true; S.at = S.a.door ? 2 : 1; ev('spend'); return render(); }
   if (a === 'mic') return listen();
   if (a === 'pf-shuffle') { pfLoad().then(({ k }) => { S.pface = k.shuffle(); pfPaint(); pfCtl?.set(S.pface); const f = app.querySelector('.pf-face'); f?.animate([{ transform: 'scale(.85) rotate(-6deg)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }); ev('persona_shuffle'); return; }
@@ -1065,7 +1051,7 @@ app.addEventListener('click', e => {
     flyStar(app.querySelector('.field') || app.querySelector('.pf-face') || app.querySelector('.btn.go')); return advance(i);
   }
   if (a === 'retry') return making();
-  if (a === 'pay') { ev('pay_tap'); if (!PAY) return; if (!window.open(PAY, '_blank')) location.href = PAY; return; }   // a new tab, so her song keeps playing here
+  if (a === 'pay') { ev('pay_tap'); return MC.pay.open(); }   // a new tab, so her song keeps playing here
   if (a === 'end-share') { const box = b.closest('.fb'), t = box.querySelector('textarea').value.trim(), may = box.querySelector('.fb-chk input').checked, nm = box.querySelector('.fb-name input').value.trim();
     if (!t) { const n = box.querySelector('.note'); n.textContent = 'Write a few words, or tap Skip.'; n.classList.add('on'); return; }
     fbSave('share', may ? 'testimonial' : 'private', t, { name: nm || null, may_share: may }); ev('shared', { testimonial: may }); S.endStep = 'commit'; bonus(); keep(); render(); runClock(); return; }
@@ -1073,7 +1059,7 @@ app.addEventListener('click', e => {
     if (!t) { const n = box.querySelector('.note'); n.textContent = 'Write a few words, or tap Skip.'; n.classList.add('on'); return; }
     S.commit = t; fbSave('commit', null, t); ev('committed'); S.endStep = 'rate'; keep(); render(); return; }
   if (a === 'end-skip') { ev('end_skip', { k: b.dataset.k }); S.endStep = b.dataset.k === 'share' ? 'commit' : 'rate'; keep(); render(); return; }
-  if (a === 'fb-more') { S.more = true; S.left += PAID_MINUTES * 60; S.cap = (S.cap || 0) + PAID_MINUTES * 60; ev('more_time'); fbSave('more_time', 'yes'); keep(); render(); runClock(); return; }
+  if (a === 'fb-more') { S.more = true; MC.balance.add(PAID_MINUTES * 60); ev('more_time'); fbSave('more_time', 'yes'); keep(); render(); runClock(); return; }
   if (a === 'fb-more-no') { ev('more_time_no'); fbSave('more_time', 'no'); b.closest('.fb').innerHTML = `<p>Would you like a refund?</p><div class="fb-b"><button type="button" data-a="fb-refund-no">No</button><button type="button" class="on" data-a="fb-refund">Yes, please</button></div>`; return; }
   if (a === 'fb-refund' || a === 'fb-refund-no') { const y = a === 'fb-refund'; ev(y ? 'refund_ask' : 'refund_no'); fbSave('refund', y ? 'yes' : 'no', y ? S.paidId || null : null);
     const box = b.closest('.fb'); if (!y) { box.innerHTML = `<p>Thank you for being honest. What would have made it more helpful?</p><label class="field"><textarea rows="2" maxlength="1000" aria-label="Your feedback" placeholder="Anything at all"></textarea></label><div class="fb-b"><button type="button" data-a="fb-skip" data-k="end">Skip</button><button type="button" class="on" data-a="fb-send" data-k="end" data-v="not">Send</button></div>`; return; }
@@ -1127,12 +1113,12 @@ function yearThanks() { const d = document.createElement('div'); d.className = '
   d.querySelector('button').onclick = () => { d.remove(); render(); runClock(); }; }
 if (qs.get('year')) { const y = qs.get('year'); if (S.year !== y) { S.year = y; ev('year_paid', { sid: y.slice(0, 80), live: y.startsWith('cs_live_') });
     if (!S.snap) { S.won = S.seen = S.intro = true; S.snap = { title: '' }; S.rvDone = true; S.at = STEPS + 1; }
-    if (S.snap) { S.left = Math.max(0, S.left) + 300 * 60; S.cap = (S.cap || 0) + 300 * 60; S.paid = true; S.paidId = S.paidId || y; S.qtyDone = true; S.endStep = null; S.tb = S.tbGo = 'paid'; } }
+    if (S.snap) { MC.balance.add(300 * 60); S.paid = true; S.paidId = S.paidId || y; S.qtyDone = true; S.endStep = null; S.tb = S.tbGo = 'paid'; } }
   history.replaceState(null, '', location.pathname); keep();
   if (window.opener) { try { window.close(); } catch (_) {} }
   setTimeout(yearThanks, 600); }
 if (qs.get('paid') && !S.snap) { S.won = S.seen = true; S.intro = true; S.snap = { title: '' }; S.rvDone = true; S.at = STEPS + 1; ev('paid_fresh'); }   // paid on a device without their vision (from the email): unlock all the same
-if (qs.get('paid') && S.snap) { if (S.paidId !== qs.get('paid')) { S.paidId = qs.get('paid'); S.left += PAID_MINUTES * 60; S.cap = S.left; S.tb = null; ev('paid', { sid: S.paidId.slice(0, 80), live: S.paidId.startsWith('cs_live_') }); } S.paid = true; history.replaceState(null, '', location.pathname); keep(); if (window.opener) { try { window.close(); } catch (_) {} } }
+if (qs.get('paid') && S.snap) { if (MC.balance.credit(qs.get('paid'))) { S.tb = null; ev('paid', { sid: S.paidId.slice(0, 80), live: S.paidId.startsWith('cs_live_') }); } S.paid = true; history.replaceState(null, '', location.pathname); keep(); if (window.opener) { try { window.close(); } catch (_) {} } }
 /* paid in the other tab: this tab picks it up and carries on with her, song and all; the checkout tab closes itself */
 addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; let n; try { n = JSON.parse(e.newValue); } catch (_) { return; }
   if ((n.paidId && n.paidId !== S.paidId) || (n.year && n.year !== S.year)) { const yr = n.year && n.year !== S.year; Object.assign(S, n); render(); window.focus(); checkQty(); if (yr) yearThanks(); } });
