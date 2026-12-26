@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.90';
+const VERSION = '0.91';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -38,27 +38,25 @@ const DOOR = { k: 'door', kick: 'Where you’re starting', h: 'What’s calling 
 const QH = [DOOR,
   { k: 'kind', kick: 'Your work', h: 'What have you <em>built?</em>', tiles: [['A business', 'sprout'], ['A creative practice', 'brush'], ['A service', 'heart'], ['A product or brand', 'tool']] },
   { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['I’m running on empty', 'I’ve outgrown what I built', 'I’m at a turning point', 'I’m on the verge of something big'], ph: 'Where I am…' },
-  { k: 'idea', kick: 'Your work', h: 'What does it do for <em>people?</em>', ph: 'It helps people…', need: 'Even one line is plenty.' },
-  { k: 'pname', kick: 'Who you serve', h: 'Picture one person you love <em>serving.</em>', persona: true, need: 'Give them a name. Any name you like.' },
-  { k: 'who', kick: 'Who you serve', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
-  { k: 'want', kick: 'Where they’re going', h: 'What does {n} want <em>most?</em>', ph: '{n} wants…' },
-  { k: 'more', kick: 'What’s next', h: 'What are you excited to do <em>more</em> of?', chips: ['Reach more of the right people', 'Share my story more fully', 'Make my marketing feel like me', 'Create something bigger'], ph: 'I’m excited to…' },
-  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would you be in <em>5 months?</em>', ph: 'In five months…' },
-  { k: 'meaning', kick: 'Why it matters', h: 'What would it mean to you to <em>have this?</em>', ph: 'It would mean…' },
+  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would it be in <em>5 months?</em>', ph: 'In five months…' },
+  { k: 'why', kick: 'Why it matters', h: 'Why does that matter to <em>you?</em>', ph: 'Because…' },
+  { k: 'deeper', kick: 'Underneath it', h: 'And why does <em>that</em> matter?', ph: 'Because underneath it all…' },
+  { k: 'block', kick: 'What’s in the way', h: 'What feels like it’s standing in the <em>way?</em>', ph: 'What’s in the way is…' },
+  { k: 'feel', kick: 'The other side', h: 'Now picture yourself on the other side of it. How does it <em>feel?</em>', ph: 'It feels…' },
   { k: 'future', kick: 'The future you', h: 'Describe the you who’s already <em>living it.</em>', ph: 'I’m…' },
+  { k: 'possible', kick: 'It’s possible', h: 'What tells you this is truly <em>possible?</em>', ph: 'I know it’s possible because…' },
 ];
 const QN = [DOOR,
   { k: 'kind', kick: 'Your idea', h: 'What’s the idea that won’t stop <em>calling you?</em>',
     tiles: [['An app or a tool', 'tool'], ['A business', 'sprout'], ['A creative project', 'brush'], ['A\u00a0movement', 'heart']] },
   { k: 'idea', kick: 'Your idea', h: 'Which is closest to <em>yours?</em>', ph: 'My idea is…', need: 'Tell me a little about it, even one line.' },
-  { k: 'pname', kick: 'Who it’s for', h: 'Let’s dream up one person you’d love to build this <em>for.</em>', persona: true, need: 'Give them a name. Any name you like.' },
-  { k: 'who', kick: 'Who it’s for', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
-  { k: 'want', kick: 'Where they’re going', h: 'What does {n} want <em>most?</em>', ph: '{n} wants…' },
-  { k: 'offer', kick: 'What you’ll give them', h: 'What will your idea give <em>{n}?</em>', ph: 'It gives {n}…' },
   { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['Just an idea, still in my head', 'I’ve sketched it out', 'I’ve started building it', 'It’s out there, and ready to grow'], ph: 'Where it’s at…' },
   { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would you be with this in <em>5 months?</em>', ph: 'In five months…' },
-  { k: 'meaning', kick: 'Why it matters', h: 'What would it mean to you to <em>have this?</em>', ph: 'It would mean…' },
+  { k: 'why', kick: 'Why it matters', h: 'Why does that matter to <em>you?</em>', ph: 'Because…' },
+  { k: 'block', kick: 'What’s in the way', h: 'What feels like it’s standing in the <em>way?</em>', ph: 'What’s in the way is…' },
+  { k: 'feel', kick: 'The other side', h: 'Now picture yourself on the other side of it. How does it <em>feel?</em>', ph: 'It feels…' },
   { k: 'future', kick: 'The future you', h: 'Describe the you who’s already <em>living it.</em>', ph: 'I’m…' },
+  { k: 'possible', kick: 'It’s possible', h: 'What tells you this is truly <em>possible?</em>', ph: 'I know it’s possible because…' },
 ];
 let Q = QN; const syncQ = () => { Q = S.a.door === 'have' ? QH : QN; };
 const STEPS = QN.length;
@@ -201,9 +199,9 @@ function intro() {
     ${p.play ? `<div class="ix-say play"><p class="ix-bub" data-mouth=".57"><b>Play my game to win free&nbsp;minutes.</b><small>Here are 3&nbsp;stars.</small><span class="ix-stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span></p>
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep go" type="button" data-a="ix-play">Let’s play ${ARROW}</button></span></div></div>`
     : p.pitch ? `<div class="ix-say pitch"><div class="pitch-card bill"><p class="pc-k">Meet Mystica</p>
-        <h2 class="pc-h">${S.a.door === 'have' ? 'From what you’ve built to <em>what’s next.</em>' : 'From the dream in your head to <em>the real thing.</em>'}</h2>
-        <p class="pc-sub">An interdimensional creative genius who sees the brilliance in you, and helps the right people see it&nbsp;too.</p>
-        <p class="pc-bio">Informed by the Midlife Mystic’s 25&nbsp;years in marketing and product design: helping grow an early-stage startup into a $1B+ acquisition, more than 100&nbsp;patents, and teaching at&nbsp;Stanford.</p></div>
+        <h2 class="pc-h">${S.a.door === 'have' ? 'Your next <em>chapter.</em>' : 'Dreams made <em>real.</em>'}</h2>
+        <p class="pc-sub">A creative genius who sees your brilliance and helps others see it&nbsp;too.</p>
+        <p class="pc-bio">25 years in marketing and design. A $1B+ exit. 100+&nbsp;patents. Taught at&nbsp;Stanford.</p></div>
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep" type="button" data-a="ix-next">Take me for a spin ${ARROW}</button></span></div></div>`
     : p.door ? `<div class="ix-say ask door"><p class="ix-bub" data-mouth="${p.mouth}">${p.say}</p>
         <div class="ix-doors">${DOOR.tiles.map(([t], j) => `<button class="ix-rep${(S.a.door === 'have') === !j && S.a.door ? ' on' : ''}" type="button" data-a="ix-door" data-door="${j ? 'new' : 'have'}">${t}</button>`).join('')}</div>
@@ -274,7 +272,8 @@ function game() {
   /* her texts in the corner: a new one pops in after each shot (draft words: Mystic shapes these) */
   const TXT = { frog: ['Ha! That frog had other plans.', 'Didn’t see that frog coming? Neither did I.'],
     wind: ['Close! Lean into the wind a little.', 'Missing is just information. Go again.', 'Trust your gut on this one.', 'Feel which way it’s blowing, then let go.'],
-    last: ['Last star. Breathe, then let it fly.', 'One left. You’ve got this.'] };
+    last: ['Last star. Breathe, then let it fly.', 'One left. You’ve got this.'],
+    again: ['Fresh stars! Take your time.', 'Here we go again. Feel the wind.', 'New stars, new chance. I believe in you.'] };
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const text = t => { const r = app.querySelector('.lk-txt span'); if (!r) return; const b = r.parentNode; b.classList.remove('pop'); setTimeout(() => { r.innerHTML = t; void b.offsetWidth; b.classList.add('pop'); }, 220); };
   let sayN = 0;   // one line hands over to the next: the old one eases out before the new one eases in
@@ -460,7 +459,7 @@ function game() {
       L.querySelectorAll('.lose-st i').forEach((s2, k) => setTimeout(() => s2.classList.add('on'), k * 280));
       setTimeout(() => { L.classList.add('out'); setTimeout(() => { L.remove(); left3 = 0; paintStars();
         [0, 1, 2].forEach(k => setTimeout(() => { left3 = k + 1; paintStars(); const st2 = starsEl.children[k]; st2?.animate([{ transform: 'scale(.2) rotate(-60deg)' }, { transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, k * 260));
-        setTimeout(() => { st = 'ready'; say('<b>3 more stars.</b> <span>Feel the wind.</span>'); }, 900); }, 380); }, 1100); };
+        setTimeout(() => { st = 'ready'; say('<b>3 more stars.</b> <span>Feel the wind.</span>'); }, 900); text(pick(TXT.again)); }, 380); }, 1100); };
   }
   function showStars() { starsEl.hidden = false; left3 = 0; paintStars();
     [0, 1, 2].forEach(k => setTimeout(() => { left3 = k + 1; paintStars(); starsEl.children[k]?.animate([{ transform: 'scale(.2) rotate(-60deg)' }, { transform: 'scale(1.6)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, k * 220));
@@ -566,6 +565,11 @@ const VOICE = {   // whose voice each answer is in, so the options read right
   goal: 'in their own voice, bold and concrete, as if it already happened',
   working: 'in their own voice, naming something specific that already works in their business or practice, never implying anything is failing',
   more: 'in their own voice, starting with a verb, excited',
+  why: 'in their own voice, the reason it matters to them, starting with “Because”',
+  deeper: 'in their own voice, the more personal reason underneath their last answer, what they’re really longing for, starting with “Because”',
+  block: 'in their own voice, an honest, common thing in the way (time, money, doubt, energy, not knowing how), said gently',
+  feel: 'in their own voice, how it feels once they’re past what was in the way and it’s real, starting with “It feels”',
+  possible: 'in their own voice, honest evidence from what they’ve already done or who they are, starting with “I know it’s possible because”',
   meaning: 'in their own voice, what having it would mean to them and how it would feel, deeper than money or success, starting with “It would mean…” or “I’d feel…”',
   future: 'in their own voice and the present tense, as the person who already has it: who they are now, how their days feel, starting with “I…”, warm and a little vivid',
 };
@@ -605,7 +609,7 @@ function advance(i) { syncQ(); document.activeElement?.blur(); ev('answered', { 
 
 function making() {
   app.innerHTML = top() + `<section class="rv"><div class="ix-say"><p class="ix-bub nofit"><span class="making"><span class="mk-t">Give me a moment. I’m putting it all together…</span></span><span class="thinking"><i></i><i></i><i></i></span></p></div></section>`;
-  const lines = ['Give me a moment. I’m putting it all together…', 'Connecting your star to theirs…', 'Finding the heart of it…', 'Looking for your next step…'], p = app.querySelector('.mk-t'); let n = 0;
+  const lines = ['Give me a moment. I’m putting it all together…', 'Finding why it matters to you…', 'Finding the heart of it…', 'Looking for your next step…'], p = app.querySelector('.mk-t'); let n = 0;
   const tick = setInterval(() => { p.style.opacity = 0; setTimeout(() => { p.textContent = lines[++n % lines.length]; p.style.opacity = 1; }, 400); }, 2400);
   ask('snapshot').then(j => { S.snap = j; S.rv = 0; ev('snapshot'); }).catch(() => { S.snapErr = true; })
     .finally(() => { clearInterval(tick); if (!S.snap) { app.querySelector('.mk-t').innerHTML = 'I couldn’t quite finish that. <button class="help" type="button" data-a="retry">Try again</button>'; app.querySelector('.thinking')?.remove(); return; } render(); });
@@ -615,6 +619,9 @@ const RV = s => [
   { tag: 'Here’s what I’m hearing', say: s.title, sub: s.line, you: 'Yes, that’s it' },
   { tag: 'Where you are', say: s.you?.now, you: 'That’s true' },
   { tag: 'Where you’re going', say: s.you?.next, you: 'Yes. I want that' },
+  { tag: 'Why it matters', say: s.why, you: 'Yes. That’s why' },
+  { tag: 'What’s in the way', say: s.block, you: 'That’s honest' },
+  { tag: 'On the other side', say: s.beyond, you: 'I want that' },
   { tag: S.a.pname ? `Meet ${esc(S.a.pname)}` : 'Who it’s for', say: s.them?.now, you: 'I know them', face: true },
   { tag: 'What they want most', say: s.them?.want, you: 'That’s it exactly' },
   { tag: 'The line between you', say: s.bridge, you: 'Oh. Wow.' },
@@ -641,9 +648,9 @@ const snapCard = s => `<article class="snap">
       <svg viewBox="0 0 320 150" aria-hidden="true"><path class="bridge-line" d="M52 92 C 120 10, 200 10, 268 92"/><circle class="pulse" r="5"><animateMotion dur="3.2s" repeatCount="indefinite" path="M52 92 C 120 10, 200 10, 268 92"/></circle>
         <circle cx="52" cy="92" r="16" class="you"/><circle cx="268" cy="92" r="16" class="them"/></svg>
       <section class="pt you"><h3>You</h3><p>${esc(curly(s.you?.now))}</p><p class="to">→ ${esc(curly(s.you?.next))}</p></section>
-      <section class="pt them"><h3>${S.pfSvg ? `<span class="pt-face" aria-hidden="true">${S.pfSvg}</span>` : ''}${S.a.pname ? esc(S.a.pname) : 'Them'}</h3><p>${esc(curly(s.them?.now))}</p><p class="to">→ ${esc(curly(s.them?.want))}</p></section>
+${s.them ? `      <section class="pt them"><h3>${S.pfSvg ? `<span class="pt-face" aria-hidden="true">${S.pfSvg}</span>` : ''}${S.a.pname ? esc(S.a.pname) : 'Them'}</h3><p>${esc(curly(s.them?.now))}</p><p class="to">→ ${esc(curly(s.them?.want))}</p></section>` : `<section class="pt them"><h3>Why</h3><p>${esc(curly(s.why || ''))}</p></section>`}
     </div>
-    <p class="bridge"><span>the line between you</span>${esc(curly(s.bridge))}</p>
+    ${s.bridge ? `<p class="bridge"><span>the line between you</span>${esc(curly(s.bridge))}</p>` : ''}${s.block ? `<p class="bridge"><span>what’s in the way</span>${esc(curly(s.block))}${s.beyond ? ` ${esc(curly(s.beyond))}` : ''}</p>` : ''}
     <div class="next"><i class="tape"></i><h3>your next step</h3><p>${esc(curly(s.step))}</p></div>
     ${s.future ? `<p class="bridge future"><span>the you who’s already there</span>${esc(curly(s.future))}</p>` : ''}
     <p class="cheer">${esc(curly(s.cheer))} <span>— Mystica</span></p></article>`;
