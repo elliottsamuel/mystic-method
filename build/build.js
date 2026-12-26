@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.115';
+const VERSION = '0.116';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -749,7 +749,8 @@ function snapshot() {
       <li><i class="yo-ic">✉</i><div><b>A link in your inbox</b><span>Open it on any device, whenever you want to feel it&nbsp;again.</span></div></li>
       <li><i class="yo-ic">♥</i><div><b>Pick up where we left off</b><span>When you’re ready, come back and keep going with&nbsp;me.</span></div></li>
     </ul>
-    <form class="save sv-form" novalidate><label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>
+    <form class="save sv-form" novalidate><label class="field"><input type="text" name="fname" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" maxlength="40" placeholder="Your first name" aria-label="Your first name"></label>
+      <label class="field"><input type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>
       <button class="btn go" type="submit">Send it to me</button></form>
     <p class="sv-small">No spam. Just your vision, and the occasional note from&nbsp;Mystic.</p>
   </div></div>`);
@@ -769,14 +770,14 @@ function snapshot() {
   ev('offer_seen');
 }
 async function saveSnap(e) {
-  e.preventDefault(); const f = e.target, inp = f.querySelector('input'), note = f.querySelector('.note'), v = inp.value.trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { const fl = f.querySelector('.field'); fl.classList.remove('bad'); void fl.offsetWidth; fl.classList.add('bad'); note.textContent = 'That email doesn’t look quite right.'; note.classList.add('on'); return; }
+  e.preventDefault(); const f = e.target, inp = f.querySelector('input[type=email]'), note = f.querySelector('.note'), v = inp.value.trim(), fn = (f.querySelector('input[name=fname]')?.value || '').trim().slice(0, 40);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { const fl = inp.closest('.field'); fl.classList.remove('bad'); void fl.offsetWidth; fl.classList.add('bad'); note.textContent = 'That email doesn’t look quite right.'; note.classList.add('on'); return; }
   const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'One moment…';
-  const d = new FormData(); d.append('email_address', v); d.append('fields[signup_source]', 'mm_build'); Object.entries(profile()).forEach(([k, x]) => x && d.append(`fields[${k}]`, x)); const url = 'https://app.kit.com/forms/10309781/subscriptions';
+  const d = new FormData(); d.append('email_address', v); if (fn) { d.append('first_name', fn); S.fname = fn; } d.append('fields[signup_source]', 'mm_build'); Object.entries(profile()).forEach(([k, x]) => x && d.append(`fields[${k}]`, x)); const url = 'https://app.kit.com/forms/10309781/subscriptions';
   fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, body: d }).catch(() => fetch(url, { method: 'POST', mode: 'no-cors', body: d })).catch(() => {});
   fetch(`${SB}/rest/v1/build_snapshots`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ email: v, snapshot: S.snap }) }).catch(() => {});
   try { S.keptIn = (await keepTo('report', v)) === 'in'; } catch (err) { btn.disabled = false; btn.textContent = 'Send it to me'; note.textContent = 'That didn’t go through. Try again in a moment?'; note.classList.add('on'); return; }
-  { const sn = S.snap || {}; interest(v, 'vision', { mystica_vision_title: curly(sn.title || ''), mystica_vision_points: (Array.isArray(sn.points) ? sn.points.slice(0, 3) : sn.future ? [sn.future] : []).map(curly).join(' · '), mystica_vision_feel: curly(sn.feel || ''), mystica_vision_why: curly(sn.why || '') }); }   // they asked for their vision by email: it travels to Kit so the email can show it   // tag: Mystica vision saved, which starts the follow-up email
+  { const sn = S.snap || {}; interest(v, 'vision', { first_name: fn, mystica_vision_title: curly(sn.title || ''), mystica_vision_points: (Array.isArray(sn.points) ? sn.points.slice(0, 3) : sn.future ? [sn.future] : []).map(curly).join(' · '), mystica_vision_feel: curly(sn.feel || ''), mystica_vision_why: curly(sn.why || '') }); }   // they asked for their vision by email: it travels to Kit so the email can show it   // tag: Mystica vision saved, which starts the follow-up email
   document.activeElement?.blur(); S.email = v; ev('snapshot_saved'); render();
 }
 

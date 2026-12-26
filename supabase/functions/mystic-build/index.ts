@@ -125,7 +125,8 @@ Deno.serve(async req => {
     const f: Record<string, string> = { signup_source: "mm_build" }, given = body.fields && typeof body.fields === "object" ? body.fields : {};
     for (const k of ["mystica_door", "mystica_built", "campaign", "traffic_source"]) if (given[k]) f[k] = clip(given[k], 80);   // who they are: choices, never their words
     if (body.what === "vision") for (const k of ["mystica_vision_title", "mystica_vision_points", "mystica_vision_feel", "mystica_vision_why"]) if (given[k]) f[k] = clip(given[k], 400);   // the vision they asked us to email them
-    const r1 = await kit("/subscribers", { email_address: email, fields: f });
+    const fn = clip(given.first_name || "", 40).trim();   // their own first name, when they chose to give it
+    const r1 = await kit("/subscribers", fn ? { email_address: email, first_name: fn, fields: f } : { email_address: email, fields: f });
     const tag = body.what === "mystica" ? 27856808 : body.what === "vision" ? 27889786 : 27856290;   // vision: saved their vision (Mystica vision saved)   // Mystica membership interest, or MLAM call interest
     const sid = r1.ok ? (await r1.clone().json().catch(() => ({})))?.subscriber?.id : null;   // tag by id: a brand-new subscriber isn’t findable by email for a moment
     let r2 = sid ? await kit(`/tags/${tag}/subscribers/${sid}`, {}) : await kit(`/tags/${tag}/subscribers`, { email_address: email });
