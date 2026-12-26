@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.102';
+const VERSION = '0.103';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -683,7 +683,12 @@ function snapshot() {
       <p class="yo-beta">Beta price until December 31. I’m built on the latest AI models, and <b>voice is coming soon</b> so you can talk with me&nbsp;live.</p>
       <button class="btn back" type="button" data-a="sheet-open">Or a whole year with me</button>
     </article>
-  </section>` + offerSheet(); return; }
+    ${S.email ? `<p class="int-ok">Sent. Your vision is waiting in your inbox for when you’re&nbsp;ready.</p>` : S.saveOpen ? `<form class="save lite" novalidate>
+      <p class="lite-h">I’ll send your vision to your inbox, so it’s there when you’re&nbsp;ready.</p>
+      <label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>
+      <button class="btn back" type="submit">Send it to me</button>
+    </form>` : `<button class="lite-link" type="button" data-a="save-open">Not ready yet? Send me my vision</button>`}
+  </section>` + offerSheet(); if (app.querySelector('.save')) { app.querySelector('.save').onsubmit = saveSnap; app.querySelector('.save input').focus(); } return; }
   app.innerHTML = top() + `<section class="step vis-page"><button class="q-back" type="button" data-a="back">${BACK}Back</button>
     <article class="vis"><img class="vis-face" src="/img/mystica-face.webp" alt="" width="56" height="56">
       <span class="kick">Your vision</span><h2 class="vis-h">${esc(curly(v.title || ''))}</h2>
@@ -693,15 +698,6 @@ function snapshot() {
       ${v.cheer ? `<p class="vis-cheer">${esc(curly(v.cheer))} <span>— Mystica</span></p>` : ''}
     </article>
     ${S.paidId ? `<button class="btn go wide" type="button" data-a="tomys">Back to Mystica ${ARROW}</button>` : `<button class="btn go wide" type="button" data-a="offer">Keep going with me ${ARROW}</button>`}
-    ${(S.email || S.paidId) ? (S.paidId ? '' : `<p class="int-ok">${S.keptIn ? 'It’s saved in your <a href="/learn/?for=strategy">Mystic Meadow</a>.' : 'Check your email. The link opens it in your Mystic Meadow, saved just for you.'}</p>`) : `<form class="offer save" novalidate>
-      <svg class="glass" viewBox="0 0 40 60" aria-hidden="true"><path class="frame" d="M6 4h28M6 56h28M9 4c0 14 22 18 22 26S9 42 9 56M31 4c0 14-22 18-22 26s22 12 22 26"/><path class="sandT" d="M12 12h16c-2 6-6 9-8 12-2-3-6-6-8-12z"/><path class="sandB" d="M11 54h18c-2-6-6-8-9-10-3 2-7 4-9 10z"/><line class="drip" x1="20" y1="28" x2="20" y2="46"/></svg>
-      <span class="kick">Keep it</span>
-      <h2>Email it <em>to me.</em></h2>
-      <ul><li>A link to it, saved in your own Mystic&nbsp;Meadow</li><li>Plus Mystic’s free mini course</li></ul>
-      <label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>
-      <button class="btn year" type="submit">Email it to me</button>
-      <small>No password. Unsubscribe anytime.</small>
-    </form>`}
   </section>`;
   if (app.querySelector('.save')) app.querySelector('.save').onsubmit = saveSnap;
   app.querySelectorAll('.save .btn').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
@@ -714,7 +710,7 @@ async function saveSnap(e) {
   const d = new FormData(); d.append('email_address', v); d.append('fields[signup_source]', 'mm_build'); Object.entries(profile()).forEach(([k, x]) => x && d.append(`fields[${k}]`, x)); const url = 'https://app.kit.com/forms/10309781/subscriptions';
   fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, body: d }).catch(() => fetch(url, { method: 'POST', mode: 'no-cors', body: d })).catch(() => {});
   fetch(`${SB}/rest/v1/build_snapshots`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ email: v, snapshot: S.snap }) }).catch(() => {});
-  try { S.keptIn = (await keepTo('report', v)) === 'in'; } catch (err) { btn.disabled = false; btn.textContent = 'Email it to me'; note.textContent = 'That didn’t go through. Try again in a moment?'; note.classList.add('on'); return; }
+  try { S.keptIn = (await keepTo('report', v)) === 'in'; } catch (err) { btn.disabled = false; btn.textContent = 'Send it to me'; note.textContent = 'That didn’t go through. Try again in a moment?'; note.classList.add('on'); return; }
   document.activeElement?.blur(); S.email = v; ev('snapshot_saved'); render();
 }
 
@@ -953,6 +949,7 @@ app.addEventListener('click', e => {
   if (a === 'tomys') { S.paid = true; return render(); }
   if (a === 'offer') { S.offer = true; ev('pay_offer', { at: 'vision' }); keep(); scrollTo(0, 0); return render(); }
   if (a === 'offer-back') { S.offer = false; keep(); return render(); }
+  if (a === 'save-open') { S.saveOpen = true; ev('save_open'); return render(); }
 });
 
 /* back from Stripe: ?paid=<checkout session> unlocks the five minutes (a server check comes before this goes live) */
