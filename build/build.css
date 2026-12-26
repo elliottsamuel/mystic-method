@@ -1174,3 +1174,6 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .sv-form input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #1d1636 inset;-webkit-text-fill-color:#fef1f8;transition:background-color 99999s}
 .sv-form .field{overflow:hidden}
 .sv-form .field input{border-radius:inherit}
+
+/* the triangles sit into the bubble’s border, no gap under their lines */
+.ix-say .ix-bub::after{top:-33px}

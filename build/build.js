@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.119';
+const VERSION = '0.120';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -186,8 +186,8 @@ const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 /* ---------- first: Mystica tells you a story, comic-book style (draft words: Mystic shapes these) ---------- */
 const IX = [
   { img: 'hello', mouth: .57, say: 'Hi. I’m <b>Mystica.</b>', sub: 'I was hoping you’d find your way here.', you: 'Me? Why?' },
-  { img: 'secret', mouth: .48, say: 'Because of who you might be.', sub: 'Let me tell you a secret.', you: 'What is it?', more: 'While I tell you, do you want to hear my song?', song: true },
-  { img: 'stars', mouth: .8, cap: 'A long time ago…', say: 'Some distant stars got curious about Earth.', you: 'Then what happened?', more: 'They came down to see it up close.', you2: 'And then?' },
+  { img: 'secret', mouth: .53, say: 'Because of who you might be.', sub: 'Let me tell you a secret.', you: 'What is it?', more: 'While I tell you, do you want to hear my song?', song: true },
+  { img: 'stars', mouth: .76, cap: 'A long time ago…', say: 'Some distant stars got curious about Earth.', you: 'Then what happened?', more: 'They came down to see it up close.', you2: 'And then?' },
   { img: 'squint', mouth: .8, cap: 'They ran into a problem…', say: 'To regular earthlings, their light was blinding.', you: 'What did they say?', side: ['Too much!', 'Too bright!', 'Tone it down!'], you2: 'Oh no. What did they do?' },
   { img: 'ordinary', mouth: .8, say: 'They dimmed their light to fit in.', you: 'How?', more: 'Did what humans do. Jobs. Bills. Laundry.', you2: 'Sounds familiar…' },
   { img: 'forgot', mouth: .8, cap: 'Over time…', say: 'Some of them forgot who they really were.', you: 'Did they ever remember?' },
