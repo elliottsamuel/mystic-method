@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.104';
+const VERSION = '0.105';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -13,9 +13,9 @@ const KEY = 'mm-build';
 const app = document.getElementById('app');
 const S = Object.assign({ at: 1, a: {}, snap: null, path: null, chat: [], left: 0, won: false, seen: false, paid: false }, JSON.parse(localStorage.getItem(KEY) || '{}'));
 const keep = () => localStorage.setItem(KEY, JSON.stringify(S));
-/* where they came from, first touch only: the campaign and source from the link (?utm_campaign=…&utm_source=…), or the site that sent them */
+/* where they came from, first touch only: the campaign and source from the link (?utm_campaign=…&utm_source=…), else the app whose in-app browser opened it (TikTok, Instagram, Threads), else the site that sent them */
 if (!S.src) { const u = new URLSearchParams(location.search), r = document.referrer && new URL(document.referrer).hostname;
-  S.src = { c: (u.get('utm_campaign') || '').slice(0, 60), s: (u.get('utm_source') || (r && r !== location.hostname ? r : '') || 'direct').slice(0, 60) }; keep(); }
+  S.src = { c: (u.get('utm_campaign') || '').slice(0, 60), s: (u.get('utm_source') || (/musical_ly|Bytedance|TikTok/i.test(navigator.userAgent) ? 'tiktok' : /Instagram/.test(navigator.userAgent) ? 'instagram' : /Barcelona|Threads/.test(navigator.userAgent) ? 'threads' : '') || (r && r !== location.hostname ? r : '') || 'direct').slice(0, 60) }; keep(); }
 /* a few things about who they are, for their Kit profile (choices they tapped, never their written words) */
 const profile = () => ({ mystica_door: S.a.door === 'have' ? 'Doing more with what I’ve built' : S.a.door === 'new' ? 'Something new I’m dreaming up' : '', mystica_built: S.a.kind || '', campaign: S.src.c, traffic_source: S.src.s });
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
