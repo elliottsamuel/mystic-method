@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.101';
+const VERSION = '0.102';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -687,7 +687,7 @@ function snapshot() {
   app.innerHTML = top() + `<section class="step vis-page"><button class="q-back" type="button" data-a="back">${BACK}Back</button>
     <article class="vis"><img class="vis-face" src="/img/mystica-face.webp" alt="" width="56" height="56">
       <span class="kick">Your vision</span><h2 class="vis-h">${esc(curly(v.title || ''))}</h2>
-      ${v.future ? `<p class="vis-big">${esc(curly(v.future))}</p>` : ''}
+      ${Array.isArray(v.points) && v.points.length ? `<ul class="vis-pts">${v.points.slice(0, 3).map(t => `<li>${esc(curly(t))}</li>`).join('')}</ul>` : v.future ? `<p class="vis-big">${esc(curly(v.future))}</p>` : ''}
       ${v.feel ? `<p class="vis-p"><span>How it will feel</span>${esc(curly(v.feel))}</p>` : ''}
       ${v.why ? `<p class="vis-p"><span>Why it matters</span>${esc(curly(v.why))}</p>` : ''}
       ${v.cheer ? `<p class="vis-cheer">${esc(curly(v.cheer))} <span>— Mystica</span></p>` : ''}
