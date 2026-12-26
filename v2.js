@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.79';
+const VERSION = 'v1.80';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -445,7 +445,7 @@ function capHtml() {
   const showOld = S.selfView === 'old' && !!old, main = showOld ? old : (nw || v), sub = showOld ? '' : (nw && v ? v : '');
   /* new self first, always: the old self is there to look back on, and the toggle comes back to new each time a circle is chosen */
   /* the circle’s name on top, the words in the middle, and beneath them one switch with a sliding thumb */
-  const tog = old ? `<span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[sel]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I’m becoming</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I’ve been</button></span>` : '';
+  const tog = old ? `<span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[sel]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I am</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I was</button></span>` : '';
   return `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>${tog}${main
     ? `<button class="state${showOld ? ' was' : ''}" data-act="vision">${stateInner(main, sub)}</button>`
     : `<button class="invite" data-act="cflow" data-pos="${sel}" style="border-color:${COL[sel]}88"><span class="plus">+</span><b>Who are you becoming ${CIRC_ASK[sel - 1]}?</b><span>Tap to begin. It takes about a minute.</span></button>`}`;
