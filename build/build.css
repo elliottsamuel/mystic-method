@@ -939,3 +939,22 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .talk .fb.end:has(.fb-chk input:checked) .fb-name{display:block}
 .yo-or{margin:18px 0 0;text-align:center;font-size:15px;color:var(--soft)}
 .year-offer .yo-or+.field{margin-top:8px}
+/* the bubble’s tail sits off to the right, clear of Mystica’s mouth */
+.ix-say .ix-bub::after{left:60%}
+.ix-say.play .ix-bub::after{left:64%}
+/* the pitch as a billboard: one line about where they’re going, one about who she is */
+.pitch-card.bill{text-align:center;padding:24px 22px 20px}
+.pitch-card.bill .pc-h{font-size:clamp(30px,8.4vw,40px);line-height:1.08;margin:4px 0 16px}
+.pitch-card.bill .pc-cred{justify-content:center;text-align:left;margin-top:0}
+/* her message in the corner reads like a text */
+.lk-rule{left:16px;right:auto;max-width:min(78vw,320px);top:calc(var(--safe-t) + 118px);align-items:flex-end;gap:8px;justify-content:flex-start;text-shadow:none}
+.lk-rule .lk-face{width:32px;height:32px}
+.lk-txt{position:relative;padding:8px 13px 9px;border-radius:18px 18px 18px 5px;background:rgba(255,255,255,.95);color:#1a1238;font:400 16px/1.3 var(--sans);text-align:left;text-wrap:pretty;box-shadow:0 6px 20px rgba(8,5,24,.45)}
+.lk-txt small{display:block;margin-bottom:1px;font:600 11px/1.2 var(--sans);letter-spacing:.04em;color:#ed248e}
+.lk-txt b{color:#ed248e;font-weight:600}
+.lk-txt.pop{animation:txtPop .42s cubic-bezier(.3,1.5,.5,1)}
+@keyframes txtPop{0%{transform:scale(.6) translateY(6px);opacity:0;transform-origin:0 100%}100%{transform:none;opacity:1}}
+/* the win frame: the badge and its words sit lower, centered between the headline and the buttons */
+.won .won-badge{margin-top:auto}
+.won .won-with{margin-bottom:auto}
+.won .won-btns{margin-top:24px}
