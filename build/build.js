@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.98';
+const VERSION = '0.99';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -40,8 +40,8 @@ const QH = [DOOR,
   { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['I’m running on empty', 'I’ve outgrown what I built', 'I’m at a turning point', 'I’m on the verge of something big'], ph: 'Where I am…' },
   { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would it be in <em>5 months?</em>', chips: ['I feel energized again', 'I have a new direction I’m excited about', 'I’ve made real progress in a new direction', 'I’ve launched something major'], ph: 'In five months…' },
   { k: 'detail', kick: 'Where you’re going', h: '“{g}.” Tell me what that looks like, in <em>detail.</em>', open: true, ph: 'Describe it…', need: 'Describe it in a line or two, any way you like.' },
+  { k: 'feel', kick: 'How it feels', h: 'Picture yourself already there. How does it <em>feel?</em>', reflect: true, ph: 'It feels…' },
   { k: 'why', kick: 'Why it matters', h: 'Why does that matter to <em>you?</em>', reflect: true, ph: 'Because…' },
-  { k: 'feel', kick: 'How it feels', h: 'How would it feel to <em>have this?</em>', reflect: true, ph: 'It would feel…' },
   { k: 'pname', kick: 'Your ideal customer', h: 'Picture one person you love <em>serving.</em>', persona: true, need: 'Give them a name. Any name you like.' },
   { k: 'who', kick: 'Your ideal customer', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
   { k: 'want', kick: 'Where they’re going', h: 'What does {n} want <em>most?</em>', ph: '{n} wants…' },
@@ -54,8 +54,8 @@ const QN = [DOOR,
   { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['Just an idea, still in my head', 'I’ve sketched it out', 'I’ve started building it', 'It’s out there, and ready to grow'], ph: 'Where it’s at…' },
   { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would it be in <em>5 months?</em>', chips: ['I’ve shaped it into something real', 'I’ve shared it with the first people', 'People are using it and loving it', 'It’s growing beyond what I imagined'], ph: 'In five months…' },
   { k: 'detail', kick: 'Where you’re going', h: '“{g}.” Tell me what that looks like, in <em>detail.</em>', open: true, ph: 'Describe it…', need: 'Describe it in a line or two, any way you like.' },
+  { k: 'feel', kick: 'How it feels', h: 'Picture yourself already there. How does it <em>feel?</em>', reflect: true, ph: 'It feels…' },
   { k: 'why', kick: 'Why it matters', h: 'Why does that matter to <em>you?</em>', reflect: true, ph: 'Because…' },
-  { k: 'feel', kick: 'How it feels', h: 'How would it feel to <em>have this?</em>', reflect: true, ph: 'It would feel…' },
   { k: 'pname', kick: 'Your ideal customer', h: 'Let’s dream up one person you’d love to build this <em>for.</em>', persona: true, need: 'Give them a name. Any name you like.' },
   { k: 'who', kick: 'Your ideal customer', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
   { k: 'want', kick: 'Where they’re going', h: 'What does {n} want <em>most?</em>', ph: '{n} wants…' },
@@ -577,7 +577,7 @@ const VOICE = {   // whose voice each answer is in, so the options read right
   why: 'in their own voice, the reason it matters to them, starting with “Because”',
   deeper: 'in their own voice, the more personal reason underneath their last answer, what they’re really longing for, starting with “Because”',
   block: 'in their own voice, an honest, common thing in the way (time, money, doubt, energy, not knowing how), said gently',
-  feel: 'in their own voice, how it would feel to have it, starting with “It would feel”',
+  feel: 'in their own voice, how it feels to already be there, present tense, starting with “It feels”',
   detail: 'in their own voice, vivid and concrete',
   possible: 'in their own voice, honest evidence from what they’ve already done or who they are, starting with “I know it’s possible because”',
   meaning: 'in their own voice, what having it would mean to them and how it would feel, deeper than money or success, starting with “It would mean…” or “I’d feel…”',
@@ -589,7 +589,7 @@ const picks = (q, v) => opts(q).map((o, j) => `<button type="button" class="pick
 async function loadOpts(i) {
   const q = Q[i], key = optKey(q);
   try {
-    const { options, reflect, ask: pointed } = await ask('nudge', { reflect: !!q.reflect, q: q.k === 'idea' && S.a.door === 'have' ? `Describe the work they’ve already built (they called it “${S.a.kind || 'my work'}”; offer four broad, honestly different kinds, in their own voice, each under 8 words, wide enough that most people with that kind of work see themselves in one: no niches, industries or specific products)` : q.k === 'idea' ? `What kind of ${S.a.kind?.toLowerCase()} is it? (offer four broad, honestly different kinds, in their own voice, each under 8 words, wide enough that most people dreaming of one see themselves in one: no niches, industries or specific products)` : nm(q.h).replace(/<[^>]+>/g, '') + ' (offer four' + (VOICE[q.k] ? '; ' + VOICE[q.k] : '') + ')' });
+    const { options, reflect, ask: pointed } = await ask('nudge', { reflect: !!q.reflect, last: q.reflect && Q[i - 1] ? String(S.a[Q[i - 1].k] || '') : '', q: q.k === 'idea' && S.a.door === 'have' ? `Describe the work they’ve already built (they called it “${S.a.kind || 'my work'}”; offer four broad, honestly different kinds, in their own voice, each under 8 words, wide enough that most people with that kind of work see themselves in one: no niches, industries or specific products)` : q.k === 'idea' ? `What kind of ${S.a.kind?.toLowerCase()} is it? (offer four broad, honestly different kinds, in their own voice, each under 8 words, wide enough that most people dreaming of one see themselves in one: no niches, industries or specific products)` : nm(q.h).replace(/<[^>]+>/g, '') + ' (offer four' + (VOICE[q.k] ? '; ' + VOICE[q.k] : '') + ')' });
     S.opts = S.opts || {}; S.opts[key] = (options || []).slice(0, 4).map(curly); if (q.reflect && pointed) { S.refl = S.refl || {}; S.refl[key] = { r: curly(reflect || ''), q: curly(pointed) }; } keep();
   } catch (e) { S.own = q.k; }
   if (S.at - 1 === i) { question(i); typeOn(); }
