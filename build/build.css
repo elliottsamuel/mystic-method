@@ -1270,3 +1270,9 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .ix-doors{gap:14px}
 .ix-doors .ix-rep{padding:22px 24px 23px}
 .ix-say.door .ix-doors{margin-top:14px}
+/* 0.134: why it matters in solid yellow; more room around both; the vision card scrolls over the header */
+.vis-page{position:relative;z-index:6}
+.vis-p.vp-feel,.vis-p.vp-why{padding:20px 22px 22px;margin-bottom:16px}
+.vis-p.vp-feel span,.vis-p.vp-why span{margin-bottom:9px}
+.vis-p.vp-why{background:#f4ec4b;color:#1b1236;box-shadow:0 6px 18px rgba(244,236,75,.25)}
+.vis-p.vp-why span{color:#9c1460}
