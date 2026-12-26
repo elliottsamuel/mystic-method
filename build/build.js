@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.133';
+const VERSION = '0.134';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -47,6 +47,7 @@ const QH = [DOOR,
   { k: 'detail', kick: 'Where you’re going', h: '“{g}.” Tell me what that looks like, in <em>detail.</em>', open: true, ph: 'Describe it…', need: 'Describe it in a line or two, any way you like.' },
   { k: 'feel', kick: 'How it feels', h: 'Picture yourself already there. How does it <em>feel?</em>', reflect: true, ph: 'It feels…' },
   { k: 'felt', kick: 'How it feels', h: '“{f}.” Say more. What’s it like to be <em>there?</em>', open: true, ph: 'It feels…', need: 'Say it any way you like, a line or two.' },
+  { k: 'why', kick: 'Why now', h: 'Why is now the time for <em>this?</em>', ph: 'Now is the time because…' },
   { k: 'pname', kick: 'Your ideal customer', h: 'Picture one person you love <em>serving.</em>', persona: 'name', need: 'Give them a name. Any name you like.' },
   { k: 'pface', kick: 'Your ideal customer', h: 'Now give {n} a <em>face.</em>', persona: 'face' },
   { k: 'who', kick: 'Your ideal customer', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
@@ -67,6 +68,7 @@ const QN = [DOOR,
   { k: 'detail', kick: 'Where you’re going', h: '“{g}.” Tell me what that looks like, in <em>detail.</em>', open: true, ph: 'Describe it…', need: 'Describe it in a line or two, any way you like.' },
   { k: 'feel', kick: 'How it feels', h: 'Picture yourself already there. How does it <em>feel?</em>', reflect: true, ph: 'It feels…' },
   { k: 'felt', kick: 'How it feels', h: '“{f}.” Say more. What’s it like to be <em>there?</em>', open: true, ph: 'It feels…', need: 'Say it any way you like, a line or two.' },
+  { k: 'why', kick: 'Why now', h: 'Why is now the time for <em>this?</em>', ph: 'Now is the time because…' },
   { k: 'pname', kick: 'Your ideal customer', h: 'Let’s dream up one person you’d love to build this <em>for.</em>', persona: 'name', need: 'Give them a name. Any name you like.' },
   { k: 'pface', kick: 'Your ideal customer', h: 'Now give {n} a <em>face.</em>', persona: 'face' },
   { k: 'who', kick: 'Your ideal customer', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
@@ -598,7 +600,7 @@ const VOICE = {   // whose voice each answer is in, so the options read right
   goal: 'in their own voice, bold and concrete, as if it already happened',
   working: 'in their own voice, naming something specific that already works in their business or practice, never implying anything is failing',
   more: 'in their own voice, starting with a verb, excited',
-  why: 'in their own voice, the reason it matters to them, starting with “Because”',
+  why: 'in their own voice, honest and personal: why now is the time for this (what’s changed for them, what they’re finally ready for, or what waiting longer would cost them), fitted to what they’ve said so far',
   deeper: 'in their own voice, the more personal reason underneath their last answer, what they’re really longing for, starting with “Because”',
   block: 'in their own voice, an honest, common thing in the way (time, money, doubt, energy, not knowing how), said gently',
   feel: 'each just one or two feeling words, capitalized, no sentence, honestly different from each other, like “Free”, “Proud”, “Calm and clear”, “Alive”',
@@ -628,7 +630,7 @@ const NUDGE = {   // practical and easy: where they really are today, and a remi
   detail: ['What’s the big thing you’ve made happen?', 'Who’s it reaching, and what are they saying?', 'What does a normal day look like for you then?'],
   feel: ['How do you feel when you wake up?', 'What worry is gone?', 'What do you do to celebrate?'],
   felt: ['What’s the first thing you do when you wake up?', 'What worry isn’t there anymore?', 'Who’s the first person you tell?'],
-  why: ['Who in your life would notice the change?', 'What have you already been through to get here?', 'What have you been waiting to do?'],
+  why: ['What’s changed for you lately?', 'What would waiting another year cost you?', 'What are you finally ready for?'],
   who: ['How old are they, and what do they do?', 'What’s their biggest headache this week?', 'Where do they look for help?'],
   want: ['What would they pay to fix?', 'What would they do with more time?', 'What would make them say “finally”?'],
   future: ['What does your morning look like?', 'What are you known for now?', 'What are people thanking you for?'],
