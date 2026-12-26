@@ -976,3 +976,7 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .lk-rule{max-width:min(62vw,240px)}
 .won .won-sub{margin-top:52px}
 .pitch-card.bill .pc-bio{margin:16px auto 0;padding-top:14px;max-width:34ch;border-top:1px solid rgba(255,255,255,.14);font:400 14.5px/1.45 var(--sans);color:rgba(254,241,248,.7);text-wrap:pretty}
+.pitch-card.bill .pc-h{white-space:nowrap;font-size:clamp(28px,8.6vw,38px);margin-bottom:10px}
+.pitch-card.bill .pc-sub{max-width:28ch;font-size:16.5px}
+.pitch-card.bill .pc-bio{margin-top:12px;padding-top:10px;font-size:13.5px}
+.pitch-card.bill{padding:20px 20px 16px}
