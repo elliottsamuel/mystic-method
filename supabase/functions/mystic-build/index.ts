@@ -104,6 +104,18 @@ Deno.serve(async req => {
   if (req.method !== "POST") return out({ error: "POST only" }, 405);
   if (!Deno.env.get("ANTHROPIC_API_KEY")) return out({ error: "not_ready" }, 503);
   const body = await req.json().catch(() => ({}));
+  /* tidy what they said aloud: grammar and punctuation only, in their own words */
+  if (body.mode === "tidy") {
+    const text = clip(body.text, 3000);
+    if (!text) return out({ text: "" });
+    try {
+      const r = await new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") }).messages.create({ model: MODEL, max_tokens: 1200, thinking: { type: "disabled" },
+        system: "You tidy up text someone dictated by voice. Fix grammar, punctuation, capitalization and obvious mis-hearings, and remove filler words like um, uh, like and you know when they are only filler. Keep their words, voice, meaning and first person exactly; never add, summarize, soften or explain. Reply with only the tidied text.",
+        messages: [{ role: "user", content: text }] });
+      const t = r.content.filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("").trim();
+      return out({ text: t || text });
+    } catch (_) { return out({ text }); }
+  }
   /* interest in Market like a Mystic (or the Mystica membership): opt them in on Kit with a tag; Mystic follows up himself */
   if (body.mode === "interest") {
     const email = clip(body.email, 200).toLowerCase(), key = Deno.env.get("KIT_API_KEY");

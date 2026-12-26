@@ -1026,3 +1026,40 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 /* the header stays solid when the page scrolls under it */
 .top{background:linear-gradient(rgba(18,15,43,.98) 72%,rgba(18,15,43,0))}
 .save.lite .btn{height:52px;width:100%}
+/* talking: the whole screen listens, their words big as they speak */
+.talk{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;gap:14px;padding:calc(var(--safe-t) + 16px) 22px calc(var(--safe-b) + 22px);background:radial-gradient(120% 70% at 50% 100%,rgba(237,36,142,.28),transparent 60%),var(--night);opacity:0;transform:translateY(16px);transition:opacity .28s,transform .28s}
+.talk.on{opacity:1;transform:none}
+.talk-top{display:flex;align-items:center;justify-content:space-between}
+.talk-top .q-back{margin:0}
+.talk-dot{display:inline-flex;align-items:center;gap:8px;font:500 15px/1 var(--sans);color:var(--soft)}
+.talk-dot i{width:10px;height:10px;border-radius:50%;background:var(--pink);box-shadow:0 0 0 0 rgba(237,36,142,.7);animation:talkPulse 1.3s ease-out infinite}
+.talk-dot.off i{animation:none;background:var(--faint)}
+@keyframes talkPulse{to{box-shadow:0 0 0 12px rgba(237,36,142,0)}}
+.talk-q{margin:4px 0 0;font:400 17px/1.35 var(--sans);color:var(--soft);text-wrap:balance}
+.talk-words{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;scrollbar-width:none;-webkit-mask:linear-gradient(transparent,#000 28px,#000 calc(100% - 20px),transparent)}
+.talk-words::-webkit-scrollbar{display:none}
+.talk-txt{margin:auto 0;padding:24px 0;text-align:center;font:500 48px/1.18 var(--serif);color:var(--ink);text-wrap:pretty;transition:font-size .3s}
+.talk-live{color:var(--faint)}
+.talk-hint{color:var(--faint);font-style:italic}
+.talk-done{flex:none;align-self:center;display:inline-flex;align-items:center;gap:12px;height:62px;padding:0 30px 0 12px;border:0;border-radius:999px;background:var(--pink);color:#fff;font:600 18px/1 var(--sans);box-shadow:0 0 0 0 rgba(237,36,142,.55);animation:talkRing 2s ease-out infinite}
+.talk-stop{width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.talk-stop::after{content:"";width:13px;height:13px;border-radius:3px;background:var(--pink)}
+.talk-done:disabled{opacity:.8;animation:none}
+@keyframes talkRing{to{box-shadow:0 0 0 16px rgba(237,36,142,0)}}
+.talk-mys{display:flex;align-items:center;gap:12px;margin-top:4px}
+.talk-face{position:relative;flex:none;width:72px;height:72px;border-radius:50%;padding:3px;background:conic-gradient(from 0deg,var(--pink),var(--gold),var(--pink));animation:talkBob 3.2s ease-in-out infinite}
+.talk-face img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:2px solid var(--night)}
+.talk-face.lean{animation:talkLean .5s cubic-bezier(.3,1.6,.5,1),talkBob 3.2s ease-in-out .5s infinite}
+@keyframes talkBob{50%{transform:translateY(-4px) rotate(-2deg)}}
+@keyframes talkLean{40%{transform:scale(1.12) rotate(6deg)}}
+.talk-fx{position:absolute;bottom:50px;font-style:normal;font-size:20px;color:var(--pink2);pointer-events:none;animation:talkFloat 1.4s ease-out forwards}
+.talk-fx:nth-child(odd){color:var(--gold)}
+@keyframes talkFloat{from{opacity:1;transform:translateY(0) scale(.6)}to{opacity:0;transform:translateY(-60px) scale(1.2)}}
+.talk-pow{position:absolute;left:46px;top:-14px;white-space:nowrap;padding:4px 10px;border-radius:999px;background:var(--gold);color:#2a1645;font:700 15px/1 var(--hand);font-size:19px;transform:rotate(-8deg);pointer-events:none;animation:talkPop 1.5s ease-out forwards}
+@keyframes talkPop{0%{opacity:0;transform:rotate(-8deg) scale(.4)}15%{opacity:1;transform:rotate(-8deg) scale(1.1)}80%{opacity:1}100%{opacity:0;transform:rotate(-8deg) translateY(-10px)}}
+.talk-bub{position:relative;flex:1;text-align:left;padding:12px 14px;border-radius:18px;border:1px solid var(--line);background:rgba(254,241,248,.08);color:var(--ink);font:500 17px/1.3 var(--sans)}
+.talk-bub::before{content:"";position:absolute;left:-7px;top:50%;width:12px;height:12px;background:inherit;border-left:1px solid var(--line);border-bottom:1px solid var(--line);transform:translateY(-50%) rotate(45deg)}
+.talk-bub small{display:block;margin-top:6px;font:400 13px/1 var(--sans);color:var(--faint)}
+.talk-nudge{display:block;text-wrap:balance}
+.talk-nudge.in{animation:talkIn .35s ease-out}
+@keyframes talkIn{from{opacity:0;transform:translateY(6px)}}

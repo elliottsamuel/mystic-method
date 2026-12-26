@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.105';
+const VERSION = '0.107';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -120,6 +120,8 @@ const song = (() => { let au = null, want = 0, raf = 0, playing = false;
     on: () => playing,
     play() { const a = el(); want = level(); a.play().then(() => { playing = true; fade(want); api.paint(); }).catch(() => { playing = false; api.paint(); }); },
     stop() { playing = false; fade(0, () => el().pause()); api.paint(); },
+    hush() { if (playing) { api.hushed = true; playing = false; fade(0, () => el().pause()); } },
+    unhush() { if (api.hushed) { api.hushed = false; if (S.snd === 'on') api.play(); } },
     duck() { if (playing && Math.abs(level() - want) > .01) { want = level(); fade(want); } },
     paint() { let m = document.querySelector('.mini'); const show = S.snd === 'on' || !!S.sndYes; document.body.classList.toggle('has-mini', show); if (!show) { if (m) m.remove(); return; }
       if (!m) { m = document.createElement('div'); m.className = 'mini'; m.innerHTML = `<button class="mini-pp" type="button" aria-label="Play"><svg class="mi-play" viewBox="0 0 20 20"><path d="M6 4l11 6-11 6z"/></svg><svg class="mi-pause" viewBox="0 0 20 20"><rect x="5" y="4" width="3.6" height="12" rx="1"/><rect x="11.4" y="4" width="3.6" height="12" rx="1"/></svg></button><span class="mini-t"><b>Mystica</b> · Transmissions</span><span class="mini-eq"><i></i><i></i><i></i><i></i></span><i class="mini-bar"><i></i></i>`;
@@ -598,15 +600,58 @@ async function loadOpts(i) {
   if (S.at - 1 === i) { question(i); typeOn(); }
 }
 let rec = null;
+/* while they talk, Mystica keeps them going: three gentle prompts per question, cycling when they pause or tap (draft words) */
+const NUDGE = {
+  detail: ['What are you doing on a normal day there?', 'Who’s with you, and what are they saying?', 'What’s the moment you knew you’d made it?'],
+  felt: ['What does it make possible for you now?', 'What are you free to do that you couldn’t before?', 'What feels different when you wake up?'],
+  why: ['What would it mean to the younger you?', 'Who else does it matter to?', 'What would you miss if you never did it?'],
+  who: ['What does their day look like?', 'What keeps them up at night?', 'What have they already tried?'],
+  want: ['What would change for them?', 'How would they feel afterward?', 'What would they tell a friend?'],
+  future: ['What does your next chapter look like?', 'What would you build if nothing could stop you?', 'Who are you becoming?'],
+  idea: ['What sparked it?', 'Who is it for?', 'What makes it unlike anything else?'],
+  _: ['Say a little more about that.', 'What makes it feel true for you?', 'What would make it even better?'] };
+const CHEER = ['Yes!', 'Ooh!', 'Love that', 'Keep going!', 'So good'];
+/* talking: the whole screen listens. Her song hushes, their words appear big as they speak, and one pink button ends it;
+   then the words are tidied (grammar only, never changed in meaning) and land in the field (draft words) */
 function listen() {
-  const b = app.querySelector('.mic'), ta = app.querySelector('textarea');
-  if (rec) { rec.stop(); return; }
-  const R = window.SpeechRecognition || window.webkitSpeechRecognition; rec = new R(); rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = true;
-  const base = ta.value ? ta.value.trim() + ' ' : '';
-  rec.onresult = e => { ta.value = base + [...e.results].map(r => r[0].transcript).join(''); if (Math.random() < .5) sparkle(ta); };
-  rec.onend = () => { rec = null; b.classList.remove('on'); b.lastChild.textContent = 'Say more'; };
-  rec.onerror = () => { rec = null; b.classList.remove('on'); };
-  b.classList.add('on'); b.lastChild.textContent = 'Listening… tap to stop'; rec.start(); ev('mic');
+  const ta = app.querySelector('textarea'); if (!ta || rec) return;
+  const q = Q[S.at - 1]; let said = '', live = '', open = true;
+  song.hush();
+  const ov = document.createElement('div'); ov.className = 'talk';
+  ov.innerHTML = `<div class="talk-top"><button class="q-back talk-x" type="button">${BACK}Back</button><span class="talk-dot"><i></i>Listening</span></div>
+    <p class="talk-q">${nm(q.h).replace(/<\/?em>/g, '')}</p>
+    <div class="talk-mys"><span class="talk-face"><img src="/img/mystica-face.webp" alt="Mystica, listening"></span><button class="talk-bub" type="button"><span class="talk-nudge"></span><small>Tap for another idea</small></button></div><div class="talk-words"><p class="talk-txt"><span class="talk-hint">Start talking. I’m&nbsp;listening.</span></p></div>
+    <button class="talk-done" type="button"><i class="talk-stop"></i><span>I’m done talking</span></button>`;
+  document.body.append(ov); requestAnimationFrame(() => ov.classList.add('on'));
+  const txt = ov.querySelector('.talk-txt'), box = ov.querySelector('.talk-words'), face = ov.querySelector('.talk-face'), nudge = ov.querySelector('.talk-nudge');
+  const ideas = NUDGE[q.k] || NUDGE._; let ni = 0, lastSaid = Date.now(), lastNudge = Date.now(), finals = 0;
+  const showNudge = () => { nudge.classList.remove('in'); void nudge.offsetWidth; nudge.textContent = ideas[ni % ideas.length]; nudge.classList.add('in'); lastNudge = Date.now(); };
+  showNudge(); ov.querySelector('.talk-bub').onclick = () => { ni++; showNudge(); ev('mic_nudge'); };
+  const tick = setInterval(() => { if (!document.body.contains(ov)) return clearInterval(tick); const now = Date.now(); if (open && now - lastSaid > 6500 && now - lastNudge > 6500) { ni++; showNudge(); } }, 1000);
+  const react = big => { face.classList.remove('lean'); void face.offsetWidth; face.classList.add('lean');
+    const h = document.createElement('i'); h.className = 'talk-fx'; h.textContent = Math.random() < .5 ? '♥' : '★'; h.style.left = (20 + Math.random() * 40) + 'px'; face.append(h); setTimeout(() => h.remove(), 1400);
+    if (big) { const w = document.createElement('b'); w.className = 'talk-pow'; w.textContent = CHEER[Math.floor(Math.random() * CHEER.length)]; face.append(w); setTimeout(() => w.remove(), 1500); } };
+  const paint = () => { const all = (said + ' ' + live).trim(); if (!all) return;
+    txt.innerHTML = esc(said) + (live ? ` <span class="talk-live">${esc(live)}</span>` : '');
+    const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80; txt.style.fontSize = Math.max(26, Math.min(48, 48 - all.length / 9)) + 'px'; if (near) box.scrollTop = box.scrollHeight; };
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const go = () => { rec = new R(); rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = true;
+    rec.onresult = e => { live = ''; for (let k = e.resultIndex; k < e.results.length; k++) { const r = e.results[k]; if (r.isFinal) said = (said + ' ' + r[0].transcript).trim(); else live += r[0].transcript; } lastSaid = Date.now(); const f = e.results[e.results.length - 1]; if (f && f.isFinal) { finals++; react(finals % 3 === 0); } else if (Math.random() < .12) react(false); paint(); };
+    rec.onend = () => { rec = null; if (open) { try { go(); } catch (_) {} } };   // phones stop listening after a pause: keep going until they tap done
+    rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { open = false; close(); } };
+    rec.start(); };
+  const close = () => { open = false; if (rec) { try { rec.stop(); } catch (_) {} rec = null; } ov.classList.remove('on'); setTimeout(() => ov.remove(), 300); song.unhush(); };
+  ov.querySelector('.talk-x').onclick = () => { ev('mic_back'); close(); };
+  ov.querySelector('.talk-done').onclick = async () => {
+    const raw = (said + ' ' + live).trim(); const btn = ov.querySelector('.talk-done'); open = false; if (rec) { try { rec.stop(); } catch (_) {} }
+    if (!raw) return close();
+    btn.disabled = true; btn.querySelector('span').textContent = 'Tidying it up…'; ov.querySelector('.talk-dot').classList.add('off');
+    let clean = raw;
+    try { const j = await Promise.race([ask('tidy', { text: raw }), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 6000))]); if (j && j.text) clean = curly(j.text); } catch (_) {}
+    const base = ta.value.trim(); ta.value = (base ? base + ' ' : '') + clean; ta.dispatchEvent(new Event('input')); sparkle(ta);
+    const b = app.querySelector('.mic'); if (b) b.lastChild.textContent = 'Say more';
+    ev('mic_done'); close(); };
+  try { go(); ev('mic'); } catch (_) { close(); }
 }
 function readQ(i) {
   const q = Q[i], ta = app.querySelector('textarea');
