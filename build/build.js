@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.84';
+const VERSION = '0.85';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -142,7 +142,7 @@ function render() {
   else if (!S.seen) prize();
   else if (S.paid && S.meet === 'ask') meet();
   else if (S.paid) paid();
-  else if (S.at <= STEPS) question(S.at - 1);
+  else if (S.at <= STEPS) { question(S.at - 1); if (S.left <= 0) app.insertAdjacentHTML('beforeend', timeUp()); }
   else if (!S.snap) making();
   else if (!S.rvDone) reveal();
   else snapshot();
@@ -528,6 +528,11 @@ function persona(i) {
 }
 function pfPaint() { pfLoad().then(({ k, m }) => { S.pfSvg = pfDraw(k, m, S.pface); keep(); const f = app.querySelector('.pf-face'); if (f) f.innerHTML = S.pfSvg; }); }
 let pfCtl = null;
+/* the free minutes ran out mid-questions: she stops here and shows them what she has so far (draft words: Mystic shapes these) */
+function timeUp() { if (!S.tuSeen) { S.tuSeen = true; ev('time_up', { at: S.at }); }
+  return `<div class="tu" role="dialog" aria-label="Time’s up"><div class="tu-card"><img src="/img/mystica-face.webp" alt="" width="64" height="64">
+    <p class="tu-k">Time’s up</p><h2 class="tu-h">That’s our ${MINUTES}&nbsp;minutes.</h2><p class="tu-p">Let me show you what I see so&nbsp;far.</p>
+    <div class="tu-btns"><button class="ix-back" type="button" data-a="back">${BACK}Back</button><button class="ix-rep" type="button" data-a="tosofar">Show me ${ARROW}</button></div></div></div>`; }
 function question(i) {
   const q = Q[i], v = S.a[q.k] || '', own = S.own === q.k;
   if (q.persona) return persona(i);
@@ -796,7 +801,7 @@ function tickClock() {
   if (document.hidden || (!busy && Date.now() - lastAct > 45000)) return;
   S.left = Math.max(0, S.left - 1); keep();
   const el = app.querySelector('.mins'); if (el) { el.textContent = S.left > 0 ? mmss(S.left) : 'Time’s up'; el.classList.toggle('low', S.left < 60); }
-  if (S.left <= 0 && !busy) { clearInterval(clock); ev('minutes_out', { paid: !!S.paidId }); if (S.paid) render(); }
+  if (S.left <= 0 && !busy) { clearInterval(clock); ev('minutes_out', { paid: !!S.paidId }); if (S.paid || S.at <= STEPS) render(); }
 }
 ['pointerdown', 'keydown', 'scroll'].forEach(e => addEventListener(e, () => lastAct = Date.now(), { passive: true }));
 async function send(text, quiet) {
@@ -901,6 +906,7 @@ app.addEventListener('click', e => {
     S.email = v; S.mys = 'yes'; ev('year_spot'); interest(v, 'mystica'); keep(); render(); app.querySelector('.tk-sheet.yr').hidden = false; return; }
   if (a === 'mys-spot') { ev('mystica_want'); if (S.email) interest(S.email, 'mystica'); S.mys = 'yes'; keep(); return render(); }
   if (a === 'send') { const ta = app.querySelector('.ask-row textarea'); const t = ta.value.trim(); ta.value = ''; return send(t); }
+  if (a === 'tosofar') { ev('time_up_go', { at: S.at }); S.own = null; S.at = STEPS + 1; S.snap = null; return render(); }
   if (a === 'tosnap') { S.paid = false; S.at = STEPS + 1; return render(); }
   if (a === 'tomys') { S.paid = true; return render(); }
 });

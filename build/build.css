@@ -958,3 +958,16 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .won .won-badge{margin-top:auto}
 .won .won-with{margin-bottom:auto}
 .won .won-btns{margin-top:24px}
+/* “Time’s up” sits centered in the ring, on two small lines */
+.mins,body.oncall .mins{text-align:center;line-height:.95}
+/* the card when the free minutes run out mid-questions */
+.tu{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:24px;background:rgba(11,8,32,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fadeIn .4s both}
+.tu-card{width:100%;max-width:380px;box-sizing:border-box;padding:26px 20px 20px;text-align:center;border:3px solid #0b0820;border-radius:22px;background:linear-gradient(160deg,rgba(40,18,84,.97),rgba(14,9,38,.98));box-shadow:6px 6px 0 #0b0820;animation:ixpop .5s .1s cubic-bezier(.3,1.5,.5,1) both}
+.tu-card img{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #f4ec4b}
+.tu-k{margin:12px 0 4px;font:700 12px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#f4ec4b}
+.tu-h{margin:0 0 6px;font:600 clamp(26px,7.4vw,32px)/1.1 var(--serif,Georgia,serif);color:#fef1f8;text-wrap:balance}
+.tu-p{margin:0 0 20px;font:400 17px/1.4 var(--sans);color:rgba(254,241,248,.82);text-wrap:pretty}
+.tu-btns{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tu-btns .ix-back{margin:0;flex:none}.tu-btns .ix-rep{flex:none}
+/* the waiting dots sit centered under her words */
+.rv .ix-bub .thinking{display:flex;justify-content:center;width:100%}
