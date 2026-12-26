@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.113';
+const VERSION = '0.114';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -149,6 +149,7 @@ function render() {
   else if (S.paid && S.meet === 'ask') meet();
   else if (S.paid) paid();
   else if (S.at <= STEPS) { question(S.at - 1); if (S.left <= 0) app.insertAdjacentHTML('beforeend', timeUp()); }
+  else if (!S.snap && S.offer) snapshot();   // from the email, on a device without their vision: the offer still shows
   else if (!S.snap) making();
   else if (!S.rvDone) { S.rvDone = true; ev('reveal_done'); keep(); snapshot(); }
   else snapshot();
@@ -726,11 +727,11 @@ function snapshot() {
       <h2>Let’s make it <em>real.</em></h2>
       <p class="pc-price"><b>$5</b><small>for 25 minutes</small></p>
       <ul class="pc-list pc-more">
-        <li><details><summary><b>Start building your marketing strategy</b><span>A clear path you can start this&nbsp;week</span></summary>
+        <li><details data-k="strategy"${S.openK === 'strategy' ? ' open' : ''}><summary><b>Start building your marketing strategy</b><span>A clear path you can start this&nbsp;week</span></summary>
           <p>Great work doesn’t find people on its own. A marketing strategy is simply your plan for who you’re for, what you’re saying to them and where you’ll meet them. I’ll help you build yours one step at a time, from the vision you just shared, so you always know your next&nbsp;move.</p></details></li>
-        <li><details><summary><b>${S.a.pname ? `Understand what ${esc(S.a.pname)} truly wants` : 'Understand who needs your work most'}</b><span>And how to reach people like&nbsp;them</span></summary>
+        <li><details data-k="people"${S.openK === 'people' ? ' open' : ''}><summary><b>${S.a.pname ? `Understand what ${esc(S.a.pname)} truly wants` : 'Understand who needs your work most'}</b><span>And how to reach people like&nbsp;them</span></summary>
           <p>The best marketers in the world start with people, not products. They know their customer’s worries, hopes and the words they use, so their message lands like it was written just for them. That picture is called a customer persona. We’ll build ${S.a.pname ? esc(S.a.pname) + '’s' : 'yours'} together, until you can feel what they feel and know exactly what to say to&nbsp;them.</p></details></li>
-        <li><details><summary><b>Get unstuck, and stay that way</b><span>Your cheerleader on the days it feels&nbsp;hard</span></summary>
+        <li><details data-k="unstuck"${S.openK === 'unstuck' ? ' open' : ''}><summary><b>Get unstuck, and stay that way</b><span>Your cheerleader on the days it feels&nbsp;hard</span></summary>
           <p>I use positive psychology to help you notice what’s already working, turn doubt into your next small step and keep your goals in sight. Think of me as the friend who always believes in you, and helps you believe it&nbsp;too.</p></details></li>
       </ul>
       <button class="btn go" type="button" data-a="pay">Yes, 25 minutes · $5 ${ARROW}</button>
@@ -850,7 +851,7 @@ function offerSheet() {   // draft words: Mystic shapes these
     <span class="kick">Beta price · until December 31</span>
     <h2>All of 2027, <em>with me on your&nbsp;side.</em></h2>
     <div class="yo-deal"><p class="yo-then">From January<b><s>$500</s><small>a month</small></b></p><p class="yo-now">Join in beta<b>$500<small>the whole year</small></b></p></div>
-    <p class="yo-math">That’s about <b>$42 a month</b> for a coach who carries Mystic’s marketing and product design expertise, every week of the&nbsp;year.</p>
+    <p class="yo-math">That’s about <b>$42 a month</b> for a coach built on the same marketing and product design expertise behind a $1B+ acquisition and campaigns for the world’s biggest&nbsp;brands.</p>
     <ul class="yo-list">
       ${row('time', 'Over an hour with me every week', '5 hours a month, plus bonus&nbsp;time.')}
       ${row('call', '12 live calls with Mystic', 'One every month. Bring your questions, workshop ideas and work through challenges in your business, with the person who built a $1B+&nbsp;company.', '<button class="yo-who" type="button" data-a="mystic-open"><img src="/img/mystic.jpg" alt="" width="28" height="28">Who’s Mystic?</button>')}
@@ -1038,7 +1039,8 @@ app.addEventListener('click', e => {
   if (a === 'tosnap') { S.paid = false; S.at = STEPS + 1; return render(); }
   if (a === 'tomys') { S.paid = true; return render(); }
   if (a === 'offer') { S.offer = true; ev('pay_offer', { at: 'vision' }); keep(); scrollTo(0, 0); return render(); }
-  if (a === 'offer-back') { S.offer = false; keep(); return render(); }
+  if (a === 'offer-back') { if (!S.snap) { localStorage.removeItem(KEY); location.replace(location.pathname); return; }   // came from the email on a new device: start fresh with her
+    S.offer = false; keep(); return render(); }
   if (a === 'save-open') { ev('save_open'); const sv = app.querySelector('.tk-sheet.sv'); if (sv) { sv.hidden = false; sv.scrollTop = 0; } return; }
   if (a === 'save-close') { app.querySelector('.tk-sheet.sv').hidden = true; return; }
 });
@@ -1059,15 +1061,20 @@ function yearThanks() { const d = document.createElement('div'); d.className = '
   <button class="btn go" type="button">${S.snap ? 'Talk with Mystica' : 'Start with Mystica'} ${ARROW}</button></div>`; document.body.appendChild(d);
   d.querySelector('button').onclick = () => { d.remove(); render(); runClock(); }; }
 if (qs.get('year')) { const y = qs.get('year'); if (S.year !== y) { S.year = y; ev('year_paid', { sid: y.slice(0, 80), live: y.startsWith('cs_live_') });
+    if (!S.snap) { S.won = S.seen = S.intro = true; S.snap = { title: '' }; S.rvDone = true; S.at = STEPS + 1; }
     if (S.snap) { S.left = Math.max(0, S.left) + 300 * 60; S.cap = (S.cap || 0) + 300 * 60; S.paid = true; S.paidId = S.paidId || y; S.qtyDone = true; S.endStep = null; S.tb = S.tbGo = 'paid'; } }
   history.replaceState(null, '', location.pathname); keep();
   if (window.opener) { try { window.close(); } catch (_) {} }
   setTimeout(yearThanks, 600); }
+if (qs.get('paid') && !S.snap) { S.won = S.seen = true; S.intro = true; S.snap = { title: '' }; S.rvDone = true; S.at = STEPS + 1; ev('paid_fresh'); }   // paid on a device without their vision (from the email): unlock all the same
 if (qs.get('paid') && S.snap) { if (S.paidId !== qs.get('paid')) { S.paidId = qs.get('paid'); S.left += PAID_MINUTES * 60; S.cap = S.left; S.tb = null; ev('paid', { sid: S.paidId.slice(0, 80), live: S.paidId.startsWith('cs_live_') }); } S.paid = true; history.replaceState(null, '', location.pathname); keep(); if (window.opener) { try { window.close(); } catch (_) {} } }
 /* paid in the other tab: this tab picks it up and carries on with her, song and all; the checkout tab closes itself */
 addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; let n; try { n = JSON.parse(e.newValue); } catch (_) { return; }
   if ((n.paidId && n.paidId !== S.paidId) || (n.year && n.year !== S.year)) { const yr = n.year && n.year !== S.year; Object.assign(S, n); render(); window.focus(); checkQty(); if (yr) yearThanks(); } });
 
+if (qs.get('see') === 'offer' && !S.paidId) { S.won = S.seen = S.intro = true; S.offer = true; if (!S.snap) S.at = STEPS + 1; ev('pay_offer', { at: 'email' }); keep();
+  S.openK = qs.get('open') || null; history.replaceState(null, '', location.pathname);
+  if (S.openK) setTimeout(() => app.querySelector(`.pc-more details[data-k="${S.openK}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 900); }
 if (qs.has('reset')) { localStorage.removeItem(KEY); location.replace(location.pathname); }
 else render();
 /* tapping the logo asks first, in a small card under it, so nobody loses their place */
