@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.103';
+const VERSION = '0.104';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -677,7 +677,7 @@ function snapshot() {
     <article class="price-card"><span class="kick">25 minutes with Mystica</span>
       <h2>Let’s make it <em>real.</em></h2>
       <p class="pc-price"><b>$5</b><small>for 25 minutes</small></p>
-      <ul class="pc-list"><li>Go deeper into your vision, and why it&nbsp;matters</li><li>Get to know ${S.a.pname ? esc(S.a.pname) : 'the people you serve'}: where they are and where they want to&nbsp;go</li><li>Find the first ways to walk the path, your&nbsp;way</li></ul>
+      <ul class="pc-list"><li>${S.snap && S.snap.title ? `Turn “${esc(curly(S.snap.title))}” into a path you can start this&nbsp;week` : 'Turn your vision into a path you can start this&nbsp;week'}</li><li>${S.a.pname ? `Understand what ${esc(S.a.pname)} truly wants, and how to reach people like&nbsp;them` : 'Know who needs it most, and how to reach&nbsp;them'}</li><li>Get unstuck from whatever’s been holding you&nbsp;back</li></ul>
       <button class="btn go" type="button" data-a="pay">Yes, 25 minutes · $5 ${ARROW}</button>
       <p class="pc-q">Want more time? Choose how many sessions at checkout.</p>
       <p class="yo-beta">Beta price until December 31. I’m built on the latest AI models, and <b>voice is coming soon</b> so you can talk with me&nbsp;live.</p>
