@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.130';
+const VERSION = '0.131';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -623,9 +623,9 @@ const NUDGE = {   // practical and easy: where they really are today, and a remi
   kind: ['What have you made that you’re proud of?', 'Who pays you for it, or uses it?', 'What do people come to you for?'],
   now: ['What have you already got going?', 'What takes up most of your week?', 'What’s already working, even a little?'],
   goal: ['What’s the next win you can almost see?', 'What would you be doing more of?', 'What would you finally stop doing?'],
-  detail: ['Where are you working from?', 'What’s on your calendar this week?', 'Who are you working with?'],
+  detail: ['What’s the big thing you’ve made happen?', 'Who’s it reaching, and what are they saying?', 'What does a normal day look like for you then?'],
   feel: ['How do you feel when you wake up?', 'What worry is gone?', 'What do you do to celebrate?'],
-  felt: ['What’s the first thing you do in the morning?', 'What worry isn’t there anymore?', 'Who do you tell first?'],
+  felt: ['What’s the first thing you do when you wake up?', 'What worry isn’t there anymore?', 'Who’s the first person you tell?'],
   why: ['Who in your life would notice the change?', 'What have you already been through to get here?', 'What have you been waiting to do?'],
   who: ['How old are they, and what do they do?', 'What’s their biggest headache this week?', 'Where do they look for help?'],
   want: ['What would they pay to fix?', 'What would they do with more time?', 'What would make them say “finally”?'],
@@ -642,7 +642,7 @@ function listen() {
   const ov = document.createElement('div'); ov.className = 'talk';
   ov.innerHTML = `<div class="talk-top"><button class="q-back talk-x" type="button">${BACK}Back</button><span class="talk-r">${S.tb && S.left > 0 ? `<span class="mins talk-mins${S.left < 60 ? ' low' : ''}">${mmss(S.left)}</span>` : ''}<span class="talk-dot"><i></i>Listening</span></span></div>
     <p class="talk-q">${nm(q.h).replace(/<\/?em>/g, '')}</p>
-    <div class="talk-mys"><span class="talk-face"><img src="/img/mystica-face.webp" alt="Mystica, listening"></span><button class="talk-bub" type="button" aria-label="Another idea"><span class="talk-nudge"></span><i class="talk-more" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-8-8c2.2 0 4.3.9 5.9 2.4L20 8.5M20 3.5v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button></div><div class="talk-words"><p class="talk-txt"><span class="talk-hint">Start talking. I’m&nbsp;listening.</span></p></div>
+    <div class="talk-mys"><span class="talk-face"><img src="/img/mystica-face.webp" alt="Mystica, listening"></span><button class="talk-bub" type="button" aria-label="Another idea"><span class="talk-nudge"></span><i class="talk-more" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19.4 14.6A7.6 7.6 0 1 1 17.2 6.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M19.6 3.4l-.4 4.8-4.8-.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button></div><div class="talk-words"><p class="talk-txt"><span class="talk-hint">Start talking. I’m&nbsp;listening.</span></p></div>
     <button class="talk-done" type="button"><i class="talk-stop"></i><span>I’m done talking</span></button>`;
   document.body.append(ov); requestAnimationFrame(() => ov.classList.add('on'));
   const txt = ov.querySelector('.talk-txt'), box = ov.querySelector('.talk-words'), face = ov.querySelector('.talk-face'), nudge = ov.querySelector('.talk-nudge');
