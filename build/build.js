@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.99';
+const VERSION = '1.00';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -41,6 +41,7 @@ const QH = [DOOR,
   { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would it be in <em>5 months?</em>', chips: ['I feel energized again', 'I have a new direction I’m excited about', 'I’ve made real progress in a new direction', 'I’ve launched something major'], ph: 'In five months…' },
   { k: 'detail', kick: 'Where you’re going', h: '“{g}.” Tell me what that looks like, in <em>detail.</em>', open: true, ph: 'Describe it…', need: 'Describe it in a line or two, any way you like.' },
   { k: 'feel', kick: 'How it feels', h: 'Picture yourself already there. How does it <em>feel?</em>', reflect: true, ph: 'It feels…' },
+  { k: 'felt', kick: 'How it feels', h: '“{f}.” Say more. What’s it like to be <em>there?</em>', open: true, ph: 'It feels…', need: 'Say it any way you like, a line or two.' },
   { k: 'why', kick: 'Why it matters', h: 'Why does that matter to <em>you?</em>', reflect: true, ph: 'Because…' },
   { k: 'pname', kick: 'Your ideal customer', h: 'Picture one person you love <em>serving.</em>', persona: true, need: 'Give them a name. Any name you like.' },
   { k: 'who', kick: 'Your ideal customer', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
@@ -55,6 +56,7 @@ const QN = [DOOR,
   { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would it be in <em>5 months?</em>', chips: ['I’ve shaped it into something real', 'I’ve shared it with the first people', 'People are using it and loving it', 'It’s growing beyond what I imagined'], ph: 'In five months…' },
   { k: 'detail', kick: 'Where you’re going', h: '“{g}.” Tell me what that looks like, in <em>detail.</em>', open: true, ph: 'Describe it…', need: 'Describe it in a line or two, any way you like.' },
   { k: 'feel', kick: 'How it feels', h: 'Picture yourself already there. How does it <em>feel?</em>', reflect: true, ph: 'It feels…' },
+  { k: 'felt', kick: 'How it feels', h: '“{f}.” Say more. What’s it like to be <em>there?</em>', open: true, ph: 'It feels…', need: 'Say it any way you like, a line or two.' },
   { k: 'why', kick: 'Why it matters', h: 'Why does that matter to <em>you?</em>', reflect: true, ph: 'Because…' },
   { k: 'pname', kick: 'Your ideal customer', h: 'Let’s dream up one person you’d love to build this <em>for.</em>', persona: true, need: 'Give them a name. Any name you like.' },
   { k: 'who', kick: 'Your ideal customer', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
@@ -63,7 +65,7 @@ const QN = [DOOR,
 let Q = QN; const syncQ = () => { Q = S.a.door === 'have' ? QH : QN; };
 const STEPS = QN.length;
 /* the imagined person’s name, dropped into the questions about them */
-const nm = t => String(t || '').replace(/\{n\}/g, esc(S.a.pname || 'them')).replace(/\{g\}/g, esc(String(S.a.goal || '').replace(/[.!]+$/, '')));
+const nm = t => String(t || '').replace(/\{n\}/g, esc(S.a.pname || 'them')).replace(/\{g\}/g, esc(String(S.a.goal || '').replace(/[.!]+$/, ''))).replace(/\{f\}/g, esc(String(S.a.feel || '').replace(/[.!]+$/, '')));
 /* their face: the Meadow’s avatar maker, shared files (/learn/avatar-kit.js and /learn/avatar.js) */
 let pfMods = null; const pfLoad = () => pfMods || (pfMods = Promise.all([import('/learn/avatar-kit.js?v=5'), import('/learn/avatar.js?v=2')]).then(([k, m]) => ({ k, m })));
 const pfDraw = (k, m, x) => m.avatarSvg(k.face(x));
@@ -577,7 +579,8 @@ const VOICE = {   // whose voice each answer is in, so the options read right
   why: 'in their own voice, the reason it matters to them, starting with “Because”',
   deeper: 'in their own voice, the more personal reason underneath their last answer, what they’re really longing for, starting with “Because”',
   block: 'in their own voice, an honest, common thing in the way (time, money, doubt, energy, not knowing how), said gently',
-  feel: 'in their own voice, how it feels to already be there, present tense, starting with “It feels”',
+  feel: 'each just one or two feeling words, capitalized, no sentence, honestly different from each other, like “Free”, “Proud”, “Calm and clear”, “Alive”',
+  felt: 'in their own voice, what it’s like to be there, present tense, starting with “It feels”',
   detail: 'in their own voice, vivid and concrete',
   possible: 'in their own voice, honest evidence from what they’ve already done or who they are, starting with “I know it’s possible because”',
   meaning: 'in their own voice, what having it would mean to them and how it would feel, deeper than money or success, starting with “It would mean…” or “I’d feel…”',
