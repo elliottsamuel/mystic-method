@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.118';
+const VERSION = '0.119';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -268,7 +268,6 @@ function game() {
     L.animate([{ clipPath: 'circle(0% at 50% 80%)', filter: 'brightness(1.8)' }, { clipPath: 'circle(140% at 50% 80%)', filter: 'brightness(1)' }], { duration: 950, easing: 'cubic-bezier(.65,0,.25,1)' });
     A('.lake-words', [{ opacity: 0, transform: 'scale(.55) translateY(20px)' }, { opacity: 1, transform: 'none' }], { duration: 650, delay: 500 });
     A('#pond, .lk-mid', [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 850, easing: 'ease-out' });
-    A('.lk-rule', [{ opacity: 0, transform: 'translateX(-30px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 1350 });
     A('.lake-top, .hint', [{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 1200, easing: 'ease-out' }); }
   const c = app.querySelector('#pond'), x = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), hint = app.querySelector('.hint');
   // the painted rings: their middle in the picture, mapped through background-size: cover
