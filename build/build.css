@@ -1180,3 +1180,6 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 
 /* the door slide: only the second reply keeps its tail */
 .ix-doors .ix-rep:first-child::after{display:none!important}
+/* the door slide: taller replies, spread into the space above Back (the tail can dip into it) */
+.ix-doors{gap:20px}
+.ix-doors .ix-rep{padding:27px 24px 28px}
