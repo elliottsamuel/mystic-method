@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.91';
+const VERSION = '0.92';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -38,25 +38,25 @@ const DOOR = { k: 'door', kick: 'Where you’re starting', h: 'What’s calling 
 const QH = [DOOR,
   { k: 'kind', kick: 'Your work', h: 'What have you <em>built?</em>', tiles: [['A business', 'sprout'], ['A creative practice', 'brush'], ['A service', 'heart'], ['A product or brand', 'tool']] },
   { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['I’m running on empty', 'I’ve outgrown what I built', 'I’m at a turning point', 'I’m on the verge of something big'], ph: 'Where I am…' },
-  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would it be in <em>5 months?</em>', ph: 'In five months…' },
+  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, what would it look like <em>next?</em>', open: true, ph: 'Describe it…', need: 'Describe it in a line or two, any way you like.' },
+  { k: 'pname', kick: 'Your ideal customer', h: 'Picture one person you love <em>serving.</em>', persona: true, need: 'Give them a name. Any name you like.' },
+  { k: 'who', kick: 'Your ideal customer', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
+  { k: 'want', kick: 'Where they’re going', h: 'What does {n} want <em>most?</em>', ph: '{n} wants…' },
   { k: 'why', kick: 'Why it matters', h: 'Why does that matter to <em>you?</em>', ph: 'Because…' },
-  { k: 'deeper', kick: 'Underneath it', h: 'And why does <em>that</em> matter?', ph: 'Because underneath it all…' },
-  { k: 'block', kick: 'What’s in the way', h: 'What feels like it’s standing in the <em>way?</em>', ph: 'What’s in the way is…' },
-  { k: 'feel', kick: 'The other side', h: 'Now picture yourself on the other side of it. How does it <em>feel?</em>', ph: 'It feels…' },
+  { k: 'feel', kick: 'How it feels', h: 'Picture it real, for you and {n}. How does it <em>feel?</em>', ph: 'It feels…' },
   { k: 'future', kick: 'The future you', h: 'Describe the you who’s already <em>living it.</em>', ph: 'I’m…' },
-  { k: 'possible', kick: 'It’s possible', h: 'What tells you this is truly <em>possible?</em>', ph: 'I know it’s possible because…' },
 ];
 const QN = [DOOR,
   { k: 'kind', kick: 'Your idea', h: 'What’s the idea that won’t stop <em>calling you?</em>',
     tiles: [['An app or a tool', 'tool'], ['A business', 'sprout'], ['A creative project', 'brush'], ['A\u00a0movement', 'heart']] },
   { k: 'idea', kick: 'Your idea', h: 'Which is closest to <em>yours?</em>', ph: 'My idea is…', need: 'Tell me a little about it, even one line.' },
   { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['Just an idea, still in my head', 'I’ve sketched it out', 'I’ve started building it', 'It’s out there, and ready to grow'], ph: 'Where it’s at…' },
-  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would you be with this in <em>5 months?</em>', ph: 'In five months…' },
+  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, what would it look like in <em>5 months?</em>', open: true, ph: 'Describe it…', need: 'Describe it in a line or two, any way you like.' },
+  { k: 'pname', kick: 'Your ideal customer', h: 'Let’s dream up one person you’d love to build this <em>for.</em>', persona: true, need: 'Give them a name. Any name you like.' },
+  { k: 'who', kick: 'Your ideal customer', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
+  { k: 'want', kick: 'Where they’re going', h: 'What does {n} want <em>most?</em>', ph: '{n} wants…' },
   { k: 'why', kick: 'Why it matters', h: 'Why does that matter to <em>you?</em>', ph: 'Because…' },
-  { k: 'block', kick: 'What’s in the way', h: 'What feels like it’s standing in the <em>way?</em>', ph: 'What’s in the way is…' },
-  { k: 'feel', kick: 'The other side', h: 'Now picture yourself on the other side of it. How does it <em>feel?</em>', ph: 'It feels…' },
   { k: 'future', kick: 'The future you', h: 'Describe the you who’s already <em>living it.</em>', ph: 'I’m…' },
-  { k: 'possible', kick: 'It’s possible', h: 'What tells you this is truly <em>possible?</em>', ph: 'I know it’s possible because…' },
 ];
 let Q = QN; const syncQ = () => { Q = S.a.door === 'have' ? QH : QN; };
 const STEPS = QN.length;
@@ -534,14 +534,14 @@ function timeUp() { if (!S.tuSeen) { S.tuSeen = true; ev('time_up', { at: S.at }
     <p class="tu-k">Time’s up</p><h2 class="tu-h">That’s our ${MINUTES}&nbsp;minutes.</h2><p class="tu-p">Let me show you what I see so&nbsp;far.</p>
     <div class="tu-btns"><button class="ix-back" type="button" data-a="back">${BACK}Back</button><button class="ix-rep" type="button" data-a="tosofar">Show me ${ARROW}</button></div></div></div>`; }
 function question(i) {
-  const q = Q[i], v = S.a[q.k] || '', own = S.own === q.k;
+  const q = Q[i]; if (q.open) S.own = q.k; const v = S.a[q.k] || '', own = S.own === q.k;
   if (q.persona) return persona(i);
   app.innerHTML = top(dots(i)) + `<section class="step${own ? '' : ' nofoot'}">
     <button class="q-back" type="button" data-a="back">${BACK}Back</button><h2 class="q-h">${nm(q.h)}</h2>
     ${q.tiles ? `<div class="tiles">${q.tiles.map(([t, ic], j) => `<button type="button" class="tile${t === v || (q.k === 'door' && (v === 'have') === t.startsWith('Doing more') && v) ? ' on' : ''}" data-pick="${esc(t)}" style="--d:${j * 70}ms"><i class="tic">${ICON[ic]}</i><b>${t}</b></button>`).join('')}</div>`
-      : `<div class="picks" aria-live="polite">${opts(q) ? picks(q, v) : '<span class="pick-wait" aria-label="Mystica is thinking"><i></i><i></i><i></i></span>'}</div>`}
+      : q.open ? '' : `<div class="picks" aria-live="polite">${opts(q) ? picks(q, v) : '<span class="pick-wait" aria-label="Mystica is thinking"><i></i><i></i><i></i></span>'}</div>`}
     <div class="mine"${own ? '' : ' hidden'}>
-      <p class="mine-hint">Tap one above to start from it, or say it all your way.</p>
+      ${q.open ? '' : '<p class="mine-hint">Tap one above to start from it, or say it all your way.</p>'}
       ${canTalk ? `<button class="mic" type="button" data-a="mic">${MIC}<span>Say it</span></button>` : ''}
       <label class="field"><textarea rows="3" maxlength="600" placeholder="${canTalk ? 'or type it here' : nm(q.ph)}" aria-label="${esc(q.kick)}">${esc(own ? v : '')}</textarea></label>
       <p class="note"></p></div>
@@ -550,7 +550,7 @@ function question(i) {
   const ta = app.querySelector('textarea');
   ta.addEventListener('input', () => { if (Math.random() < .35) sparkle(ta); app.querySelector('.field').classList.remove('bad'); app.querySelector('.note').classList.remove('on'); });
   app.querySelectorAll('.pick,.tile,.mic,.other,.btn,.q-back').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
-  if (!q.tiles && !opts(q)) loadOpts(i);
+  if (!q.tiles && !q.open && !opts(q)) loadOpts(i);
 }
 const ICON = {
   tool: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 7.5v6M7.5 10.5h6"/></svg>',
@@ -568,7 +568,7 @@ const VOICE = {   // whose voice each answer is in, so the options read right
   why: 'in their own voice, the reason it matters to them, starting with “Because”',
   deeper: 'in their own voice, the more personal reason underneath their last answer, what they’re really longing for, starting with “Because”',
   block: 'in their own voice, an honest, common thing in the way (time, money, doubt, energy, not knowing how), said gently',
-  feel: 'in their own voice, how it feels once they’re past what was in the way and it’s real, starting with “It feels”',
+  feel: 'in their own voice, how it feels once it’s real, for them and the person they serve, starting with “It feels”',
   possible: 'in their own voice, honest evidence from what they’ve already done or who they are, starting with “I know it’s possible because”',
   meaning: 'in their own voice, what having it would mean to them and how it would feel, deeper than money or success, starting with “It would mean…” or “I’d feel…”',
   future: 'in their own voice and the present tense, as the person who already has it: who they are now, how their days feel, starting with “I…”, warm and a little vivid',
@@ -602,7 +602,7 @@ function readQ(i) {
   return S.a[q.k] || '';
 }
 function advance(i) { syncQ(); document.activeElement?.blur(); ev('answered', { q: Q[i].k }); if (rec) rec.stop(); S.own = null; S.at++; if (S.at > STEPS) S.snap = null; else { const nq = Q[S.at - 1];
-    if (!nq.tiles && !nq.persona && !opts(nq)) {   // stay here, gently waiting, until her answers are ready: the next screen arrives whole
+    if (!nq.tiles && !nq.persona && !nq.open && !opts(nq)) {   // stay here, gently waiting, until her answers are ready: the next screen arrives whole
       app.querySelector('.step')?.classList.add('waiting'); loadOpts(S.at - 1); const at = S.at;
       setTimeout(() => { if (S.at === at && app.querySelector('.step.waiting')) render(); }, 9000); return; } }
   setTimeout(render, 420); }
