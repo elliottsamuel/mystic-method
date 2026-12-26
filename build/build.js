@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.117';
+const VERSION = '0.118';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -146,6 +146,7 @@ function render() {
   if (!S.won && !S.intro) intro();
   else if (!S.won) game();
   else if (!S.seen) prize();
+  else if (S.eo) snapshot();   // came from the email: the offer page first, whatever state they’re in
   else if (S.paid && S.meet === 'ask') meet();
   else if (S.paid) paid();
   else if (S.at <= STEPS) { question(S.at - 1); if (S.left <= 0) app.insertAdjacentHTML('beforeend', timeUp()); }
@@ -721,7 +722,7 @@ ${s.them ? `      <section class="pt them"><h3>${S.pfSvg ? `<span class="pt-face
 
 function snapshot() {
   const v = S.snap || {};
-  if (S.offer && !S.paidId) {   // the price, only once they’ve asked to keep going
+  if ((S.offer && !S.paidId) || S.eo) {   // the price, once they’ve asked to keep going (or came from the email)
     app.innerHTML = top() + `<section class="step"><button class="q-back" type="button" data-a="offer-back">${BACK}Back</button>
     <article class="price-card"><span class="kick">25 minutes with Mystica</span>
       <h2>Let’s make it <em>real.</em></h2>
@@ -1040,6 +1041,7 @@ app.addEventListener('click', e => {
   if (a === 'tosnap') { S.paid = false; S.at = STEPS + 1; return render(); }
   if (a === 'tomys') { S.paid = true; return render(); }
   if (a === 'offer') { S.offer = true; ev('pay_offer', { at: 'vision' }); keep(); scrollTo(0, 0); return render(); }
+  if (a === 'offer-back' && S.eo) { S.eo = false; S.openK = null; if (!S.snap && !S.paid) { localStorage.removeItem(KEY); location.replace(location.pathname); return; } if (!S.paidId) S.offer = false; keep(); return render(); }
   if (a === 'offer-back') { if (!S.snap) { localStorage.removeItem(KEY); location.replace(location.pathname); return; }   // came from the email on a new device: start fresh with her
     S.offer = false; keep(); return render(); }
   if (a === 'save-open') { ev('save_open'); const sv = app.querySelector('.tk-sheet.sv'); if (sv) { sv.hidden = false; sv.scrollTop = 0; } return; }
@@ -1073,7 +1075,7 @@ if (qs.get('paid') && S.snap) { if (S.paidId !== qs.get('paid')) { S.paidId = qs
 addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; let n; try { n = JSON.parse(e.newValue); } catch (_) { return; }
   if ((n.paidId && n.paidId !== S.paidId) || (n.year && n.year !== S.year)) { const yr = n.year && n.year !== S.year; Object.assign(S, n); render(); window.focus(); checkQty(); if (yr) yearThanks(); } });
 
-if (qs.get('see') === 'offer' && !S.paidId) { S.won = S.seen = S.intro = true; S.offer = true; if (!S.snap) S.at = STEPS + 1; ev('pay_offer', { at: 'email' }); keep();
+if (qs.get('see') === 'offer') { S.eo = true; if (!S.won) { S.won = S.seen = S.intro = true; } if (!S.paidId) { S.offer = true; if (!S.snap) S.at = STEPS + 1; } ev('pay_offer', { at: 'email' }); keep();   // from the email: always the page that shows what she can do, even for someone who has paid before
   S.openK = qs.get('open') || null; history.replaceState(null, '', location.pathname);
   if (S.openK) setTimeout(() => app.querySelector(`.pc-more details[data-k="${S.openK}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 900); }
 if (qs.has('reset')) { localStorage.removeItem(KEY); location.replace(location.pathname); }
