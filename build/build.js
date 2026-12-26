@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.82';
+const VERSION = '0.83';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -36,7 +36,7 @@ const DOOR = { k: 'door', kick: 'Where you’re starting', h: 'What’s calling 
   tiles: [['Doing more with what I’ve built', 'sprout'], ['Something new I’m dreaming up', 'brush']] };
 /* already accomplished, excited to do more: the Market like a Mystic person */
 const QH = [DOOR,
-  { k: 'kind', kick: 'Your work', h: 'What have you <em>built?</em>', tiles: [['A business I run', 'sprout'], ['A creative practice', 'brush'], ['A service people love', 'heart'], ['A product or a brand', 'tool']] },
+  { k: 'kind', kick: 'Your work', h: 'What have you <em>built?</em>', tiles: [['A business', 'sprout'], ['A creative practice', 'brush'], ['A service', 'heart'], ['A product or brand', 'tool']] },
   { k: 'idea', kick: 'Your work', h: 'Tell me a little about <em>it.</em>', ph: 'My work is…', need: 'Tell me a little about it, even one line.' },
   { k: 'pname', kick: 'Who you serve', h: 'Picture one person you love <em>serving.</em>', persona: true, need: 'Give them a name. Any name you like.' },
   { k: 'who', kick: 'Who you serve', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
@@ -198,13 +198,11 @@ function intro() {
   app.innerHTML = `<section class="ix${p.play ? ' play' : ''}${pv ? ` fx-${ixDir < 0 ? 'back' : FX[i]}` : ''}" data-i="${i}">
     ${pv ? `<div class="ix-prev"><img src="/img/comic/${pv}.webp" alt="" draggable="false"></div>` : ''}<div class="ix-art"><img src="/img/comic/${p.img}.webp" alt="" draggable="false"></div><i class="ix-dots"></i>
     <div class="lake-top ix-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a></div>
-    ${p.play ? `<div class="ix-say play"><p class="ix-bub" data-mouth=".57"><b>Play to earn free minutes.</b><small>Here are 3 stars. Hit the center ring and your first ${MINUTES} minutes with me are free.</small><span class="ix-stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span></p>
+    ${p.play ? `<div class="ix-say play"><p class="ix-bub" data-mouth=".57"><b>Play the game to win free&nbsp;minutes.</b><small>Here are 3&nbsp;stars.</small><span class="ix-stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span></p>
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep go" type="button" data-a="ix-play">Let’s play ${ARROW}</button></span></div></div>`
-    : p.pitch ? `<div class="ix-say pitch"><div class="pitch-card"><p class="pc-k">Meet Mystica</p>
-        <h2 class="pc-h">A creative mastermind, created by the <em>Midlife Mystic.</em></h2>
-        <p class="pc-p">Your interdimensional personal assistant. I&nbsp;know all about marketing in ways that are uniquely yours, and bringing more creativity to your&nbsp;work.</p>
-        <p class="pc-k2">Ways to work with me</p><ul class="pc-ways">${WAYS[S.a.door === 'have' ? 'have' : 'new'].map((w, j) => `<li style="--d:${300 + j * 140}ms">${w}</li>`).join('')}</ul>
-        <p class="pc-cred"><img src="/img/mystic-painted.jpg" alt="" width="40" height="40"><span>Mystic used this approach to help build a $1 billion startup, and has taught it at Stanford.</span></p></div>
+    : p.pitch ? `<div class="ix-say pitch"><div class="pitch-card bill"><p class="pc-k">Meet Mystica</p>
+        <h2 class="pc-h">${S.a.door === 'have' ? 'From what you’ve built to <em>what’s next.</em>' : 'From the dream in your head to <em>the real thing.</em>'}</h2>
+        <p class="pc-cred"><img src="/img/mystic-painted.jpg" alt="" width="40" height="40"><span>Your creative guide, built on the Midlife Mystic’s way of&nbsp;creating.</span></p></div>
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep" type="button" data-a="ix-next">Take me for a spin ${ARROW}</button></span></div></div>`
     : p.door ? `<div class="ix-say ask door"><p class="ix-bub" data-mouth="${p.mouth}">${p.say}</p>
         <div class="ix-doors">${DOOR.tiles.map(([t], j) => `<button class="ix-rep${(S.a.door === 'have') === !j && S.a.door ? ' on' : ''}" type="button" data-a="ix-door" data-door="${j ? 'new' : 'have'}">${t}</button>`).join('')}</div>
@@ -252,7 +250,7 @@ function game() {
     <canvas id="pond" aria-hidden="true"></canvas>
     <div class="lake-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a><button class="ix-back lk-back" type="button" data-a="ix-again">${BACK}Back</button></div>
     <div class="lake-words"><p class="lk-play">Play</p><svg class="sk-logo sk-head" viewBox="0 0 320 130" role="img" aria-label="Starskip"><defs><linearGradient id="skg" x1="0" x2="1"><stop offset="0" stop-color="#f4ec4b"/><stop offset=".5" stop-color="#f15fa8"/><stop offset="1" stop-color="#ed248e"/></linearGradient></defs><path d="M282 14 l6 13 14 2 -10 10 2.5 14 -12.5 -7 -12.5 7 2.5 -14 -10 -10 14 -2z" fill="#f4ec4b" stroke="#0b0820" stroke-width="3" stroke-linejoin="round"/><text x="156" y="96" text-anchor="middle" class="sk-word">STARSKIP</text></svg></div>
-    <div class="lk-stars" aria-label="Stars left" hidden></div><div class="lk-tries" aria-hidden="true">3 tries</div><div class="lk-wind" aria-hidden="true"><span>Wind</span><i></i></div><p class="lk-rule"><img class="lk-face" src="/img/mystica-face.webp" alt="Mystica" width="34" height="34"><span>Hit the center ring to win <b>${MINUTES} minutes</b> with me.</span></p><div class="lk-mid" aria-hidden="true">Win ${MINUTES} minutes with Mystica</div>
+    <div class="lk-stars" aria-label="Stars left" hidden></div><div class="lk-tries" aria-hidden="true">3 tries</div><div class="lk-wind" aria-hidden="true"><span>Wind</span><i></i></div><div class="lk-rule" aria-live="polite"><img class="lk-face" src="/img/mystica-face.webp" alt="" width="34" height="34"><div class="lk-txt"><small>Mystica</small><span>Hit the center ring to win <b>${MINUTES}&nbsp;minutes</b> with&nbsp;me.</span></div></div><div class="lk-mid" aria-hidden="true">Win ${MINUTES} minutes with Mystica</div>
     <div class="hint" aria-live="polite"></div>
     <button class="sr" type="button" data-a="throw">Throw the star</button>
   </section>`;
@@ -272,6 +270,12 @@ function game() {
   size(); place(); paintStars(); addEventListener('resize', () => { size(); place(); });
   const DECAY = .6, rings = [], drops = [], marks = [];
   let st = 'ready', tries = 0, drag = null, fly = null, shake = 0, phase = 'train', windStr = .85, windSide = Math.random() < .5 ? -1 : 1;
+  /* her texts in the corner: a new one pops in after each shot (draft words: Mystic shapes these) */
+  const TXT = { frog: ['Ha! That frog had other plans.', 'Didn’t see that frog coming? Neither did I.'],
+    wind: ['Close! Lean into the wind a little.', 'Missing is just information. Go again.', 'Trust your gut on this one.', 'Feel which way it’s blowing, then let go.'],
+    last: ['Last star. Breathe, then let it fly.', 'One left. You’ve got this.'] };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const text = t => { const r = app.querySelector('.lk-txt span'); if (!r) return; const b = r.parentNode; b.classList.remove('pop'); setTimeout(() => { r.innerHTML = t; void b.offsetWidth; b.classList.add('pop'); }, 220); };
   let sayN = 0;   // one line hands over to the next: the old one eases out before the new one eases in
   const say = (t, cls = '') => { const n = ++sayN, put = () => { if (n !== sayN) return; hint.className = 'hint ' + cls; hint.innerHTML = t; void hint.offsetWidth; hint.classList.add('on'); };
     if (hint.classList.contains('on') && hint.innerHTML !== t) { hint.classList.remove('on'); setTimeout(put, 380); } else put(); };
@@ -441,6 +445,7 @@ function game() {
     left3--; { const lost = starsEl.children[left3]; if (lost) { const r = lost.getBoundingClientRect(), f = document.createElement('i'); f.className = 'lk-fly'; f.textContent = '★'; f.style.left = r.left + 'px'; f.style.top = r.top + 'px'; document.body.append(f);   // the lost star flies off, so it’s clear
         f.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(-10px,-12px) scale(2.2)', opacity: 1, offset: .2 }, { transform: 'translate(10px,40px) scale(2) rotate(90deg)', opacity: 1, offset: .45 }, { transform: 'translate(60px,240px) scale(1.2) rotate(320deg)', opacity: 0 }], { duration: 1400, easing: 'cubic-bezier(.45,0,.8,.6)' }).onfinish = () => f.remove(); } }
     paintStars(); if (left3 <= 0) { st = 'over'; say(`${off} <span>That was your last star.</span>`); setTimeout(over, 1500); return; }
+    if (left3 === 1) text(pick(TXT.last)); else text(pick(TXT[phase === 'frog' ? 'frog' : 'wind']));
     if (phase === 'frog') { say('<b>Ha. A frog.</b> <span>Life throws things in your path. Allow for the unexpected.</span>'); phase = 'wind'; }
     else { say(`The wind took it. ${off} <span>Aim into it.</span>`); windStr = Math.max(.3, windStr - .15); }   // fair, not impossible: it eases each miss
     pickNext(); setTimeout(() => { st = 'ready'; if (phase === 'wind' && tries === 2) setTimeout(() => say('<span>Feel the wind.</span>'), 1600); }, 700);
