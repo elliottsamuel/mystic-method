@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.126';
+const VERSION = '0.127';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -903,7 +903,7 @@ function offerSheet() {   // draft words: Mystic shapes these
     <img class="mm-photo" src="/img/mystic.jpg" alt="Mystic" width="443" height="614">
     <span class="kick">The human behind Mystica</span>
     <h2>Hi, I’m <em>Mystic.</em></h2>
-    <p class="mm-p">Maybe you found my videos. Mystica is how I help more people than I could ever meet one by&nbsp;one.</p>
+    <p class="mm-p">Maybe you found my videos on Instagram, TikTok or Threads. Mystica is how I help more people than I ever could on my&nbsp;own.</p>
     <ul class="mm-facts"><li><b>25 years</b> in marketing and design</li><li><b>$1B+</b> exit</li><li><b>100+</b> patents</li><li><b>Stanford</b> lecturer</li></ul>
     <p class="mm-p">I built Mystica to help you get clear on where you’re going and who you’re doing it for. And every month I host a group call to help you get the clarity and the confidence you need to keep building whatever you’re building. I can’t wait to hear more about&nbsp;it.</p>
     <p class="mm-sig">— Mystic</p>
