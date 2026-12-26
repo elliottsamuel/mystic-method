@@ -46,6 +46,7 @@ Reply with JSON only:
  "line": "their idea in one clear sentence",
  "you": {"now": "where they are with it, one short sentence", "next": "where they want it to go, one short sentence"},
  "why": "why it matters to them, from the reasons they gave, going to the deepest one: one or two sentences to them in the second person (“You…”)",
+ "feel": "how it would feel to them to have it, from what they said, one or two sentences to them in the second person (“You…”), vivid and true to their words",
  "block": "only if they named something in the way: acknowledge it honestly and kindly in one sentence, never brushing past it or shrinking it; otherwise leave it out",
  "beyond": "only if they named something in the way: what’s on the other side of it for them, from what they said, one sentence; otherwise leave it out",
  "them": {"now": "the person they imagined, by name, and what they’re living with now, one short sentence", "want": "what that person wants most, one short sentence"} (include "them" only if they described a person they serve or are building for; otherwise leave it out),
@@ -135,11 +136,12 @@ Deno.serve(async req => {
 
   const have = a.door === "have";
   const known = [
-    [have ? "What they’ve already built" : "Their idea", a.idea], ["Where they are with it", a.now], ["What’s already working", a.working], ["Why that matters to them", a.why], ["The deeper reason underneath", a.deeper], ["What feels like it’s in the way", a.block], ["How it feels on the other side of that", a.feel], ["What tells them it’s possible", a.possible], ["What they’re excited to do more of", a.more], ["Where they want it to go", a.goal], ["What having it would mean to them", a.meaning], ["The version of them already living it", a.future],
+    [have ? "What they’ve already built" : "Their idea", a.idea], ["Where they are with it", a.now], ["What it looks like, in their words", a.detail], ["What’s already working", a.working], ["Why that matters to them", a.why], ["The deeper reason underneath", a.deeper], ["What feels like it’s in the way", a.block], ["How it feels on the other side of that", a.feel], ["What tells them it’s possible", a.possible], ["What they’re excited to do more of", a.more], ["Where they want it to go", a.goal], ["What having it would mean to them", a.meaning], ["The version of them already living it", a.future],
     [have ? "One person they love serving (someone they’ve served or would love more of; a first name only)" : "The person they imagined building it for (made up, standing for the people they’ll serve)", a.pname], ["What life is like for that person now", a.who], ["What those people want most", a.want], ["What the idea will give them", a.offer],
   ].filter(([, v]) => clip(v)).map(([k, v]) => `${k}: “${clip(v)}”`).join("\n");
   const extra = [
     clip(body.q, 200) ? `The question they’re answering now: “${clip(body.q, 200)}”` : "",
+    body.reflect && mode === "nudge" ? `Before they answer, reflect and ask. Include two more fields in the JSON: "reflect": one short, warm sentence (under 25 words) that mirrors back what they’ve just described they want, in the second person and in their own words where you can, so they feel truly heard; never add details they didn’t give. "ask": one pointed, specific question (under 16 words) that stays on exactly the theme of the question above (if it asks how it would feel, ask about the feeling; if it asks why, ask about the reason), built on a detail they gave, that invites them to open up more deeply. Then the options answer that question. Reply as {"reflect": "…", "ask": "…", "options": ["…", "…", "…", "…"]}.` : "",
     body.snapshot ? `Their snapshot: ${clip(JSON.stringify(body.snapshot), 1500)}` : "",
     mode === "coach" && Number(body.left) > 0 && Number(body.left) <= 240 ? `Note: about ${Math.max(1, Math.round(Number(body.left) / 60))} minutes are left in this session.` : "",
     mode === "strategy" && clip(body.commit, 600) ? `What they committed to doing going forward, in their words: “${clip(body.commit, 600)}”` : "",
