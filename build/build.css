@@ -1135,3 +1135,39 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .yo-top{background:linear-gradient(rgba(11,8,32,.97) 70%,rgba(11,8,32,0));margin:-6px -20px 8px;padding:8px 20px 14px}
 .year-offer .yo-later .btn{font-size:16px}
 .yo-deal small{display:inline-block;width:100%}
+/* the price: each thing they get opens to say why it matters */
+.pc-more li{padding:0}
+.pc-more li::before{top:14px}
+.pc-more details{border-bottom:1px solid rgba(254,241,248,.1);padding:0 0 12px}
+.pc-more summary{list-style:none;cursor:pointer;position:relative;padding:0 28px 0 24px}
+.pc-more summary::-webkit-details-marker{display:none}
+.pc-more summary::after{content:'+';position:absolute;right:0;top:-2px;font:300 24px/1 var(--sans);color:var(--pink2);transition:transform .25s}
+.pc-more details[open] summary::after{transform:rotate(45deg)}
+.pc-more summary b{display:block;font-weight:600;color:#fef1f8}
+.pc-more summary span{display:block;margin-top:2px;color:rgba(254,241,248,.65)}
+.pc-more details p{margin:10px 0 0 24px;font:400 15px/1.5 var(--sans);color:rgba(254,241,248,.82);text-wrap:pretty;animation:fadein .35s ease both}
+.price-card .pc-list li{padding-left:0}
+.price-card .pc-list li::before{display:none}
+.pc-more summary b::before{content:'✦';position:absolute;left:0;color:#f4ec4b}
+.price-card .btn.go{margin-top:4px}
+.btn.pc-year{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;height:auto;min-height:62px;margin:12px 0 0;padding:10px 16px;border-radius:999px;border:2px solid #f4ec4b;background:rgba(244,236,75,.08);color:#fef1f8;font:600 17px/1.2 var(--sans)}
+.btn.pc-year small{font:500 13px/1.2 var(--sans);color:#f4ec4b}
+.price-card .yo-beta{margin-top:18px}
+.yo-math{margin:-8px 0 22px;font:400 15px/1.45 var(--sans);color:rgba(254,241,248,.75);text-wrap:pretty}
+.yo-math b{color:#f4ec4b;font-weight:600}
+/* keep your vision */
+.sv-in{text-align:left}
+.sv-in .kick{display:block}
+.sv-in h2{margin:6px 0 18px;text-align:left}
+.sv-card{display:flex;align-items:center;gap:12px;margin:0 0 22px;padding:14px;border-radius:18px;background:linear-gradient(165deg,rgba(52,22,104,.9),rgba(14,9,38,.9));border:2px solid #0b0820;box-shadow:4px 4px 0 #0b0820}
+.sv-card img{width:40px;height:40px;border-radius:50%;border:2px solid #f4ec4b}
+.sv-card small{display:block;font:600 11px/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#f15fa8}
+.sv-card b{display:block;margin-top:2px;font:600 20px/1.2 var(--serif,Georgia,serif);color:#fef1f8}
+.sv-list .yo-ic{font-style:normal;font-size:18px}
+.sv-form{display:grid;gap:10px;margin:0}
+.sv-form .field{margin:0}
+.sv-form .btn.go{width:100%;height:56px;margin:0}
+.sv-small{margin:12px 0 0;text-align:center;font:400 13px/1.4 var(--sans);color:rgba(254,241,248,.5)}
+.yo-then b{text-decoration:none}
+.yo-then s{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:rgba(237,36,142,.8)}
+.yo-deal b small{display:block;width:auto}
