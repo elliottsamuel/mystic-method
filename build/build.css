@@ -1276,3 +1276,25 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .vis-p.vp-feel span,.vis-p.vp-why span{margin-bottom:9px}
 .vis-p.vp-why{background:#f4ec4b;color:#1b1236;box-shadow:0 6px 18px rgba(244,236,75,.25)}
 .vis-p.vp-why span{color:#9c1460}
+/* 0.135 */
+/* the vision and the price page arrive gently, a piece at a time */
+.vis-page > *,.price-card > *,.price-card ~ .lite-link,.price-card ~ .int-ok{animation:softUp .7s cubic-bezier(.22,1,.36,1) both}
+.vis > *{animation:softUp .7s cubic-bezier(.22,1,.36,1) both}
+.vis > :nth-child(2){animation-delay:.08s}.vis > :nth-child(3){animation-delay:.16s}.vis > :nth-child(4){animation-delay:.26s}.vis > :nth-child(5){animation-delay:.36s}.vis > :nth-child(6){animation-delay:.46s}.vis > :nth-child(7){animation-delay:.56s}
+.vis-page > .btn.go{animation-delay:.7s}
+.price-card > :nth-child(2){animation-delay:.08s}.price-card > :nth-child(3){animation-delay:.16s}.price-card > :nth-child(4){animation-delay:.26s}.price-card > :nth-child(5){animation-delay:.4s}.price-card > :nth-child(6){animation-delay:.5s}.price-card > :nth-child(7){animation-delay:.58s}
+.price-card ~ .lite-link{animation:softUp .8s .8s cubic-bezier(.22,1,.36,1) both}
+@keyframes softUp{from{opacity:0;transform:translateY(18px)}}
+@media (prefers-reduced-motion:reduce){.vis > *,.vis-page > *,.price-card > *,.price-card ~ .lite-link{animation:none}}
+/* their person’s name, and the little card it opens */
+.pn-link{all:unset;cursor:pointer;color:#fff;text-decoration:underline;text-decoration-color:var(--pink2);text-decoration-thickness:2px;text-underline-offset:4px}
+.pn-peek{position:fixed;z-index:60;box-sizing:border-box;padding:16px 18px 14px;border-radius:20px;background:#2a1d4d;box-shadow:0 14px 40px rgba(0,0,0,.5),inset 0 0 0 1.5px var(--pink);color:#fef1f8;text-align:left}
+.pn-peek::before{content:"";position:absolute;top:-7px;left:calc(var(--ax) - 7px);width:12px;height:12px;background:#2a1d4d;border-left:1.5px solid var(--pink);border-top:1.5px solid var(--pink);transform:rotate(45deg)}
+.pn-face{display:block;width:72px;height:72px;margin:0 auto 6px;border-radius:50%;overflow:hidden;background:#3a2a66;border:3px solid #f4ec4b}
+.pn-face svg{width:100%;height:100%;display:block}
+.pn-peek b{display:block;text-align:center;font:600 22px/1.2 var(--serif,Georgia,serif);margin-bottom:6px}
+.pn-peek p{margin:8px 0 0;font:400 15px/1.45 var(--sans);color:rgba(254,241,248,.88);text-wrap:pretty}
+.pn-peek small{display:block;margin-bottom:2px;font:700 11px/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#f15fa8}
+/* pinned buttons sit above the song player */
+body.has-mini .yo-foot,body.has-mini .sv-foot{padding-bottom:calc(var(--safe-b) + 44px + 16px)}
+.pn-peek.up::before{top:auto;bottom:-7px;transform:rotate(225deg)}

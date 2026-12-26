@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.134';
+const VERSION = '0.135';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -753,7 +753,7 @@ function snapshot() {
       <ul class="pc-list pc-more">
         <li><details data-k="strategy"${S.openK === 'strategy' ? ' open' : ''}><summary><b>Start building your marketing strategy</b><span>A clear path you can start this&nbsp;week</span></summary>
           <div class="pc-say"><img src="/img/mystica-face.webp" alt="" width="44" height="44"><p>Great work doesn’t find people on its own. When you truly understand the people you want to reach, what they worry about and hope for, you know what to say and where to say it. I’ll help you get to know them, then turn that into your plan, one step at a&nbsp;time.</p></div></details></li>
-        <li><details data-k="people"${S.openK === 'people' ? ' open' : ''}><summary><b>${S.a.pname ? `Understand what ${esc(S.a.pname)} truly wants` : 'Understand who needs your work most'}</b><span>And how to reach people like&nbsp;them</span></summary>
+        <li><details data-k="people"${S.openK === 'people' ? ' open' : ''}><summary><b>${S.a.pname ? `Understand what <button class="pn-link" type="button" data-a="persona-peek">${esc(S.a.pname)}</button> truly wants` : 'Understand who needs your work most'}</b><span>And how to reach people like&nbsp;them</span></summary>
           <div class="pc-say"><img src="/img/mystica-face.webp" alt="" width="44" height="44"><p>The best marketers start with people, not products. We’ll picture ${S.a.pname ? esc(S.a.pname) : 'them'} together until you can feel what they feel. Then the right words come&nbsp;easily.</p></div></details></li>
         <li><details data-k="unstuck"${S.openK === 'unstuck' ? ' open' : ''}><summary><b>Get unstuck, and stay that way</b><span>Your cheerleader on the days it feels&nbsp;hard</span></summary>
           <div class="pc-say"><img src="/img/mystica-face.webp" alt="" width="44" height="44"><p>I use positive psychology to help you notice what’s already working, turn doubt into your next small step and keep your goals in sight. Think of me as the friend who always believes in you, and helps you believe it&nbsp;too.</p></div></details></li>
@@ -762,7 +762,7 @@ function snapshot() {
       <p class="yo-beta">Beta price until December 31. I’m built on the latest AI models, and <b>voice is coming soon</b> so you can talk with me&nbsp;live.</p>
       <button class="btn pc-year" type="button" data-a="sheet-open"><span>I want a whole year</span><small>12 live calls with Mystic · beta price</small></button>
     </article>
-    ${S.email ? `<p class="int-ok">Sent. Your vision is waiting in your inbox for when you’re&nbsp;ready.</p>` : `<button class="lite-link" type="button" data-a="save-open">Not ready yet? Send me my vision</button>`}
+    ${S.email ? `<p class="int-ok">Sent. Your vision is waiting in your inbox for when you’re&nbsp;ready.</p>` : `<button class="lite-link" type="button" data-a="save-open">Not ready yet? Get your vision by email</button>`}
   </section>` + offerSheet() + (S.email ? '' : `<div class="tk-sheet sv" hidden role="dialog" aria-label="Keep your vision"><div class="tk-in sv-in">
     <div class="yo-top"><button class="yo-x" type="button" data-a="save-close">${BACK}Back</button></div>
     <span class="kick">Not ready yet? That’s okay</span>
@@ -822,6 +822,19 @@ function slideDetails(d) {
 setInterval(() => document.querySelectorAll('[data-until]').forEach(el => { const ms = new Date(el.dataset.until) - Date.now(), w = el.closest('.yo-clock'); if (!w) return;
   if (ms <= 0) { w.hidden = true; return; } w.hidden = false; const t = Math.floor(ms / 1000), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), x = t % 60;
   el.textContent = (d ? d + (d > 1 ? ' days ' : ' day ') : '') + [h, m, x].map(n => String(n).padStart(2, '0')).join(':'); }), 1000);
+/* tap their person’s name: a small card grows from it, with the face they made and what they said about them */
+function personaPeek(btn) {
+  const old = document.querySelector('.pn-peek'); if (old) { closePeek(old); if (old._for === btn) return; }
+  const c = document.createElement('div'); c.className = 'pn-peek'; c._for = btn; c.setAttribute('role', 'dialog');
+  c.innerHTML = `${S.pfSvg ? `<span class="pn-face">${S.pfSvg}</span>` : ''}<b>${esc(S.a.pname || '')}</b>${S.a.who ? `<p><small>Life right now</small>${esc(curly(S.a.who))}</p>` : ''}${S.a.want ? `<p><small>What they want most</small>${esc(curly(S.a.want))}</p>` : ''}`;
+  document.body.append(c); const r = btn.getBoundingClientRect(), w = Math.min(300, innerWidth - 32), x = Math.max(16, Math.min(innerWidth - w - 16, r.left + r.width / 2 - w / 2));
+  c.style.width = w + 'px'; c.style.left = x + 'px'; c.style.setProperty('--ax', (r.left + r.width / 2 - x) + 'px');
+  const h = c.offsetHeight, up = r.bottom + 10 + h > innerHeight - 70 && r.top - 10 - h > 10; c.classList.toggle('up', up);   // opens above the name when there’s no room below
+  c.style.top = (up ? r.top - 10 - h : r.bottom + 10) + 'px'; c.style.transformOrigin = `${r.left + r.width / 2 - x}px ${up ? '100%' : '0'}`;
+  c.animate([{ opacity: 0, transform: 'scale(.6) translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+  const off = () => closePeek(c); addEventListener('scroll', off, { once: true, passive: true }); ev('persona_peek');
+}
+function closePeek(c) { if (c._closing) return; c._closing = 1; c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.7)' }], { duration: 180, easing: 'ease-in' }).onfinish = () => c.remove(); }
 function sendVision(v, fn = S.fname || '') { const sn = S.snap || {}; if (!sn.title && !sn.feel) return;
   interest(v, 'vision', { first_name: fn, mystica_vision_title: curly(sn.title || ''), mystica_vision_points: (Array.isArray(sn.points) ? sn.points.slice(0, 3) : sn.future ? [sn.future] : []).map(curly).join(' · '), mystica_vision_feel: curly(sn.feel || ''), mystica_vision_why: curly(sn.why || '') }); }
 /* ---------- after the email: who’s behind Mystica, and Market like a Mystic (draft: Mystic shapes these words) ---------- */
@@ -900,7 +913,7 @@ function offerSheet() {   // draft words: Mystic shapes these
     <p class="yo-math">That’s about <b>$42 a month</b> for a coach built on the same marketing and product design expertise behind a $1B+ acquisition and campaigns for the world’s biggest&nbsp;brands.</p>
     <ul class="yo-list">
       ${row('time', 'Over an hour with me every week', '5 hours a month, every&nbsp;month.')}
-      ${row('call', '12 live group calls with Mystic', 'One every month. Bring your questions, workshop ideas and work through challenges in your business, with the person who built a $1B+&nbsp;company.', '<button class="yo-who" type="button" data-a="mystic-open"><img src="/img/mystic.jpg" alt="" width="28" height="28">Who’s Mystic?</button>')}
+      ${row('call', '12 live group calls with Mystic', 'One every month. Bring your questions, workshop ideas and work through challenges in your business, with a mind behind 100+ patents and 25 years of marketing and design&nbsp;expertise.', '<button class="yo-who" type="button" data-a="mystic-open"><img src="/img/mystic.jpg" alt="" width="28" height="28">Who’s Mystic?</button>')}
       ${row('mind', 'I remember everything', 'Your work, your people and your path, so we always pick up where we left&nbsp;off.')}
       ${row('book', 'The Mystic Method course', 'Step-by-step lessons where you build the marketing strategy for your business, the way Mystic&nbsp;does.')}
       ${row('spark', 'I only get better from here', 'Smarter every week, and soon you’ll be able to talk with me out loud. Everything new is yours, all&nbsp;year.')}
@@ -980,6 +993,8 @@ async function send(text, quiet) {
 
 /* ---------- taps ---------- */
 app.addEventListener('click', e => {
+  const pk0 = e.target.closest('[data-a="persona-peek"]'); if (pk0) { e.preventDefault(); e.stopPropagation(); return personaPeek(pk0); }
+  if (!e.target.closest('.pn-peek')) document.querySelectorAll('.pn-peek').forEach(x => closePeek(x));
   const sm = e.target.closest('.pc-more summary'); if (sm) { e.preventDefault(); return slideDetails(sm.parentElement); }
   const ixs = e.target.closest('.ix'); if (ixs && Date.now() - ixSwiped < 400) return; if (ixs && !e.target.closest('a,button,svg') && !IX[S.ip || 0].ask && !IX[S.ip || 0].play && !IX[S.ip || 0].door && !IX[S.ip || 0].pitch) { app.querySelector('[data-a=ix-next]')?.click(); return; }
   const pk = e.target.closest('[data-pick]'); if (pk && S.own && pk.classList.contains('pick')) { const ta = app.querySelector('.mine textarea'); if (ta) { ta.value = pk.dataset.pick + ' '; app.querySelectorAll('.pick').forEach(x => x.classList.toggle('on', x === pk)); const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; } }
