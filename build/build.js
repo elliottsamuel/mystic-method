@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.108';
+const VERSION = '0.110';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -43,7 +43,8 @@ const QH = [DOOR,
   { k: 'feel', kick: 'How it feels', h: 'Picture yourself already there. How does it <em>feel?</em>', reflect: true, ph: 'It feels…' },
   { k: 'felt', kick: 'How it feels', h: '“{f}.” Say more. What’s it like to be <em>there?</em>', open: true, ph: 'It feels…', need: 'Say it any way you like, a line or two.' },
   { k: 'why', kick: 'Why it matters', h: 'Why does that matter to <em>you?</em>', reflect: true, ph: 'Because…' },
-  { k: 'pname', kick: 'Your ideal customer', h: 'Picture one person you love <em>serving.</em>', persona: true, need: 'Give them a name. Any name you like.' },
+  { k: 'pname', kick: 'Your ideal customer', h: 'Picture one person you love <em>serving.</em>', persona: 'name', need: 'Give them a name. Any name you like.' },
+  { k: 'pface', kick: 'Your ideal customer', h: 'Now give {n} a <em>face.</em>', persona: 'face' },
   { k: 'who', kick: 'Your ideal customer', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
   { k: 'want', kick: 'Where they’re going', h: 'What does {n} want <em>most?</em>', ph: '{n} wants…' },
   { k: 'future', kick: 'The future you', h: 'Describe the you who’s already <em>living it.</em>', ph: 'I’m…' },
@@ -58,7 +59,8 @@ const QN = [DOOR,
   { k: 'feel', kick: 'How it feels', h: 'Picture yourself already there. How does it <em>feel?</em>', reflect: true, ph: 'It feels…' },
   { k: 'felt', kick: 'How it feels', h: '“{f}.” Say more. What’s it like to be <em>there?</em>', open: true, ph: 'It feels…', need: 'Say it any way you like, a line or two.' },
   { k: 'why', kick: 'Why it matters', h: 'Why does that matter to <em>you?</em>', reflect: true, ph: 'Because…' },
-  { k: 'pname', kick: 'Your ideal customer', h: 'Let’s dream up one person you’d love to build this <em>for.</em>', persona: true, need: 'Give them a name. Any name you like.' },
+  { k: 'pname', kick: 'Your ideal customer', h: 'Let’s dream up one person you’d love to build this <em>for.</em>', persona: 'name', need: 'Give them a name. Any name you like.' },
+  { k: 'pface', kick: 'Your ideal customer', h: 'Now give {n} a <em>face.</em>', persona: 'face' },
   { k: 'who', kick: 'Your ideal customer', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
   { k: 'want', kick: 'Where they’re going', h: 'What does {n} want <em>most?</em>', ph: '{n} wants…' },
 ];
@@ -520,22 +522,22 @@ function badge(still) {
 /* words over her picture always sit on a soft dark panel, so they’re easy to read */
 function qPanel() { const sec = app.querySelector('.step'); if (!sec) return; const w = document.createElement('div'); w.className = 'q-panel'; w.append(...sec.childNodes); sec.append(w); }
 function persona(i) {
-  const q = Q[i];
-  app.innerHTML = top(dots(i)) + `<section class="step persona">
-    <button class="q-back" type="button" data-a="back">${BACK}Back</button><h2 class="q-h">${q.h}</h2>
-    <p class="q-sub">${S.a.door === 'have' ? 'Someone you’ve served, or the kind you’d love more of. A name and a face, just for you.' : 'Make them up. A name and a face, and they’ll start to feel real.'}</p>
-    <p class="pf-k">Give them a name</p>
-    <div class="pf-nrow"><label class="field pf-name"><input type="text" maxlength="40" placeholder="Their name" autocomplete="off" enterkeyhint="done" aria-label="Their name" value="${esc(S.a.pname || '')}"></label>
-      <button class="pf-b pf-pick" type="button" data-a="pf-namepick">Pick for me</button></div>
-    <p class="note"></p>
-    <p class="pf-k">And a face</p>
+  const q = Q[i], face = q.persona === 'face';
+  app.innerHTML = top(dots(i)) + `<section class="step persona${face ? ' pf-only' : ''}">
+    <button class="q-back" type="button" data-a="back">${BACK}Back</button><h2 class="q-h">${nm(q.h)}</h2>
+    ${face ? `<p class="q-sub">Roll the dice until they feel right, or change the&nbsp;look.</p>
     <div class="pf"><div class="pf-face" aria-hidden="true">${S.pfSvg || ''}</div>
       <div class="pf-btns"><button class="pf-b" type="button" data-a="pf-shuffle"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg>Surprise me</button>
         <button class="pf-b" type="button" data-a="pf-edit" aria-expanded="false">Change the look</button></div></div>
-    <div class="pf-kit" hidden></div>
+    <div class="pf-kit" hidden></div>`
+    : `<p class="q-sub">${S.a.door === 'have' ? 'Someone you’ve served, or the kind you’d love more of. Start with a name, just for&nbsp;you.' : 'Make them up. Start with a name, and they’ll begin to feel&nbsp;real.'}</p>
+    <p class="pf-k">Give them a name</p>
+    <div class="pf-nrow"><label class="field pf-name"><input type="text" maxlength="40" placeholder="Their name" autocomplete="off" enterkeyhint="done" aria-label="Their name" value="${esc(S.a.pname || '')}"></label>
+      <button class="pf-b pf-pick" type="button" data-a="pf-namepick">Pick for me</button></div>
+    <p class="note"></p>`}
   </section>` + foot('next', false); qPanel();
   const inp = app.querySelector('.pf-name input');
-  inp.addEventListener('input', () => { S.a.pname = inp.value.trim(); app.querySelector('.field').classList.remove('bad'); app.querySelector('.note').classList.remove('on'); keep(); });
+  if (inp) inp.addEventListener('input', () => { S.a.pname = inp.value.trim(); app.querySelector('.field').classList.remove('bad'); app.querySelector('.note').classList.remove('on'); keep(); });
   app.querySelectorAll('.pf-b,.other,.btn').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
   pfLoad().then(({ k, m }) => { if (!S.pface) S.pface = k.shuffle(); pfPaint(); }).catch(() => { app.querySelector('.pf')?.remove(); });
 }
@@ -550,11 +552,10 @@ function question(i) {
   const q = Q[i]; if (q.open) S.own = q.k; const v = S.a[q.k] || '', own = S.own === q.k;
   if (q.persona) return persona(i);
   app.innerHTML = top(dots(i)) + `<section class="step${own ? '' : ' nofoot'}">
-    <button class="q-back" type="button" data-a="back">${BACK}Back</button>${(() => { const rf = q.reflect && S.refl && S.refl[optKey(q)]; return rf ? `${rf.r ? `<p class="q-refl">${esc(rf.r)}</p>` : ''}<h2 class="q-h">${esc(rf.q)}</h2>` : `<h2 class="q-h">${nm(q.h)}</h2>`; })()}
+    <button class="q-back" type="button" data-a="${own && !q.open ? 'own-back' : 'back'}">${BACK}Back</button>${(() => { const rf = q.reflect && S.refl && S.refl[optKey(q)]; return rf ? `${rf.r ? `<p class="q-refl">${esc(rf.r)}</p>` : ''}<h2 class="q-h">${esc(rf.q)}</h2>` : `<h2 class="q-h">${nm(q.h)}</h2>`; })()}
     ${q.tiles ? `<div class="tiles">${q.tiles.map(([t, ic], j) => `<button type="button" class="tile${t === v || (q.k === 'door' && (v === 'have') === t.startsWith('Doing more') && v) ? ' on' : ''}" data-pick="${esc(t)}" style="--d:${j * 70}ms"><i class="tic">${ICON[ic]}</i><b>${t}</b></button>`).join('')}</div>`
-      : q.open ? '' : `<div class="picks" aria-live="polite">${opts(q) ? picks(q, v) : '<span class="pick-wait" aria-label="Mystica is thinking"><i></i><i></i><i></i></span>'}</div>`}
+      : q.open || own ? '' : `<div class="picks" aria-live="polite">${opts(q) ? picks(q, v) : '<span class="pick-wait" aria-label="Mystica is thinking"><i></i><i></i><i></i></span>'}</div>`}
     <div class="mine"${own ? '' : ' hidden'}>
-      ${q.open ? '' : '<p class="mine-hint">Tap one above to start from it, or say it all your way.</p>'}
       ${canTalk ? `<button class="mic" type="button" data-a="mic">${MIC}<span>Say it</span></button>` : ''}
       <label class="field"><textarea rows="3" maxlength="600" placeholder="${canTalk ? 'or type it here' : nm(q.ph)}" aria-label="${esc(q.kick)}">${esc(own ? v : '')}</textarea></label>
       <p class="note"></p></div>
@@ -656,6 +657,7 @@ function listen() {
 }
 function readQ(i) {
   const q = Q[i], ta = app.querySelector('textarea');
+  if (q.persona === 'face') return 'face';
   if (q.persona) { const n = app.querySelector('.pf-name input'); if (n) S.a.pname = n.value.trim(); }
   else if (ta && S.own === q.k) S.a[q.k] = ta.value.trim();
   return S.a[q.k] || '';
@@ -679,7 +681,7 @@ const RV = s => [
   { tag: 'Where you are', say: s.you?.now, you: 'That’s true' },
   { tag: 'Where you’re going', say: s.you?.next, you: 'Yes. I want that' },
   { tag: 'Why it matters', say: s.why, you: 'Yes. That’s why' },
-  { tag: 'How it will feel', say: s.feel, you: 'Yes. I can feel it' },
+  { tag: 'How it feels', say: s.feel, you: 'Yes. I can feel it' },
   { tag: 'What’s in the way', say: s.block, you: 'That’s honest' },
   { tag: 'On the other side', say: s.beyond, you: 'I want that' },
   { tag: S.a.pname ? `Meet ${esc(S.a.pname)}` : 'Who it’s for', say: s.them?.now, you: 'I know them', face: true },
@@ -723,7 +725,7 @@ function snapshot() {
     <article class="price-card"><span class="kick">25 minutes with Mystica</span>
       <h2>Let’s make it <em>real.</em></h2>
       <p class="pc-price"><b>$5</b><small>for 25 minutes</small></p>
-      <ul class="pc-list"><li>${S.snap && S.snap.title ? `Turn “${esc(curly(S.snap.title))}” into a path you can start this&nbsp;week` : 'Turn your vision into a path you can start this&nbsp;week'}</li><li>${S.a.pname ? `Understand what ${esc(S.a.pname)} truly wants, and how to reach people like&nbsp;them` : 'Know who needs it most, and how to reach&nbsp;them'}</li><li>Get unstuck from whatever’s been holding you&nbsp;back</li></ul>
+      <ul class="pc-list"><li>${S.snap && S.snap.title ? `<b>Turn “${esc(curly(S.snap.title))}”</b> into a path you can start this&nbsp;week` : '<b>Turn your vision</b> into a path you can start this&nbsp;week'}</li><li>${S.a.pname ? `<b>Understand what ${esc(S.a.pname)} truly wants,</b> and how to reach people like&nbsp;them` : '<b>Know who needs it most,</b> and how to reach&nbsp;them'}</li><li><b>Get unstuck</b> from whatever’s been holding you&nbsp;back</li></ul>
       <button class="btn go" type="button" data-a="pay">Yes, 25 minutes · $5 ${ARROW}</button>
       <p class="pc-q">Want more time? Choose how many sessions at checkout.</p>
       <p class="yo-beta">Beta price until December 31. I’m built on the latest AI models, and <b>voice is coming soon</b> so you can talk with me&nbsp;live.</p>
@@ -739,7 +741,7 @@ function snapshot() {
     <article class="vis"><img class="vis-face" src="/img/mystica-face.webp" alt="" width="56" height="56">
       <span class="kick">Your vision</span><h2 class="vis-h">${esc(curly(v.title || ''))}</h2>
       ${Array.isArray(v.points) && v.points.length ? `<ul class="vis-pts">${v.points.slice(0, 3).map(t => `<li>${esc(curly(t))}</li>`).join('')}</ul>` : v.future ? `<p class="vis-big">${esc(curly(v.future))}</p>` : ''}
-      ${v.feel ? `<p class="vis-p"><span>How it will feel</span>${esc(curly(v.feel))}</p>` : ''}
+      ${v.feel ? `<p class="vis-p"><span>How it feels</span>${esc(curly(v.feel))}</p>` : ''}
       ${v.why ? `<p class="vis-p"><span>Why it matters</span>${esc(curly(v.why))}</p>` : ''}
       ${v.cheer ? `<p class="vis-cheer">${esc(curly(v.cheer))} <span>— Mystica</span></p>` : ''}
     </article>
@@ -951,11 +953,12 @@ app.addEventListener('click', e => {
     if (open && !kit.childElementCount) pfLoad().then(({ k, m }) => { pfCtl = k.mountChoices(kit, { draw: f => m.avatarSvg(f), start: S.pface, onChange: x => { S.pface = x; pfPaint(); } }); });
     if (open) ev('persona_edit'); return; }
   if (a === 'pf-namepick') { const inp = app.querySelector('.pf-name input'); const pool = NAMES.filter(n => n !== inp.value); inp.value = pool[Math.floor(Math.random() * pool.length)]; inp.dispatchEvent(new Event('input')); const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; }
-  if (a === 'own') { const q = Q[S.at - 1]; S.own = q.k; question(S.at - 1); const ta = app.querySelector('.mine textarea'), sel = app.querySelector('.pick.on'); if (ta && !ta.value && sel) ta.value = sel.dataset.pick + ' '; typeOn(); return; }
+  if (a === 'own') { const q = Q[S.at - 1]; S.own = q.k; question(S.at - 1); const ta = app.querySelector('.mine textarea'), sel = app.querySelector('.pick.on'); if (ta && !ta.value && sel) ta.value = sel.dataset.pick + ' '; typeOn(); if (canTalk) listen(); return; }
+  if (a === 'own-back') { if (rec) rec.stop(); S.own = null; question(S.at - 1); typeOn(); return; }
   if (a === 'next') {
     const i = S.at - 1, v = readQ(i);
     if (!v) { const f = app.querySelector('.field'); f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); const n = app.querySelector('.note'); n.textContent = Q[i].need || 'A few words is plenty.'; n.classList.add('on'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-    flyStar(app.querySelector('.field')); return advance(i);
+    flyStar(app.querySelector('.field') || app.querySelector('.pf-face') || app.querySelector('.btn.go')); return advance(i);
   }
   if (a === 'retry') return making();
   if (a === 'pay') { ev('pay_tap'); if (!PAY) return; if (!window.open(PAY, '_blank')) location.href = PAY; return; }   // a new tab, so her song keeps playing here

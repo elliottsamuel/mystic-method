@@ -46,7 +46,7 @@ Reply with JSON only:
  "line": "their idea in one clear sentence",
  "you": {"now": "where they are with it, one short sentence", "next": "where they want it to go, one short sentence"},
  "why": "why it matters to them, from the reasons they gave, going to the deepest one: one short sentence, under 18 words, to them in the second person (“You…”)",
- "feel": "how it would feel to them to have it, from what they said (their feeling word and how they described it), one short sentence, under 18 words, to them in the second person (“You…”), vivid and true to their words",
+ "feel": "how it feels to them to be there, in the present tense as if it’s already real (“You feel…”, never “would” or “will”), from what they said (their feeling word and how they described it), one short sentence, under 18 words, to them in the second person, vivid and true to their words",
  "block": "only if they named something in the way: acknowledge it honestly and kindly in one sentence, never brushing past it or shrinking it; otherwise leave it out",
  "beyond": "only if they named something in the way: what’s on the other side of it for them, from what they said, one sentence; otherwise leave it out",
  "them": {"now": "the person they imagined, by name, and what they’re living with now, one short sentence", "want": "what that person wants most, one short sentence"} (include "them" only if they described a person they serve or are building for; otherwise leave it out),
