@@ -1264,3 +1264,10 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .year-offer .yo-k{text-align:center;line-height:1.25;margin-bottom:6px}
 .yo-clock{margin:6px 0 24px;line-height:1.5}
 .yo-clock b{margin:6px 0 0;font-size:17px;padding:7px 14px}
+
+/* 0.129: the game slide’s bubble sits lower, off her face; the door slide is more compact so her face shows */
+.ix-say.play .ix-bub{margin-bottom:22px}
+.ix-say.door .ix-bub{font-size:clamp(22px,6vw,27px);padding:15px 24px 16px}
+.ix-doors{gap:14px}
+.ix-doors .ix-rep{padding:22px 24px 23px}
+.ix-say.door .ix-doors{margin-top:14px}
