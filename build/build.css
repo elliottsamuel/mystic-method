@@ -1010,3 +1010,9 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .tu{align-content:center;gap:18px}
 .tu-card{padding-bottom:6px}
 .tu-btns{width:100%;max-width:380px}
+/* vision at a glance, Mystica’s line big enough to feel, a full-height button */
+.vis-pts{list-style:none;margin:0 0 20px;padding:0;text-align:left;display:grid;gap:12px}
+.vis-pts li{position:relative;padding-left:30px;font:italic 400 clamp(20px,5.6vw,23px)/1.3 var(--serif,Georgia,serif);color:#fef1f8;text-wrap:pretty}
+.vis-pts li::before{content:'★';position:absolute;left:0;top:1px;font-style:normal;color:#f4ec4b}
+.vis-cheer{font-size:clamp(24px,6.6vw,28px);line-height:1.3}
+.vis-page .btn.go.wide{flex:none;width:100%;height:60px;font-size:18px}
