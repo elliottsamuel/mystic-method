@@ -975,3 +975,4 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .ix-say.play .ix-bub{margin-bottom:96px}
 .lk-rule{max-width:min(62vw,240px)}
 .won .won-sub{margin-top:52px}
+.pitch-card.bill .pc-bio{margin:16px auto 0;padding-top:14px;max-width:34ch;border-top:1px solid rgba(255,255,255,.14);font:400 14.5px/1.45 var(--sans);color:rgba(254,241,248,.7);text-wrap:pretty}

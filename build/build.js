@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.89';
+const VERSION = '0.90';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -37,11 +37,11 @@ const DOOR = { k: 'door', kick: 'Where you’re starting', h: 'What’s calling 
 /* already accomplished, excited to do more: the Market like a Mystic person */
 const QH = [DOOR,
   { k: 'kind', kick: 'Your work', h: 'What have you <em>built?</em>', tiles: [['A business', 'sprout'], ['A creative practice', 'brush'], ['A service', 'heart'], ['A product or brand', 'tool']] },
+  { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['I’m running on empty', 'I’ve outgrown what I built', 'I’m at a turning point', 'I’m on the verge of something big'], ph: 'Where I am…' },
   { k: 'idea', kick: 'Your work', h: 'What does it do for <em>people?</em>', ph: 'It helps people…', need: 'Even one line is plenty.' },
   { k: 'pname', kick: 'Who you serve', h: 'Picture one person you love <em>serving.</em>', persona: true, need: 'Give them a name. Any name you like.' },
   { k: 'who', kick: 'Who you serve', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
   { k: 'want', kick: 'Where they’re going', h: 'What does {n} want <em>most?</em>', ph: '{n} wants…' },
-  { k: 'working', kick: 'Where you are', h: 'What’s working beautifully <em>already?</em>', ph: 'What’s working is…' },
   { k: 'more', kick: 'What’s next', h: 'What are you excited to do <em>more</em> of?', chips: ['Reach more of the right people', 'Share my story more fully', 'Make my marketing feel like me', 'Create something bigger'], ph: 'I’m excited to…' },
   { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would you be in <em>5 months?</em>', ph: 'In five months…' },
   { k: 'meaning', kick: 'Why it matters', h: 'What would it mean to you to <em>have this?</em>', ph: 'It would mean…' },
@@ -202,7 +202,8 @@ function intro() {
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep go" type="button" data-a="ix-play">Let’s play ${ARROW}</button></span></div></div>`
     : p.pitch ? `<div class="ix-say pitch"><div class="pitch-card bill"><p class="pc-k">Meet Mystica</p>
         <h2 class="pc-h">${S.a.door === 'have' ? 'From what you’ve built to <em>what’s next.</em>' : 'From the dream in your head to <em>the real thing.</em>'}</h2>
-        <p class="pc-sub">An interdimensional creative genius who sees the brilliance in you, and helps the right people see it&nbsp;too.</p></div>
+        <p class="pc-sub">An interdimensional creative genius who sees the brilliance in you, and helps the right people see it&nbsp;too.</p>
+        <p class="pc-bio">Informed by the Midlife Mystic’s 25&nbsp;years in marketing and product design: helping grow an early-stage startup into a $1B+ acquisition, more than 100&nbsp;patents, and teaching at&nbsp;Stanford.</p></div>
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep" type="button" data-a="ix-next">Take me for a spin ${ARROW}</button></span></div></div>`
     : p.door ? `<div class="ix-say ask door"><p class="ix-bub" data-mouth="${p.mouth}">${p.say}</p>
         <div class="ix-doors">${DOOR.tiles.map(([t], j) => `<button class="ix-rep${(S.a.door === 'have') === !j && S.a.door ? ' on' : ''}" type="button" data-a="ix-door" data-door="${j ? 'new' : 'have'}">${t}</button>`).join('')}</div>
