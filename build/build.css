@@ -1084,3 +1084,54 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .price-card .pc-q{margin:12px 0 18px;font-size:14px}
 .price-card .yo-beta{background:none;border:0;border-top:1px solid rgba(254,241,248,.12);border-radius:0;padding:16px 4px 4px;margin:0 0 14px;font-size:14px;color:rgba(254,241,248,.6)}
 .price-card .pc-list li{text-wrap:balance}
+/* the year: slides up, a way back at the top, clear steps down the page, and room above the mini player */
+.tk-sheet{padding-bottom:calc(var(--safe-b) + 96px)}
+.tk-sheet:not([hidden]) .tk-in{animation:yoIn .45s cubic-bezier(.2,.9,.3,1) both}
+@keyframes yoIn{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:none}}
+.tk-sheet:not([hidden]){animation:fadein .3s ease both}
+.yo-top{position:sticky;top:calc(-1 * (var(--safe-t) + 24px));z-index:2;margin:-6px -4px 14px;padding:6px 4px}
+.yo-x{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 16px 0 12px;border-radius:999px;border:1.5px solid rgba(254,241,248,.3);background:rgba(18,15,43,.8);color:#fef1f8;font:500 15px/1 var(--sans);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.yo-x svg{width:16px;height:16px}
+.year-offer{text-align:left}
+.year-offer .kick{display:block;text-align:left}
+.year-offer h2{margin:6px 0 18px;text-align:left;text-wrap:balance}
+.yo-deal{display:grid;grid-template-columns:1fr 1.25fr;gap:10px;margin:0 0 24px}
+.yo-deal p{margin:0;padding:12px 14px;border-radius:16px;font:600 12px/1.2 var(--sans);letter-spacing:.1em;text-transform:uppercase}
+.yo-deal b{display:block;margin-top:6px;font:400 30px/1 var(--serif,Georgia,serif);letter-spacing:0;text-transform:none}
+.yo-deal small{font:400 14px/1 var(--sans)}
+.yo-then{background:rgba(254,241,248,.05);color:rgba(254,241,248,.55)}
+.yo-then b{color:rgba(254,241,248,.6);text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:rgba(237,36,142,.8)}
+.yo-now{background:linear-gradient(150deg,rgba(237,36,142,.3),rgba(110,29,104,.4));border:1.5px solid var(--pink);color:#fef1f8}
+.yo-now b{color:#f4ec4b;font-size:36px}
+.yo-list{list-style:none;margin:0 0 24px;padding:0;display:grid;gap:18px}
+.yo-list li{display:grid;grid-template-columns:40px 1fr;gap:14px;align-items:start}
+.yo-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:rgba(244,236,75,.12);color:#f4ec4b}
+.yo-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.yo-list b{display:block;font:600 17px/1.3 var(--sans);color:#fef1f8}
+.yo-list span{display:block;margin-top:3px;font:400 15px/1.45 var(--sans);color:rgba(254,241,248,.68);text-wrap:pretty}
+.yo-who{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:4px 14px 4px 4px;border-radius:999px;border:1.5px solid var(--pink);background:rgba(237,36,142,.14);color:#fef1f8;font:600 14px/1 var(--sans)}
+.yo-who img{width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:50% 20%}
+.year-offer .btn.go{height:58px;font-size:18px}
+.yo-later{margin:28px 0 0;padding:18px 16px;border-radius:18px;background:rgba(254,241,248,.05);border:1px solid rgba(254,241,248,.1)}
+.yo-later-h{margin:0;font:600 17px/1.3 var(--sans);color:#fef1f8}
+.yo-later-p{margin:4px 0 12px;font:400 15px/1.45 var(--sans);color:rgba(254,241,248,.68);text-wrap:pretty}
+.yo-later-f{display:grid;gap:10px}
+.year-offer .yo-later .field{margin:0}
+.year-offer .yo-later .btn{margin:0;height:50px}
+.year-offer .yo-bk{margin-top:22px}
+/* meet Mystic */
+.mm-in{text-align:left}
+.mm-photo{display:block;width:100%;max-height:52vh;object-fit:cover;object-position:50% 25%;border-radius:22px;border:3px solid #0b0820;box-shadow:6px 6px 0 #0b0820,0 0 40px rgba(237,36,142,.3);margin:0 0 18px}
+.mm-in .kick{display:block}
+.mm-in h2{margin:4px 0 12px}
+.mm-p{margin:0 0 16px;font:400 17px/1.5 var(--sans);color:rgba(254,241,248,.86);text-wrap:pretty}
+.mm-facts{list-style:none;margin:0 0 18px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mm-facts li{padding:12px 14px;border-radius:14px;background:rgba(254,241,248,.06);font:400 14px/1.35 var(--sans);color:rgba(254,241,248,.7)}
+.mm-facts b{display:block;font:400 24px/1.1 var(--serif,Georgia,serif);color:#f4ec4b}
+.mm-sig{margin:0 0 8px;font:600 24px/1 var(--hand,cursive);color:var(--pink2)}
+.mm-in .btn{width:100%}
+.yo-deal small{display:block;margin-top:4px;font:400 13px/1.2 var(--sans);letter-spacing:0;text-transform:none}
+.yo-deal b{white-space:nowrap}
+.yo-top{background:linear-gradient(rgba(11,8,32,.97) 70%,rgba(11,8,32,0));margin:-6px -20px 8px;padding:8px 20px 14px}
+.year-offer .yo-later .btn{font-size:16px}
+.yo-deal small{display:inline-block;width:100%}

@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.110';
+const VERSION = '0.111';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -823,20 +823,41 @@ function keepSheet(kind) {
 }
 const fbSave = (kind, rating, body, more = {}) => fetch(`${SB}/rest/v1/build_feedback`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
   body: JSON.stringify({ visit: S.vid, kind, rating, body: body || null, campaign: S.src?.c || null, source: S.src?.s || null, paid: !!S.paidId, ...more }) }).catch(() => {});
-function offerSheet() {
-  return `<div class="tk-sheet yr" hidden><div class="tk-in year-offer"><span class="kick">A year with Mystica · beta price</span>
-    <h2>Keep dreaming <em>with me.</em></h2>
-    <p class="yo-was">From January, time with me will be <b>$500 a month</b>.</p>
-    <p class="pc-price"><b>$500</b><small>for the whole year</small></p>
-    <ul class="pc-list"><li><b>5 hours with me every month</b>, for a year</li><li><b>A live call with Mystic every month</b>: bring your questions, workshop ideas and work through challenges in your&nbsp;business</li><li>I remember your work, your people and your path</li><li>Includes <b>the Mystic Method</b>, the program for building a marketing strategy for your&nbsp;business</li></ul>
-    <p class="yo-beta">I’m in beta until December 31, built on the latest AI models and getting better every week. <b>Voice is coming soon</b>, powered by Hume, so you’ll be able to talk with me live. The beta price ends with the&nbsp;year.</p>
+function offerSheet() {   // draft words: Mystic shapes these
+  const IC = { time: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>', call: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10.5l5-3v9l-5-3"/></svg>',
+    mind: '<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>', book: '<svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/></svg>',
+    spark: '<svg viewBox="0 0 24 24"><path d="M12 3l2 6.5L20.5 12 14 14l-2 7-2-7-6.5-2L10 9.5z"/></svg>' };
+  const row = (ic, h, p, extra = '') => `<li><i class="yo-ic">${IC[ic]}</i><div><b>${h}</b><span>${p}</span>${extra}</div></li>`;
+  return `<div class="tk-sheet yr" hidden role="dialog" aria-label="A year with Mystica"><div class="tk-in year-offer">
+    <div class="yo-top"><button class="yo-x" type="button" data-a="sheet-close" aria-label="Close">${BACK}Back</button></div>
+    <span class="kick">Beta price · until December 31</span>
+    <h2>All of 2027, <em>with me on your&nbsp;side.</em></h2>
+    <div class="yo-deal"><p class="yo-then">From January<b>$500<small> a month</small></b></p><p class="yo-now">Join in beta<b>$500<small> the whole year</small></b></p></div>
+    <ul class="yo-list">
+      ${row('time', 'Over an hour with me every week', '5 hours a month, plus bonus&nbsp;time.')}
+      ${row('call', 'A live call with Mystic every month', 'Bring your questions, workshop ideas and work through challenges in your&nbsp;business.', '<button class="yo-who" type="button" data-a="mystic-open"><img src="/img/mystic.jpg" alt="" width="28" height="28">Who’s Mystic?</button>')}
+      ${row('mind', 'I remember everything', 'Your work, your people and your path, so we always pick up where we left&nbsp;off.')}
+      ${row('book', 'The Mystic Method course', 'Step-by-step lessons where you build the marketing strategy for your business, the way Mystic&nbsp;does.')}
+      ${row('spark', 'I keep getting better', 'Smarter every week, and soon you’ll be able to talk with me out&nbsp;loud.')}
+    </ul>
     ${S.year ? '<p class="int-ok">You’re in. Welcome to your year with me.</p>' : `${YEAR ? `<button class="btn go" type="button" data-a="year-buy">Get my year · $500 ${ARROW}</button>` : ''}
-      <p class="yo-or">Not ready yet?</p>
-      ${S.mys === 'yes' ? '<p class="int-ok">Thank you. Mystic will send you more about it.</p>'
-        : `${S.email ? '' : '<label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>'}
-           <button class="btn back" type="button" data-a="year-spot">Send me more info</button>`}`}
+    <div class="yo-later"><p class="yo-later-h">Not ready to decide?</p>
+      ${S.mys === 'yes' ? '<p class="int-ok">Thank you. Mystic will email you the&nbsp;details.</p>'
+        : `<p class="yo-later-p">Leave your email and Mystic will send you the details, so you can think it over before the beta price&nbsp;ends.</p>
+        <div class="yo-later-f">${S.email ? '' : '<label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label>'}
+        <button class="btn back" type="button" data-a="year-spot">Email me the details</button></div><p class="note"></p>`}</div>`}
     ${SUBSTACK ? `<a class="btn year" href="${SUBSTACK}" target="_blank" rel="noopener" data-ev="substack">Not yet? Follow along free on Substack</a>` : ''}
-    <button class="btn back" type="button" data-a="sheet-close">${BACK}Back to Mystica</button></div></div>`;
+    <button class="btn back yo-bk" type="button" data-a="sheet-close">${BACK}Back</button></div></div>
+  <div class="tk-sheet mm" hidden role="dialog" aria-label="Meet Mystic"><div class="tk-in mm-in">
+    <div class="yo-top"><button class="yo-x" type="button" data-a="mystic-close" aria-label="Back">${BACK}Back</button></div>
+    <img class="mm-photo" src="/img/mystic.jpg" alt="Mystic" width="443" height="614">
+    <span class="kick">The human behind Mystica</span>
+    <h2>Hi, I’m <em>Mystic.</em></h2>
+    <p class="mm-p">You probably found me on Instagram, TikTok or Threads. Mystica is how I help more people than I could ever meet one by&nbsp;one.</p>
+    <ul class="mm-facts"><li><b>25 years</b> in marketing and design</li><li><b>$1B+</b> exit</li><li><b>100+</b> patents</li><li><b>Stanford</b> lecturer</li></ul>
+    <p class="mm-p">I built her to help you get clear on where you’re going and who you’re doing it for. And every month, we get on a live call together. I can’t wait to hear what you’re&nbsp;building.</p>
+    <p class="mm-sig">— Mystic</p>
+    <button class="btn back" type="button" data-a="mystic-close">${BACK}Back to the year</button></div></div>`;
 }
 function paid() {
   const out = S.left <= 0, last = [...S.chat].reverse().find(m => m.role === 'assistant'), said = S.chat.filter(m => m.role === 'assistant').length;
@@ -976,8 +997,10 @@ app.addEventListener('click', e => {
     box.innerHTML = `<p>Of course. Mystic will refund your $5 within a few days.${S.email ? '' : ' Where should he send word?'}</p>${S.email ? '' : '<label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label>'}<p>What would have made it more helpful?</p><label class="field"><textarea rows="2" maxlength="1000" aria-label="Your feedback" placeholder="Anything at all"></textarea></label><div class="fb-b"><button type="button" class="on" data-a="fb-send" data-k="end" data-v="refund">Send</button></div>`; return; }
   if (a === 'fb-send' || a === 'fb-skip') { const em = b.closest('.fb')?.querySelector('input[type=email]')?.value.trim(); if (em && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { S.email = em; fbSave('refund_email', 'yes', em); } const box = b.closest('.fb'), t = box.querySelector('textarea')?.value.trim(); if (a === 'fb-send' && t) { fbSave(b.dataset.k + '_words', b.dataset.v, t); if (b.dataset.v !== 'refund' && bonus()) { keep(); render(); runClock(); return; } }
     const k = (b.dataset.k || box.querySelector('[data-k]')?.dataset.k) === 'end' ? 'fbEnd' : 'fbMid'; S[k] = 'given'; keep(); box.outerHTML = '<p class="fb-ok">Thank you. That helps Mystic make me better.</p>'; return; }
-  if (a === 'sheet-open') { ev('year_offer_seen', { stage: S.stage || 'clarify' }); app.querySelector('.tk-sheet.yr').hidden = false; return; }
+  if (a === 'sheet-open') { ev('year_offer_seen', { stage: S.stage || 'clarify' }); const y = app.querySelector('.tk-sheet.yr'); y.hidden = false; y.scrollTop = 0; return; }
   if (a === 'sheet-close') { b.closest('.tk-sheet').hidden = true; return; }
+  if (a === 'mystic-open') { ev('mystic_open'); const m = app.querySelector('.tk-sheet.mm'); if (m) { m.hidden = false; m.scrollTop = 0; } return; }
+  if (a === 'mystic-close') { app.querySelector('.tk-sheet.mm').hidden = true; return; }
   if (a === 'report-open' || a === 'pause-open') { const k = a === 'report-open' ? 'report' : 'pause'; ev(k + '_open'); app.querySelector('.ks-' + k).hidden = false; return; }
   if (a === 'keep-go') { const k = b.dataset.k, box = b.closest('.ks-body'), inp = box.querySelector('input'), v = (inp ? inp.value : S.acct || '').trim(), n = box.querySelector('.note');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { n.textContent = 'That email doesn’t look quite right.'; n.classList.add('on'); return; }
