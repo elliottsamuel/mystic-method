@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.135';
+const VERSION = '0.136';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -747,13 +747,13 @@ function snapshot() {
   const v = S.snap || {};
   if ((S.offer && !S.paidId) || S.eo) {   // the price, once they’ve asked to keep going (or came from the email)
     app.innerHTML = top() + `<section class="step"><button class="q-back" type="button" data-a="offer-back">${BACK}Back</button>
-    <article class="price-card"><span class="kick">25 minutes with Mystica</span>
+    <article class="price-card"><span class="kick">A 25-minute marketing brainstorm</span>
       <h2>Let’s make it <em>real.</em></h2>
       <p class="pc-price"><b>$5</b><small>for 25 minutes</small></p>
       <ul class="pc-list pc-more">
         <li><details data-k="strategy"${S.openK === 'strategy' ? ' open' : ''}><summary><b>Start building your marketing strategy</b><span>A clear path you can start this&nbsp;week</span></summary>
           <div class="pc-say"><img src="/img/mystica-face.webp" alt="" width="44" height="44"><p>Great work doesn’t find people on its own. When you truly understand the people you want to reach, what they worry about and hope for, you know what to say and where to say it. I’ll help you get to know them, then turn that into your plan, one step at a&nbsp;time.</p></div></details></li>
-        <li><details data-k="people"${S.openK === 'people' ? ' open' : ''}><summary><b>${S.a.pname ? `Understand what <button class="pn-link" type="button" data-a="persona-peek">${esc(S.a.pname)}</button> truly wants` : 'Understand who needs your work most'}</b><span>And how to reach people like&nbsp;them</span></summary>
+        <li><details data-k="people"${S.openK === 'people' ? ' open' : ''}><summary><b>Understand what <button class="pn-link" type="button" data-a="persona-peek">${S.a.pname ? esc(S.a.pname) : 'your ideal customer'}</button> truly wants</b><span>And how to reach people like&nbsp;them</span></summary>
           <div class="pc-say"><img src="/img/mystica-face.webp" alt="" width="44" height="44"><p>The best marketers start with people, not products. We’ll picture ${S.a.pname ? esc(S.a.pname) : 'them'} together until you can feel what they feel. Then the right words come&nbsp;easily.</p></div></details></li>
         <li><details data-k="unstuck"${S.openK === 'unstuck' ? ' open' : ''}><summary><b>Get unstuck, and stay that way</b><span>Your cheerleader on the days it feels&nbsp;hard</span></summary>
           <div class="pc-say"><img src="/img/mystica-face.webp" alt="" width="44" height="44"><p>I use positive psychology to help you notice what’s already working, turn doubt into your next small step and keep your goals in sight. Think of me as the friend who always believes in you, and helps you believe it&nbsp;too.</p></div></details></li>
@@ -826,7 +826,9 @@ setInterval(() => document.querySelectorAll('[data-until]').forEach(el => { cons
 function personaPeek(btn) {
   const old = document.querySelector('.pn-peek'); if (old) { closePeek(old); if (old._for === btn) return; }
   const c = document.createElement('div'); c.className = 'pn-peek'; c._for = btn; c.setAttribute('role', 'dialog');
-  c.innerHTML = `${S.pfSvg ? `<span class="pn-face">${S.pfSvg}</span>` : ''}<b>${esc(S.a.pname || '')}</b>${S.a.who ? `<p><small>Life right now</small>${esc(curly(S.a.who))}</p>` : ''}${S.a.want ? `<p><small>What they want most</small>${esc(curly(S.a.want))}</p>` : ''}`;
+  const nm0 = S.a.pname, gap = !S.a.who || !S.a.want;   // draft words
+  c.innerHTML = nm0 ? `${S.pfSvg ? `<span class="pn-face">${S.pfSvg}</span>` : ''}<b>${esc(nm0)}</b>${S.a.who ? `<p><small>Life right now</small>${esc(curly(S.a.who))}</p>` : ''}${S.a.want ? `<p><small>What they want most</small>${esc(curly(S.a.want))}</p>` : ''}${gap ? `<p class="pn-fill">We’ll fill in the rest of ${esc(nm0)}’s story together in your 25-minute marketing brainstorm with&nbsp;Mystica.</p>` : ''}`
+    : `<span class="pn-face pn-q"><img src="/img/mystica-face.webp" alt=""></span><b>Your ideal customer</b><p>The one person your work is really for. In a 25-minute marketing brainstorm, Mystica helps you picture them clearly: their life, their worries and what they want most.</p><p>Then you’ll know how to create marketing that reaches them, on social media, by email, on your website, by word of mouth or wherever they already&nbsp;are.</p>`;
   document.body.append(c); const r = btn.getBoundingClientRect(), w = Math.min(300, innerWidth - 32), x = Math.max(16, Math.min(innerWidth - w - 16, r.left + r.width / 2 - w / 2));
   c.style.width = w + 'px'; c.style.left = x + 'px'; c.style.setProperty('--ax', (r.left + r.width / 2 - x) + 'px');
   const h = c.offsetHeight, up = r.bottom + 10 + h > innerHeight - 70 && r.top - 10 - h > 10; c.classList.toggle('up', up);   // opens above the name when there’s no room below

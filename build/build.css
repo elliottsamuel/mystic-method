@@ -1298,3 +1298,5 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 /* pinned buttons sit above the song player */
 body.has-mini .yo-foot,body.has-mini .sv-foot{padding-bottom:calc(var(--safe-b) + 44px + 16px)}
 .pn-peek.up::before{top:auto;bottom:-7px;transform:rotate(225deg)}
+.pn-q img{width:100%;height:100%;object-fit:cover;display:block}
+.pn-peek .pn-fill{margin-top:10px;padding-top:10px;border-top:1px solid rgba(254,241,248,.14);color:#ffc2e0}
