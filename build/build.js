@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.85';
+const VERSION = '0.86';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -198,11 +198,11 @@ function intro() {
   app.innerHTML = `<section class="ix${p.play ? ' play' : ''}${pv ? ` fx-${ixDir < 0 ? 'back' : FX[i]}` : ''}" data-i="${i}">
     ${pv ? `<div class="ix-prev"><img src="/img/comic/${pv}.webp" alt="" draggable="false"></div>` : ''}<div class="ix-art"><img src="/img/comic/${p.img}.webp" alt="" draggable="false"></div><i class="ix-dots"></i>
     <div class="lake-top ix-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a></div>
-    ${p.play ? `<div class="ix-say play"><p class="ix-bub" data-mouth=".57"><b>Play the game to win free&nbsp;minutes.</b><small>Here are 3&nbsp;stars.</small><span class="ix-stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span></p>
+    ${p.play ? `<div class="ix-say play"><p class="ix-bub" data-mouth=".57"><b>Play my game to win free&nbsp;minutes.</b><small>Here are 3&nbsp;stars.</small><span class="ix-stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span></p>
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep go" type="button" data-a="ix-play">Let’s play ${ARROW}</button></span></div></div>`
     : p.pitch ? `<div class="ix-say pitch"><div class="pitch-card bill"><p class="pc-k">Meet Mystica</p>
         <h2 class="pc-h">${S.a.door === 'have' ? 'From what you’ve built to <em>what’s next.</em>' : 'From the dream in your head to <em>the real thing.</em>'}</h2>
-        <p class="pc-cred"><img src="/img/mystic-painted.jpg" alt="" width="40" height="40"><span>Your creative guide, built on the Midlife Mystic’s way of&nbsp;creating.</span></p></div>
+        <p class="pc-sub">An interdimensional creative genius who sees the brilliance in you, and helps the right people see it&nbsp;too.</p></div>
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep" type="button" data-a="ix-next">Take me for a spin ${ARROW}</button></span></div></div>`
     : p.door ? `<div class="ix-say ask door"><p class="ix-bub" data-mouth="${p.mouth}">${p.say}</p>
         <div class="ix-doors">${DOOR.tiles.map(([t], j) => `<button class="ix-rep${(S.a.door === 'have') === !j && S.a.door ? ' on' : ''}" type="button" data-a="ix-door" data-door="${j ? 'new' : 'have'}">${t}</button>`).join('')}</div>
