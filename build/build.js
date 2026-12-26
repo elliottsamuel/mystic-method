@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.100';
+const VERSION = '0.101';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -542,8 +542,8 @@ let pfCtl = null;
 /* the free minutes ran out mid-questions: she stops here and shows them what she has so far (draft words: Mystic shapes these) */
 function timeUp() { if (!S.tuSeen) { S.tuSeen = true; ev('time_up', { at: S.at }); }
   return `<div class="tu" role="dialog" aria-label="Time’s up"><div class="tu-card"><img src="/img/mystica-face.webp" alt="" width="64" height="64">
-    <p class="tu-k">Time’s up</p><h2 class="tu-h">That’s our ${MINUTES}&nbsp;minutes.</h2><p class="tu-p">Let me show you what I see so&nbsp;far.</p>
-    <div class="tu-btns"><button class="ix-back" type="button" data-a="back">${BACK}Back</button><button class="ix-rep" type="button" data-a="tosofar">Show me ${ARROW}</button></div></div></div>`; }
+    <p class="tu-k">Time’s up</p><h2 class="tu-h">That’s our ${MINUTES}&nbsp;minutes.</h2><p class="tu-p">Let me show you what I see so&nbsp;far.</p></div>
+    <div class="tu-btns"><button class="ix-back" type="button" data-a="back">${BACK}Back</button><button class="ix-rep" type="button" data-a="tosofar">Show me ${ARROW}</button></div></div>`; }
 function question(i) {
   const q = Q[i]; if (q.open) S.own = q.k; const v = S.a[q.k] || '', own = S.own === q.k;
   if (q.persona) return persona(i);

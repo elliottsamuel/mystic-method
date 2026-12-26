@@ -1006,3 +1006,7 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .ix.ix-out .ix-art,.ix.ix-out .ix-top{animation:ixArtOut .75s cubic-bezier(.5,0,.8,.4) forwards!important}
 @keyframes ixSayOut{to{opacity:0;transform:scale(.92) translateY(8px)}}
 @keyframes ixArtOut{to{opacity:0;transform:scale(1.25);filter:blur(8px) brightness(.35)}}
+/* time’s up: the buttons sit under the card, like her other moments */
+.tu{align-content:center;gap:18px}
+.tu-card{padding-bottom:6px}
+.tu-btns{width:100%;max-width:380px}
