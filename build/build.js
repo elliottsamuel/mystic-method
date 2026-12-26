@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.92';
+const VERSION = '0.95';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -38,12 +38,13 @@ const DOOR = { k: 'door', kick: 'Where you’re starting', h: 'What’s calling 
 const QH = [DOOR,
   { k: 'kind', kick: 'Your work', h: 'What have you <em>built?</em>', tiles: [['A business', 'sprout'], ['A creative practice', 'brush'], ['A service', 'heart'], ['A product or brand', 'tool']] },
   { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['I’m running on empty', 'I’ve outgrown what I built', 'I’m at a turning point', 'I’m on the verge of something big'], ph: 'Where I am…' },
-  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, what would it look like <em>next?</em>', open: true, ph: 'Describe it…', need: 'Describe it in a line or two, any way you like.' },
+  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would it be in <em>5 months?</em>', chips: ['I feel energized again', 'I have a new direction I’m excited about', 'I’ve made real progress in a new direction', 'I’ve launched something major'], ph: 'In five months…' },
+  { k: 'detail', kick: 'Where you’re going', h: '“{g}.” Tell me what that looks like, in <em>detail.</em>', open: true, ph: 'Describe it…', need: 'Describe it in a line or two, any way you like.' },
+  { k: 'why', kick: 'Why it matters', h: 'Why does that matter to <em>you?</em>', reflect: true, ph: 'Because…' },
+  { k: 'feel', kick: 'How it feels', h: 'How would it feel to <em>have this?</em>', reflect: true, ph: 'It would feel…' },
   { k: 'pname', kick: 'Your ideal customer', h: 'Picture one person you love <em>serving.</em>', persona: true, need: 'Give them a name. Any name you like.' },
   { k: 'who', kick: 'Your ideal customer', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
   { k: 'want', kick: 'Where they’re going', h: 'What does {n} want <em>most?</em>', ph: '{n} wants…' },
-  { k: 'why', kick: 'Why it matters', h: 'Why does that matter to <em>you?</em>', ph: 'Because…' },
-  { k: 'feel', kick: 'How it feels', h: 'Picture it real, for you and {n}. How does it <em>feel?</em>', ph: 'It feels…' },
   { k: 'future', kick: 'The future you', h: 'Describe the you who’s already <em>living it.</em>', ph: 'I’m…' },
 ];
 const QN = [DOOR,
@@ -51,17 +52,18 @@ const QN = [DOOR,
     tiles: [['An app or a tool', 'tool'], ['A business', 'sprout'], ['A creative project', 'brush'], ['A\u00a0movement', 'heart']] },
   { k: 'idea', kick: 'Your idea', h: 'Which is closest to <em>yours?</em>', ph: 'My idea is…', need: 'Tell me a little about it, even one line.' },
   { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['Just an idea, still in my head', 'I’ve sketched it out', 'I’ve started building it', 'It’s out there, and ready to grow'], ph: 'Where it’s at…' },
-  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, what would it look like in <em>5 months?</em>', open: true, ph: 'Describe it…', need: 'Describe it in a line or two, any way you like.' },
+  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would it be in <em>5 months?</em>', chips: ['I’ve shaped it into something real', 'I’ve shared it with the first people', 'People are using it and loving it', 'It’s growing beyond what I imagined'], ph: 'In five months…' },
+  { k: 'detail', kick: 'Where you’re going', h: '“{g}.” Tell me what that looks like, in <em>detail.</em>', open: true, ph: 'Describe it…', need: 'Describe it in a line or two, any way you like.' },
+  { k: 'why', kick: 'Why it matters', h: 'Why does that matter to <em>you?</em>', reflect: true, ph: 'Because…' },
+  { k: 'feel', kick: 'How it feels', h: 'How would it feel to <em>have this?</em>', reflect: true, ph: 'It would feel…' },
   { k: 'pname', kick: 'Your ideal customer', h: 'Let’s dream up one person you’d love to build this <em>for.</em>', persona: true, need: 'Give them a name. Any name you like.' },
   { k: 'who', kick: 'Your ideal customer', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
   { k: 'want', kick: 'Where they’re going', h: 'What does {n} want <em>most?</em>', ph: '{n} wants…' },
-  { k: 'why', kick: 'Why it matters', h: 'Why does that matter to <em>you?</em>', ph: 'Because…' },
-  { k: 'future', kick: 'The future you', h: 'Describe the you who’s already <em>living it.</em>', ph: 'I’m…' },
 ];
 let Q = QN; const syncQ = () => { Q = S.a.door === 'have' ? QH : QN; };
 const STEPS = QN.length;
 /* the imagined person’s name, dropped into the questions about them */
-const nm = t => String(t || '').replace(/\{n\}/g, esc(S.a.pname || 'them'));
+const nm = t => String(t || '').replace(/\{n\}/g, esc(S.a.pname || 'them')).replace(/\{g\}/g, esc(String(S.a.goal || '').replace(/[.!]+$/, '')));
 /* their face: the Meadow’s avatar maker, shared files (/learn/avatar-kit.js and /learn/avatar.js) */
 let pfMods = null; const pfLoad = () => pfMods || (pfMods = Promise.all([import('/learn/avatar-kit.js?v=5'), import('/learn/avatar.js?v=2')]).then(([k, m]) => ({ k, m })));
 const pfDraw = (k, m, x) => m.avatarSvg(k.face(x));
@@ -142,7 +144,7 @@ function render() {
   else if (S.paid) paid();
   else if (S.at <= STEPS) { question(S.at - 1); if (S.left <= 0) app.insertAdjacentHTML('beforeend', timeUp()); }
   else if (!S.snap) making();
-  else if (!S.rvDone) reveal();
+  else if (!S.rvDone) { S.rvDone = true; ev('reveal_done'); keep(); snapshot(); }
   else snapshot();
   const key = S.paid && S.meet !== 'ask' ? 'paid' : onCall ? 'call' : null;
   if (key && S.tb !== key && S.left > 0) { S.tb = key; keep(); timeBadge(); }
@@ -537,7 +539,7 @@ function question(i) {
   const q = Q[i]; if (q.open) S.own = q.k; const v = S.a[q.k] || '', own = S.own === q.k;
   if (q.persona) return persona(i);
   app.innerHTML = top(dots(i)) + `<section class="step${own ? '' : ' nofoot'}">
-    <button class="q-back" type="button" data-a="back">${BACK}Back</button><h2 class="q-h">${nm(q.h)}</h2>
+    <button class="q-back" type="button" data-a="back">${BACK}Back</button>${(() => { const rf = q.reflect && S.refl && S.refl[optKey(q)]; return rf ? `${rf.r ? `<p class="q-refl">${esc(rf.r)}</p>` : ''}<h2 class="q-h">${esc(rf.q)}</h2>` : `<h2 class="q-h">${nm(q.h)}</h2>`; })()}
     ${q.tiles ? `<div class="tiles">${q.tiles.map(([t, ic], j) => `<button type="button" class="tile${t === v || (q.k === 'door' && (v === 'have') === t.startsWith('Doing more') && v) ? ' on' : ''}" data-pick="${esc(t)}" style="--d:${j * 70}ms"><i class="tic">${ICON[ic]}</i><b>${t}</b></button>`).join('')}</div>`
       : q.open ? '' : `<div class="picks" aria-live="polite">${opts(q) ? picks(q, v) : '<span class="pick-wait" aria-label="Mystica is thinking"><i></i><i></i><i></i></span>'}</div>`}
     <div class="mine"${own ? '' : ' hidden'}>
@@ -568,19 +570,20 @@ const VOICE = {   // whose voice each answer is in, so the options read right
   why: 'in their own voice, the reason it matters to them, starting with “Because”',
   deeper: 'in their own voice, the more personal reason underneath their last answer, what they’re really longing for, starting with “Because”',
   block: 'in their own voice, an honest, common thing in the way (time, money, doubt, energy, not knowing how), said gently',
-  feel: 'in their own voice, how it feels once it’s real, for them and the person they serve, starting with “It feels”',
+  feel: 'in their own voice, how it would feel to have it, starting with “It would feel”',
+  detail: 'in their own voice, vivid and concrete',
   possible: 'in their own voice, honest evidence from what they’ve already done or who they are, starting with “I know it’s possible because”',
   meaning: 'in their own voice, what having it would mean to them and how it would feel, deeper than money or success, starting with “It would mean…” or “I’d feel…”',
   future: 'in their own voice and the present tense, as the person who already has it: who they are now, how their days feel, starting with “I…”, warm and a little vivid',
 };
 const optKey = q => q.k + '|' + Q.slice(0, Q.indexOf(q)).map(x => S.a[x.k] || '').join('|');
-const opts = q => q.chips || (S.opts && S.opts[optKey(q)]);
+const opts = q => { if (q.k === 'goal' && q.chips) { const n = (Q.find(x => x.k === 'now')?.chips || []).indexOf(S.a.now); if (n > 0) return [q.chips[n], ...q.chips.filter((_, j) => j !== n)]; } return q.chips || (S.opts && S.opts[optKey(q)]); };
 const picks = (q, v) => opts(q).map((o, j) => `<button type="button" class="pick${o === v ? ' on' : ''}" data-pick="${esc(o)}" style="--d:${j * 70}ms">${esc(o)}</button>`).join('');
 async function loadOpts(i) {
   const q = Q[i], key = optKey(q);
   try {
-    const { options } = await ask('nudge', { q: q.k === 'idea' && S.a.door === 'have' ? `Describe the work they’ve already built (they called it “${S.a.kind || 'my work'}”; offer four broad, honestly different kinds, in their own voice, each under 8 words, wide enough that most people with that kind of work see themselves in one: no niches, industries or specific products)` : q.k === 'idea' ? `What kind of ${S.a.kind?.toLowerCase()} is it? (offer four broad, honestly different kinds, in their own voice, each under 8 words, wide enough that most people dreaming of one see themselves in one: no niches, industries or specific products)` : nm(q.h).replace(/<[^>]+>/g, '') + ' (offer four' + (VOICE[q.k] ? '; ' + VOICE[q.k] : '') + ')' });
-    S.opts = S.opts || {}; S.opts[key] = (options || []).slice(0, 4).map(curly); keep();
+    const { options, reflect, ask: pointed } = await ask('nudge', { reflect: !!q.reflect, q: q.k === 'idea' && S.a.door === 'have' ? `Describe the work they’ve already built (they called it “${S.a.kind || 'my work'}”; offer four broad, honestly different kinds, in their own voice, each under 8 words, wide enough that most people with that kind of work see themselves in one: no niches, industries or specific products)` : q.k === 'idea' ? `What kind of ${S.a.kind?.toLowerCase()} is it? (offer four broad, honestly different kinds, in their own voice, each under 8 words, wide enough that most people dreaming of one see themselves in one: no niches, industries or specific products)` : nm(q.h).replace(/<[^>]+>/g, '') + ' (offer four' + (VOICE[q.k] ? '; ' + VOICE[q.k] : '') + ')' });
+    S.opts = S.opts || {}; S.opts[key] = (options || []).slice(0, 4).map(curly); if (q.reflect && pointed) { S.refl = S.refl || {}; S.refl[key] = { r: curly(reflect || ''), q: curly(pointed) }; } keep();
   } catch (e) { S.own = q.k; }
   if (S.at - 1 === i) { question(i); typeOn(); }
 }
@@ -608,7 +611,7 @@ function advance(i) { syncQ(); document.activeElement?.blur(); ev('answered', { 
   setTimeout(render, 420); }
 
 function making() {
-  app.innerHTML = top() + `<section class="rv"><div class="ix-say"><p class="ix-bub nofit"><span class="making"><span class="mk-t">Give me a moment. I’m putting it all together…</span></span><span class="thinking"><i></i><i></i><i></i></span></p></div></section>`;
+  app.innerHTML = top() + `<section class="rv mk"><div class="ix-say"><p class="ix-bub nofit"><span class="making"><span class="mk-t">Give me a moment. I’m putting it all together…</span></span><span class="thinking"><i></i><i></i><i></i></span></p></div></section>`;
   const lines = ['Give me a moment. I’m putting it all together…', 'Finding why it matters to you…', 'Finding the heart of it…', 'Looking for your next step…'], p = app.querySelector('.mk-t'); let n = 0;
   const tick = setInterval(() => { p.style.opacity = 0; setTimeout(() => { p.textContent = lines[++n % lines.length]; p.style.opacity = 1; }, 400); }, 2400);
   ask('snapshot').then(j => { S.snap = j; S.rv = 0; ev('snapshot'); }).catch(() => { S.snapErr = true; })
@@ -620,6 +623,7 @@ const RV = s => [
   { tag: 'Where you are', say: s.you?.now, you: 'That’s true' },
   { tag: 'Where you’re going', say: s.you?.next, you: 'Yes. I want that' },
   { tag: 'Why it matters', say: s.why, you: 'Yes. That’s why' },
+  { tag: 'How it will feel', say: s.feel, you: 'Yes. I can feel it' },
   { tag: 'What’s in the way', say: s.block, you: 'That’s honest' },
   { tag: 'On the other side', say: s.beyond, you: 'I want that' },
   { tag: S.a.pname ? `Meet ${esc(S.a.pname)}` : 'Who it’s for', say: s.them?.now, you: 'I know them', face: true },
@@ -652,31 +656,43 @@ ${s.them ? `      <section class="pt them"><h3>${S.pfSvg ? `<span class="pt-face
     </div>
     ${s.bridge ? `<p class="bridge"><span>the line between you</span>${esc(curly(s.bridge))}</p>` : ''}${s.block ? `<p class="bridge"><span>what’s in the way</span>${esc(curly(s.block))}${s.beyond ? ` ${esc(curly(s.beyond))}` : ''}</p>` : ''}
     <div class="next"><i class="tape"></i><h3>your next step</h3><p>${esc(curly(s.step))}</p></div>
+    ${s.why ? `<p class="bridge"><span>why it matters</span>${esc(curly(s.why))}</p>` : ''}${s.feel ? `<p class="bridge"><span>how it will feel</span>${esc(curly(s.feel))}</p>` : ''}
     ${s.future ? `<p class="bridge future"><span>the you who’s already there</span>${esc(curly(s.future))}</p>` : ''}
     <p class="cheer">${esc(curly(s.cheer))} <span>— Mystica</span></p></article>`;
 
 function snapshot() {
-  app.innerHTML = top() + `<section class="step">
-    <details class="snapfold"><summary>See it all on one page</summary>${snapCard(S.snap)}</details>
-    ${S.paidId ? '' : `<article class="price-card"><span class="kick">25 minutes with Mystica</span>
-      <h2>Make it <em>vivid.</em></h2>
+  const v = S.snap || {};
+  if (S.offer && !S.paidId) {   // the price, only once they’ve asked to keep going
+    app.innerHTML = top() + `<section class="step"><button class="q-back" type="button" data-a="offer-back">${BACK}Back</button>
+    <article class="price-card"><span class="kick">25 minutes with Mystica</span>
+      <h2>Let’s make it <em>real.</em></h2>
       <p class="pc-price"><b>$5</b><small>for 25 minutes</small></p>
-      <ul class="pc-list"><li>Where you are and where you’re going, in your own&nbsp;words</li><li>Where ${S.a.pname ? esc(S.a.pname) : 'the people you serve'} ${S.a.pname ? 'is' : 'are'} and where they want to&nbsp;be</li><li>How it will feel, for you and for&nbsp;them</li></ul>
+      <ul class="pc-list"><li>Go deeper into your vision, and why it&nbsp;matters</li><li>Get to know ${S.a.pname ? esc(S.a.pname) : 'the people you serve'}: where they are and where they want to&nbsp;go</li><li>Find the first ways to walk the path, your&nbsp;way</li></ul>
       <button class="btn go" type="button" data-a="pay">Yes, 25 minutes · $5 ${ARROW}</button>
       <p class="pc-q">Want more time? Choose how many sessions at checkout.</p>
       <p class="yo-beta">Beta price until December 31. I’m built on the latest AI models, and <b>voice is coming soon</b> so you can talk with me&nbsp;live.</p>
       <button class="btn back" type="button" data-a="sheet-open">Or a whole year with me</button>
-    </article>`}
-    ${(S.email || S.paidId) ? (S.paidId ? `<button class="btn go wide" type="button" data-a="tomys">Back to Mystica ${ARROW}</button>` : '<p class="int-ok">Saved. It’s on its way to your email.</p>') : `<form class="offer save" novalidate>
+    </article>
+  </section>` + offerSheet(); return; }
+  app.innerHTML = top() + `<section class="step vis-page"><button class="q-back" type="button" data-a="back">${BACK}Back</button>
+    <article class="vis"><img class="vis-face" src="/img/mystica-face.webp" alt="" width="56" height="56">
+      <span class="kick">Your vision</span><h2 class="vis-h">${esc(curly(v.title || ''))}</h2>
+      ${v.future ? `<p class="vis-big">${esc(curly(v.future))}</p>` : ''}
+      ${v.feel ? `<p class="vis-p"><span>How it will feel</span>${esc(curly(v.feel))}</p>` : ''}
+      ${v.why ? `<p class="vis-p"><span>Why it matters</span>${esc(curly(v.why))}</p>` : ''}
+      ${v.cheer ? `<p class="vis-cheer">${esc(curly(v.cheer))} <span>— Mystica</span></p>` : ''}
+    </article>
+    ${S.paidId ? `<button class="btn go wide" type="button" data-a="tomys">Back to Mystica ${ARROW}</button>` : `<button class="btn go wide" type="button" data-a="offer">Keep going with me ${ARROW}</button>`}
+    ${(S.email || S.paidId) ? (S.paidId ? '' : `<p class="int-ok">${S.keptIn ? 'It’s saved in your <a href="/learn/?for=strategy">Mystic Meadow</a>.' : 'Check your email. The link opens it in your Mystic Meadow, saved just for you.'}</p>`) : `<form class="offer save" novalidate>
       <svg class="glass" viewBox="0 0 40 60" aria-hidden="true"><path class="frame" d="M6 4h28M6 56h28M9 4c0 14 22 18 22 26S9 42 9 56M31 4c0 14-22 18-22 26s22 12 22 26"/><path class="sandT" d="M12 12h16c-2 6-6 9-8 12-2-3-6-6-8-12z"/><path class="sandB" d="M11 54h18c-2-6-6-8-9-10-3 2-7 4-9 10z"/><line class="drip" x1="20" y1="28" x2="20" y2="46"/></svg>
-      <span class="kick">Keep your snapshot</span>
-      <h2>Save it <em>for later.</em></h2>
-      <ul><li>Your snapshot, saved to your email</li><li>Plus Mystic’s free mini course</li></ul>
+      <span class="kick">Keep it</span>
+      <h2>Email it <em>to me.</em></h2>
+      <ul><li>A link to it, saved in your own Mystic&nbsp;Meadow</li><li>Plus Mystic’s free mini course</li></ul>
       <label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>
-      <button class="btn year" type="submit">Save my snapshot</button>
+      <button class="btn year" type="submit">Email it to me</button>
       <small>No password. Unsubscribe anytime.</small>
     </form>`}
-  </section>` + foot(null) + (S.paidId ? '' : offerSheet());
+  </section>`;
   if (app.querySelector('.save')) app.querySelector('.save').onsubmit = saveSnap;
   app.querySelectorAll('.save .btn').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
   ev('offer_seen');
@@ -684,10 +700,11 @@ function snapshot() {
 async function saveSnap(e) {
   e.preventDefault(); const f = e.target, inp = f.querySelector('input'), note = f.querySelector('.note'), v = inp.value.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { const fl = f.querySelector('.field'); fl.classList.remove('bad'); void fl.offsetWidth; fl.classList.add('bad'); note.textContent = 'That email doesn’t look quite right.'; note.classList.add('on'); return; }
-  const btn = f.querySelector('.btn.go'); btn.disabled = true; btn.textContent = 'One moment…';
+  const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'One moment…';
   const d = new FormData(); d.append('email_address', v); d.append('fields[signup_source]', 'mm_build'); Object.entries(profile()).forEach(([k, x]) => x && d.append(`fields[${k}]`, x)); const url = 'https://app.kit.com/forms/10309781/subscriptions';
   fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, body: d }).catch(() => fetch(url, { method: 'POST', mode: 'no-cors', body: d })).catch(() => {});
   fetch(`${SB}/rest/v1/build_snapshots`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ email: v, snapshot: S.snap }) }).catch(() => {});
+  try { S.keptIn = (await keepTo('report', v)) === 'in'; } catch (err) { btn.disabled = false; btn.textContent = 'Email it to me'; note.textContent = 'That didn’t go through. Try again in a moment?'; note.classList.add('on'); return; }
   document.activeElement?.blur(); S.email = v; ev('snapshot_saved'); render();
 }
 
@@ -809,7 +826,7 @@ function tickClock() {
   if (document.hidden || (!busy && Date.now() - lastAct > 45000)) return;
   S.left = Math.max(0, S.left - 1); keep();
   const el = app.querySelector('.mins'); if (el) { el.textContent = S.left > 0 ? mmss(S.left) : 'Time’s up'; el.classList.toggle('low', S.left < 60); }
-  if (S.left <= 0 && !busy) { clearInterval(clock); ev('minutes_out', { paid: !!S.paidId }); if (S.paid || S.at <= STEPS) render(); }
+  if (S.left <= 0 && !busy) { clearInterval(clock); ev('minutes_out', { paid: !!S.paidId }); if (S.paid || S.at <= STEPS || (S.snap && !S.rvDone)) render(); }
 }
 ['pointerdown', 'keydown', 'scroll'].forEach(e => addEventListener(e, () => lastAct = Date.now(), { passive: true }));
 async function send(text, quiet) {
@@ -917,6 +934,8 @@ app.addEventListener('click', e => {
   if (a === 'tosofar') { ev('time_up_go', { at: S.at }); S.own = null; S.at = STEPS + 1; S.snap = null; return render(); }
   if (a === 'tosnap') { S.paid = false; S.at = STEPS + 1; return render(); }
   if (a === 'tomys') { S.paid = true; return render(); }
+  if (a === 'offer') { S.offer = true; ev('pay_offer', { at: 'vision' }); keep(); scrollTo(0, 0); return render(); }
+  if (a === 'offer-back') { S.offer = false; keep(); return render(); }
 });
 
 /* back from Stripe: ?paid=<checkout session> unlocks the five minutes (a server check comes before this goes live) */

@@ -980,3 +980,21 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .pitch-card.bill .pc-sub{max-width:28ch;font-size:16.5px}
 .pitch-card.bill .pc-bio{margin-top:12px;padding-top:10px;font-size:13.5px}
 .pitch-card.bill{padding:20px 20px 16px}
+/* her reflection of what they just described, above her next question */
+.q-refl{margin:0 0 10px;font:italic 400 18px/1.4 var(--serif,Georgia,serif);color:#f4ec4b;text-wrap:pretty}
+/* “putting it all together” sits higher, nearer her face */
+.rv.mk .ix-say{margin-bottom:22vh}
+/* the end page: their reflection is open from the start */
+.snapopen{margin:0 0 18px}
+.int-ok a{color:#f15fa8}
+/* the vision page: the best of their words, high level */
+.vis{position:relative;margin:8px 0 18px;padding:28px 22px 22px;text-align:center;border:3px solid #0b0820;border-radius:24px;background:linear-gradient(165deg,rgba(52,22,104,.94),rgba(14,9,38,.96));box-shadow:6px 6px 0 #0b0820,0 0 40px rgba(237,36,142,.25)}
+.vis-face{width:56px;height:56px;border-radius:50%;object-fit:cover;border:3px solid #f4ec4b;margin:0 auto 10px;display:block}
+.vis .kick{display:block;margin-bottom:6px;color:#f4ec4b}
+.vis-h{margin:0 0 14px;font:600 clamp(30px,8.6vw,40px)/1.08 var(--serif,Georgia,serif);color:#fef1f8;text-wrap:balance}
+.vis-big{margin:0 0 18px;font:italic 400 clamp(21px,5.8vw,25px)/1.4 var(--serif,Georgia,serif);color:#fef1f8;text-wrap:pretty}
+.vis-p{margin:0 0 14px;font:400 17px/1.45 var(--sans);color:rgba(254,241,248,.86);text-wrap:pretty}
+.vis-p span{display:block;margin-bottom:3px;font:700 11.5px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#f15fa8}
+.vis-cheer{margin:18px 0 0;padding-top:14px;border-top:1px solid rgba(255,255,255,.14);font:600 18px/1.35 var(--hand,cursive);color:#f4ec4b;text-wrap:balance}
+.vis-cheer span{color:#f15fa8}
+.vis-page .btn.go.wide{margin-bottom:18px}
