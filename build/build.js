@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.114';
+const VERSION = '0.115';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -173,7 +173,7 @@ function timeBadge() {
 function welcome() {
   app.innerHTML = top() + `<section class="step hero">
     <div class="bigorb" aria-hidden="true"><b></b></div>
-    <span class="kick">Build like a Mystic</span>
+    <span class="kick">Meet Mystica</span>
     <h1>Got an idea that won’t leave you <em>alone?</em></h1>
     <p class="scrawl">let’s give it room to breathe ↓</p>
     <p class="lede">Five questions with Mystica. Your idea becomes a little constellation: you, the people it’s for, and the line between you. Then your very next step. Free.</p>
