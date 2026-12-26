@@ -1247,3 +1247,8 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .price-card ~ .int-ok,.step > .int-ok{margin:30px auto 18px;max-width:30ch;text-align:center;text-wrap:balance}
 .tk-sheet.sv{padding-bottom:0}
 .sv-foot{margin-top:22px}
+/* 0.127: how it feels in solid pink, why it matters in solid white */
+.vis-p.vp-feel{background:#ed248e;box-shadow:0 6px 18px rgba(237,36,142,.35);color:#fff}
+.vis-p.vp-feel span{color:#ffe3f1}
+.vis-p.vp-why{background:#fef1f8;box-shadow:0 6px 18px rgba(0,0,0,.25);color:#1b1236}
+.vis-p.vp-why span{color:#c4106f}
