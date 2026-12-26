@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.123';
+const VERSION = '0.124';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -606,15 +606,19 @@ async function loadOpts(i) {
 }
 let rec = null;
 /* while they talk, Mystica keeps them going: three gentle prompts per question, cycling when they pause or tap (draft words) */
-const NUDGE = {
-  detail: ['What are you doing on a normal day there?', 'Who’s with you, and what are they saying?', 'What’s the moment you knew you’d made it?'],
-  felt: ['What does it make possible for you now?', 'What are you free to do that you couldn’t before?', 'What feels different when you wake up?'],
-  why: ['What would it mean to the younger you?', 'Who else does it matter to?', 'What would you miss if you never did it?'],
-  who: ['What does their day look like?', 'What keeps them up at night?', 'What have they already tried?'],
-  want: ['What would change for them?', 'How would they feel afterward?', 'What would they tell a friend?'],
-  future: ['What does your next chapter look like?', 'What would you build if nothing could stop you?', 'Who are you becoming?'],
-  idea: ['What sparked it?', 'Who is it for?', 'What makes it unlike anything else?'],
-  _: ['Say a little more about that.', 'What makes it feel true for you?', 'What would make it even better?'] };
+const NUDGE = {   // practical and easy: where they really are today, and a reminder of what they’ve already done (draft words)
+  kind: ['What have you made that you’re proud of?', 'Who pays you for it, or uses it?', 'What do people come to you for?'],
+  now: ['What have you already got going?', 'What takes up most of your week?', 'What’s already working, even a little?'],
+  goal: ['What’s the next win you can almost see?', 'What would you be doing more of?', 'What would you finally stop doing?'],
+  detail: ['Where are you working from?', 'What’s on your calendar this week?', 'Who are you working with?'],
+  feel: ['How do you feel when you wake up?', 'What worry is gone?', 'What do you do to celebrate?'],
+  felt: ['What’s the first thing you do in the morning?', 'What worry isn’t there anymore?', 'Who do you tell first?'],
+  why: ['Who in your life would notice the change?', 'What have you already been through to get here?', 'What have you been waiting to do?'],
+  who: ['How old are they, and what do they do?', 'What’s their biggest headache this week?', 'Where do they look for help?'],
+  want: ['What would they pay to fix?', 'What would they do with more time?', 'What would make them say “finally”?'],
+  future: ['What does your morning look like?', 'What are you known for now?', 'What are people thanking you for?'],
+  idea: ['Who would use it first?', 'What problem does it solve?', 'What have you already tried or sketched?'],
+  _: ['What have you already done toward this?', 'Give me one example from this week.', 'Who’s involved, practically?'] };
 const CHEER = ['Yes!', 'Ooh!', 'Love that', 'Keep going!', 'So good'];
 /* talking: the whole screen listens. Her song hushes, their words appear big as they speak, and one pink button ends it;
    then the words are tidied (grammar only, never changed in meaning) and land in the field (draft words) */
@@ -625,7 +629,7 @@ function listen() {
   const ov = document.createElement('div'); ov.className = 'talk';
   ov.innerHTML = `<div class="talk-top"><button class="q-back talk-x" type="button">${BACK}Back</button><span class="talk-dot"><i></i>Listening</span></div>
     <p class="talk-q">${nm(q.h).replace(/<\/?em>/g, '')}</p>
-    <div class="talk-mys"><span class="talk-face"><img src="/img/mystica-face.webp" alt="Mystica, listening"></span><button class="talk-bub" type="button"><span class="talk-nudge"></span><small>Tap for another idea</small></button></div><div class="talk-words"><p class="talk-txt"><span class="talk-hint">Start talking. I’m&nbsp;listening.</span></p></div>
+    <div class="talk-mys"><span class="talk-face"><img src="/img/mystica-face.webp" alt="Mystica, listening"></span><button class="talk-bub" type="button" aria-label="Another idea"><span class="talk-nudge"></span><i class="talk-more" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button></div><div class="talk-words"><p class="talk-txt"><span class="talk-hint">Start talking. I’m&nbsp;listening.</span></p></div>
     <button class="talk-done" type="button"><i class="talk-stop"></i><span>I’m done talking</span></button>`;
   document.body.append(ov); requestAnimationFrame(() => ov.classList.add('on'));
   const txt = ov.querySelector('.talk-txt'), box = ov.querySelector('.talk-words'), face = ov.querySelector('.talk-face'), nudge = ov.querySelector('.talk-nudge');
