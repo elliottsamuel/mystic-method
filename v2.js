@@ -2214,62 +2214,19 @@ function talkScreen() {
     ripples: { key: 'a-trees', label: 'Your trees', screen: 'their trees: what’s growing from what they’ve done.', prompt: 'What are you proud of lately?', opts: ['That I kept going', 'Something small', 'It’s hard to say'] },
   }[S.tab] || { key: 'a-app', label: 'The Mystic Method', screen: 'the Mystic Method app.', prompt: 'What’s on your mind?', opts: ['How I’m feeling', 'Something I want', 'Something that’s hard'] };
 }
-const PAY5 = 'https://buy.stripe.com/7sY4gzd9n8DKbOb6UN7ok0e';
-const tkBonusKey = () => 'mm-talk-bonus-' + (S.user ? S.user.id : 'guest');
-function tkBal() {
-  try { const b = JSON.parse(localStorage.getItem('mm-build') || 'null'); if (b && b.paidId) return { paid: true, left: Math.max(0, b.left | 0) }; } catch (e) {}
-  let v = localStorage.getItem(tkBonusKey()); const md = S.user && S.user.user_metadata ? S.user.user_metadata.mm_talk_left : null;
-  if (v === null && md != null) { v = String(md); localStorage.setItem(tkBonusKey(), v); }
-  return v === null ? { fresh: true, left: 0 } : { left: Math.max(0, +v | 0) };
-}
-let tkMetaT = 0;
-function tkSet(left) {
-  left = Math.max(0, left | 0);
-  try { const b = JSON.parse(localStorage.getItem('mm-build') || 'null'); if (b && b.paidId) { b.left = left; localStorage.setItem('mm-build', JSON.stringify(b)); return; } } catch (e) {}
-  localStorage.setItem(tkBonusKey(), String(left));
-  if (S.user && client) { clearTimeout(tkMetaT); tkMetaT = setTimeout(() => client.auth.updateUser({ data: { mm_talk_left: left } }).catch(() => {}), 4000); }
-}
-const mmss = n => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
-/* the first time: her price, then three minutes on the house */
-function tkGate(go) {
-  const scr = talkScreen(), pos = S.tab === 'lake' && S.circle && !named(S.circle) ? S.circle : 0, bal = tkBal();
-  const out = !bal.fresh, g = document.createElement('div'); g.className = 'tk-gate';
-  g.innerHTML = `<div class="tg-card" role="dialog" aria-label="Mystica"><button class="tg-x" type="button" data-tg="no">Back</button>
-    <img class="tg-face" src="img/mystica-face.webp" alt="" width="96" height="96"><small>Mystica</small>
-    ${out ? `<h2>That’s our time, <em>for now.</em></h2><p>Keep going with me: 25 more minutes for $5.</p><a class="btn tg-yes" href="${PAY5}" target="_blank" rel="noopener" data-tg="buy">Keep going · $5</a>`
-          : `<h2>Mystica is <em>$500 a month</em> from January.</h2><p>Would you like 3 minutes free?</p><button class="btn tg-yes" type="button" data-tg="yes">Yes, 3 minutes free</button>`}
-    ${pos ? `<button class="tg-self" type="button" data-tg="self">I’ll do it on my own</button>` : `<button class="tg-self" type="button" data-tg="no">Not now</button>`}</div>`;
-  document.body.appendChild(g); requestAnimationFrame(() => g.classList.add('on'));
-  const shut = () => { g.classList.remove('on'); setTimeout(() => g.remove(), 350); };
-  g.addEventListener('click', e => { const b = e.target.closest('[data-tg]'); if (!b && e.target !== g) return; const a = b ? b.dataset.tg : 'no';
-    if (a === 'yes') { tkSet(180); track('talk_bonus_yes', { screen: scr.key }); shut(); return setTimeout(go, 200); }
-    if (a === 'buy') { track('talk_buy', { screen: scr.key }); return; }
-    if (a === 'self') { shut(); track('talk_self', { screen: scr.key }); return setTimeout(() => circleFlow(pos), 250); }
-    track(out ? 'talk_out_no' : 'talk_bonus_no', { screen: scr.key }); shut(); });
-  track(out ? 'talk_out_seen' : 'talk_bonus_seen', { screen: scr.key });
-}
-/* while she’s open, her clock runs (only while the page is in view), and at zero the same offer comes up in her place */
-let tkClock = 0;
-function tkRun() {
-  clearInterval(tkClock);
-  const tick = () => { const m = $('.mm-moment'); if (!m) return clearInterval(tkClock);
-    let ch = $('.tk-clock', m); if (!ch) { ch = document.createElement('span'); ch.className = 'tk-clock'; const top = $('.mc-top', m); top && top.appendChild(ch); }
-    const b = tkBal(); ch.textContent = mmss(b.left) + (b.paid ? '' : ' free'); ch.classList.toggle('low', b.left < 30);
-    if (b.left <= 0) { clearInterval(tkClock); track('talk_minutes_out', { paid: !!b.paid }); window.MysticaMoment && MysticaMoment.close && MysticaMoment.close(); return setTimeout(() => tkGate(openTalk), 500); }
-    if (!document.hidden) tkSet(b.left - 1); };
-  tick(); tkClock = setInterval(tick, 1000);
-}
+/* her minutes, the free-minutes offer, $5 for 25 and her clock all live in the shared Mystica core (mystica-core/core.js):
+   the same balance as the builder page. Here the app passes only who’s signed in, the screen, and what “on my own” does. */
+if (window.MysticaCore) MysticaCore.setup({ who: () => ({ user: S.user, client }) });
 function openTalk() {
   const timed = (S.user && tour.hidden) || qs.has('gate');   // her time counts in the app; the welcome stays as it is
-  if (timed) { const b = tkBal(); if (b.fresh || b.left <= 0) return tkGate(openTalk); }
-  if (!window.MysticaMoment) { const pos = S.tab === 'lake' && S.circle && !named(S.circle) ? S.circle : 0; if (pos) circleFlow(pos); return; }
-  if (timed) setTimeout(tkRun, 600);
-  return openTalkNow();
+  const pos = S.tab === 'lake' && S.circle && !named(S.circle) ? S.circle : 0;
+  if (!window.MysticaCore) { if (pos) circleFlow(pos); return; }
+  return MysticaCore.talk({ timed, key: talkScreen().key, open: openTalkNow, self: pos ? () => circleFlow(pos) : null });
 }
 function openTalkNow() {
-  if (!window.MysticaMoment) return; const scr = talkScreen();
+  if (!window.MysticaCore) return; const scr = talkScreen();
   track('talk_open', { screen: scr.key, resumed: !!(TALK.msgs && TALK.msgs.length) });
-  MysticaMoment.open({ mode: 'talk', thread: TALK, step: scr, buy: VG_BUY, signed: !!S.user, ctx: { pos: S.circle || tourCirc || 1 },
+  MysticaCore.open({ mode: 'talk', thread: TALK, step: scr, buy: VG_BUY, signed: !!S.user, ctx: { pos: S.circle || tourCirc || 1 },
     getCtx: () => { const s2 = talkScreen(); return { screen: s2.screen, step: { q: s2.q || (($('.slide.on h1', $('.cflow') || tour) || {}).innerText || '').replace(/\s+/g, ' '), form: s2.form || '' }, known: talkKnown(), answers: s2.answers || {} }; },
     onUse: scr.fill || null, onChange: talkKeep,
     onSave: async email => { if (!client) return { error: 'Not connected right now.' };
