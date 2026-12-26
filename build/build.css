@@ -1183,3 +1183,12 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 /* the door slide: taller replies, spread into the space above Back (the tail can dip into it) */
 .ix-doors{gap:20px}
 .ix-doors .ix-rep{padding:27px 24px 28px}
+
+/* talking: her bubble’s tail is just the outer half (no square showing through), and a pink “another idea” icon instead of words */
+.talk-bub{padding-right:52px}
+.talk-bub::before{border-radius:0;clip-path:polygon(0 0,0 100%,100% 100%);background:#2a1d4d}
+.talk-more{position:absolute;right:10px;top:50%;width:32px;height:32px;margin-top:-16px;border-radius:50%;background:var(--pink);color:#fff;display:grid;place-items:center;box-shadow:0 4px 14px rgba(237,36,142,.45);animation:talkMore 2.4s ease-in-out infinite}
+.talk-more svg{width:18px;height:18px}
+.talk-bub:active .talk-more{transform:rotate(-120deg);transition:transform .25s}
+@keyframes talkMore{0%,70%,100%{transform:none}80%{transform:rotate(-30deg)}90%{transform:rotate(10deg)}}
+@media (prefers-reduced-motion:reduce){.talk-more{animation:none}}
