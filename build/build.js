@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.129';
+const VERSION = '0.130';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -38,7 +38,12 @@ const DOOR = { k: 'door', kick: 'Where you’re starting', h: 'What’s calling 
 const QH = [DOOR,
   { k: 'kind', kick: 'Your work', h: 'What have you <em>built?</em>', tiles: [['A business', 'sprout'], ['A creative practice', 'brush'], ['A service', 'heart'], ['A product or brand', 'tool']] },
   { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['I’m running on empty', 'I’ve outgrown what I built', 'I’m at a turning point', 'I’m on the verge of something big'], ph: 'Where I am…' },
-  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would it be in <em>5 months?</em>', chips: ['I feel energized again', 'I have a new direction I’m excited about', 'I’ve made real progress in a new direction', 'I’ve launched something major'], ph: 'In five months…' },
+  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would it be in <em>5 months?</em>', chips: ['I feel energized again', 'I have a new direction I’m excited about', 'I’ve made real progress in a new direction', 'I’ve launched something major'], ph: 'In five months…',
+    by: {   // options that rise from where they said they are, as bold as “anything is possible” (draft words)
+      'I’m running on empty': ['I love my work again, and I’m full of energy', 'It runs on my terms, without burning me out', 'I’m making more while working less', 'I’m thriving and it shows in everything I do'],
+      'I’ve outgrown what I built': ['I’ve stepped into the bigger work I’m meant for', 'I’ve rebuilt it around who I am now', 'I’ve launched my next chapter, and it’s flying', 'My work reaches far more people than ever'],
+      'I’m at a turning point': ['I’ve made the bold move, and it’s paying off', 'I know exactly where I’m going, and I’m on my way', 'I’ve launched something new I’m proud of', 'I’m living the change I’ve been dreaming of'],
+      'I’m on the verge of something big': ['I’ve launched and it’s having a massive impact', 'It’s taken off beyond what I imagined', 'People everywhere are talking about my work', 'I’m leading something that’s changing lives'] } },
   { k: 'detail', kick: 'Where you’re going', h: '“{g}.” Tell me what that looks like, in <em>detail.</em>', open: true, ph: 'Describe it…', need: 'Describe it in a line or two, any way you like.' },
   { k: 'feel', kick: 'How it feels', h: 'Picture yourself already there. How does it <em>feel?</em>', reflect: true, ph: 'It feels…' },
   { k: 'felt', kick: 'How it feels', h: '“{f}.” Say more. What’s it like to be <em>there?</em>', open: true, ph: 'It feels…', need: 'Say it any way you like, a line or two.' },
@@ -54,7 +59,12 @@ const QN = [DOOR,
     tiles: [['An app or a tool', 'tool'], ['A business', 'sprout'], ['A creative project', 'brush'], ['A\u00a0movement', 'heart']] },
   { k: 'idea', kick: 'Your idea', h: 'Which is closest to <em>yours?</em>', ph: 'My idea is…', need: 'Tell me a little about it, even one line.' },
   { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['Just an idea, still in my head', 'I’ve sketched it out', 'I’ve started building it', 'It’s out there, and ready to grow'], ph: 'Where it’s at…' },
-  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would it be in <em>5 months?</em>', chips: ['I’ve shaped it into something real', 'I’ve shared it with the first people', 'People are using it and loving it', 'It’s growing beyond what I imagined'], ph: 'In five months…' },
+  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would it be in <em>5 months?</em>', chips: ['I’ve shaped it into something real', 'I’ve shared it with the first people', 'People are using it and loving it', 'It’s growing beyond what I imagined'], ph: 'In five months…',
+    by: {   // draft words
+      'Just an idea, still in my head': ['It’s real, and the first people are trying it', 'The first people already love it', 'I’ve launched it and it’s working', 'It’s growing faster than I imagined'],
+      'I’ve sketched it out': ['I’ve built it and people are using it', 'My first customers are telling their friends', 'I’ve launched and it’s taking off', 'It’s becoming my main thing'],
+      'I’ve started building it': ['I’ve launched it to the world', 'People are using it and loving it', 'It pays for itself and keeps growing', 'It’s bigger than I ever imagined'],
+      'It’s out there, and ready to grow': ['It’s grown many times over', 'It’s having a massive impact on people’s lives', 'It supports me and a growing team', 'It’s the go-to in its space'] } },
   { k: 'detail', kick: 'Where you’re going', h: '“{g}.” Tell me what that looks like, in <em>detail.</em>', open: true, ph: 'Describe it…', need: 'Describe it in a line or two, any way you like.' },
   { k: 'feel', kick: 'How it feels', h: 'Picture yourself already there. How does it <em>feel?</em>', reflect: true, ph: 'It feels…' },
   { k: 'felt', kick: 'How it feels', h: '“{f}.” Say more. What’s it like to be <em>there?</em>', open: true, ph: 'It feels…', need: 'Say it any way you like, a line or two.' },
@@ -597,7 +607,7 @@ const VOICE = {   // whose voice each answer is in, so the options read right
   future: 'in their own voice and the present tense, as the person who already has it: who they are now, how their days feel, starting with “I…”, warm and a little vivid',
 };
 const optKey = q => q.k + '|' + Q.slice(0, Q.indexOf(q)).map(x => S.a[x.k] || '').join('|');
-const opts = q => { if (q.k === 'goal' && q.chips) { const n = (Q.find(x => x.k === 'now')?.chips || []).indexOf(S.a.now); if (n > 0) return [q.chips[n], ...q.chips.filter((_, j) => j !== n)]; } return q.chips || (S.opts && S.opts[optKey(q)]); };
+const opts = q => { if (q.k === 'goal' && q.by && q.by[S.a.now]) return q.by[S.a.now]; if (q.k === 'goal' && q.chips) { const n = (Q.find(x => x.k === 'now')?.chips || []).indexOf(S.a.now); if (n > 0) return [q.chips[n], ...q.chips.filter((_, j) => j !== n)]; } return q.chips || (S.opts && S.opts[optKey(q)]); };
 const picks = (q, v) => opts(q).map((o, j) => `<button type="button" class="pick${o === v ? ' on' : ''}" data-pick="${esc(o)}" style="--d:${j * 70}ms">${esc(o)}</button>`).join('');
 async function loadOpts(i) {
   const q = Q[i], key = optKey(q);
