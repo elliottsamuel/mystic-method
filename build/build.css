@@ -1000,3 +1000,9 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .vis-page .btn.go.wide{margin-bottom:18px}
 /* who made her, so the facts below read as Mystic’s */
 .pc-bio .pc-by{display:block;margin-bottom:4px;font:700 11.5px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#f15fa8}
+/* into Starskip: her stars fly down, her world falls away */
+.ix-fly{position:fixed;z-index:60;margin:0;pointer-events:none;font-style:normal;font-size:30px;line-height:1;color:#f4ec4b;-webkit-text-stroke:1.5px #0b0820;text-shadow:2px 2px 0 #0b0820,0 0 18px rgba(244,236,75,.8)}
+.ix.ix-out .ix-say{animation:ixSayOut .35s ease-in forwards!important}
+.ix.ix-out .ix-art,.ix.ix-out .ix-top{animation:ixArtOut .75s cubic-bezier(.5,0,.8,.4) forwards!important}
+@keyframes ixSayOut{to{opacity:0;transform:scale(.92) translateY(8px)}}
+@keyframes ixArtOut{to{opacity:0;transform:scale(1.25);filter:blur(8px) brightness(.35)}}

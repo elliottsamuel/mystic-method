@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.97';
+const VERSION = '0.98';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -246,6 +246,7 @@ function ixGo(d) { if (d < 0 && S.ib) return ixBeat(0); const n = Math.max(0, Ma
    After two learning throws the lake plays its part: a frog, the wind or a fish changes the throw, and each shows a tell first, so you aim for what’s coming ---------- */
 const LOGO = '<span class="lg-from">from</span><img class="lg-av" src="/img/brand-avatar.webp" alt="" width="34" height="34"><span class="lg-w">midlife <i>mystic</i></span>';
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+let gameIn = false;
 function game() {
   app.innerHTML = `<section class="lake">
     <canvas id="pond" aria-hidden="true"></canvas>
@@ -255,6 +256,12 @@ function game() {
     <div class="hint" aria-live="polite"></div>
     <button class="sr" type="button" data-a="throw">Throw the star</button>
   </section>`;
+  if (gameIn) { gameIn = false; const L = app.querySelector('.lake'), A = (sel, kf, o) => app.querySelectorAll(sel).forEach(e => e.animate(kf, { fill: 'backwards', easing: 'cubic-bezier(.3,1.4,.5,1)', ...o }));
+    L.animate([{ clipPath: 'circle(0% at 50% 80%)', filter: 'brightness(1.8)' }, { clipPath: 'circle(140% at 50% 80%)', filter: 'brightness(1)' }], { duration: 950, easing: 'cubic-bezier(.65,0,.25,1)' });
+    A('.lake-words', [{ opacity: 0, transform: 'scale(.55) translateY(20px)' }, { opacity: 1, transform: 'none' }], { duration: 650, delay: 500 });
+    A('#pond, .lk-mid', [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 850, easing: 'ease-out' });
+    A('.lk-rule', [{ opacity: 0, transform: 'translateX(-30px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 1350 });
+    A('.lake-top, .hint', [{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 1200, easing: 'ease-out' }); }
   const c = app.querySelector('#pond'), x = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), hint = app.querySelector('.hint');
   // the painted rings: their middle in the picture, mapped through background-size: cover
   const IMG = [1152, 2064], RING = [587, 1025], RX_IMG = 112, RY_IMG = 22;
@@ -867,7 +874,14 @@ app.addEventListener('click', e => {
   if (a === 'ix-back') return ixGo(-1);
   if (a === 'ix-door') { S.a.door = b.dataset.door; S.dream = 'yes'; syncQ(); keep(); ev('door', { door: S.a.door }); return ixGo(1); }
   if (a === 'ix-yes' || a === 'ix-maybe') { S.dream = a === 'ix-yes' ? 'yes' : 'maybe'; ev('intro_' + S.dream); return ixGo(1); }
-  if (a === 'ix-play') { ixFrom = -1; S.intro = true; ev('intro_play'); return render(); }
+  if (a === 'ix-play') {   // her three stars fly down to where the game star waits, her world falls away, the lake opens around them
+    ev('intro_play'); const sec = app.querySelector('.ix'); const go = () => { ixFrom = -1; S.intro = true; gameIn = true; render(); };
+    if (!sec || sec.classList.contains('ix-out') || matchMedia('(prefers-reduced-motion: reduce)').matches) return go();
+    const tx = innerWidth / 2, ty = innerHeight * .8;
+    sec.querySelectorAll('.ix-stars i').forEach((st, k) => { const r = st.getBoundingClientRect(), f = document.createElement('i'); f.className = 'ix-fly'; f.textContent = '★'; f.style.left = r.left + 'px'; f.style.top = r.top + 'px'; document.body.appendChild(f); st.style.visibility = 'hidden';
+      f.animate([{ transform: 'translate(0,0) scale(1) rotate(0deg)' }, { transform: `translate(${tx - r.left - r.width / 2}px,${ty - r.top - r.height / 2}px) scale(1.5) rotate(${300 + k * 60}deg)` }], { duration: 720, delay: k * 90, easing: 'cubic-bezier(.55,0,.3,1)', fill: 'forwards' });
+      f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: 1150, fill: 'forwards' }).onfinish = () => f.remove(); });
+    sec.classList.add('ix-out'); setTimeout(go, 760); return; }
   if (a === 'ix-again') { ixFrom = -1; S.intro = false; S.ip = IX.length - 1; return render(); }
   if (a === 'meet-yes') { if (!S.email) { const o = app.querySelector('.out') || app.querySelector('.meet'); const f = o && o.querySelector('.int-f');
       if (o && !f) { o.insertAdjacentHTML('beforeend', `<div class="int-f"><label class="field"><input type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="Your email" aria-label="Your email"></label><button class="btn go" type="button" data-a="int-send">Count me in ${ARROW}</button><p class="note"></p></div>`); o.querySelector('.int-f input').focus(); }
