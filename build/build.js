@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.120';
+const VERSION = '0.121';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -138,7 +138,10 @@ function fitInk() { requestAnimationFrame(() => app.querySelectorAll('.ix-bub:no
   while (hi - lo > 2) { const m = (lo + hi) >> 1; el.style.width = m + 'px'; if (el.offsetHeight > h0 || el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) lo = m; else hi = m; } el.style.width = hi + 'px'; void el.offsetWidth; el.style.transition = ''; }));
   requestAnimationFrame(tails); }
 /* each tail sits under her mouth: its flat side lines up with the corner of her mouth */
-function tails() { app.querySelectorAll('.ix-bub[data-mouth]').forEach(el => { const r = el.getBoundingClientRect(); if (!r.width) return; const x = +el.dataset.mouth * innerWidth - r.left; el.style.setProperty('--tl', Math.max(14, Math.min(r.width - 46, x)) + 'px'); }); }
+/* data-mouth="mid": halfway between the bubble’s right edge and the middle of the screen. Re-measured whenever a bubble changes size, so it never ends up past the edge */
+const tailRO = 'ResizeObserver' in window ? new ResizeObserver(es => es.forEach(e => tail1(e.target))) : null;
+function tail1(el) { const r = el.getBoundingClientRect(); if (!r.width) return; const m = el.dataset.mouth, x = (m === 'mid' ? (r.right + innerWidth / 2) / 2 - 17 : +m * innerWidth) - r.left; el.style.setProperty('--tl', Math.max(14, Math.min(r.width - 46, x)) + 'px'); }
+function tails() { app.querySelectorAll('.ix-bub[data-mouth]').forEach(el => { tail1(el); if (tailRO && !el._ro) { el._ro = 1; tailRO.observe(el); } }); }
 function render() {
   syncQ(); keep(); requestAnimationFrame(() => { const st = app.querySelector('.step'); if (st) document.documentElement.style.setProperty('--step-top', Math.round(st.getBoundingClientRect().top + scrollY) + 'px'); }); window.scrollTo(0, 0);
   const onCall = S.won && S.seen && (S.paid ? S.meet !== 'ask' : S.at <= STEPS || !S.rvDone); document.body.classList.toggle('oncall', onCall);
@@ -190,10 +193,10 @@ const IX = [
   { img: 'stars', mouth: .76, cap: 'A long time ago…', say: 'Some distant stars got curious about Earth.', you: 'Then what happened?', more: 'They came down to see it up close.', you2: 'And then?' },
   { img: 'squint', mouth: .8, cap: 'They ran into a problem…', say: 'To regular earthlings, their light was blinding.', you: 'What did they say?', side: ['Too much!', 'Too bright!', 'Tone it down!'], you2: 'Oh no. What did they do?' },
   { img: 'ordinary', mouth: .8, say: 'They dimmed their light to fit in.', you: 'How?', more: 'Did what humans do. Jobs. Bills. Laundry.', you2: 'Sounds familiar…' },
-  { img: 'forgot', mouth: .8, cap: 'Over time…', say: 'Some of them forgot who they really were.', you: 'Did they ever remember?' },
-  { img: 'dream', mouth: .8, say: 'Many around the world are receiving transmissions as we speak.', you: 'Transmissions?', more: 'Like a forgotten dream that keeps calling you.', you2: 'Wait. I know that feeling.' },
+  { img: 'forgot', mouth: 'mid', cap: 'Over time…', say: 'Some of them forgot who they really were.', you: 'Did they ever remember?' },
+  { img: 'dream', mouth: 'mid', say: 'Many around the world are receiving transmissions as we speak.', you: 'Transmissions?', more: 'Like a forgotten dream that keeps calling you.', you2: 'Wait. I know that feeling.' },
   { img: 'you', mouth: .52, say: 'I came to Earth to find the ones who are starting to remember. <b>Like you.</b>', you: 'Me?' },
-  { img: 'you', mouth: .52, door: true, say: 'So tell me. What’s calling you <b>today?</b>' },
+  { img: 'you', mouth: .58, door: true, say: 'So tell me. What’s calling you <b>today?</b>' },
   { img: 'hello', pitch: true },
   { img: 'hello', mouth: .57, play: true },
 ];
