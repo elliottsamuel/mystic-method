@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.83';
+const VERSION = '0.84';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -37,7 +37,7 @@ const DOOR = { k: 'door', kick: 'Where you’re starting', h: 'What’s calling 
 /* already accomplished, excited to do more: the Market like a Mystic person */
 const QH = [DOOR,
   { k: 'kind', kick: 'Your work', h: 'What have you <em>built?</em>', tiles: [['A business', 'sprout'], ['A creative practice', 'brush'], ['A service', 'heart'], ['A product or brand', 'tool']] },
-  { k: 'idea', kick: 'Your work', h: 'Tell me a little about <em>it.</em>', ph: 'My work is…', need: 'Tell me a little about it, even one line.' },
+  { k: 'idea', kick: 'Your work', h: 'What does it do for <em>people?</em>', ph: 'It helps people…', need: 'Even one line is plenty.' },
   { k: 'pname', kick: 'Who you serve', h: 'Picture one person you love <em>serving.</em>', persona: true, need: 'Give them a name. Any name you like.' },
   { k: 'who', kick: 'Who you serve', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
   { k: 'want', kick: 'Where they’re going', h: 'What does {n} want <em>most?</em>', ph: '{n} wants…' },
