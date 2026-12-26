@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.95';
+const VERSION = '0.96';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -203,7 +203,7 @@ function intro() {
     : p.pitch ? `<div class="ix-say pitch"><div class="pitch-card bill"><p class="pc-k">Meet Mystica</p>
         <h2 class="pc-h">${S.a.door === 'have' ? 'Your next <em>chapter.</em>' : 'Dreams made <em>real.</em>'}</h2>
         <p class="pc-sub">A creative genius who sees your brilliance and helps others see it&nbsp;too.</p>
-        <p class="pc-bio">25 years in marketing and design. A $1B+ exit. 100+&nbsp;patents. Taught at&nbsp;Stanford.</p></div>
+        <p class="pc-bio"><b class="pc-by">Created by Mystic</b>25 years in marketing and design. A $1B+ exit. 100+&nbsp;patents. Taught at&nbsp;Stanford.</p></div>
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep" type="button" data-a="ix-next">Take me for a spin ${ARROW}</button></span></div></div>`
     : p.door ? `<div class="ix-say ask door"><p class="ix-bub" data-mouth="${p.mouth}">${p.say}</p>
         <div class="ix-doors">${DOOR.tiles.map(([t], j) => `<button class="ix-rep${(S.a.door === 'have') === !j && S.a.door ? ' on' : ''}" type="button" data-a="ix-door" data-door="${j ? 'new' : 'have'}">${t}</button>`).join('')}</div>
