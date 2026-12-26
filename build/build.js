@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.116';
+const VERSION = '0.117';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -745,7 +745,7 @@ function snapshot() {
     <h2>Keep your vision <em>close.</em></h2>
     ${S.snap && S.snap.title ? `<div class="sv-card"><img src="/img/mystica-face.webp" alt="" width="40" height="40"><div><small>Your vision</small><b>${esc(curly(S.snap.title))}</b></div></div>` : ''}
     <ul class="yo-list sv-list">
-      <li><i class="yo-ic">✦</i><div><b>Your vision, saved</b><span>Everything we got clear on today, in your Mystic&nbsp;Meadow.</span></div></li>
+      <li><i class="yo-ic">✦</i><div><b>Your vision, saved</b><span>Everything we got clear on today, kept safe in your own private space, just for&nbsp;you.</span></div></li>
       <li><i class="yo-ic">✉</i><div><b>A link in your inbox</b><span>Open it on any device, whenever you want to feel it&nbsp;again.</span></div></li>
       <li><i class="yo-ic">♥</i><div><b>Pick up where we left off</b><span>When you’re ready, come back and keep going with&nbsp;me.</span></div></li>
     </ul>
@@ -835,9 +835,9 @@ function keepSheet(kind) {
   return `<div class="tk-sheet ks-${kind}" hidden><div class="tk-in year-offer">
     <span class="kick">${rp ? 'Your marketing strategy' : 'Pause and save'}</span>
     <h2>${rp ? 'Part 1, <em>in your words.</em>' : 'Pick up <em>any time.</em>'}</h2>
-    <p class="yo-was">${rp ? 'I’ll write up what we got clear on, in the five steps of the Mystic Method. It will be waiting for you in your Mystic&nbsp;Meadow.' : 'I’ll keep your minutes and our conversation in your Mystic Meadow, so you can come back on any&nbsp;device.'}</p>
+    <p class="yo-was">${rp ? 'I’ll write up what we got clear on, in the five steps of the Mystic Method. It will be waiting for you in your own private space, with a link in your&nbsp;email.' : 'I’ll keep your minutes and our conversation saved for you, so you can come back on any&nbsp;device.'}</p>
     <div class="ks-body">${S.acct ? '' : `<label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email" value="${esc(S.email || '')}"></label>`}<p class="note"></p>
-      <button class="btn go" type="button" data-a="keep-go" data-k="${kind}">${rp ? 'Send it to my Meadow' : 'Save and send my link'} ${ARROW}</button></div>
+      <button class="btn go" type="button" data-a="keep-go" data-k="${kind}">${rp ? 'Send it to me' : 'Save and send my link'} ${ARROW}</button></div>
     <button class="btn back" type="button" data-a="sheet-close">${BACK}Back to Mystica</button></div></div>`;
 }
 const fbSave = (kind, rating, body, more = {}) => fetch(`${SB}/rest/v1/build_feedback`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
@@ -895,7 +895,7 @@ function paid() {
       extra = `<div class="fb end"><label class="field"><textarea rows="3" maxlength="800" placeholder="I commit to…" aria-label="What you commit to"></textarea></label><p class="note"></p>
         <div class="fb-b"><button type="button" data-a="end-skip" data-k="commit">Skip</button><button type="button" class="on" data-a="end-commit">I commit</button></div></div>`; }
     else if (!S.rep) { bub = 'I loved getting clear on this with you. Would you like a report of the parts of your marketing strategy we talked through?'; reps = rep('data-a="report-open"', 'Yes, show me my strategy') + rep('data-a="sheet-open"', 'Tell me about a year with you'); }
-    else { bub = S.stage === 'ways' ? 'Look at you, dreaming up ways. Keep that muscle strong. Want to keep going with me this year?' : 'Your strategy is waiting for you in the Meadow. Want to keep going with me this year?';
+    else { bub = S.stage === 'ways' ? 'Look at you, dreaming up ways. Keep that muscle strong. Want to keep going with me this year?' : 'Your strategy is saved and waiting for you. Want to keep going with me this year?';
       reps = rep('data-a="sheet-open"', 'Tell me about a year with you'); }
     if (end !== 'share' && end !== 'commit') extra = S.fbEnd ? '<p class="fb-ok">Thank you. That helps Mystic make me better.</p>' : `<div class="fb"><p>How helpful were these 25 minutes?</p><div class="fb-b"><button type="button" data-fb="end:very">Very</button><button type="button" data-fb="end:somewhat">Somewhat</button><button type="button" data-fb="end:not">Not really</button></div></div>`;
   } else if (last && !busy) {
@@ -1026,8 +1026,8 @@ app.addEventListener('click', e => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { n.textContent = 'That email doesn’t look quite right.'; n.classList.add('on'); return; }
     b.disabled = true; b.textContent = k === 'report' ? 'Writing it up…' : 'Saving…';
     keepTo(k, v).then(res => { ev(k === 'report' ? 'report_sent' : 'pause_saved', { acct: res === 'in' }); if (k === 'report') S.rep = 1; keep();
-      box.innerHTML = res === 'in' ? (k === 'report' ? '<a class="btn go" href="/learn/#strategy">Open my strategy in the Meadow</a>' : '<p class="int-ok">Saved to your Meadow. Come back whenever you’re ready.</p>')
-        : `<p class="int-ok">${k === 'report' ? 'It’s ready. Check your email for your link into the Meadow, where your strategy is waiting.' : 'Saved. Check your email for your link, and come back to me whenever you’re ready.'}</p>`; },
+      box.innerHTML = res === 'in' ? (k === 'report' ? '<a class="btn go" href="/learn/#strategy">Open my strategy</a>' : '<p class="int-ok">Saved. Come back whenever you’re ready.</p>')
+        : `<p class="int-ok">${k === 'report' ? 'It’s ready. Check your email for your link to your strategy.' : 'Saved. Check your email for your link, and come back to me whenever you’re ready.'}</p>`; },
       () => { b.disabled = false; b.textContent = 'Try again'; n.textContent = 'That didn’t go through. Please try again.'; n.classList.add('on'); });
     return; }
   if (a === 'year-buy') { ev('year_tap'); if (!YEAR) return; if (!window.open(YEAR, '_blank')) location.href = YEAR; return; }
