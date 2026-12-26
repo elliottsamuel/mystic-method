@@ -1712,3 +1712,34 @@ html.self-was #hero>svg{filter:saturate(.55) brightness(.8)}
 /* v1.79: Safari squeezes the header’s view-change snapshot to its box, and the drop shadow spilling past both sides made the paper
    narrower with dark strips beside it. Clip the header to its own width (the shadow below still shows), so nothing spills sideways. */
 #hdr,#hdr.solid{clip-path:inset(0 0 -40px 0)}
+/* v1.81: Talk is colorful wherever it shows, so time with Mystica feels like a treat */
+.tk-color{position:relative;isolation:isolate;color:#fff!important;border:0!important;background:linear-gradient(105deg,#ed248e,#ff7a59,#f4c430,#38c6e8,#9a6cf0,#ed248e) 0 50%/300% 100%!important;
+  box-shadow:0 6px 18px -6px rgba(237,36,142,.55);animation:tkFlow 7s linear infinite;text-shadow:0 1px 2px rgba(60,10,40,.35)}
+.tk-color .tk-star{color:#fff!important}
+@keyframes tkFlow{to{background-position:300% 50%}}
+@media (prefers-reduced-motion:reduce){.tk-color{animation:none}}
+#hdr .tk-hdr.tk-color{font-weight:500}
+/* an empty circle: Mystica offers to help, or they do it on their own */
+.c-empty{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:340px;margin:10px auto 0;animation:softUp .6s cubic-bezier(.22,1,.36,1) both}
+.ce-say{display:flex;align-items:flex-end;gap:10px;text-align:left}
+.ce-face{flex:none;width:56px;height:56px;border-radius:50%;object-fit:cover;border:3px solid var(--c);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.ce-say p{position:relative;margin:0;padding:12px 15px;border-radius:18px 18px 18px 4px;background:rgba(12,18,34,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);font:400 16px/1.38 var(--serif);color:#f4f1ea;text-wrap:pretty}
+.ce-talk{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 26px;border-radius:999px;font:600 17px/1 var(--sans)}
+.ce-talk:active{transform:scale(.96)}
+.ce-self{background:rgba(12,18,34,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:10px 18px;text-decoration:none!important;font:500 15.5px/1.2 var(--sans);color:rgba(244,241,234,.85);text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(244,241,234,.4)}
+@keyframes softUp{from{opacity:0;transform:translateY(14px)}}
+/* her price and the free minutes; and when time’s up, the same card with $5 for 25 more */
+.tk-gate{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:24px;background:rgba(6,10,22,0);transition:background .35s}
+.tk-gate.on{background:rgba(6,10,22,.62)}
+.tg-card{position:relative;width:100%;max-width:360px;padding:30px 24px 20px;border-radius:28px;text-align:center;background:linear-gradient(170deg,#24173f,#120c24);border:1px solid rgba(255,255,255,.1);box-shadow:0 24px 60px rgba(0,0,0,.55);
+  transform:translateY(24px) scale(.96);opacity:0;transition:transform .45s cubic-bezier(.22,1.2,.36,1),opacity .3s}
+.tk-gate.on .tg-card{transform:none;opacity:1}
+.tg-x{position:absolute;top:14px;left:14px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#f4f1ea;font:500 14px var(--sans)}
+.tg-face{width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #f4ec4b;margin:6px auto 8px;display:block}
+.tg-card small{display:block;font:700 12px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#f4ec4b;margin-bottom:10px}
+.tg-card h2{font:400 25px/1.2 var(--serif);color:#fff;margin:0 0 8px;text-wrap:balance}.tg-card h2 em{color:#ff6fb5}
+.tg-card p{margin:0 0 18px;font:400 16.5px/1.45 var(--sans);color:rgba(244,241,234,.86);text-wrap:pretty}
+.tg-yes{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border-radius:999px;background:#ed248e;color:#fff;font:600 17px var(--sans);text-decoration:none;border:0}
+.tg-self{display:block;margin:12px auto 0;padding:8px 12px;background:none;border:0;color:rgba(244,241,234,.8);font:500 15px var(--sans);text-decoration:underline;text-underline-offset:4px}
+.tk-clock{margin-left:auto;padding:5px 11px;border-radius:999px;background:rgba(244,236,75,.14);color:#f4ec4b;font:600 13px/1 var(--sans);font-variant-numeric:tabular-nums}
+.tk-clock.low{background:rgba(237,36,142,.18);color:#ff8fc4}

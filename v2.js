@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.80';
+const VERSION = 'v1.81';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -294,7 +294,8 @@ const descendants = id => { const out = new Set([id]); let grew = true; while (g
 /* ---------- views ---------- */
 let navDir = '';
 const hdr = document.getElementById('hdr');
-const HDR = () => `<div class="top"><button type="button" class="brand" data-brand aria-haspopup="dialog" aria-expanded="false">Mystic <b>Method</b></button><span class="you"><button class="tk-hdr" data-act="talk" aria-label="Talk it through with Mystica"><svg class="tk-star" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5z" fill="currentColor"/><circle cx="19.5" cy="18.5" r="1.4" fill="currentColor"/></svg><span>Talk</span></button><button class="beta" data-act="feedback" aria-label="Beta: send feedback">Beta</button><button class="me" data-act="me" aria-label="Menu" aria-expanded="false">${meFace()}</button></span></div>`;
+const TK_STAR = '<svg class="tk-star" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5z" fill="currentColor"/><circle cx="19.5" cy="18.5" r="1.4" fill="currentColor"/></svg>';
+const HDR = () => `<div class="top"><button type="button" class="brand" data-brand aria-haspopup="dialog" aria-expanded="false">Mystic <b>Method</b></button><span class="you"><button class="tk-hdr tk-color" data-act="talk" aria-label="Talk it through with Mystica"><svg class="tk-star" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5z" fill="currentColor"/><circle cx="19.5" cy="18.5" r="1.4" fill="currentColor"/></svg><span>Talk</span></button><button class="beta" data-act="feedback" aria-label="Beta: send feedback">Beta</button><button class="me" data-act="me" aria-label="Menu" aria-expanded="false">${meFace()}</button></span></div>`;
 /* a real magnifying glass: brass rim, a walnut handle, and glass that catches the light */
 const MAG = `<svg viewBox="0 0 96 96" width="84" height="84" overflow="visible"><defs>
   <linearGradient id="mgRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b5a44"/><stop offset=".5" stop-color="#2a221a"/><stop offset="1" stop-color="#4a3c2c"/></linearGradient>
@@ -448,8 +449,23 @@ function capHtml() {
   const tog = old ? `<span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[sel]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I am</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I was</button></span>` : '';
   return `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>${tog}${main
     ? `<button class="state${showOld ? ' was' : ''}" data-act="vision">${stateInner(main, sub)}</button>`
-    : `<button class="invite" data-act="cflow" data-pos="${sel}" style="border-color:${COL[sel]}88"><span class="plus">+</span><b>Who are you becoming ${CIRC_ASK[sel - 1]}?</b><span>Tap to begin. It takes about a minute.</span></button>`}`;
+    : emptyCirc(sel)}`;
 }
+/* an empty circle: Mystica offers to help put it into words, and they can always do it on their own (the invitations are drafts for Mystic to rewrite) */
+const CIRC_INVITE = ['Who are you when you feel completely like yourself? Let me help you put it into words.',
+  'Picture the people you love, closer than ever. Want to talk through what you want with them?',
+  'Imagine your work lighting you up and reaching the people it’s for. Shall we find the words together?',
+  'What would you love to leave behind? Let me help you see it.',
+  'Why are you here? It’s a big question. We can take it gently, together.'];
+const CIRC_Q = [
+  ['A year from now, when you feel completely like yourself, what’s different?', ['I feel calm', 'I trust myself', 'I’m not sure yet']],
+  ['Who matters most to you, and what would you love between you a year from now?', ['More time together', 'Feeling truly close', 'I’m not sure yet']],
+  ['A year from now, what would you love your work to be doing in the world?', ['Reaching more people', 'Feeling like me', 'I’m not sure yet']],
+  ['What would you love to leave behind?', ['Something I made', 'How I loved people', 'I’m not sure yet']],
+  ['What feels like the reason you’re here?', ['To help people', 'To create', 'I’m not sure yet']]];
+const emptyCirc = sel => `<div class="c-empty" style="--c:${COL[sel]}"><div class="ce-say"><img class="ce-face" src="img/mystica-face.webp" alt="Mystica" width="64" height="64"><p>${CIRC_INVITE[sel - 1]}</p></div>
+  <button class="ce-talk tk-color" type="button" data-act="talk-circle" data-pos="${sel}">${TK_STAR}<span>Let’s talk it through</span></button>
+  <button class="ce-self" type="button" data-act="cflow" data-pos="${sel}">I’ll do it on my own</button></div>`;
 const stateInner = (main, sub) => `${wordWrap(esc(main))}${ICON.pen}${sub ? `<span class="feel">${wordWrap(esc(sub))}</span>` : ''}`;
 /* switching between who they’ve been and who they’re becoming: the thumb slides, and the words swap one by one.
    Who they’ve been sinks away beneath; who they’re becoming rises into place */
@@ -1197,7 +1213,8 @@ document.addEventListener('click', async e => {
     }
     case 'growth': $$('.gopt', card).forEach(x => x.classList.toggle('on', x === el)); return;
     case 'tab': { const ti = k => TABS.findIndex(t => t[0] === k), from = ti(S.tab), to = ti(el.dataset.tab); if (!S.detail && to !== from && window.lensRide && lensRide(to)) return; if (!S.detail && to !== from) navDir = to > from ? 'right' : 'left'; } S.tab = el.dataset.tab; S.detail = null; if (S.tab === 'lake') S.circle = null; history.replaceState({ tab: S.tab }, ''); return render();
-    case 'circle': { const pos = +el.dataset.pos; if (!named(pos)) { selectCircle(pos); return setTimeout(() => circleFlow(pos), 380); } return selectCircle(pos); }
+    case 'circle': return selectCircle(+el.dataset.pos);
+    case 'talk-circle': return openTalk();
     case 'go-circle': S.tab = 'lake'; S.circle = +el.dataset.pos; S.detail = null; history.pushState({ tab: 'lake' }, ''); return render();
     case 'open': closeSheet(true); return openCurrent(id);
     case 'back': if (history.state && history.state.detail) return history.back(); S.detail = null; return render();
@@ -2185,6 +2202,10 @@ function talkScreen() {
     return T || { key: 't-save', label: 'Saving your words', screen: 'a screen where they can save what they wrote and sign in with just their email.', prompt: 'How are you feeling about all this?', opts: ['Proud of myself', 'A little exposed', 'Excited'] };
   }
   const c = S.circle ? circle(S.circle) : null, n = c ? CIRC_SHORT[c.position - 1].toLowerCase() : '';
+  if (S.tab === 'lake' && c && !named(c.position)) return { key: 'a-empty' + c.position, label: cname(c.position),
+    screen: `their lake, on the circle about ${n}, which they haven’t put into words yet. Help them find who they are becoming ${CIRC_ASK[c.position - 1]}, then offer it back as one sentence they can keep.`,
+    form: 'present tense, as if it’s already true, starting with “I’m”', prompt: CIRC_Q[c.position - 1][0], opts: CIRC_Q[c.position - 1][1],
+    fill: async text => { try { await patch('circles', c, { vision_lake: one(text), updated_at: nowIso() }); if (S.tab === 'lake') crossfade($('#lakecap'), `<div class="cap-l">${capHtml()}</div>`); toast('Saved to ' + cname(c.position) + '.'); } catch (e) { console.error(e); toast('Couldn’t save that. Try again in a moment.'); } } };
   return {
     lake: { key: 'a-lake' + (S.circle || ''), label: c ? cname(c.position) : 'Your lake', screen: c ? `their lake, looking at the circle about ${n}: who they’ve been and who they’re becoming there.` : 'their lake: the 5 circles of their life.', prompt: c ? `What’s working in ${n} right now, even a little?` : 'What’s working in your life right now, even a little?', opts: ['More than I give it credit for', 'Not much, honestly', 'One small thing'] },
     river: { key: 'a-river', label: 'Your river', screen: 'their river: the things they’re working toward, from where they are to where they want to be.', prompt: 'Which of these matters most right now?', opts: ['The one I keep putting off', 'The one that excites me', 'I’m not sure anymore'] },
@@ -2193,7 +2214,59 @@ function talkScreen() {
     ripples: { key: 'a-trees', label: 'Your trees', screen: 'their trees: what’s growing from what they’ve done.', prompt: 'What are you proud of lately?', opts: ['That I kept going', 'Something small', 'It’s hard to say'] },
   }[S.tab] || { key: 'a-app', label: 'The Mystic Method', screen: 'the Mystic Method app.', prompt: 'What’s on your mind?', opts: ['How I’m feeling', 'Something I want', 'Something that’s hard'] };
 }
+const PAY5 = 'https://buy.stripe.com/7sY4gzd9n8DKbOb6UN7ok0e';
+const tkBonusKey = () => 'mm-talk-bonus-' + (S.user ? S.user.id : 'guest');
+function tkBal() {
+  try { const b = JSON.parse(localStorage.getItem('mm-build') || 'null'); if (b && b.paidId) return { paid: true, left: Math.max(0, b.left | 0) }; } catch (e) {}
+  let v = localStorage.getItem(tkBonusKey()); const md = S.user && S.user.user_metadata ? S.user.user_metadata.mm_talk_left : null;
+  if (v === null && md != null) { v = String(md); localStorage.setItem(tkBonusKey(), v); }
+  return v === null ? { fresh: true, left: 0 } : { left: Math.max(0, +v | 0) };
+}
+let tkMetaT = 0;
+function tkSet(left) {
+  left = Math.max(0, left | 0);
+  try { const b = JSON.parse(localStorage.getItem('mm-build') || 'null'); if (b && b.paidId) { b.left = left; localStorage.setItem('mm-build', JSON.stringify(b)); return; } } catch (e) {}
+  localStorage.setItem(tkBonusKey(), String(left));
+  if (S.user && client) { clearTimeout(tkMetaT); tkMetaT = setTimeout(() => client.auth.updateUser({ data: { mm_talk_left: left } }).catch(() => {}), 4000); }
+}
+const mmss = n => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+/* the first time: her price, then three minutes on the house */
+function tkGate(go) {
+  const scr = talkScreen(), pos = S.tab === 'lake' && S.circle && !named(S.circle) ? S.circle : 0, bal = tkBal();
+  const out = !bal.fresh, g = document.createElement('div'); g.className = 'tk-gate';
+  g.innerHTML = `<div class="tg-card" role="dialog" aria-label="Mystica"><button class="tg-x" type="button" data-tg="no">Back</button>
+    <img class="tg-face" src="img/mystica-face.webp" alt="" width="96" height="96"><small>Mystica</small>
+    ${out ? `<h2>That’s our time, <em>for now.</em></h2><p>Keep going with me: 25 more minutes for $5.</p><a class="btn tg-yes" href="${PAY5}" target="_blank" rel="noopener" data-tg="buy">Keep going · $5</a>`
+          : `<h2>Mystica is <em>$500 a month</em> from January.</h2><p>Would you like 3 minutes free?</p><button class="btn tg-yes" type="button" data-tg="yes">Yes, 3 minutes free</button>`}
+    ${pos ? `<button class="tg-self" type="button" data-tg="self">I’ll do it on my own</button>` : `<button class="tg-self" type="button" data-tg="no">Not now</button>`}</div>`;
+  document.body.appendChild(g); requestAnimationFrame(() => g.classList.add('on'));
+  const shut = () => { g.classList.remove('on'); setTimeout(() => g.remove(), 350); };
+  g.addEventListener('click', e => { const b = e.target.closest('[data-tg]'); if (!b && e.target !== g) return; const a = b ? b.dataset.tg : 'no';
+    if (a === 'yes') { tkSet(180); track('talk_bonus_yes', { screen: scr.key }); shut(); return setTimeout(go, 200); }
+    if (a === 'buy') { track('talk_buy', { screen: scr.key }); return; }
+    if (a === 'self') { shut(); track('talk_self', { screen: scr.key }); return setTimeout(() => circleFlow(pos), 250); }
+    track(out ? 'talk_out_no' : 'talk_bonus_no', { screen: scr.key }); shut(); });
+  track(out ? 'talk_out_seen' : 'talk_bonus_seen', { screen: scr.key });
+}
+/* while she’s open, her clock runs (only while the page is in view), and at zero the same offer comes up in her place */
+let tkClock = 0;
+function tkRun() {
+  clearInterval(tkClock);
+  const tick = () => { const m = $('.mm-moment'); if (!m) return clearInterval(tkClock);
+    let ch = $('.tk-clock', m); if (!ch) { ch = document.createElement('span'); ch.className = 'tk-clock'; const top = $('.mc-top', m); top && top.appendChild(ch); }
+    const b = tkBal(); ch.textContent = mmss(b.left) + (b.paid ? '' : ' free'); ch.classList.toggle('low', b.left < 30);
+    if (b.left <= 0) { clearInterval(tkClock); track('talk_minutes_out', { paid: !!b.paid }); window.MysticaMoment && MysticaMoment.close && MysticaMoment.close(); return setTimeout(() => tkGate(openTalk), 500); }
+    if (!document.hidden) tkSet(b.left - 1); };
+  tick(); tkClock = setInterval(tick, 1000);
+}
 function openTalk() {
+  const timed = (S.user && tour.hidden) || qs.has('gate');   // her time counts in the app; the welcome stays as it is
+  if (timed) { const b = tkBal(); if (b.fresh || b.left <= 0) return tkGate(openTalk); }
+  if (!window.MysticaMoment) { const pos = S.tab === 'lake' && S.circle && !named(S.circle) ? S.circle : 0; if (pos) circleFlow(pos); return; }
+  if (timed) setTimeout(tkRun, 600);
+  return openTalkNow();
+}
+function openTalkNow() {
   if (!window.MysticaMoment) return; const scr = talkScreen();
   track('talk_open', { screen: scr.key, resumed: !!(TALK.msgs && TALK.msgs.length) });
   MysticaMoment.open({ mode: 'talk', thread: TALK, step: scr, buy: VG_BUY, signed: !!S.user, ctx: { pos: S.circle || tourCirc || 1 },
