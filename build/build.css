@@ -1199,8 +1199,7 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 /* the clock while talking, beside Listening */
 .talk-r{display:flex;align-items:center;gap:10px}
 .talk .talk-mins,body.oncall .talk .talk-mins{transform:scale(.8);transform-origin:right center}
-.step{transition:transform .35s ease}
-.step:has(.field.said){transform:translateY(-170px)}
+.step > *{transform:translateY(var(--lift,0px));transition:transform .35s ease}
 .mine .field.said textarea{max-height:none}
 .mine .field.said{max-height:none;overflow:visible}
 

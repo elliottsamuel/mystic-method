@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.131';
+const VERSION = '0.132';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -577,7 +577,11 @@ function question(i) {
       <p class="note"></p></div>
     ${own || q.tiles ? '' : `<button class="other" type="button" data-a="own">Want to say more? Use your own words</button>`}
   </section>` + (own ? foot('next', false) : ''); qPanel();
-  const ta = app.querySelector('textarea'); const grow = () => { ta.closest('.field').classList.toggle('said', ta.value.length > 60); ta.style.height = 'auto'; ta.style.height = Math.max(96, ta.scrollHeight + 2) + 'px'; };
+  const ta = app.querySelector('textarea'); const grow = () => { ta.closest('.field').classList.toggle('said', ta.value.length > 60); ta.style.height = 'auto'; ta.style.height = Math.max(96, ta.scrollHeight + 2) + 'px';
+    const st = ta.closest('.step'), ft = app.querySelector('.foot'), tp = app.querySelector('.top'); if (!st || !ft) return;   // lift the question only as far as it needs to, so the whole answer shows above Next
+    st.style.setProperty('--lift', '0px'); const need = ta.closest('.field').getBoundingClientRect().bottom + 16 - ft.getBoundingClientRect().top, room = st.firstElementChild.getBoundingClientRect().top - (tp ? tp.getBoundingClientRect().bottom - 30 : 0);
+    st.style.setProperty('--lift', -Math.max(0, Math.min(need, room)) + 'px');
+    const over = need - Math.max(0, room); ta.style.overflowY = over > 0 ? 'auto' : 'hidden'; if (over > 0) ta.style.height = Math.max(96, ta.offsetHeight - over) + 'px'; };   // very long: the box scrolls inside
   requestAnimationFrame(grow); ta.addEventListener('input', grow);
   ta.addEventListener('input', () => { if (Math.random() < .35) sparkle(ta); app.querySelector('.field').classList.remove('bad'); app.querySelector('.note').classList.remove('on'); });
   app.querySelectorAll('.pick,.tile,.mic,.other,.btn,.q-back').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
