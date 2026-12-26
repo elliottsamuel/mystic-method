@@ -1252,3 +1252,15 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .vis-p.vp-feel span{color:#ffe3f1}
 .vis-p.vp-why{background:#fef1f8;box-shadow:0 6px 18px rgba(0,0,0,.25);color:#1b1236}
 .vis-p.vp-why span{color:#c4106f}
+/* 0.128: the year and Meet Mystic keep their main button pinned to the bottom */
+.tk-sheet.yr,.tk-sheet.mm{padding-bottom:0}
+.yo-foot{position:sticky;bottom:0;z-index:3;margin:22px -20px 0;padding:16px 20px calc(var(--safe-b) + 16px);background:linear-gradient(rgba(11,8,32,0),rgba(11,8,32,.97) 30%)}
+.yo-foot .btn.go{width:100%;height:58px;margin:0!important;font-size:18px}
+.mm-in .yo-foot .btn.go{margin:0!important}
+/* the two of us, bigger, with a little more air around the price line */
+.yo-us{margin:10px 0 16px}
+.yo-us img{width:92px;height:92px}
+.yo-us img + img{margin-left:-18px}
+.year-offer .yo-k{text-align:center;line-height:1.25;margin-bottom:6px}
+.yo-clock{margin:6px 0 24px;line-height:1.5}
+.yo-clock b{margin:6px 0 0;font-size:17px;padding:7px 14px}

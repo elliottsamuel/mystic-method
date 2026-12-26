@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.127';
+const VERSION = '0.128';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -878,10 +878,10 @@ function offerSheet() {   // draft words: Mystic shapes these
   const row = (ic, h, p, extra = '') => `<li><i class="yo-ic">${IC[ic]}</i><div><b>${h}</b><span>${p}</span>${extra}</div></li>`;
   return `<div class="tk-sheet yr" hidden role="dialog" aria-label="A year with Mystica"><div class="tk-in year-offer">
     <div class="yo-top"><button class="yo-x" type="button" data-a="sheet-close" aria-label="Close">${BACK}Back</button></div>
-    <span class="kick">Beta price · until December 31</span>
+    <span class="kick yo-k">Beta price<br>until December&nbsp;31</span>
     <div class="yo-us"><img src="/img/mystica-face.webp" alt="Mystica" width="64" height="64"><img src="/img/mystic.jpg" alt="Mystic" width="64" height="64"></div>
     <h2>All of 2027, <em>with us on your&nbsp;side.</em></h2>
-    <p class="yo-clock" hidden>Beta price ends in <b data-until="2027-01-01T00:00:00"></b></p>
+    <p class="yo-clock" hidden>Beta price ends in<br><b data-until="2027-01-01T00:00:00"></b></p>
     <div class="yo-deal"><p class="yo-then">From January<b><s>$500</s><small>a month</small></b></p><p class="yo-now">Join in beta<b>$500<small>the whole year</small></b></p></div>
     <p class="yo-math">That’s about <b>$42 a month</b> for a coach built on the same marketing and product design expertise behind a $1B+ acquisition and campaigns for the world’s biggest&nbsp;brands.</p>
     <ul class="yo-list">
@@ -891,13 +891,14 @@ function offerSheet() {   // draft words: Mystic shapes these
       ${row('book', 'The Mystic Method course', 'Step-by-step lessons where you build the marketing strategy for your business, the way Mystic&nbsp;does.')}
       ${row('spark', 'I only get better from here', 'Smarter every week, and soon you’ll be able to talk with me out loud. Everything new is yours, all&nbsp;year.')}
     </ul>
-    ${S.year ? '<p class="int-ok">You’re in. Welcome to your year with me.</p>' : `${YEAR ? `<button class="btn go" type="button" data-a="year-buy">Get my year · $500 ${ARROW}</button>` : ''}
+    ${S.year ? '<p class="int-ok">You’re in. Welcome to your year with me.</p>' : `
     <div class="yo-later"><p class="yo-later-h">Not ready to decide?</p>
       ${S.mys === 'yes' ? '<p class="int-ok">Sent. It’s on its way to your&nbsp;inbox.</p>'
         : `<p class="yo-later-p">Leave your email and I’ll send you everything we’ve talked about so far, so it’s there whenever you’re&nbsp;ready.</p>
         <div class="yo-later-f">${S.email ? '' : '<label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label>'}
         <button class="btn back" type="button" data-a="year-spot">Send it to me</button></div><p class="note"></p>`}</div>`}
-    <button class="btn year yo-bk" type="button" data-a="pay">Start with your marketing plan · $5</button></div></div>
+    <button class="btn year yo-bk" type="button" data-a="pay">Start with your marketing plan · $5</button>
+    ${!S.year && YEAR ? `<div class="yo-foot"><button class="btn go" type="button" data-a="year-buy">Get my year · $500 ${ARROW}</button></div>` : ''}</div></div>
   <div class="tk-sheet mm" hidden role="dialog" aria-label="Meet Mystic"><div class="tk-in mm-in">
     <div class="yo-top"><button class="yo-x" type="button" data-a="mystic-close" aria-label="Back">${BACK}Back</button></div>
     <img class="mm-photo" src="/img/mystic.jpg" alt="Mystic" width="443" height="614">
@@ -907,7 +908,7 @@ function offerSheet() {   // draft words: Mystic shapes these
     <ul class="mm-facts"><li><b>25 years</b> in marketing and design</li><li><b>$1B+</b> exit</li><li><b>100+</b> patents</li><li><b>Stanford</b> lecturer</li></ul>
     <p class="mm-p">I built Mystica to help you get clear on where you’re going and who you’re doing it for. And every month I host a group call to help you get the clarity and the confidence you need to keep building whatever you’re building. I can’t wait to hear more about&nbsp;it.</p>
     <p class="mm-sig">— Mystic</p>
-    <button class="btn go" type="button" data-a="mystic-close">Let’s work together ${ARROW}</button></div></div>`;
+    <div class="yo-foot"><button class="btn go" type="button" data-a="mystic-close">Let’s work together ${ARROW}</button></div></div></div>`;
 }
 function paid() {
   const out = S.left <= 0, last = [...S.chat].reverse().find(m => m.role === 'assistant'), said = S.chat.filter(m => m.role === 'assistant').length;
