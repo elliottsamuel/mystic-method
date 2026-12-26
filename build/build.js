@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.124';
+const VERSION = '0.125';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -553,7 +553,9 @@ function timeUp() { if (!S.tuSeen) { S.tuSeen = true; ev('time_up', { at: S.at }
     <p class="tu-k">Time’s up</p><h2 class="tu-h">That’s our ${MINUTES}&nbsp;minutes.</h2><p class="tu-p">Let me show you what I see so&nbsp;far.</p></div>
     <div class="tu-btns"><button class="ix-back" type="button" data-a="back">${BACK}Back</button><button class="ix-rep" type="button" data-a="tosofar">Show me ${ARROW}</button></div></div>`; }
 function question(i) {
-  const q = Q[i]; if (q.open) S.own = q.k; const v = S.a[q.k] || '', own = S.own === q.k;
+  const q = Q[i]; if (q.open) S.own = q.k; const v = S.a[q.k] || '';
+  if (v && !q.tiles && !q.persona && S.noOwn !== q.k && !(opts(q) || []).includes(v)) S.own = q.k;   // they said it in their own words: show those, not the options
+  const own = S.own === q.k;
   if (q.persona) return persona(i);
   app.innerHTML = top(dots(i)) + `<section class="step${own ? '' : ' nofoot'}">
     <button class="q-back" type="button" data-a="${own && !q.open ? 'own-back' : 'back'}">${BACK}Back</button>${(() => { const rf = q.reflect && S.refl && S.refl[optKey(q)]; return rf ? `${rf.r ? `<p class="q-refl">${esc(rf.r)}</p>` : ''}<h2 class="q-h">${esc(rf.q)}</h2>` : `<h2 class="q-h">${nm(q.h)}</h2>`; })()}
@@ -565,7 +567,8 @@ function question(i) {
       <p class="note"></p></div>
     ${own || q.tiles ? '' : `<button class="other" type="button" data-a="own">Want to say more? Use your own words</button>`}
   </section>` + (own ? foot('next', false) : ''); qPanel();
-  const ta = app.querySelector('textarea');
+  const ta = app.querySelector('textarea'); const grow = () => { ta.closest('.field').classList.toggle('said', ta.value.length > 60); ta.style.height = 'auto'; ta.style.height = Math.max(96, ta.scrollHeight + 2) + 'px'; };
+  requestAnimationFrame(grow); ta.addEventListener('input', grow);
   ta.addEventListener('input', () => { if (Math.random() < .35) sparkle(ta); app.querySelector('.field').classList.remove('bad'); app.querySelector('.note').classList.remove('on'); });
   app.querySelectorAll('.pick,.tile,.mic,.other,.btn,.q-back').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
   if (!q.tiles && !q.open && !opts(q)) loadOpts(i);
@@ -627,7 +630,7 @@ function listen() {
   const q = Q[S.at - 1]; let said = '', live = '', open = true;
   song.hush();
   const ov = document.createElement('div'); ov.className = 'talk';
-  ov.innerHTML = `<div class="talk-top"><button class="q-back talk-x" type="button">${BACK}Back</button><span class="talk-dot"><i></i>Listening</span></div>
+  ov.innerHTML = `<div class="talk-top"><button class="q-back talk-x" type="button">${BACK}Back</button><span class="talk-r">${S.tb && S.left > 0 ? `<span class="mins talk-mins${S.left < 60 ? ' low' : ''}">${mmss(S.left)}</span>` : ''}<span class="talk-dot"><i></i>Listening</span></span></div>
     <p class="talk-q">${nm(q.h).replace(/<\/?em>/g, '')}</p>
     <div class="talk-mys"><span class="talk-face"><img src="/img/mystica-face.webp" alt="Mystica, listening"></span><button class="talk-bub" type="button" aria-label="Another idea"><span class="talk-nudge"></span><i class="talk-more" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button></div><div class="talk-words"><p class="talk-txt"><span class="talk-hint">Start talking. I’m&nbsp;listening.</span></p></div>
     <button class="talk-done" type="button"><i class="talk-stop"></i><span>I’m done talking</span></button>`;
@@ -670,7 +673,7 @@ function readQ(i) {
   else if (ta && S.own === q.k) S.a[q.k] = ta.value.trim();
   return S.a[q.k] || '';
 }
-function advance(i) { syncQ(); document.activeElement?.blur(); ev('answered', { q: Q[i].k }); if (rec) rec.stop(); S.own = null; S.at++; if (S.at > STEPS) S.snap = null; else { const nq = Q[S.at - 1];
+function advance(i) { syncQ(); document.activeElement?.blur(); ev('answered', { q: Q[i].k }); if (rec) rec.stop(); S.own = null; S.noOwn = null; S.at++; if (S.at > STEPS) S.snap = null; else { const nq = Q[S.at - 1];
     if (!nq.tiles && !nq.persona && !nq.open && !opts(nq)) {   // stay here, gently waiting, until her answers are ready: the next screen arrives whole
       app.querySelector('.step')?.classList.add('waiting'); loadOpts(S.at - 1); const at = S.at;
       setTimeout(() => { if (S.at === at && app.querySelector('.step.waiting')) render(); }, 9000); return; } }
@@ -927,7 +930,7 @@ function runClock() { clearInterval(clock); if (S.won && S.seen && S.left > 0 &&
 function tickClock() {
   if (document.hidden || (!busy && Date.now() - lastAct > 45000)) return;
   S.left = Math.max(0, S.left - 1); keep();
-  const el = app.querySelector('.mins'); if (el) { el.textContent = S.left > 0 ? mmss(S.left) : 'Time’s up'; el.classList.toggle('low', S.left < 60); }
+  document.querySelectorAll('.mins').forEach(el => { el.textContent = S.left > 0 ? mmss(S.left) : 'Time’s up'; el.classList.toggle('low', S.left < 60); });
   if (S.left <= 0 && !busy) { clearInterval(clock); ev('minutes_out', { paid: !!S.paidId }); if (S.paid || S.at <= STEPS || (S.snap && !S.rvDone)) render(); }
 }
 ['pointerdown', 'keydown', 'scroll'].forEach(e => addEventListener(e, () => lastAct = Date.now(), { passive: true }));
@@ -958,7 +961,7 @@ app.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
   if (a === 'start') { S.at = 1; ev('start'); return render(); }
   if (a === 'back' && S.at <= 1 && !S.paid) { S.seen = false; return render(); }
-  if (a === 'back') { if (S.at > 0 && S.at <= STEPS) readQ(S.at - 1); if (rec) rec.stop(); S.own = null; S.at = Math.max(1, S.at - 1); if (S.at <= STEPS) S.snap = S.snap; return render(); }
+  if (a === 'back') { if (S.at > 0 && S.at <= STEPS) readQ(S.at - 1); if (rec) rec.stop(); S.own = null; S.noOwn = null; S.at = Math.max(1, S.at - 1); if (S.at <= STEPS) S.snap = S.snap; return render(); }
   if (a === 'rv-next') { react(); return rvGo(1); }
   if (a === 'rv-back') return rvGo(-1);
   if (a === 'ix-next') { const p = IX[S.ip || 0];
@@ -1002,7 +1005,7 @@ app.addEventListener('click', e => {
     if (open) ev('persona_edit'); return; }
   if (a === 'pf-namepick') { const inp = app.querySelector('.pf-name input'); const pool = NAMES.filter(n => n !== inp.value); inp.value = pool[Math.floor(Math.random() * pool.length)]; inp.dispatchEvent(new Event('input')); const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; }
   if (a === 'own') { const q = Q[S.at - 1]; S.own = q.k; question(S.at - 1); const ta = app.querySelector('.mine textarea'), sel = app.querySelector('.pick.on'); if (ta && !ta.value && sel) ta.value = sel.dataset.pick + ' '; typeOn(); if (canTalk) listen(); return; }
-  if (a === 'own-back') { if (rec) rec.stop(); S.own = null; question(S.at - 1); typeOn(); return; }
+  if (a === 'own-back') { if (rec) rec.stop(); S.own = null; S.noOwn = Q[S.at - 1].k; question(S.at - 1); typeOn(); return; }
   if (a === 'next') {
     const i = S.at - 1, v = readQ(i);
     if (!v) { const f = app.querySelector('.field'); f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); const n = app.querySelector('.note'); n.textContent = Q[i].need || 'A few words is plenty.'; n.classList.add('on'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }

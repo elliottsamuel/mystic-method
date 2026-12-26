@@ -1192,3 +1192,14 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .talk-bub:active .talk-more{transform:rotate(-120deg);transition:transform .25s}
 @keyframes talkMore{0%,70%,100%{transform:none}80%{transform:rotate(-30deg)}90%{transform:rotate(10deg)}}
 @media (prefers-reduced-motion:reduce){.talk-more{animation:none}}
+
+/* what they said aloud: the field grows to hold all of it, in bigger, easy-to-read type */
+.mine .field textarea{overflow:hidden;transition:height .25s}
+.mine .field.said textarea{font-size:20px;line-height:1.5;padding:18px 20px}
+/* the clock while talking, beside Listening */
+.talk-r{display:flex;align-items:center;gap:10px}
+.talk .talk-mins,body.oncall .talk .talk-mins{transform:scale(.8);transform-origin:right center}
+.step{transition:transform .35s ease}
+.step:has(.field.said){transform:translateY(-170px)}
+.mine .field.said textarea{max-height:none}
+.mine .field.said{max-height:none;overflow:visible}
