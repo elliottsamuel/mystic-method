@@ -1203,3 +1203,47 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .step:has(.field.said){transform:translateY(-170px)}
 .mine .field.said textarea{max-height:none}
 .mine .field.said{max-height:none;overflow:visible}
+
+/* 0.126 */
+/* her “another idea” icon: a clean open arrow */
+.talk-more svg{width:19px;height:19px}
+/* time’s up: the card rises into view */
+.tu-card{animation:tuRise .6s cubic-bezier(.22,1.25,.36,1) both}
+.tu-btns{animation:tuRise .6s .12s cubic-bezier(.22,1.25,.36,1) both}
+@keyframes tuRise{from{opacity:0;transform:translateY(60px) scale(.94)}}
+/* the vision: sits a little higher, and scrolls over the header rather than under it */
+.vis-page .vis{position:relative;z-index:7;margin-top:-6px}
+.vis-page:not(:has(.q-back)) .vis{margin-top:-18px}
+.vis-page .q-back{position:relative;z-index:6}
+/* how it feels / why it matters: whole tinted boxes instead of a side line */
+.vis-p.vp-feel,.vis-p.vp-why{border:0;border-radius:16px;padding:14px 16px 16px;font-size:17.5px;line-height:1.5;color:#fef1f8}
+.vis-p.vp-feel{background:linear-gradient(160deg,rgba(237,36,142,.34),rgba(237,36,142,.18));box-shadow:inset 0 0 0 1px rgba(241,95,168,.45)}
+.vis-p.vp-feel span{color:#ffc2e0}
+.vis-p.vp-why{background:linear-gradient(160deg,rgba(244,236,75,.2),rgba(244,236,75,.1));box-shadow:inset 0 0 0 1px rgba(244,236,75,.4)}
+.vis-p.vp-why span{color:#f4ec4b}
+/* price page: Mystica explains each part, in her speech bubble */
+.pc-say{display:flex;align-items:flex-start;gap:12px;margin:14px 0 4px;overflow:hidden}
+.pc-say img{flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #f4ec4b;margin-top:4px}
+.pc-say p{position:relative;flex:1;margin:0;padding:14px 16px 15px;border-radius:18px;background:#2a1d4d;box-shadow:inset 0 0 0 1px rgba(254,241,248,.14);font:400 18px/1.5 var(--sans);color:#fef1f8;text-wrap:pretty}
+.pc-say p::before{content:"";position:absolute;left:-7px;top:18px;width:12px;height:12px;background:#2a1d4d;border-left:1px solid rgba(254,241,248,.14);border-bottom:1px solid rgba(254,241,248,.14);transform:rotate(45deg);clip-path:polygon(0 0,0 100%,100% 100%)}
+.pc-more details p:not(.pc-say p){animation:none}
+.pc-more details .pc-say p{animation:none}
+/* year sheet: the two of us, and the countdown */
+.yo-us{display:flex;justify-content:center;margin:4px 0 12px}
+.yo-us img{width:64px;height:64px;border-radius:50%;object-fit:cover;object-position:50% 22%;border:3px solid #f4ec4b;box-shadow:0 0 0 3px #0b0820}
+.yo-us img + img{margin-left:-14px;border-color:var(--pink)}
+.year-offer h2{text-align:center}
+.yo-clock{margin:-4px 0 18px;text-align:center;font:600 14px/1.2 var(--sans);color:rgba(254,241,248,.78)}
+.yo-clock b{display:inline-block;margin-left:4px;padding:5px 10px;border-radius:999px;background:rgba(237,36,142,.2);border:1px solid var(--pink);color:#fff;font-variant-numeric:tabular-nums}
+/* Meet Mystic: a round photo */
+.mm-photo{width:180px;height:180px;max-height:none;margin:4px auto 18px;border-radius:50%;object-position:50% 22%;border:4px solid #f4ec4b;box-shadow:0 0 0 4px #0b0820,0 0 40px rgba(237,36,142,.35)}
+.mm-in .btn.go{width:100%;margin-top:20px}
+/* send me my vision: bigger fields, a plain pink button pinned to the bottom so it never scrolls away */
+.sv-form{gap:12px}
+.sv-form .field input{height:60px;padding:0 18px;font-size:19px}
+.sv-foot{position:sticky;bottom:0;z-index:3;margin:18px -20px 0;padding:14px 20px calc(var(--safe-b) + 16px);background:linear-gradient(rgba(11,8,32,0),rgba(11,8,32,.96) 32%)}
+.sv-go{width:100%;height:60px;margin:0!important;font-size:19px;animation:none;background:#ed248e}
+.sv-go::before{display:none!important}
+.price-card ~ .int-ok,.step > .int-ok{margin:30px auto 18px;max-width:30ch;text-align:center;text-wrap:balance}
+.tk-sheet.sv{padding-bottom:0}
+.sv-foot{margin-top:22px}

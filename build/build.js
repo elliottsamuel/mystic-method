@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.125';
+const VERSION = '0.126';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -632,7 +632,7 @@ function listen() {
   const ov = document.createElement('div'); ov.className = 'talk';
   ov.innerHTML = `<div class="talk-top"><button class="q-back talk-x" type="button">${BACK}Back</button><span class="talk-r">${S.tb && S.left > 0 ? `<span class="mins talk-mins${S.left < 60 ? ' low' : ''}">${mmss(S.left)}</span>` : ''}<span class="talk-dot"><i></i>Listening</span></span></div>
     <p class="talk-q">${nm(q.h).replace(/<\/?em>/g, '')}</p>
-    <div class="talk-mys"><span class="talk-face"><img src="/img/mystica-face.webp" alt="Mystica, listening"></span><button class="talk-bub" type="button" aria-label="Another idea"><span class="talk-nudge"></span><i class="talk-more" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button></div><div class="talk-words"><p class="talk-txt"><span class="talk-hint">Start talking. I’m&nbsp;listening.</span></p></div>
+    <div class="talk-mys"><span class="talk-face"><img src="/img/mystica-face.webp" alt="Mystica, listening"></span><button class="talk-bub" type="button" aria-label="Another idea"><span class="talk-nudge"></span><i class="talk-more" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-8-8c2.2 0 4.3.9 5.9 2.4L20 8.5M20 3.5v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button></div><div class="talk-words"><p class="talk-txt"><span class="talk-hint">Start talking. I’m&nbsp;listening.</span></p></div>
     <button class="talk-done" type="button"><i class="talk-stop"></i><span>I’m done talking</span></button>`;
   document.body.append(ov); requestAnimationFrame(() => ov.classList.add('on'));
   const txt = ov.querySelector('.talk-txt'), box = ov.querySelector('.talk-words'), face = ov.querySelector('.talk-face'), nudge = ov.querySelector('.talk-nudge');
@@ -644,7 +644,7 @@ function listen() {
     const h = document.createElement('i'); h.className = 'talk-fx'; h.textContent = Math.random() < .5 ? '♥' : '★'; h.style.left = (20 + Math.random() * 40) + 'px'; face.append(h); setTimeout(() => h.remove(), 1400);
     if (big) { const w = document.createElement('b'); w.className = 'talk-pow'; w.textContent = CHEER[Math.floor(Math.random() * CHEER.length)]; face.append(w); setTimeout(() => w.remove(), 1500); } };
   const paint = () => { const all = (said + ' ' + live).trim(); if (!all) return;
-    txt.innerHTML = esc(said) + (live ? ` <span class="talk-live">${esc(live)}</span>` : '');
+    txt.innerHTML = esc(curly(said)) + (live ? ` <span class="talk-live">${esc(curly(live))}</span>` : '');
     const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80; txt.style.fontSize = Math.max(26, Math.min(48, 48 - all.length / 9)) + 'px'; if (near) box.scrollTop = box.scrollHeight; };
   const R = window.SpeechRecognition || window.webkitSpeechRecognition;
   const go = () => { rec = new R(); rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = true;
@@ -659,7 +659,7 @@ function listen() {
     song.unhush();   // straight away, inside the tap: phones only let the song restart from a tap
     if (!raw) return close();
     btn.disabled = true; btn.querySelector('span').textContent = 'Tidying it up…'; ov.querySelector('.talk-dot').classList.add('off');
-    let clean = raw;
+    let clean = curly(raw);
     try { const j = await Promise.race([ask('tidy', { text: raw }), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 6000))]); if (j && j.text) clean = curly(j.text); } catch (_) {}
     const base = ta.value.trim(); ta.value = (base ? base + ' ' : '') + clean; ta.dispatchEvent(new Event('input')); sparkle(ta);
     const b = app.querySelector('.mic'); if (b) b.lastChild.textContent = 'Say more';
@@ -670,7 +670,7 @@ function readQ(i) {
   const q = Q[i], ta = app.querySelector('textarea');
   if (q.persona === 'face') return 'face';
   if (q.persona) { const n = app.querySelector('.pf-name input'); if (n) S.a.pname = n.value.trim(); }
-  else if (ta && S.own === q.k) S.a[q.k] = ta.value.trim();
+  else if (ta && S.own === q.k) S.a[q.k] = curly(ta.value.trim());
   return S.a[q.k] || '';
 }
 function advance(i) { syncQ(); document.activeElement?.blur(); ev('answered', { q: Q[i].k }); if (rec) rec.stop(); S.own = null; S.noOwn = null; S.at++; if (S.at > STEPS) S.snap = null; else { const nq = Q[S.at - 1];
@@ -738,11 +738,11 @@ function snapshot() {
       <p class="pc-price"><b>$5</b><small>for 25 minutes</small></p>
       <ul class="pc-list pc-more">
         <li><details data-k="strategy"${S.openK === 'strategy' ? ' open' : ''}><summary><b>Start building your marketing strategy</b><span>A clear path you can start this&nbsp;week</span></summary>
-          <p>Great work doesn’t find people on its own. A marketing strategy is simply your plan for who you’re for, what you’re saying to them and where you’ll meet them. I’ll help you build yours one step at a time, from the vision you just shared, so you always know your next&nbsp;move.</p></details></li>
+          <div class="pc-say"><img src="/img/mystica-face.webp" alt="" width="44" height="44"><p>Great work doesn’t find people on its own. When you truly understand the people you want to reach, what they worry about and hope for, you know what to say and where to say it. I’ll help you get to know them, then turn that into your plan, one step at a&nbsp;time.</p></div></details></li>
         <li><details data-k="people"${S.openK === 'people' ? ' open' : ''}><summary><b>${S.a.pname ? `Understand what ${esc(S.a.pname)} truly wants` : 'Understand who needs your work most'}</b><span>And how to reach people like&nbsp;them</span></summary>
-          <p>The best marketers in the world start with people, not products. They know their customer’s worries, hopes and the words they use, so their message lands like it was written just for them. That picture is called a customer persona. We’ll build ${S.a.pname ? esc(S.a.pname) + '’s' : 'yours'} together, until you can feel what they feel and know exactly what to say to&nbsp;them.</p></details></li>
+          <div class="pc-say"><img src="/img/mystica-face.webp" alt="" width="44" height="44"><p>The best marketers start with people, not products. We’ll picture ${S.a.pname ? esc(S.a.pname) : 'them'} together until you can feel what they feel. Then the right words come&nbsp;easily.</p></div></details></li>
         <li><details data-k="unstuck"${S.openK === 'unstuck' ? ' open' : ''}><summary><b>Get unstuck, and stay that way</b><span>Your cheerleader on the days it feels&nbsp;hard</span></summary>
-          <p>I use positive psychology to help you notice what’s already working, turn doubt into your next small step and keep your goals in sight. Think of me as the friend who always believes in you, and helps you believe it&nbsp;too.</p></details></li>
+          <div class="pc-say"><img src="/img/mystica-face.webp" alt="" width="44" height="44"><p>I use positive psychology to help you notice what’s already working, turn doubt into your next small step and keep your goals in sight. Think of me as the friend who always believes in you, and helps you believe it&nbsp;too.</p></div></details></li>
       </ul>
       <button class="btn go" type="button" data-a="pay">Yes, 25 minutes · $5 ${ARROW}</button>
       <p class="yo-beta">Beta price until December 31. I’m built on the latest AI models, and <b>voice is coming soon</b> so you can talk with me&nbsp;live.</p>
@@ -759,38 +759,57 @@ function snapshot() {
       <li><i class="yo-ic">✉</i><div><b>A link in your inbox</b><span>Open it on any device, whenever you want to feel it&nbsp;again.</span></div></li>
       <li><i class="yo-ic">♥</i><div><b>Pick up where we left off</b><span>When you’re ready, come back and keep going with&nbsp;me.</span></div></li>
     </ul>
-    <form class="save sv-form" novalidate><label class="field"><input type="text" name="fname" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" maxlength="40" placeholder="Your first name" aria-label="Your first name"></label>
+    <form class="save sv-form" id="svForm" novalidate><label class="field"><input type="text" name="fname" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" maxlength="40" placeholder="Your first name" aria-label="Your first name"></label>
       <label class="field"><input type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>
-      <button class="btn go" type="submit">Send it to me</button></form>
+</form>
     <p class="sv-small">No spam. Just your vision, and the occasional note from&nbsp;Mystic.</p>
+    <div class="sv-foot"><button class="btn go sv-go" type="submit" form="svForm">Send it to me</button></div>
   </div></div>`);
-  if (app.querySelector('.save')) app.querySelector('.save').onsubmit = saveSnap; return; }
-  app.innerHTML = top() + `<section class="step vis-page"><button class="q-back" type="button" data-a="back">${BACK}Back</button>
+  if (app.querySelector('.save')) app.querySelector('.save').onsubmit = saveSnap; app.querySelectorAll('.sv-go').forEach(b => b.addEventListener('mousedown', e => e.preventDefault())); return; }
+  app.innerHTML = top() + `<section class="step vis-page">${S.left > 0 ? `<button class="q-back" type="button" data-a="back">${BACK}Back</button>` : ''}
     <article class="vis"><img class="vis-face" src="/img/mystica-face.webp" alt="" width="56" height="56">
-      <span class="kick">Your vision</span><h2 class="vis-h">${esc(curly(v.title || ''))}</h2>
+      <span class="kick">Five months from now</span><h2 class="vis-h">${esc(curly(v.title || ''))}</h2>
       ${Array.isArray(v.points) && v.points.length ? `<ul class="vis-pts">${v.points.slice(0, 3).map(t => `<li>${esc(curly(t))}</li>`).join('')}</ul>` : v.future ? `<p class="vis-big">${esc(curly(v.future))}</p>` : ''}
-      ${v.feel ? `<p class="vis-p"><span>How it feels</span>${esc(curly(v.feel))}</p>` : ''}
-      ${v.why ? `<p class="vis-p"><span>Why it matters</span>${esc(curly(v.why))}</p>` : ''}
+      ${v.feel ? `<p class="vis-p vp-feel"><span>How it feels</span>${esc(curly(v.feel))}</p>` : ''}
+      ${v.why ? `<p class="vis-p vp-why"><span>Why it matters</span>${esc(curly(v.why))}</p>` : ''}
       ${v.cheer ? `<p class="vis-cheer">${esc(curly(v.cheer))} <span>— Mystica</span></p>` : ''}
     </article>
     ${S.paidId ? `<button class="btn go wide" type="button" data-a="tomys">Back to Mystica ${ARROW}</button>` : `<button class="btn go wide" type="button" data-a="offer">Keep going with me ${ARROW}</button>`}
   </section>`;
   if (app.querySelector('.save')) app.querySelector('.save').onsubmit = saveSnap;
-  app.querySelectorAll('.save .btn').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+  app.querySelectorAll('.save .btn,.sv-go').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
   ev('offer_seen');
 }
 async function saveSnap(e) {
   e.preventDefault(); const f = e.target, inp = f.querySelector('input[type=email]'), note = f.querySelector('.note'), v = inp.value.trim(), fn = (f.querySelector('input[name=fname]')?.value || '').trim().slice(0, 40);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { const fl = inp.closest('.field'); fl.classList.remove('bad'); void fl.offsetWidth; fl.classList.add('bad'); note.textContent = 'That email doesn’t look quite right.'; note.classList.add('on'); return; }
-  const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'One moment…';
+  const btn = document.querySelector(`button[form="${f.id}"]`) || f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'One moment…';
   const d = new FormData(); d.append('email_address', v); if (fn) { d.append('first_name', fn); S.fname = fn; } d.append('fields[signup_source]', 'mm_build'); Object.entries(profile()).forEach(([k, x]) => x && d.append(`fields[${k}]`, x)); const url = 'https://app.kit.com/forms/10309781/subscriptions';
   fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, body: d }).catch(() => fetch(url, { method: 'POST', mode: 'no-cors', body: d })).catch(() => {});
   fetch(`${SB}/rest/v1/build_snapshots`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ email: v, snapshot: S.snap }) }).catch(() => {});
   try { S.keptIn = (await keepTo('report', v)) === 'in'; } catch (err) { btn.disabled = false; btn.textContent = 'Send it to me'; note.textContent = 'That didn’t go through. Try again in a moment?'; note.classList.add('on'); return; }
-  { const sn = S.snap || {}; interest(v, 'vision', { first_name: fn, mystica_vision_title: curly(sn.title || ''), mystica_vision_points: (Array.isArray(sn.points) ? sn.points.slice(0, 3) : sn.future ? [sn.future] : []).map(curly).join(' · '), mystica_vision_feel: curly(sn.feel || ''), mystica_vision_why: curly(sn.why || '') }); }   // they asked for their vision by email: it travels to Kit so the email can show it   // tag: Mystica vision saved, which starts the follow-up email
+  sendVision(v, fn);
+  // they asked for their vision by email: it travels to Kit so the email can show it (tag: Mystica vision saved)
   document.activeElement?.blur(); S.email = v; ev('snapshot_saved'); render();
 }
 
+/* the price page’s three parts open and close smoothly: her bubble glides down, rather than snapping open */
+function slideDetails(d) {
+  const say = d.querySelector('.pc-say'); if (!say || d._busy) return; d._busy = 1;
+  const ease = 'cubic-bezier(.22,1,.36,1)', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!d.open) { d.open = true; ev('offer_open', { k: d.dataset.k }); const h = say.offsetHeight;
+    const an = say.animate(calm ? [{ opacity: 0 }, { opacity: 1 }] : [{ height: '0px', opacity: 0, transform: 'translateY(-8px)' }, { height: h + 'px', opacity: 1, transform: 'none' }], { duration: calm ? 200 : 480, easing: ease });
+    an.onfinish = () => { d._busy = 0; }; }
+  else { const h = say.offsetHeight;
+    const an = say.animate(calm ? [{ opacity: 1 }, { opacity: 0 }] : [{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], { duration: calm ? 160 : 320, easing: ease });
+    an.onfinish = () => { d.open = false; d._busy = 0; }; }
+}
+/* the beta price countdown on the year sheet */
+setInterval(() => document.querySelectorAll('[data-until]').forEach(el => { const ms = new Date(el.dataset.until) - Date.now(), w = el.closest('.yo-clock'); if (!w) return;
+  if (ms <= 0) { w.hidden = true; return; } w.hidden = false; const t = Math.floor(ms / 1000), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), x = t % 60;
+  el.textContent = (d ? d + (d > 1 ? ' days ' : ' day ') : '') + [h, m, x].map(n => String(n).padStart(2, '0')).join(':'); }), 1000);
+function sendVision(v, fn = S.fname || '') { const sn = S.snap || {}; if (!sn.title && !sn.feel) return;
+  interest(v, 'vision', { first_name: fn, mystica_vision_title: curly(sn.title || ''), mystica_vision_points: (Array.isArray(sn.points) ? sn.points.slice(0, 3) : sn.future ? [sn.future] : []).map(curly).join(' · '), mystica_vision_feel: curly(sn.feel || ''), mystica_vision_why: curly(sn.why || '') }); }
 /* ---------- after the email: who’s behind Mystica, and Market like a Mystic (draft: Mystic shapes these words) ---------- */
 function meet() {
   app.innerHTML = top() + `<section class="step meet">
@@ -860,34 +879,35 @@ function offerSheet() {   // draft words: Mystic shapes these
   return `<div class="tk-sheet yr" hidden role="dialog" aria-label="A year with Mystica"><div class="tk-in year-offer">
     <div class="yo-top"><button class="yo-x" type="button" data-a="sheet-close" aria-label="Close">${BACK}Back</button></div>
     <span class="kick">Beta price · until December 31</span>
-    <h2>All of 2027, <em>with me on your&nbsp;side.</em></h2>
+    <div class="yo-us"><img src="/img/mystica-face.webp" alt="Mystica" width="64" height="64"><img src="/img/mystic.jpg" alt="Mystic" width="64" height="64"></div>
+    <h2>All of 2027, <em>with us on your&nbsp;side.</em></h2>
+    <p class="yo-clock" hidden>Beta price ends in <b data-until="2027-01-01T00:00:00"></b></p>
     <div class="yo-deal"><p class="yo-then">From January<b><s>$500</s><small>a month</small></b></p><p class="yo-now">Join in beta<b>$500<small>the whole year</small></b></p></div>
     <p class="yo-math">That’s about <b>$42 a month</b> for a coach built on the same marketing and product design expertise behind a $1B+ acquisition and campaigns for the world’s biggest&nbsp;brands.</p>
     <ul class="yo-list">
-      ${row('time', 'Over an hour with me every week', '5 hours a month, plus bonus&nbsp;time.')}
-      ${row('call', '12 live calls with Mystic', 'One every month. Bring your questions, workshop ideas and work through challenges in your business, with the person who built a $1B+&nbsp;company.', '<button class="yo-who" type="button" data-a="mystic-open"><img src="/img/mystic.jpg" alt="" width="28" height="28">Who’s Mystic?</button>')}
+      ${row('time', 'Over an hour with me every week', '5 hours a month, every&nbsp;month.')}
+      ${row('call', '12 live group calls with Mystic', 'One every month. Bring your questions, workshop ideas and work through challenges in your business, with the person who built a $1B+&nbsp;company.', '<button class="yo-who" type="button" data-a="mystic-open"><img src="/img/mystic.jpg" alt="" width="28" height="28">Who’s Mystic?</button>')}
       ${row('mind', 'I remember everything', 'Your work, your people and your path, so we always pick up where we left&nbsp;off.')}
       ${row('book', 'The Mystic Method course', 'Step-by-step lessons where you build the marketing strategy for your business, the way Mystic&nbsp;does.')}
       ${row('spark', 'I only get better from here', 'Smarter every week, and soon you’ll be able to talk with me out loud. Everything new is yours, all&nbsp;year.')}
     </ul>
     ${S.year ? '<p class="int-ok">You’re in. Welcome to your year with me.</p>' : `${YEAR ? `<button class="btn go" type="button" data-a="year-buy">Get my year · $500 ${ARROW}</button>` : ''}
     <div class="yo-later"><p class="yo-later-h">Not ready to decide?</p>
-      ${S.mys === 'yes' ? '<p class="int-ok">Thank you. Mystic will email you the&nbsp;details.</p>'
-        : `<p class="yo-later-p">Leave your email and Mystic will send you the details, so you can think it over before the beta price&nbsp;ends.</p>
+      ${S.mys === 'yes' ? '<p class="int-ok">Sent. It’s on its way to your&nbsp;inbox.</p>'
+        : `<p class="yo-later-p">Leave your email and I’ll send you everything we’ve talked about so far, so it’s there whenever you’re&nbsp;ready.</p>
         <div class="yo-later-f">${S.email ? '' : '<label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label>'}
-        <button class="btn back" type="button" data-a="year-spot">Email me the details</button></div><p class="note"></p>`}</div>`}
-    ${SUBSTACK ? `<a class="btn year" href="${SUBSTACK}" target="_blank" rel="noopener" data-ev="substack">Not yet? Follow along free on Substack</a>` : ''}
-    <button class="btn back yo-bk" type="button" data-a="sheet-close">${BACK}Back</button></div></div>
+        <button class="btn back" type="button" data-a="year-spot">Send it to me</button></div><p class="note"></p>`}</div>`}
+    <button class="btn year yo-bk" type="button" data-a="pay">Start with your marketing plan · $5</button></div></div>
   <div class="tk-sheet mm" hidden role="dialog" aria-label="Meet Mystic"><div class="tk-in mm-in">
     <div class="yo-top"><button class="yo-x" type="button" data-a="mystic-close" aria-label="Back">${BACK}Back</button></div>
     <img class="mm-photo" src="/img/mystic.jpg" alt="Mystic" width="443" height="614">
     <span class="kick">The human behind Mystica</span>
     <h2>Hi, I’m <em>Mystic.</em></h2>
-    <p class="mm-p">You probably found me on Instagram, TikTok or Threads. Mystica is how I help more people than I could ever meet one by&nbsp;one.</p>
+    <p class="mm-p">Maybe you found my videos. Mystica is how I help more people than I could ever meet one by&nbsp;one.</p>
     <ul class="mm-facts"><li><b>25 years</b> in marketing and design</li><li><b>$1B+</b> exit</li><li><b>100+</b> patents</li><li><b>Stanford</b> lecturer</li></ul>
-    <p class="mm-p">I built her to help you get clear on where you’re going and who you’re doing it for. And every month, we get on a live call together. I can’t wait to hear what you’re&nbsp;building.</p>
+    <p class="mm-p">I built Mystica to help you get clear on where you’re going and who you’re doing it for. And every month I host a group call to help you get the clarity and the confidence you need to keep building whatever you’re building. I can’t wait to hear more about&nbsp;it.</p>
     <p class="mm-sig">— Mystic</p>
-    <button class="btn back" type="button" data-a="mystic-close">${BACK}Back to the year</button></div></div>`;
+    <button class="btn go" type="button" data-a="mystic-close">Let’s work together ${ARROW}</button></div></div>`;
 }
 function paid() {
   const out = S.left <= 0, last = [...S.chat].reverse().find(m => m.role === 'assistant'), said = S.chat.filter(m => m.role === 'assistant').length;
@@ -945,6 +965,7 @@ async function send(text, quiet) {
 
 /* ---------- taps ---------- */
 app.addEventListener('click', e => {
+  const sm = e.target.closest('.pc-more summary'); if (sm) { e.preventDefault(); return slideDetails(sm.parentElement); }
   const ixs = e.target.closest('.ix'); if (ixs && Date.now() - ixSwiped < 400) return; if (ixs && !e.target.closest('a,button,svg') && !IX[S.ip || 0].ask && !IX[S.ip || 0].play && !IX[S.ip || 0].door && !IX[S.ip || 0].pitch) { app.querySelector('[data-a=ix-next]')?.click(); return; }
   const pk = e.target.closest('[data-pick]'); if (pk && S.own && pk.classList.contains('pick')) { const ta = app.querySelector('.mine textarea'); if (ta) { ta.value = pk.dataset.pick + ' '; app.querySelectorAll('.pick').forEach(x => x.classList.toggle('on', x === pk)); const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; } }
   if (pk) { app.querySelectorAll('.pick,.tile').forEach(x => x.classList.toggle('on', x === pk)); react(); { const k = Q[S.at - 1].k; S.a[k] = k === 'door' ? (pk.dataset.pick.startsWith('Doing more') ? 'have' : 'new') : pk.dataset.pick; } flyStar(pk); return advance(S.at - 1); }
@@ -1043,7 +1064,7 @@ app.addEventListener('click', e => {
   if (a === 'year-buy') { ev('year_tap'); if (!YEAR) return; if (!window.open(YEAR, '_blank')) location.href = YEAR; return; }
   if (a === 'year-spot') { const inp = app.querySelector('.year-offer input'), v = (inp?.value || S.email || '').trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { const n = app.querySelector('.year-offer .note'); if (n) { n.textContent = 'That email doesn’t look quite right.'; n.classList.add('on'); } return; }
-    S.email = v; S.mys = 'yes'; ev('year_spot'); interest(v, 'mystica'); keep(); render(); app.querySelector('.tk-sheet.yr').hidden = false; return; }
+    S.email = v; S.mys = 'yes'; ev('year_spot'); interest(v, 'mystica'); sendVision(v); keep(); render(); app.querySelector('.tk-sheet.yr').hidden = false; return; }
   if (a === 'mys-spot') { ev('mystica_want'); if (S.email) interest(S.email, 'mystica'); S.mys = 'yes'; keep(); return render(); }
   if (a === 'send') { const ta = app.querySelector('.ask-row textarea'); const t = ta.value.trim(); ta.value = ''; return send(t); }
   if (a === 'tosofar') { ev('time_up_go', { at: S.at }); S.own = null; S.at = STEPS + 1; S.snap = null; return render(); }
