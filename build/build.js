@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.111';
+const VERSION = '0.113';
 const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
@@ -725,18 +725,34 @@ function snapshot() {
     <article class="price-card"><span class="kick">25 minutes with Mystica</span>
       <h2>Let’s make it <em>real.</em></h2>
       <p class="pc-price"><b>$5</b><small>for 25 minutes</small></p>
-      <ul class="pc-list"><li>${S.snap && S.snap.title ? `<b>Turn “${esc(curly(S.snap.title))}”</b> into a path you can start this&nbsp;week` : '<b>Turn your vision</b> into a path you can start this&nbsp;week'}</li><li>${S.a.pname ? `<b>Understand what ${esc(S.a.pname)} truly wants,</b> and how to reach people like&nbsp;them` : '<b>Know who needs it most,</b> and how to reach&nbsp;them'}</li><li><b>Get unstuck</b> from whatever’s been holding you&nbsp;back</li></ul>
+      <ul class="pc-list pc-more">
+        <li><details><summary><b>Start building your marketing strategy</b><span>A clear path you can start this&nbsp;week</span></summary>
+          <p>Great work doesn’t find people on its own. A marketing strategy is simply your plan for who you’re for, what you’re saying to them and where you’ll meet them. I’ll help you build yours one step at a time, from the vision you just shared, so you always know your next&nbsp;move.</p></details></li>
+        <li><details><summary><b>${S.a.pname ? `Understand what ${esc(S.a.pname)} truly wants` : 'Understand who needs your work most'}</b><span>And how to reach people like&nbsp;them</span></summary>
+          <p>The best marketers in the world start with people, not products. They know their customer’s worries, hopes and the words they use, so their message lands like it was written just for them. That picture is called a customer persona. We’ll build ${S.a.pname ? esc(S.a.pname) + '’s' : 'yours'} together, until you can feel what they feel and know exactly what to say to&nbsp;them.</p></details></li>
+        <li><details><summary><b>Get unstuck, and stay that way</b><span>Your cheerleader on the days it feels&nbsp;hard</span></summary>
+          <p>I use positive psychology to help you notice what’s already working, turn doubt into your next small step and keep your goals in sight. Think of me as the friend who always believes in you, and helps you believe it&nbsp;too.</p></details></li>
+      </ul>
       <button class="btn go" type="button" data-a="pay">Yes, 25 minutes · $5 ${ARROW}</button>
-      <p class="pc-q">Want more time? Choose how many sessions at checkout.</p>
       <p class="yo-beta">Beta price until December 31. I’m built on the latest AI models, and <b>voice is coming soon</b> so you can talk with me&nbsp;live.</p>
-      <button class="btn back" type="button" data-a="sheet-open">Or a whole year with me</button>
+      <button class="btn pc-year" type="button" data-a="sheet-open"><span>I want a whole year</span><small>12 live calls with Mystic · beta price</small></button>
     </article>
-    ${S.email ? `<p class="int-ok">Sent. Your vision is waiting in your inbox for when you’re&nbsp;ready.</p>` : S.saveOpen ? `<form class="save lite" novalidate>
-      <p class="lite-h">I’ll send your vision to your inbox, so it’s there when you’re&nbsp;ready.</p>
-      <label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>
-      <button class="btn back" type="submit">Send it to me</button>
-    </form>` : `<button class="lite-link" type="button" data-a="save-open">Not ready yet? Send me my vision</button>`}
-  </section>` + offerSheet(); if (app.querySelector('.save')) { app.querySelector('.save').onsubmit = saveSnap; app.querySelector('.save input').focus(); } return; }
+    ${S.email ? `<p class="int-ok">Sent. Your vision is waiting in your inbox for when you’re&nbsp;ready.</p>` : `<button class="lite-link" type="button" data-a="save-open">Not ready yet? Send me my vision</button>`}
+  </section>` + offerSheet() + (S.email ? '' : `<div class="tk-sheet sv" hidden role="dialog" aria-label="Keep your vision"><div class="tk-in sv-in">
+    <div class="yo-top"><button class="yo-x" type="button" data-a="save-close">${BACK}Back</button></div>
+    <span class="kick">Not ready yet? That’s okay</span>
+    <h2>Keep your vision <em>close.</em></h2>
+    ${S.snap && S.snap.title ? `<div class="sv-card"><img src="/img/mystica-face.webp" alt="" width="40" height="40"><div><small>Your vision</small><b>${esc(curly(S.snap.title))}</b></div></div>` : ''}
+    <ul class="yo-list sv-list">
+      <li><i class="yo-ic">✦</i><div><b>Your vision, saved</b><span>Everything we got clear on today, in your Mystic&nbsp;Meadow.</span></div></li>
+      <li><i class="yo-ic">✉</i><div><b>A link in your inbox</b><span>Open it on any device, whenever you want to feel it&nbsp;again.</span></div></li>
+      <li><i class="yo-ic">♥</i><div><b>Pick up where we left off</b><span>When you’re ready, come back and keep going with&nbsp;me.</span></div></li>
+    </ul>
+    <form class="save sv-form" novalidate><label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>
+      <button class="btn go" type="submit">Send it to me</button></form>
+    <p class="sv-small">No spam. Just your vision, and the occasional note from&nbsp;Mystic.</p>
+  </div></div>`);
+  if (app.querySelector('.save')) app.querySelector('.save').onsubmit = saveSnap; return; }
   app.innerHTML = top() + `<section class="step vis-page"><button class="q-back" type="button" data-a="back">${BACK}Back</button>
     <article class="vis"><img class="vis-face" src="/img/mystica-face.webp" alt="" width="56" height="56">
       <span class="kick">Your vision</span><h2 class="vis-h">${esc(curly(v.title || ''))}</h2>
@@ -759,6 +775,7 @@ async function saveSnap(e) {
   fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, body: d }).catch(() => fetch(url, { method: 'POST', mode: 'no-cors', body: d })).catch(() => {});
   fetch(`${SB}/rest/v1/build_snapshots`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ email: v, snapshot: S.snap }) }).catch(() => {});
   try { S.keptIn = (await keepTo('report', v)) === 'in'; } catch (err) { btn.disabled = false; btn.textContent = 'Send it to me'; note.textContent = 'That didn’t go through. Try again in a moment?'; note.classList.add('on'); return; }
+  { const sn = S.snap || {}; interest(v, 'vision', { mystica_vision_title: curly(sn.title || ''), mystica_vision_points: (Array.isArray(sn.points) ? sn.points.slice(0, 3) : sn.future ? [sn.future] : []).map(curly).join(' · '), mystica_vision_feel: curly(sn.feel || ''), mystica_vision_why: curly(sn.why || '') }); }   // they asked for their vision by email: it travels to Kit so the email can show it   // tag: Mystica vision saved, which starts the follow-up email
   document.activeElement?.blur(); S.email = v; ev('snapshot_saved'); render();
 }
 
@@ -777,7 +794,7 @@ function meet() {
   ev('meet_seen');
 }
 /* they’d like to hear more: opt them in on Kit with the MLAM call interest tag */
-const interest = (email, what) => fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'interest', email, what, fields: profile() }) }).then(r => r.ok).catch(() => false);
+const interest = (email, what, more) => fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'interest', email, what, fields: { ...profile(), ...(more || {}) } }) }).then(r => r.ok).catch(() => false);
 function meetAnswer(yes) {
   if (yes && S.email) interest(S.email);
   ev(yes ? 'meet_yes' : 'meet_no'); S.meet = yes ? 'yes' : 'no'; render();
@@ -832,13 +849,14 @@ function offerSheet() {   // draft words: Mystic shapes these
     <div class="yo-top"><button class="yo-x" type="button" data-a="sheet-close" aria-label="Close">${BACK}Back</button></div>
     <span class="kick">Beta price · until December 31</span>
     <h2>All of 2027, <em>with me on your&nbsp;side.</em></h2>
-    <div class="yo-deal"><p class="yo-then">From January<b>$500<small> a month</small></b></p><p class="yo-now">Join in beta<b>$500<small> the whole year</small></b></p></div>
+    <div class="yo-deal"><p class="yo-then">From January<b><s>$500</s><small>a month</small></b></p><p class="yo-now">Join in beta<b>$500<small>the whole year</small></b></p></div>
+    <p class="yo-math">That’s about <b>$42 a month</b> for a coach who carries Mystic’s marketing and product design expertise, every week of the&nbsp;year.</p>
     <ul class="yo-list">
       ${row('time', 'Over an hour with me every week', '5 hours a month, plus bonus&nbsp;time.')}
-      ${row('call', 'A live call with Mystic every month', 'Bring your questions, workshop ideas and work through challenges in your&nbsp;business.', '<button class="yo-who" type="button" data-a="mystic-open"><img src="/img/mystic.jpg" alt="" width="28" height="28">Who’s Mystic?</button>')}
+      ${row('call', '12 live calls with Mystic', 'One every month. Bring your questions, workshop ideas and work through challenges in your business, with the person who built a $1B+&nbsp;company.', '<button class="yo-who" type="button" data-a="mystic-open"><img src="/img/mystic.jpg" alt="" width="28" height="28">Who’s Mystic?</button>')}
       ${row('mind', 'I remember everything', 'Your work, your people and your path, so we always pick up where we left&nbsp;off.')}
       ${row('book', 'The Mystic Method course', 'Step-by-step lessons where you build the marketing strategy for your business, the way Mystic&nbsp;does.')}
-      ${row('spark', 'I keep getting better', 'Smarter every week, and soon you’ll be able to talk with me out&nbsp;loud.')}
+      ${row('spark', 'I only get better from here', 'Smarter every week, and soon you’ll be able to talk with me out loud. Everything new is yours, all&nbsp;year.')}
     </ul>
     ${S.year ? '<p class="int-ok">You’re in. Welcome to your year with me.</p>' : `${YEAR ? `<button class="btn go" type="button" data-a="year-buy">Get my year · $500 ${ARROW}</button>` : ''}
     <div class="yo-later"><p class="yo-later-h">Not ready to decide?</p>
@@ -1021,7 +1039,8 @@ app.addEventListener('click', e => {
   if (a === 'tomys') { S.paid = true; return render(); }
   if (a === 'offer') { S.offer = true; ev('pay_offer', { at: 'vision' }); keep(); scrollTo(0, 0); return render(); }
   if (a === 'offer-back') { S.offer = false; keep(); return render(); }
-  if (a === 'save-open') { S.saveOpen = true; ev('save_open'); return render(); }
+  if (a === 'save-open') { ev('save_open'); const sv = app.querySelector('.tk-sheet.sv'); if (sv) { sv.hidden = false; sv.scrollTop = 0; } return; }
+  if (a === 'save-close') { app.querySelector('.tk-sheet.sv').hidden = true; return; }
 });
 
 /* back from Stripe: ?paid=<checkout session> unlocks the five minutes (a server check comes before this goes live) */

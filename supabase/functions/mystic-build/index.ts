@@ -124,8 +124,9 @@ Deno.serve(async req => {
     const kit = (path: string, payload: unknown) => fetch(`https://api.kit.com/v4${path}`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "X-Kit-Api-Key": key }, body: JSON.stringify(payload) });
     const f: Record<string, string> = { signup_source: "mm_build" }, given = body.fields && typeof body.fields === "object" ? body.fields : {};
     for (const k of ["mystica_door", "mystica_built", "campaign", "traffic_source"]) if (given[k]) f[k] = clip(given[k], 80);   // who they are: choices, never their words
+    if (body.what === "vision") for (const k of ["mystica_vision_title", "mystica_vision_points", "mystica_vision_feel", "mystica_vision_why"]) if (given[k]) f[k] = clip(given[k], 400);   // the vision they asked us to email them
     const r1 = await kit("/subscribers", { email_address: email, fields: f });
-    const tag = body.what === "mystica" ? 27856808 : 27856290;   // Mystica membership interest, or MLAM call interest
+    const tag = body.what === "mystica" ? 27856808 : body.what === "vision" ? 27889786 : 27856290;   // vision: saved their vision (Mystica vision saved)   // Mystica membership interest, or MLAM call interest
     const sid = r1.ok ? (await r1.clone().json().catch(() => ({})))?.subscriber?.id : null;   // tag by id: a brand-new subscriber isn’t findable by email for a moment
     let r2 = sid ? await kit(`/tags/${tag}/subscribers/${sid}`, {}) : await kit(`/tags/${tag}/subscribers`, { email_address: email });
     if (!r2.ok) { await new Promise(res => setTimeout(res, 1500)); r2 = await kit(`/tags/${tag}/subscribers`, { email_address: email }); }
