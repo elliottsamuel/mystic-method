@@ -2,7 +2,7 @@
    Everything on screen is a function of one clock (t, in seconds), so playing, pausing, jumping to a chapter and scrubbing
    all just move t. Words: Mystic’s, with the rest drafted in his voice at his request; chapters with no beats yet show as “coming soon”. */
 
-import { sketchLayer } from './river-sketches.js?v=1798190873';
+import { sketchLayer } from './river-sketches.js?v=1798348402';
 const IMG = 'img/story/';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';   // for the artists’ form (insert only)
 const MUSIC = 'audio/evena-sorel.mp3';   // learn.js passes its own copy (STORY_MUSIC), unlocked in the tap
@@ -59,6 +59,20 @@ const CHAPTERS = [
     { img: 'sky', secs: 6.6, wt: [0.99,1.23,1.75,2.73,3.33,4.41], text: 'And Lake is our eternal <em>home.</em>', from: [1.5, 0, 22], to: [1.3, 0, 12] },
     { img: 'onward', secs: 13.7, wt: [1.93,2.05,2.45,2.69,3.35,3.83,4.85,6.37], text: 'The seed of Kumara<br><em>lives inside of you.</em>', from: [1.02, 0, 0], to: [1.22, 0, -8] } ] } ];
 
+/* Which way, Kumara? Right before River’s dimension the story stops on a page from an old gamebook: four choices, any of them
+   leads to a note that this part is still being made, then Take the risk (into the sketchbook) or Play it safe (on to Lake). Words: drafts */
+const PATH = {
+  page: 46, banner: 'Which way, Kumara?', ask: 'Does Kumara…',
+  opts: [
+    { p: 47, text: '…open the little door marked “Another Dimension”?', said: 'A door to another dimension? Of course you opened it.' },
+    { p: 12, text: '…challenge a snail to a race?', said: 'The snail accepts. The snail is surprisingly fast.' },
+    { p: 83, text: '…ask the heron what it knows?', said: 'The heron knows a lot. The heron isn’t telling.' },
+    { p: 101, text: '…make a hat out of a lily pad?', said: 'Very fetching. River approves.' } ],
+  head: 'You found a page we’re still writing!',
+  note: ['The whole choose your own adventure part is still a work in progress.', 'For now, every path leads to the same place: a sketchbook dimension that’s a little bit wild. Fair warning.'],
+  risk: 'Take the risk', safe: 'Play it safe' };
+const BACK_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+
 const FADE = 1.6;   // seconds of crossfade between pictures
 const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -75,6 +89,9 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
   const TOTAL = at, imgs = [...new Set(beats.map(b => b.img).filter(Boolean))];
   /* a sketch that runs over several lines keeps one clock, from its first line */
   beats.forEach((b, i) => { if (b.sketch) b.s0 = beats[i - 1]?.sketch === b.sketch ? beats[i - 1].s0 : b.t0; });
+  /* the turn: the story stops for the choice just before the sketchbook tears in (the music is already quiet there), and Play it safe rejoins at Lake */
+  const DOOR = beats.findIndex(b => b.sketch), REJOIN = beats.findIndex((b, i) => i > DOOR && !b.sketch);
+  const CHOICE = DOOR > 0 ? beats[DOOR].t0 - .6 : -1, RISK = DOOR > 0 ? beats[DOOR].t0 - .2 : 0;
 
   const el = document.createElement('div'); el.className = 'kstory'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'The Kumara intro');
   el.innerHTML = `<div class="st-stage">${imgs.map(k => `<img data-k="${k}" src="${imgBase}${k}.webp" alt="" draggable="false">`).join('')}</div>
@@ -110,10 +127,13 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
   const fade = on => { if (!gain) return; const c = gain.context, now = c.currentTime; if (on && c.state === 'suspended') c.resume().catch(() => {});
     gain.gain.cancelScheduledValues(now); gain.gain.setValueAtTime(gain.gain.value, now); gain.gain.setTargetAtTime(on ? (lvlNow = lvl()) : (lvlNow = 0), now, on ? .4 : .22);
     clearTimeout(pauseT); if (!on) pauseT = setTimeout(() => { if (!playing && !linger) music.pause(); }, 1000); };
+  let safe = false, cy = null;   // safe: they skipped River’s dimension, so Lake follows the last painting · cy: the choice, while it’s open
   let vFix = 0, mFix = 0, t = 0, playing = false, last = 0, raf = 0, shown = null, done = false, linger = false, ink = [];   // linger: the music plays on over the end frame
 
   function draw() {
-    const i = Math.max(0, beats.findIndex(b => t < b.t1)), b = beats[i === -1 ? beats.length - 1 : i], prev = beats[i - 1];
+    const i = Math.max(0, beats.findIndex(b => t < b.t1)), b = beats[i === -1 ? beats.length - 1 : i];
+    if (safe && (t < CHOICE || i > REJOIN)) safe = false;
+    const prev = safe && i === REJOIN ? beats[DOOR - 1] : beats[i - 1];
     const k = Math.min(1, (t - b.t0) / b.secs), m = ease(k);
     const cam = (bt, kk) => { const e = ease(Math.max(0, Math.min(1, kk))), sc = lerp(bt.from[0], bt.to[0], e), lim = (sc - 1) * 50, cl = v => Math.max(-lim, Math.min(lim, v));
       return `translate(${cl(lerp(bt.from[1], bt.to[1], e))}%, ${cl(lerp(bt.from[2], bt.to[2], e))}%) scale(${sc})`; };
@@ -150,9 +170,11 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
     const dt = Math.min(.1, (now - last) / 1000); last = now;
     /* the music is the clock: the pictures follow it, so nothing ever has to jump to catch up. The voice is nudged only if it drifts noticeably */
     /* if the music is far from the story (a jump it couldn’t make yet), the story keeps its own time and asks the music to catch up */
+    const was = t;
     if (playing) { const near = Math.abs(music.currentTime - t) < 2; if (!music.paused && music.readyState > 2 && near) t = Math.max(t, Math.min(music.currentTime, t + .25)); else t += dt;
       if (!near && !music.seeking && now - mFix > 2000) { mFix = now; try { music.currentTime = t; } catch (e) {} }
-      if (t >= TOTAL) { t = TOTAL - .001; finish(); } }
+      if (t >= TOTAL) { t = TOTAL - .001; finish(); }
+      if (CHOICE > 0 && was < CHOICE && t >= CHOICE && !cy) { t = CHOICE; choose(); } }
     if (playing && !voice.paused && !voice.seeking && voice.readyState > 2 && t < voice.duration && Math.abs(voice.currentTime - t) > .4 && now - vFix > 3000) { vFix = now; voice.currentTime = t; }
     if (gain && (playing || linger)) { const v = lvl(); if (v !== lvlNow) { lvlNow = v; const n = gain.context.currentTime; gain.gain.cancelScheduledValues(n); gain.gain.setValueAtTime(gain.gain.value, n); gain.gain.setTargetAtTime(v, n, .45); } }
     /* the music follows play and pause, softly */
@@ -168,7 +190,40 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
     fade(on);
   }
   function finish() { setPlaying(false); linger = true; fade(true); if (!done) { done = true; const msg = onDone?.(); if (msg) $('.st-end p').innerHTML = msg; $('.st-end').hidden = false; } }
-  function close(keep) { cancelAnimationFrame(raf); playing = false; linger = false; vOn(false); voice.pause(); clearTimeout(pauseT); if (!keep) fade(false); if (!gain && !keep) music.pause(); el.classList.remove('st-in'); document.documentElement.classList.remove('kstory-open'); setTimeout(() => el.remove(), 450); onClose?.(); }
+  function close(keep) { cy = null; cancelAnimationFrame(raf); playing = false; linger = false; vOn(false); voice.pause(); clearTimeout(pauseT); if (!keep) fade(false); if (!gain && !keep) music.pause(); el.classList.remove('st-in'); document.documentElement.classList.remove('kstory-open'); setTimeout(() => el.remove(), 450); onClose?.(); }
+
+  /* Which way, Kumara? The story waits on an old gamebook page. Back on the question replays the line before; Back on the note returns to the question */
+  function choose() {
+    setPlaying(false); music.pause();   // the music is silent here, so it can stop at once (nothing of the sketchbook leaks in)
+    const v = document.createElement('div'); v.className = 'st-cy'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', PATH.banner);
+    v.innerHTML = `<div class="cy-scroll"><button class="cy-back" type="button">${BACK_SVG}Back</button>
+      <div class="cy-book">
+        <section class="cy-page cy-ask"><span class="cy-pg">${PATH.page}</span>
+          <div class="cy-banner"><span>${PATH.banner}</span></div>
+          <h2>${PATH.ask}</h2>
+          <ol class="cy-opts">${PATH.opts.map((o, j) => `<li style="--d:${(.45 + j * .09).toFixed(2)}s"><button type="button" data-j="${j}"><b>${j + 1}</b><span>${o.text}</span><i>Turn to page ${o.p}</i></button></li>`).join('')}</ol>
+        </section>
+        <section class="cy-page cy-note" hidden><span class="cy-pg"></span>
+          <p class="cy-said"></p>
+          <h2>${PATH.head}</h2>
+          ${PATH.note.map(x => `<p>${x}</p>`).join('')}
+          <div class="cy-go"><button class="cy-risk" type="button">${PATH.risk}</button><button class="cy-safe" type="button">${PATH.safe}</button></div>
+        </section>
+      </div></div>`;
+    el.appendChild(v); requestAnimationFrame(() => v.classList.add('on'));
+    const q = s => v.querySelector(s), ask = q('.cy-ask'), note = q('.cy-note');
+    /* turning a page: the one showing folds away from its spine, the next one opens onto it */
+    const turn = (from, to, dir) => { from.classList.add(dir > 0 ? 'cy-out' : 'cy-outb');
+      setTimeout(() => { from.hidden = true; from.classList.remove('cy-out', 'cy-outb'); to.hidden = false; to.classList.remove('cy-in', 'cy-inb'); void to.offsetWidth; to.classList.add(dir > 0 ? 'cy-in' : 'cy-inb'); q('.cy-scroll').scrollTop = 0; }, 320); };
+    const leave = then => { cy = null; v.classList.add('cy-bye'); v.classList.remove('on'); setTimeout(() => v.remove(), 560); then(); };
+    const go = at => { t = at; try { music.currentTime = at; } catch (e) {} keepUp(); setPlaying(true); };
+    v.querySelectorAll('.cy-opts button').forEach(btn => btn.onclick = () => { const o = PATH.opts[+btn.dataset.j];
+      q('.cy-note .cy-pg').textContent = o.p; q('.cy-said').textContent = o.said; btn.classList.add('picked'); setTimeout(() => { btn.classList.remove('picked'); turn(ask, note, 1); }, 180); });
+    cy = { back: () => note.hidden ? leave(() => go(beats[DOOR - 1].t0)) : turn(note, ask, -1) };
+    q('.cy-back').onclick = () => cy?.back();
+    q('.cy-risk').onclick = () => leave(() => { safe = false; go(RISK); });
+    q('.cy-safe').onclick = () => leave(() => { safe = true; go(beats[REJOIN].t0); });
+  }
 
   /* the bar: tap a chapter to jump to it, or drag along it to scrub (only through chapters that are ready) */
   const bar = $('.st-bar');
@@ -193,8 +248,8 @@ export function openStory({ onDone, onClose, onFeedback, onBegin, autoplay, musi
   $('.st-inv-open').onclick = () => involve(el);
   if (onFeedback) $('.st-fb').onclick = () => { setPlaying(false); onFeedback(); };
   /* a tap on the picture pauses or plays */
-  $('.st-stage').parentElement.addEventListener('click', e => { if (e.target === el || e.target.classList.contains('st-veil') || e.target.classList.contains('st-words') || e.target.closest('.st-sketch')) { if (!$('.st-start').hidden) return; setPlaying(!playing); } });
-  const onKey = e => { if (!document.body.contains(el)) return removeEventListener('keydown', onKey); if (e.key === 'Escape') close(); if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); } };
+  $('.st-stage').parentElement.addEventListener('click', e => { if (e.target === el || e.target.classList.contains('st-veil') || e.target.classList.contains('st-words') || e.target.closest('.st-sketch')) { if (!$('.st-start').hidden || cy) return; setPlaying(!playing); } });
+  const onKey = e => { if (!document.body.contains(el)) return removeEventListener('keydown', onKey); if (cy) { if (e.key === 'Escape') cy.back(); return; } if (e.key === 'Escape') close(); if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); } };
   addEventListener('keydown', onKey);
 
   last = performance.now(); raf = requestAnimationFrame(tick);
