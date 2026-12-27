@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.85';
+const VERSION = 'v1.86';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -519,8 +519,9 @@ function riverView() {
     /* each circle in turn: its number, its vision’s headline (or an invitation to write one), then what flows in it */
     const tops = list.filter(isTop);
     body = [1, 2, 3, 4, 5].map(pos => {
-      const c = circle(pos) || {}, v = (c.vision_river || c.vision || '').trim();
-      const head = v ? (v.split(/(?<=[.!?])\s/)[0] || v).slice(0, 140) : '';
+      /* the circle’s statement, the same one the Lake shows: its headline (who I am), else who I am, else the river scene */
+      const c = circle(pos) || {}, hl = ((c.deep || {}).headline || {}).text, v = (hl || c.vision_lake || c.vision_river || c.vision || '').trim();
+      const head = v ? (hl || c.vision_lake ? v : (v.split(/(?<=[.!?])\s/)[0] || v)).slice(0, 240) : '';
       const mine = tops.filter(x => (x.circles || [])[0] === pos).sort(byBest);
       return `<div class="rc" style="--c:${COL[pos]}"><div class="rc-h"><span class="rc-n">${pos}</span><b>${esc(cname(pos))}</b><button class="act" data-act="new-current" data-circle="${pos}">+ Add</button></div>
         ${head ? `<button class="rc-v" data-act="vision" data-pos="${pos}">${esc(head)}</button>`
