@@ -624,7 +624,7 @@ body.oncall .top>.brand{top:calc(var(--safe-t) + 14px)}
 .ix-say .ix-bub::after{content:"";left:auto;right:20%;top:-36px;width:34px;height:40px;margin:0;border:0!important;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2040%22%3E%3Cpath%20d%3D%22M3%2040%20L22%202%20L33%2040%20Z%22%20fill%3D%22%23fef1f8%22/%3E%3Cpath%20d%3D%22M3%2034%20L22%202%20L33%2034%22%20fill%3D%22none%22%20stroke%3D%22%230b0820%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") no-repeat 0 0/100% 100%!important;transform:none;clip-path:none;filter:none;z-index:1}
 .ix-say.play .ix-bub::after{right:24%}
 .ix-rep{border-radius:16px}
-.ix-rep::after{content:"";display:block!important;position:absolute;right:14px;bottom:-27px;width:30px;height:30px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M2%200%20L30%2030%20L22%200%20Z%22%20fill%3D%22%23ed248e%22/%3E%3Cpath%20d%3D%22M8%202%20L30%2030%20L22%202%22%20fill%3D%22none%22%20stroke%3D%22%230b0820%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") no-repeat 0 0/100% 100%;z-index:1;pointer-events:none}
+.ix-rep::after{content:"";display:block!important;position:absolute;right:14px;bottom:-27px;width:30px;height:30px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M6.4%200%20L30%2030%20L22%200%20Z%22%20fill%3D%22%23ed248e%22/%3E%3Cpath%20d%3D%22M8%202%20L30%2030%20L22%202%22%20fill%3D%22none%22%20stroke%3D%22%230b0820%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") no-repeat 0 0/100% 100%;z-index:1;pointer-events:none}
 .ix-rep.soft::after{display:none!important}
 .ix-you{margin-top:26px;margin-bottom:14px}
 
@@ -926,3 +926,444 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .year-offer .yo-was{margin:4px 0 0;color:var(--soft);font-size:16px}
 .year-offer .btn{width:100%;margin-top:12px}
 .year-offer .field{margin-top:14px}
+.talk .fb.end{text-align:left}
+.talk .fb.end>p:first-child{text-align:center}
+.talk .fb-chk{display:flex;gap:9px;align-items:center;margin:2px 0 10px;font:400 14px/1.3 var(--sans);color:rgba(254,241,248,.85)}
+.talk .fb-chk input{width:20px;height:20px;accent-color:var(--pink)}
+.talk .fb-gift{margin:0 0 10px!important;text-align:center;font-size:14px!important;color:#ffd0e6!important}
+.talk .fb .note{margin:0 0 8px;font-size:14px;color:#ffd0e6}
+.yo-beta{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:rgba(237,36,142,.12);border:1px solid rgba(237,36,142,.35);font-size:15px;line-height:1.45;color:var(--soft);text-wrap:pretty}
+.pc-q{margin:10px 0 0;text-align:center;font-size:14px;color:var(--soft)}
+.price-card .btn.back{width:100%;margin-top:12px}
+.talk .fb-name{display:none}
+.talk .fb.end:has(.fb-chk input:checked) .fb-name{display:block}
+.yo-or{margin:18px 0 0;text-align:center;font-size:15px;color:var(--soft)}
+.year-offer .yo-or+.field{margin-top:8px}
+/* the bubble’s tail sits off to the right, clear of Mystica’s mouth */
+.ix-say .ix-bub::after{left:60%}
+.ix-say.play .ix-bub::after{left:64%}
+/* the pitch as a billboard: one line about where they’re going, one about who she is */
+.pitch-card.bill{text-align:center;padding:24px 22px 20px}
+.pitch-card.bill .pc-h{font-size:clamp(30px,8.4vw,40px);line-height:1.08;margin:4px 0 16px}
+.pitch-card.bill .pc-cred{justify-content:center;text-align:left;margin-top:0}
+/* her message in the corner reads like a text */
+.lk-rule{left:16px;right:auto;max-width:min(78vw,320px);top:calc(var(--safe-t) + 118px);align-items:flex-end;gap:8px;justify-content:flex-start;text-shadow:none}
+.lk-rule .lk-face{width:32px;height:32px}
+.lk-txt{position:relative;padding:8px 13px 9px;border-radius:18px 18px 18px 5px;background:rgba(255,255,255,.95);color:#1a1238;font:400 16px/1.3 var(--sans);text-align:left;text-wrap:pretty;box-shadow:0 6px 20px rgba(8,5,24,.45)}
+.lk-txt small{display:block;margin-bottom:1px;font:600 11px/1.2 var(--sans);letter-spacing:.04em;color:#ed248e}
+.lk-txt b{color:#ed248e;font-weight:600}
+.lk-txt.pop{animation:txtPop .42s cubic-bezier(.3,1.5,.5,1)}
+@keyframes txtPop{0%{transform:scale(.6) translateY(6px);opacity:0;transform-origin:0 100%}100%{transform:none;opacity:1}}
+/* the win frame: the badge and its words sit lower, centered between the headline and the buttons */
+.won .won-badge{margin-top:auto}
+.won .won-with{margin-bottom:auto}
+.won .won-btns{margin-top:24px}
+/* “Time’s up” sits centered in the ring, on two small lines */
+.mins,body.oncall .mins{text-align:center;line-height:.95}
+/* the card when the free minutes run out mid-questions */
+.tu{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:24px;background:rgba(11,8,32,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fadeIn .4s both}
+.tu-card{width:100%;max-width:380px;box-sizing:border-box;padding:26px 20px 20px;text-align:center;border:3px solid #0b0820;border-radius:22px;background:linear-gradient(160deg,rgba(40,18,84,.97),rgba(14,9,38,.98));box-shadow:6px 6px 0 #0b0820;animation:ixpop .5s .1s cubic-bezier(.3,1.5,.5,1) both}
+.tu-card img{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #f4ec4b}
+.tu-k{margin:12px 0 4px;font:700 12px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#f4ec4b}
+.tu-h{margin:0 0 6px;font:600 clamp(26px,7.4vw,32px)/1.1 var(--serif,Georgia,serif);color:#fef1f8;text-wrap:balance}
+.tu-p{margin:0 0 20px;font:400 17px/1.4 var(--sans);color:rgba(254,241,248,.82);text-wrap:pretty}
+.tu-btns{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tu-btns .ix-back{margin:0;flex:none}.tu-btns .ix-rep{flex:none}
+/* the waiting dots sit centered under her words */
+.rv .ix-bub .thinking{display:flex;justify-content:center;width:100%}
+.pitch-card.bill .pc-sub{margin:0 auto;max-width:30ch;font:400 18px/1.4 var(--sans);color:rgba(254,241,248,.88);text-wrap:balance}
+.ix-say.play .ix-bub{margin-bottom:96px}
+.lk-rule{max-width:min(62vw,240px)}
+.won .won-sub{margin-top:52px}
+.pitch-card.bill .pc-bio{margin:16px auto 0;padding-top:14px;max-width:34ch;border-top:1px solid rgba(255,255,255,.14);font:400 14.5px/1.45 var(--sans);color:rgba(254,241,248,.7);text-wrap:pretty}
+.pitch-card.bill .pc-h{white-space:nowrap;font-size:clamp(28px,8.6vw,38px);margin-bottom:10px}
+.pitch-card.bill .pc-sub{max-width:28ch;font-size:16.5px}
+.pitch-card.bill .pc-bio{margin-top:12px;padding-top:10px;font-size:13.5px}
+.pitch-card.bill{padding:20px 20px 16px}
+/* her reflection of what they just described, above her next question */
+.q-refl{margin:0 0 10px;font:italic 400 18px/1.4 var(--serif,Georgia,serif);color:#f4ec4b;text-wrap:pretty}
+/* “putting it all together” sits higher, nearer her face */
+.rv.mk .ix-say{margin-bottom:22vh}
+/* the end page: their reflection is open from the start */
+.snapopen{margin:0 0 18px}
+.int-ok a{color:#f15fa8}
+/* the vision page: the best of their words, high level */
+.vis{position:relative;margin:8px 0 18px;padding:28px 22px 22px;text-align:center;border:3px solid #0b0820;border-radius:24px;background:linear-gradient(165deg,rgba(52,22,104,.94),rgba(14,9,38,.96));box-shadow:6px 6px 0 #0b0820,0 0 40px rgba(237,36,142,.25)}
+.vis-face{width:56px;height:56px;border-radius:50%;object-fit:cover;border:3px solid #f4ec4b;margin:0 auto 10px;display:block}
+.vis .kick{display:block;margin-bottom:6px;color:#f4ec4b}
+.vis-h{margin:0 0 14px;font:600 clamp(30px,8.6vw,40px)/1.08 var(--serif,Georgia,serif);color:#fef1f8;text-wrap:balance}
+.vis-big{margin:0 0 18px;font:italic 400 clamp(21px,5.8vw,25px)/1.4 var(--serif,Georgia,serif);color:#fef1f8;text-wrap:pretty}
+.vis-p{margin:0 0 14px;font:400 17px/1.45 var(--sans);color:rgba(254,241,248,.86);text-wrap:pretty}
+.vis-p span{display:block;margin-bottom:3px;font:700 11.5px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#f15fa8}
+.vis-cheer{margin:18px 0 0;padding-top:14px;border-top:1px solid rgba(255,255,255,.14);font:600 18px/1.35 var(--hand,cursive);color:#f4ec4b;text-wrap:balance}
+.vis-cheer span{color:#f15fa8}
+.vis-page .btn.go.wide{margin-bottom:18px}
+/* who made her, so the facts below read as Mystic’s */
+.pc-bio .pc-by{display:block;margin-bottom:4px;font:700 11.5px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#f15fa8}
+/* into Starskip: her stars fly down, her world falls away */
+.ix-fly{position:fixed;z-index:60;margin:0;pointer-events:none;font-style:normal;font-size:30px;line-height:1;color:#f4ec4b;-webkit-text-stroke:1.5px #0b0820;text-shadow:2px 2px 0 #0b0820,0 0 18px rgba(244,236,75,.8)}
+.ix.ix-out .ix-say{animation:ixSayOut .35s ease-in forwards!important}
+.ix.ix-out .ix-art,.ix.ix-out .ix-top{animation:ixArtOut .75s cubic-bezier(.5,0,.8,.4) forwards!important}
+@keyframes ixSayOut{to{opacity:0;transform:scale(.92) translateY(8px)}}
+@keyframes ixArtOut{to{opacity:0;transform:scale(1.25);filter:blur(8px) brightness(.35)}}
+/* time’s up: the buttons sit under the card, like her other moments */
+.tu{align-content:center;gap:18px}
+.tu-card{padding-bottom:6px}
+.tu-btns{width:100%;max-width:380px}
+/* vision at a glance, Mystica’s line big enough to feel, a full-height button */
+.vis-pts{list-style:none;margin:0 0 20px;padding:0;text-align:left;display:grid;gap:12px}
+.vis-pts li{position:relative;padding-left:30px;font:italic 400 clamp(20px,5.6vw,23px)/1.3 var(--serif,Georgia,serif);color:#fef1f8;text-wrap:pretty}
+.vis-pts li::before{content:'★';position:absolute;left:0;top:1px;font-style:normal;color:#f4ec4b}
+.vis-cheer{font-size:clamp(24px,6.6vw,28px);line-height:1.3}
+.vis-page .btn.go.wide{flex:none;width:100%;height:60px;font-size:18px}
+/* one way forward; saving is a quiet second thought under the price */
+.lite-link{display:block;margin:18px auto 0;padding:10px;border:0;background:none;font:500 16px/1.3 var(--sans);color:rgba(254,241,248,.78);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.save.lite{margin:18px 0 0;padding:0;text-align:center;display:grid;gap:10px}
+.save.lite .lite-h{margin:0;font:400 16px/1.4 var(--sans);color:rgba(254,241,248,.85);text-wrap:pretty}
+.save.lite .note:not(.on){display:none}
+.save.lite small{color:rgba(254,241,248,.55)}
+.save.lite{gap:12px}.save.lite .field{margin:0}.save.lite .field input{margin:0}
+/* the header stays solid when the page scrolls under it */
+.top{background:linear-gradient(rgba(18,15,43,.98) 72%,rgba(18,15,43,0))}
+.save.lite .btn{height:52px;width:100%}
+/* talking: the whole screen listens, their words big as they speak */
+.talk:not(.rv){position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;gap:14px;padding:calc(var(--safe-t) + 16px) 22px calc(var(--safe-b) + 22px);background:radial-gradient(120% 70% at 50% 100%,rgba(237,36,142,.28),transparent 60%),var(--night);opacity:0;transform:translateY(16px);transition:opacity .28s,transform .28s}
+.talk:not(.rv).on{opacity:1;transform:none}
+.talk-top{display:flex;align-items:center;justify-content:space-between}
+.talk-top .q-back{margin:0}
+.talk-dot{display:inline-flex;align-items:center;gap:8px;font:500 15px/1 var(--sans);color:var(--soft)}
+.talk-dot i{width:10px;height:10px;border-radius:50%;background:var(--pink);box-shadow:0 0 0 0 rgba(237,36,142,.7);animation:talkPulse 1.3s ease-out infinite}
+.talk-dot.off i{animation:none;background:var(--faint)}
+@keyframes talkPulse{to{box-shadow:0 0 0 12px rgba(237,36,142,0)}}
+.talk-q{margin:4px 0 0;font:400 17px/1.35 var(--sans);color:var(--soft);text-wrap:balance}
+.talk-words{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;scrollbar-width:none;-webkit-mask:linear-gradient(transparent,#000 28px,#000 calc(100% - 20px),transparent)}
+.talk-words::-webkit-scrollbar{display:none}
+.talk-txt{margin:auto 0;padding:24px 0;text-align:center;font:500 48px/1.18 var(--serif);color:var(--ink);text-wrap:pretty;transition:font-size .3s}
+.talk-live{color:var(--faint)}
+.talk-hint{color:var(--faint);font-style:italic}
+.talk-done{flex:none;align-self:center;display:inline-flex;align-items:center;gap:12px;height:62px;padding:0 30px 0 12px;border:0;border-radius:999px;background:var(--pink);color:#fff;font:600 18px/1 var(--sans);box-shadow:0 0 0 0 rgba(237,36,142,.55);animation:talkRing 2s ease-out infinite}
+.talk-stop{width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.talk-stop::after{content:"";width:13px;height:13px;border-radius:3px;background:var(--pink)}
+.talk-done:disabled{opacity:.8;animation:none}
+@keyframes talkRing{to{box-shadow:0 0 0 16px rgba(237,36,142,0)}}
+.talk-mys{display:flex;align-items:center;gap:12px;margin-top:4px}
+.talk-face{position:relative;flex:none;width:72px;height:72px;border-radius:50%;padding:3px;background:conic-gradient(from 0deg,var(--pink),var(--gold),var(--pink));animation:talkBob 3.2s ease-in-out infinite}
+.talk-face img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:2px solid var(--night)}
+.talk-face.lean{animation:talkLean .5s cubic-bezier(.3,1.6,.5,1),talkBob 3.2s ease-in-out .5s infinite}
+@keyframes talkBob{50%{transform:translateY(-4px) rotate(-2deg)}}
+@keyframes talkLean{40%{transform:scale(1.12) rotate(6deg)}}
+.talk-fx{position:absolute;bottom:50px;font-style:normal;font-size:20px;color:var(--pink2);pointer-events:none;animation:talkFloat 1.4s ease-out forwards}
+.talk-fx:nth-child(odd){color:var(--gold)}
+@keyframes talkFloat{from{opacity:1;transform:translateY(0) scale(.6)}to{opacity:0;transform:translateY(-60px) scale(1.2)}}
+.talk-pow{position:absolute;left:46px;top:-14px;white-space:nowrap;padding:4px 10px;border-radius:999px;background:var(--gold);color:#2a1645;font:700 15px/1 var(--hand);font-size:19px;transform:rotate(-8deg);pointer-events:none;animation:talkPop 1.5s ease-out forwards}
+@keyframes talkPop{0%{opacity:0;transform:rotate(-8deg) scale(.4)}15%{opacity:1;transform:rotate(-8deg) scale(1.1)}80%{opacity:1}100%{opacity:0;transform:rotate(-8deg) translateY(-10px)}}
+.talk-bub{position:relative;flex:1;text-align:left;padding:12px 14px;border-radius:18px;border:1px solid var(--line);background:rgba(254,241,248,.08);color:var(--ink);font:500 17px/1.3 var(--sans)}
+.talk-bub::before{content:"";position:absolute;left:-7px;top:50%;width:12px;height:12px;background:inherit;border-left:1px solid var(--line);border-bottom:1px solid var(--line);transform:translateY(-50%) rotate(45deg)}
+.talk-bub small{display:block;margin-top:6px;font:400 13px/1 var(--sans);color:var(--faint)}
+.talk-nudge{display:block;text-wrap:balance}
+.talk-nudge.in{animation:talkIn .35s ease-out}
+@keyframes talkIn{from{opacity:0;transform:translateY(6px)}}
+.pf-only .pf{flex-direction:column;gap:12px;margin:4px 0 8px}
+.persona.pf-only .pf-face{width:136px;height:136px}
+.pf-only .pf-btns{display:flex;flex-direction:row;justify-content:center;flex-wrap:wrap}
+/* the vision: title, then the three points as one group, then feeling and meaning as two clear blocks, then her note */
+.vis-h{margin-bottom:20px}
+.vis-pts{gap:14px;margin:0 0 22px;padding:18px 18px 18px 16px;border-radius:18px;background:rgba(254,241,248,.06);border:1px solid rgba(254,241,248,.1)}
+.vis-pts li{font-size:clamp(19px,5.2vw,21px);line-height:1.32}
+.vis-p{margin:0 0 12px;padding:12px 16px 14px;text-align:left;border-left:3px solid var(--pink2);border-radius:4px 14px 14px 4px;background:rgba(18,15,43,.45);font-size:17px;line-height:1.45;color:rgba(254,241,248,.92)}
+.vis-p span{margin-bottom:6px;font-size:12px;color:#f15fa8}
+.vis-p + .vis-p{border-left-color:var(--gold)}
+.vis-p + .vis-p span{color:var(--gold)}
+.vis-cheer{margin-top:20px;padding-top:18px}
+/* the price: headline, price, what they get (lead words strong), the button, then the small print */
+.price-card h2{margin-bottom:14px}
+.price-card .pc-price{margin:0 0 20px;padding-bottom:20px;border-bottom:1px solid rgba(254,241,248,.12)}
+.price-card .pc-list{display:grid;gap:16px;margin:0 0 26px}
+.price-card .pc-list li{color:rgba(254,241,248,.72);line-height:1.4}
+.price-card .pc-list li b{display:block;font-weight:600;color:#fef1f8}
+.price-card .pc-q{margin:12px 0 18px;font-size:14px}
+.price-card .yo-beta{background:none;border:0;border-top:1px solid rgba(254,241,248,.12);border-radius:0;padding:16px 4px 4px;margin:0 0 14px;font-size:14px;color:rgba(254,241,248,.6)}
+.price-card .pc-list li{text-wrap:balance}
+/* the year: slides up, a way back at the top, clear steps down the page, and room above the mini player */
+.tk-sheet{padding-bottom:calc(var(--safe-b) + 96px)}
+.tk-sheet:not([hidden]) .tk-in{animation:yoIn .45s cubic-bezier(.2,.9,.3,1) both}
+@keyframes yoIn{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:none}}
+.tk-sheet:not([hidden]){animation:fadein .3s ease both}
+.yo-top{position:sticky;top:calc(-1 * (var(--safe-t) + 24px));z-index:2;margin:-6px -4px 14px;padding:6px 4px}
+.yo-x{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 16px 0 12px;border-radius:999px;border:1.5px solid rgba(254,241,248,.3);background:rgba(18,15,43,.8);color:#fef1f8;font:500 15px/1 var(--sans);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.yo-x svg{width:16px;height:16px}
+.year-offer{text-align:left}
+.year-offer .kick{display:block;text-align:left}
+.year-offer h2{margin:6px 0 18px;text-align:left;text-wrap:balance}
+.yo-deal{display:grid;grid-template-columns:1fr 1.25fr;gap:10px;margin:0 0 24px}
+.yo-deal p{margin:0;padding:12px 14px;border-radius:16px;font:600 12px/1.2 var(--sans);letter-spacing:.1em;text-transform:uppercase}
+.yo-deal b{display:block;margin-top:6px;font:400 30px/1 var(--serif,Georgia,serif);letter-spacing:0;text-transform:none}
+.yo-deal small{font:400 14px/1 var(--sans)}
+.yo-then{background:rgba(254,241,248,.05);color:rgba(254,241,248,.55)}
+.yo-then b{color:rgba(254,241,248,.6);text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:rgba(237,36,142,.8)}
+.yo-now{background:linear-gradient(150deg,rgba(237,36,142,.3),rgba(110,29,104,.4));border:1.5px solid var(--pink);color:#fef1f8}
+.yo-now b{color:#f4ec4b;font-size:36px}
+.yo-list{list-style:none;margin:0 0 24px;padding:0;display:grid;gap:18px}
+.yo-list li{display:grid;grid-template-columns:40px 1fr;gap:14px;align-items:start}
+.yo-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:rgba(244,236,75,.12);color:#f4ec4b}
+.yo-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.yo-list b{display:block;font:600 17px/1.3 var(--sans);color:#fef1f8}
+.yo-list span{display:block;margin-top:3px;font:400 15px/1.45 var(--sans);color:rgba(254,241,248,.68);text-wrap:pretty}
+.yo-who{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:4px 14px 4px 4px;border-radius:999px;border:1.5px solid var(--pink);background:rgba(237,36,142,.14);color:#fef1f8;font:600 14px/1 var(--sans)}
+.yo-who img{width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:50% 20%}
+.year-offer .btn.go{height:58px;font-size:18px}
+.yo-later{margin:28px 0 0;padding:18px 16px;border-radius:18px;background:rgba(254,241,248,.05);border:1px solid rgba(254,241,248,.1)}
+.yo-later-h{margin:0;font:600 17px/1.3 var(--sans);color:#fef1f8}
+.yo-later-p{margin:4px 0 12px;font:400 15px/1.45 var(--sans);color:rgba(254,241,248,.68);text-wrap:pretty}
+.yo-later-f{display:grid;gap:10px}
+.year-offer .yo-later .field{margin:0}
+.year-offer .yo-later .btn{margin:0;height:50px}
+.year-offer .yo-bk{margin-top:22px}
+/* meet Mystic */
+.mm-in{text-align:left}
+.mm-photo{display:block;width:100%;max-height:52vh;object-fit:cover;object-position:50% 25%;border-radius:22px;border:3px solid #0b0820;box-shadow:6px 6px 0 #0b0820,0 0 40px rgba(237,36,142,.3);margin:0 0 18px}
+.mm-in .kick{display:block}
+.mm-in h2{margin:4px 0 12px}
+.mm-p{margin:0 0 16px;font:400 17px/1.5 var(--sans);color:rgba(254,241,248,.86);text-wrap:pretty}
+.mm-facts{list-style:none;margin:0 0 18px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mm-facts li{padding:12px 14px;border-radius:14px;background:rgba(254,241,248,.06);font:400 14px/1.35 var(--sans);color:rgba(254,241,248,.7)}
+.mm-facts b{display:block;font:400 24px/1.1 var(--serif,Georgia,serif);color:#f4ec4b}
+.mm-sig{margin:0 0 8px;font:600 24px/1 var(--hand,cursive);color:var(--pink2)}
+.mm-in .btn{width:100%}
+.yo-deal small{display:block;margin-top:4px;font:400 13px/1.2 var(--sans);letter-spacing:0;text-transform:none}
+.yo-deal b{white-space:nowrap}
+.yo-top{background:linear-gradient(rgba(11,8,32,.97) 70%,rgba(11,8,32,0));margin:-6px -20px 8px;padding:8px 20px 14px}
+.year-offer .yo-later .btn{font-size:16px}
+.yo-deal small{display:inline-block;width:100%}
+/* the price: each thing they get opens to say why it matters */
+.pc-more li{padding:0}
+.pc-more li::before{top:14px}
+.pc-more details{border-bottom:1px solid rgba(254,241,248,.1);padding:0 0 12px}
+.pc-more summary{list-style:none;cursor:pointer;position:relative;padding:0 28px 0 24px}
+.pc-more summary::-webkit-details-marker{display:none}
+.pc-more summary::after{content:'+';position:absolute;right:0;top:-2px;font:300 24px/1 var(--sans);color:var(--pink2);transition:transform .25s}
+.pc-more details[open] summary::after{transform:rotate(45deg)}
+.pc-more summary b{display:block;font-weight:600;color:#fef1f8}
+.pc-more summary span{display:block;margin-top:2px;color:rgba(254,241,248,.65)}
+.pc-more details p{margin:10px 0 0 24px;font:400 15px/1.5 var(--sans);color:rgba(254,241,248,.82);text-wrap:pretty;animation:fadein .35s ease both}
+.price-card .pc-list li{padding-left:0}
+.price-card .pc-list li::before{display:none}
+.pc-more summary b::before{content:'✦';position:absolute;left:0;color:#f4ec4b}
+.price-card .btn.go{margin-top:4px}
+.btn.pc-year{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;height:auto;min-height:62px;margin:12px 0 0;padding:10px 16px;border-radius:999px;border:2px solid #f4ec4b;background:rgba(244,236,75,.08);color:#fef1f8;font:600 17px/1.2 var(--sans)}
+.btn.pc-year small{font:500 13px/1.2 var(--sans);color:#f4ec4b}
+.price-card .yo-beta{margin-top:18px}
+.yo-math{margin:-8px 0 22px;font:400 15px/1.45 var(--sans);color:rgba(254,241,248,.75);text-wrap:pretty}
+.yo-math b{color:#f4ec4b;font-weight:600}
+/* keep your vision */
+.sv-in{text-align:left}
+.sv-in .kick{display:block}
+.sv-in h2{margin:6px 0 18px;text-align:left}
+.sv-card{display:flex;align-items:center;gap:12px;margin:0 0 22px;padding:14px;border-radius:18px;background:linear-gradient(165deg,rgba(52,22,104,.9),rgba(14,9,38,.9));border:2px solid #0b0820;box-shadow:4px 4px 0 #0b0820}
+.sv-card img{width:40px;height:40px;border-radius:50%;border:2px solid #f4ec4b}
+.sv-card small{display:block;font:600 11px/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#f15fa8}
+.sv-card b{display:block;margin-top:2px;font:600 20px/1.2 var(--serif,Georgia,serif);color:#fef1f8}
+.sv-list .yo-ic{font-style:normal;font-size:18px}
+.sv-form{display:grid;gap:10px;margin:0}
+.sv-form .field{margin:0}
+.sv-form .btn.go{width:100%;height:56px;margin:0}
+.sv-small{margin:12px 0 0;text-align:center;font:400 13px/1.4 var(--sans);color:rgba(254,241,248,.5)}
+.yo-then b{text-decoration:none}
+.yo-then s{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:rgba(237,36,142,.8)}
+.yo-deal b small{display:block;width:auto}
+.sv-form input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #1d1636 inset;-webkit-text-fill-color:#fef1f8;transition:background-color 99999s}
+.sv-form .field{overflow:hidden}
+.sv-form .field input{border-radius:inherit}
+
+/* the triangles sit into the bubble’s border, no gap under their lines */
+.ix-say .ix-bub::after{top:-33px}
+
+/* the door slide: only the second reply keeps its tail */
+.ix-doors .ix-rep:first-child::after{display:none!important}
+/* the door slide: taller replies, spread into the space above Back (the tail can dip into it) */
+.ix-doors{gap:20px}
+.ix-doors .ix-rep{padding:27px 24px 28px}
+
+/* talking: her bubble’s tail is just the outer half (no square showing through), and a pink “another idea” icon instead of words */
+.talk-bub{padding-right:52px}
+.talk-bub::before{border-radius:0;clip-path:polygon(0 0,0 100%,100% 100%);background:#2a1d4d}
+.talk-more{position:absolute;right:10px;top:50%;width:32px;height:32px;margin-top:-16px;border-radius:50%;background:var(--pink);color:#fff;display:grid;place-items:center;box-shadow:0 4px 14px rgba(237,36,142,.45);animation:talkMore 2.4s ease-in-out infinite}
+.talk-more svg{width:18px;height:18px}
+.talk-bub:active .talk-more{transform:rotate(-120deg);transition:transform .25s}
+@keyframes talkMore{0%,70%,100%{transform:none}80%{transform:rotate(-30deg)}90%{transform:rotate(10deg)}}
+@media (prefers-reduced-motion:reduce){.talk-more{animation:none}}
+
+/* what they said aloud: the field grows to hold all of it, in bigger, easy-to-read type */
+.mine .field textarea{overflow:hidden;transition:height .25s}
+.mine .field.said textarea{font-size:20px;line-height:1.5;padding:18px 20px}
+/* the clock while talking, beside Listening */
+.talk-r{display:flex;align-items:center;gap:10px}
+.talk .talk-mins,body.oncall .talk .talk-mins{transform:scale(.8);transform-origin:right center}
+.step > *{transform:translateY(var(--lift,0px));transition:transform .35s ease}
+.mine .field.said textarea{max-height:none}
+.mine .field.said{max-height:none;overflow:visible}
+
+/* 0.126 */
+/* her “another idea” icon: a clean open arrow */
+.talk-more svg{width:19px;height:19px}
+/* time’s up: the card rises into view */
+.tu-card{animation:tuRise .6s cubic-bezier(.22,1.25,.36,1) both}
+.tu-btns{animation:tuRise .6s .12s cubic-bezier(.22,1.25,.36,1) both}
+@keyframes tuRise{from{opacity:0;transform:translateY(60px) scale(.94)}}
+/* the vision: sits a little higher, and scrolls over the header rather than under it */
+.vis-page .vis{position:relative;z-index:7;margin-top:-6px}
+.vis-page:not(:has(.q-back)) .vis{margin-top:-18px}
+.vis-page .q-back{position:relative;z-index:6}
+/* how it feels / why it matters: whole tinted boxes instead of a side line */
+.vis-p.vp-feel,.vis-p.vp-why{border:0;border-radius:16px;padding:14px 16px 16px;font-size:17.5px;line-height:1.5;color:#fef1f8}
+.vis-p.vp-feel{background:linear-gradient(160deg,rgba(237,36,142,.34),rgba(237,36,142,.18));box-shadow:inset 0 0 0 1px rgba(241,95,168,.45)}
+.vis-p.vp-feel span{color:#ffc2e0}
+.vis-p.vp-why{background:linear-gradient(160deg,rgba(244,236,75,.2),rgba(244,236,75,.1));box-shadow:inset 0 0 0 1px rgba(244,236,75,.4)}
+.vis-p.vp-why span{color:#f4ec4b}
+/* price page: Mystica explains each part, in her speech bubble */
+.pc-say{display:flex;align-items:flex-start;gap:12px;margin:14px 0 4px;overflow:hidden}
+.pc-say img{flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #f4ec4b;margin-top:4px}
+.pc-say p{position:relative;flex:1;margin:0;padding:14px 16px 15px;border-radius:18px;background:#2a1d4d;box-shadow:inset 0 0 0 1px rgba(254,241,248,.14);font:400 18px/1.5 var(--sans);color:#fef1f8;text-wrap:pretty}
+.pc-say p::before{content:"";position:absolute;left:-7px;top:18px;width:12px;height:12px;background:#2a1d4d;border-left:1px solid rgba(254,241,248,.14);border-bottom:1px solid rgba(254,241,248,.14);transform:rotate(45deg);clip-path:polygon(0 0,0 100%,100% 100%)}
+.pc-more details p:not(.pc-say p){animation:none}
+.pc-more details .pc-say p{animation:none}
+/* year sheet: the two of us, and the countdown */
+.yo-us{display:flex;justify-content:center;margin:4px 0 12px}
+.yo-us img{width:64px;height:64px;border-radius:50%;object-fit:cover;object-position:50% 22%;border:3px solid #f4ec4b;box-shadow:0 0 0 3px #0b0820}
+.yo-us img + img{margin-left:-14px;border-color:var(--pink)}
+.year-offer h2{text-align:center}
+.yo-clock{margin:-4px 0 18px;text-align:center;font:600 14px/1.2 var(--sans);color:rgba(254,241,248,.78)}
+.yo-clock b{display:inline-block;margin-left:4px;padding:5px 10px;border-radius:999px;background:rgba(237,36,142,.2);border:1px solid var(--pink);color:#fff;font-variant-numeric:tabular-nums}
+/* Meet Mystic: a round photo */
+.mm-photo{width:180px;height:180px;max-height:none;margin:4px auto 18px;border-radius:50%;object-position:50% 22%;border:4px solid #f4ec4b;box-shadow:0 0 0 4px #0b0820,0 0 40px rgba(237,36,142,.35)}
+.mm-in .btn.go{width:100%;margin-top:20px}
+/* send me my vision: bigger fields, a plain pink button pinned to the bottom so it never scrolls away */
+.sv-form{gap:12px}
+.sv-form .field input{height:60px;padding:0 18px;font-size:19px}
+.sv-foot{position:sticky;bottom:0;z-index:3;margin:18px -20px 0;padding:14px 20px calc(var(--safe-b) + 16px);background:linear-gradient(rgba(11,8,32,0),rgba(11,8,32,.96) 32%)}
+.sv-go{width:100%;height:60px;margin:0!important;font-size:19px;animation:none;background:#ed248e}
+.sv-go::before{display:none!important}
+.price-card ~ .int-ok,.step > .int-ok{margin:30px auto 18px;max-width:30ch;text-align:center;text-wrap:balance}
+.tk-sheet.sv{padding-bottom:0}
+.sv-foot{margin-top:22px}
+/* 0.127: how it feels in solid pink, why it matters in solid white */
+.vis-p.vp-feel{background:#ed248e;box-shadow:0 6px 18px rgba(237,36,142,.35);color:#fff}
+.vis-p.vp-feel span{color:#ffe3f1}
+.vis-p.vp-why{background:#fef1f8;box-shadow:0 6px 18px rgba(0,0,0,.25);color:#1b1236}
+.vis-p.vp-why span{color:#c4106f}
+/* 0.128: the year and Meet Mystic keep their main button pinned to the bottom */
+.tk-sheet.yr,.tk-sheet.mm{padding-bottom:0}
+.yo-foot{position:sticky;bottom:0;z-index:3;margin:22px -20px 0;padding:16px 20px calc(var(--safe-b) + 16px);background:linear-gradient(rgba(11,8,32,0),rgba(11,8,32,.97) 30%)}
+.yo-foot .btn.go{width:100%;height:58px;margin:0!important;font-size:18px}
+.mm-in .yo-foot .btn.go{margin:0!important}
+/* the two of us, bigger, with a little more air around the price line */
+.yo-us{margin:10px 0 16px}
+.yo-us img{width:92px;height:92px}
+.yo-us img + img{margin-left:-18px}
+.year-offer .yo-k{text-align:center;line-height:1.25;margin-bottom:6px}
+.yo-clock{margin:6px 0 24px;line-height:1.5}
+.yo-clock b{margin:6px 0 0;font-size:17px;padding:7px 14px}
+
+/* 0.129: the game slide’s bubble sits lower, off her face; the door slide is more compact so her face shows */
+.ix-say.play .ix-bub{margin-bottom:22px}
+.ix-say.door .ix-bub{font-size:clamp(22px,6vw,27px);padding:15px 24px 16px}
+.ix-doors{gap:14px}
+.ix-doors .ix-rep{padding:22px 24px 23px}
+.ix-say.door .ix-doors{margin-top:14px}
+/* 0.134: why it matters in solid yellow; more room around both; the vision card scrolls over the header */
+.vis-page{position:relative;z-index:6}
+.vis-p.vp-feel,.vis-p.vp-why{padding:20px 22px 22px;margin-bottom:16px}
+.vis-p.vp-feel span,.vis-p.vp-why span{margin-bottom:9px}
+.vis-p.vp-why{background:#f4ec4b;color:#1b1236;box-shadow:0 6px 18px rgba(244,236,75,.25)}
+.vis-p.vp-why span{color:#9c1460}
+/* 0.135 */
+/* the vision and the price page arrive gently, a piece at a time */
+.vis-page > *,.price-card > *,.price-card ~ .lite-link,.price-card ~ .int-ok{animation:softUp .7s cubic-bezier(.22,1,.36,1) both}
+.vis > *{animation:softUp .7s cubic-bezier(.22,1,.36,1) both}
+.vis > :nth-child(2){animation-delay:.08s}.vis > :nth-child(3){animation-delay:.16s}.vis > :nth-child(4){animation-delay:.26s}.vis > :nth-child(5){animation-delay:.36s}.vis > :nth-child(6){animation-delay:.46s}.vis > :nth-child(7){animation-delay:.56s}
+.vis-page > .btn.go{animation-delay:.7s}
+.price-card > :nth-child(2){animation-delay:.08s}.price-card > :nth-child(3){animation-delay:.16s}.price-card > :nth-child(4){animation-delay:.26s}.price-card > :nth-child(5){animation-delay:.4s}.price-card > :nth-child(6){animation-delay:.5s}.price-card > :nth-child(7){animation-delay:.58s}
+.price-card ~ .lite-link{animation:softUp .8s .8s cubic-bezier(.22,1,.36,1) both}
+@keyframes softUp{from{opacity:0;transform:translateY(18px)}}
+@media (prefers-reduced-motion:reduce){.vis > *,.vis-page > *,.price-card > *,.price-card ~ .lite-link{animation:none}}
+/* their person’s name, and the little card it opens */
+.pn-link{all:unset;cursor:pointer;color:#fff;text-decoration:underline;text-decoration-color:var(--pink2);text-decoration-thickness:2px;text-underline-offset:4px}
+.pn-peek{position:fixed;z-index:60;box-sizing:border-box;padding:16px 18px 14px;border-radius:20px;background:#2a1d4d;box-shadow:0 14px 40px rgba(0,0,0,.5),inset 0 0 0 1.5px var(--pink);color:#fef1f8;text-align:left}
+.pn-peek::before{content:"";position:absolute;top:-7px;left:calc(var(--ax) - 7px);width:12px;height:12px;background:#2a1d4d;border-left:1.5px solid var(--pink);border-top:1.5px solid var(--pink);transform:rotate(45deg)}
+.pn-face{display:block;width:72px;height:72px;margin:0 auto 6px;border-radius:50%;overflow:hidden;background:#3a2a66;border:3px solid #f4ec4b}
+.pn-face svg{width:100%;height:100%;display:block}
+.pn-peek b{display:block;text-align:center;font:600 22px/1.2 var(--serif,Georgia,serif);margin-bottom:6px}
+.pn-peek p{margin:8px 0 0;font:400 15px/1.45 var(--sans);color:rgba(254,241,248,.88);text-wrap:pretty}
+.pn-peek small{display:block;margin-bottom:2px;font:700 11px/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#f15fa8}
+/* pinned buttons sit above the song player */
+body.has-mini .yo-foot,body.has-mini .sv-foot{padding-bottom:calc(var(--safe-b) + 44px + 16px)}
+.pn-peek.up::before{top:auto;bottom:-7px;transform:rotate(225deg)}
+.pn-q img{width:100%;height:100%;object-fit:cover;display:block}
+.pn-peek .pn-fill{margin-top:10px;padding-top:10px;border-top:1px solid rgba(254,241,248,.14);color:#ffc2e0}
+
+/* ---------- 0.139: after the $5, Mystic’s thank-you (full screen, once) ---------- */
+.thx{position:fixed;inset:0;z-index:300;background:#000;opacity:0;transition:opacity .45s}
+.thx.on{opacity:1}.thx.out{opacity:0}
+.thx video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.thx-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0) 18%,rgba(0,0,0,0) 62%,rgba(0,0,0,.25))}
+.thx-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(var(--safe-t) + 16px) 18px 0}
+.thx-k{font:italic 400 17px/1.2 var(--serif);color:rgba(255,255,255,.86);text-shadow:0 1px 10px rgba(0,0,0,.6)}
+.thx-k b{font-weight:500;font-style:normal;color:#fff}
+.thx-skip{height:38px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font:500 15px/1 var(--sans)}
+.thx-bar{position:absolute;left:18px;right:18px;top:calc(var(--safe-t) + 64px);height:2px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}
+.thx-bar b{display:block;height:100%;width:0;background:#f4ec4b;box-shadow:0 0 8px #f4ec4b;transition:width .25s linear}
+.thx-snd{position:absolute;left:50%;top:calc(var(--safe-t) + 84px);transform:translateX(-50%);display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 22px;white-space:nowrap;border-radius:999px;border:0;background:linear-gradient(135deg,#f15fa8,#ed248e 60%);color:#fff;font:600 17px/1 var(--sans);box-shadow:var(--pinkglow);animation:breathe-btn 3.2s ease-in-out infinite}
+.thx-snd svg{width:22px;height:22px}
+.thx.ended video{filter:brightness(.3) blur(2px);transition:filter .8s}
+.thx-end{position:absolute;left:0;right:0;bottom:0;padding:90px 20px calc(var(--safe-b) + 18px);background:linear-gradient(rgba(10,8,25,0),rgba(10,8,25,.88) 42%);animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.thx-h{margin:0 0 18px;text-align:center;font:400 30px/1.15 var(--serif);color:#fff;text-wrap:balance}
+.thx-b{display:flex;gap:10px;max-width:520px;margin:0 auto}
+.thx-b .btn.back{border-color:rgba(237,36,142,.7);color:#f15fa8}.thx-b .btn.back svg{width:18px;height:18px}
+.thx-b svg{width:20px;height:20px}
+
+/* ---------- 0.139: the year’s VIP welcome ---------- */
+.vip h1{font-size:38px;line-height:1.08}
+.vip .lede{text-wrap:pretty}
+.vip-fine{margin:12px 0 0;font:600 21px/1.15 var(--hand);color:var(--pink2);transform:rotate(-1.5deg);transform-origin:left}
+.vip-vid{position:relative;margin:20px auto 4px;width:min(100%,232px);aspect-ratio:9/14;border-radius:26px;overflow:hidden;background:#1d1745;box-shadow:0 0 0 1.5px rgba(244,236,75,.55),0 0 0 6px rgba(237,36,142,.18),0 24px 60px -18px rgba(237,36,142,.6)}
+.vip-vid img,.vip-vid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vip-vid img{filter:saturate(.75) brightness(.7)}
+.vv-play{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:rgba(18,15,43,.45);border:1.5px solid rgba(255,255,255,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.vv-play svg{width:24px;height:24px;fill:#fff;margin-left:3px}
+.vv-cap{position:absolute;left:0;right:0;bottom:0;padding:40px 16px 16px;text-align:center;background:linear-gradient(rgba(18,15,43,0),rgba(18,15,43,.9));font:400 15px/1.3 var(--sans);color:var(--soft);letter-spacing:.04em;text-transform:uppercase}
+.vv-cap b{display:block;margin:0 auto 4px;max-width:12em;text-wrap:balance;font:italic 400 21px/1.2 var(--serif);letter-spacing:0;text-transform:none;color:#fff}
+.btn.back.vb,.ix-back.vb{border-color:rgba(237,36,142,.7);color:#f15fa8}
+.vip .field{margin-top:22px}
+.vip-note{margin-top:6px}
+.vrep h1{margin-top:4px}
+.vr-goals{margin:24px 0 0;padding:18px 20px;border-radius:22px;background:rgba(237,36,142,.1);border:1.5px solid rgba(237,36,142,.45)}
+.vr-goals small,.vr-f small{display:block;font:600 13px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--pink2)}
+.vr-goals ol{margin:10px 0 0;padding-left:22px}.vr-goals li{margin:6px 0;font:400 18px/1.4 var(--serif);text-wrap:pretty}
+.vr-card{margin:16px 0 0;padding:18px 20px;border-radius:22px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.vr-card h3{font-size:22px;color:#f4ec4b;margin:0 0 4px}
+.vr-f{margin-top:12px}.vr-f p{margin:4px 0 0;font-size:17px;line-height:1.45;color:var(--soft);text-wrap:pretty}
+.vr-rem{margin:20px 4px 0;padding:0 0 0 16px;border-left:3px solid #f4ec4b;font:italic 400 19px/1.45 var(--serif);color:var(--ink);text-wrap:pretty}
+.vr-meadow{margin:26px 0 0;padding:18px 20px;border-radius:22px;background:linear-gradient(135deg,rgba(244,236,75,.14),rgba(237,36,142,.12));border:1.5px solid rgba(244,236,75,.5)}
+.vr-meadow b{display:block;font:500 19px/1.3 var(--serif);color:#fff}
+.vr-meadow p{margin:6px 0 12px;font-size:16px;line-height:1.45;color:var(--soft);text-wrap:pretty}
+.vr-link{display:inline-flex;align-items:center;gap:6px;font:600 16px/1 var(--sans);color:#f15fa8;text-decoration:none}.vr-link svg{width:18px;height:18px}
+.vr-share{margin:28px 0 0}
+.vr-share h2{font-size:28px;line-height:1.12}
+.vr-share>p{margin:8px 0 0;font-size:16.5px;line-height:1.45;color:var(--soft);text-wrap:pretty}
+.vr-q{display:block;margin:18px 0 0;font:500 17px/1.35 var(--sans);color:var(--ink)}
+.vr-share .field{margin-top:10px}.vr-share .field textarea{min-height:96px}
+.vr-b{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin-top:6px}.vr-b .btn.go{flex:none;height:56px}
+.vr-priv{height:46px;border:0;background:none;font:500 16px/1 var(--sans);color:var(--soft);text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(254,241,248,.35)}
+.thx [hidden]{display:none!important}
+
+/* she’s off screen (the story pages without her in the picture): her tail points out the right edge, flat on top, as if she’s telling it from just out of frame */
+.ix-say .ix-bub.off::after{left:auto!important;right:-35px!important;top:50%!important;bottom:auto!important;margin:-19px 0 0!important;width:40px!important;height:34px!important;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2034%22%3E%3Cpath%20d%3D%22M0%204%20L38%205%20L0%2030%20Z%22%20fill%3D%22%23fef1f8%22/%3E%3Cpath%20d%3D%22M4%204%20L38%205%20L4%2028%22%20fill%3D%22none%22%20stroke%3D%22%230b0820%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") no-repeat 0 0/100% 100%!important}
+.ix-say .ix-bub.off{max-width:calc(100% - 26px);margin-right:26px}
+/* the door question sits lower, off her face: shorter pink choices, closer to Back, Back closer to the bottom */
+.ix-say.door .ix-doors{gap:12px}
+.ix-say.door .ix-doors .ix-rep{padding:15px 22px 16px;min-height:48px}
+.ix-say.door .ix-you{margin-top:12px;margin-bottom:0}
+/* Meet Mystica: more air in the bottom half of the card */
+.pitch-card.bill{padding-bottom:24px}
+.pitch-card.bill .pc-bio{margin-top:20px;padding-top:18px;line-height:1.6}
+.pitch-card.bill .pc-bio .pc-by{margin-bottom:10px}

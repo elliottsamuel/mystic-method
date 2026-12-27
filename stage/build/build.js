@@ -3,30 +3,29 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.79';
-const FN = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';
+const VERSION = '0.144';
+/* Mystica herself (the conversation engine, the shared balance of minutes, her clock, paying and the mic) lives in the
+   shared core, /mystica-core/core.js, the same one the Mystic Method app uses. This page is her full builder flow and its look. */
+const MC = window.MysticaCore;
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const PAY = window.BUILD_PAY || '';                    // the $5 payment link (set in index.html)
 const MLAM = 'https://marketlikeamystic.com/';
-const MINUTES = 3, PAID_MINUTES = 25;   // three for winning Starskip, twenty-five for $5
+const MINUTES = MC.config.freeMinutes, PAID_MINUTES = MC.config.paidMinutes;   // three for winning Starskip, twenty-five for $5
 const KEY = 'mm-build';
 const app = document.getElementById('app');
 const S = Object.assign({ at: 1, a: {}, snap: null, path: null, chat: [], left: 0, won: false, seen: false, paid: false }, JSON.parse(localStorage.getItem(KEY) || '{}'));
 const keep = () => localStorage.setItem(KEY, JSON.stringify(S));
-/* where they came from, first touch only: the campaign and source from the link (?utm_campaign=…&utm_source=…), or the site that sent them */
+MC.balance.attach(S, keep);   // her minutes are the shared balance: the core reads and writes them here, and they’re saved with the rest
+/* where they came from, first touch only: the campaign and source from the link (?utm_campaign=…&utm_source=…), else the app whose in-app browser opened it (TikTok, Instagram, Threads), else the site that sent them */
 if (!S.src) { const u = new URLSearchParams(location.search), r = document.referrer && new URL(document.referrer).hostname;
-  S.src = { c: (u.get('utm_campaign') || '').slice(0, 60), s: (u.get('utm_source') || (r && r !== location.hostname ? r : '') || 'direct').slice(0, 60) }; keep(); }
+  S.src = { c: (u.get('utm_campaign') || '').slice(0, 60), s: (u.get('utm_source') || (/musical_ly|Bytedance|TikTok/i.test(navigator.userAgent) ? 'tiktok' : /Instagram/.test(navigator.userAgent) ? 'instagram' : /Barcelona|Threads/.test(navigator.userAgent) ? 'threads' : '') || (r && r !== location.hostname ? r : '') || 'direct').slice(0, 60) }; keep(); }
 /* a few things about who they are, for their Kit profile (choices they tapped, never their written words) */
 const profile = () => ({ mystica_door: S.a.door === 'have' ? 'Doing more with what I’ve built' : S.a.door === 'new' ? 'Something new I’m dreaming up' : '', mystica_built: S.a.kind || '', campaign: S.src.c, traffic_source: S.src.s });
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const curly = s => String(s ?? '').replace(/(^|[\s(“])'/g, '$1‘').replace(/'/g, '’').replace(/(^|[\s(‘])"/g, '$1“').replace(/"/g, '”');
+const { esc, curly, mmss } = MC;
 const STAR = '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5z" fill="currentColor"/><circle cx="19.5" cy="18.5" r="1.4" fill="currentColor"/></svg>';
 const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-async function ask(mode, extra = {}) {
-  const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode, a: { ...S.a, idea: [S.a.kind, S.a.idea].filter(Boolean).join(': ') }, ...extra }) });
-  const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || r.status); return j;
-}
+const theirs = () => ({ ...S.a, idea: [S.a.kind, S.a.idea].filter(Boolean).join(': ') });
+const ask = (mode, extra = {}) => MC.ask(mode, { a: theirs(), ...extra });
 /* a little tracking, never their words */
 const ev = (name, props = {}) => { try { fetch(`${SB}/rest/v1/app_events`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ visit: S.vid || (S.vid = Math.random().toString(36).slice(2, 12), keep(), S.vid), event: 'build_' + name, props: { ...props, c: S.src?.c || undefined, s: S.src?.s }, version: VERSION, device: /Mobi/.test(navigator.userAgent) ? 'phone' : 'desktop' }) }).catch(() => {}); } catch (e) {} };
 
@@ -36,34 +35,48 @@ const DOOR = { k: 'door', kick: 'Where you’re starting', h: 'What’s calling 
   tiles: [['Doing more with what I’ve built', 'sprout'], ['Something new I’m dreaming up', 'brush']] };
 /* already accomplished, excited to do more: the Market like a Mystic person */
 const QH = [DOOR,
-  { k: 'kind', kick: 'Your work', h: 'What have you <em>built?</em>', tiles: [['A business I run', 'sprout'], ['A creative practice', 'brush'], ['A service people love', 'heart'], ['A product or a brand', 'tool']] },
-  { k: 'idea', kick: 'Your work', h: 'Tell me a little about <em>it.</em>', ph: 'My work is…', need: 'Tell me a little about it, even one line.' },
-  { k: 'pname', kick: 'Who you serve', h: 'Picture one person you love <em>serving.</em>', persona: true, need: 'Give them a name. Any name you like.' },
-  { k: 'who', kick: 'Who you serve', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
+  { k: 'kind', kick: 'Your work', h: 'What have you <em>built?</em>', tiles: [['A business', 'sprout'], ['A creative practice', 'brush'], ['A service', 'heart'], ['A product or brand', 'tool']] },
+  { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['I’m running on empty', 'I’ve outgrown what I built', 'I’m at a turning point', 'I’m on the verge of something big'], ph: 'Where I am…' },
+  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would it be in <em>5 months?</em>', chips: ['I feel energized again', 'I have a new direction I’m excited about', 'I’ve made real progress in a new direction', 'I’ve launched something major'], ph: 'In five months…',
+    by: {   // options that rise from where they said they are, as bold as “anything is possible” (draft words)
+      'I’m running on empty': ['I love my work again, and I’m full of energy', 'It runs on my terms, without burning me out', 'I’m making more while working less', 'I’m thriving and it shows in everything I do'],
+      'I’ve outgrown what I built': ['I’ve stepped into the bigger work I’m meant for', 'I’ve rebuilt it around who I am now', 'I’ve launched my next chapter, and it’s flying', 'My work reaches far more people than ever'],
+      'I’m at a turning point': ['I’ve made the bold move, and it’s paying off', 'I know exactly where I’m going, and I’m on my way', 'I’ve launched something new I’m proud of', 'I’m living the change I’ve been dreaming of'],
+      'I’m on the verge of something big': ['I’ve launched and it’s having a massive impact', 'It’s taken off beyond what I imagined', 'People everywhere are talking about my work', 'I’m leading something that’s changing lives'] } },
+  { k: 'detail', kick: 'Where you’re going', h: '“{g}.” Tell me what that looks like, in <em>detail.</em>', open: true, ph: 'Describe it…', need: 'Describe it in a line or two, any way you like.' },
+  { k: 'feel', kick: 'How it feels', h: 'Picture yourself already there. How does it <em>feel?</em>', reflect: true, ph: 'It feels…' },
+  { k: 'felt', kick: 'How it feels', h: '“{f}.” Say more. What’s it like to be <em>there?</em>', open: true, ph: 'It feels…', need: 'Say it any way you like, a line or two.' },
+  { k: 'why', kick: 'Why now', h: 'Why is now the time for <em>this?</em>', ph: 'Now is the time because…' },
+  { k: 'pname', kick: 'Your ideal customer', h: 'Picture one person you love <em>serving.</em>', persona: 'name', need: 'Give them a name. Any name you like.' },
+  { k: 'pface', kick: 'Your ideal customer', h: 'Now give {n} a <em>face.</em>', persona: 'face' },
+  { k: 'who', kick: 'Your ideal customer', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
   { k: 'want', kick: 'Where they’re going', h: 'What does {n} want <em>most?</em>', ph: '{n} wants…' },
-  { k: 'working', kick: 'Where you are', h: 'What’s working beautifully <em>already?</em>', ph: 'What’s working is…' },
-  { k: 'more', kick: 'What’s next', h: 'What are you excited to do <em>more</em> of?', chips: ['Reach more of the right people', 'Share my story more fully', 'Make my marketing feel like me', 'Create something bigger'], ph: 'I’m excited to…' },
-  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would you be in <em>5 months?</em>', ph: 'In five months…' },
-  { k: 'meaning', kick: 'Why it matters', h: 'What would it mean to you to <em>have this?</em>', ph: 'It would mean…' },
   { k: 'future', kick: 'The future you', h: 'Describe the you who’s already <em>living it.</em>', ph: 'I’m…' },
 ];
 const QN = [DOOR,
   { k: 'kind', kick: 'Your idea', h: 'What’s the idea that won’t stop <em>calling you?</em>',
     tiles: [['An app or a tool', 'tool'], ['A business', 'sprout'], ['A creative project', 'brush'], ['A\u00a0movement', 'heart']] },
   { k: 'idea', kick: 'Your idea', h: 'Which is closest to <em>yours?</em>', ph: 'My idea is…', need: 'Tell me a little about it, even one line.' },
-  { k: 'pname', kick: 'Who it’s for', h: 'Let’s dream up one person you’d love to build this <em>for.</em>', persona: true, need: 'Give them a name. Any name you like.' },
-  { k: 'who', kick: 'Who it’s for', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
-  { k: 'want', kick: 'Where they’re going', h: 'What does {n} want <em>most?</em>', ph: '{n} wants…' },
-  { k: 'offer', kick: 'What you’ll give them', h: 'What will your idea give <em>{n}?</em>', ph: 'It gives {n}…' },
   { k: 'now', kick: 'Where you are', h: 'Where are you with it <em>right now?</em>', chips: ['Just an idea, still in my head', 'I’ve sketched it out', 'I’ve started building it', 'It’s out there, and ready to grow'], ph: 'Where it’s at…' },
-  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would you be with this in <em>5 months?</em>', ph: 'In five months…' },
-  { k: 'meaning', kick: 'Why it matters', h: 'What would it mean to you to <em>have this?</em>', ph: 'It would mean…' },
-  { k: 'future', kick: 'The future you', h: 'Describe the you who’s already <em>living it.</em>', ph: 'I’m…' },
+  { k: 'goal', kick: 'Where you’re going', h: 'If anything were possible, where would it be in <em>5 months?</em>', chips: ['I’ve shaped it into something real', 'I’ve shared it with the first people', 'People are using it and loving it', 'It’s growing beyond what I imagined'], ph: 'In five months…',
+    by: {   // draft words
+      'Just an idea, still in my head': ['It’s real, and the first people are trying it', 'The first people already love it', 'I’ve launched it and it’s working', 'It’s growing faster than I imagined'],
+      'I’ve sketched it out': ['I’ve built it and people are using it', 'My first customers are telling their friends', 'I’ve launched and it’s taking off', 'It’s becoming my main thing'],
+      'I’ve started building it': ['I’ve launched it to the world', 'People are using it and loving it', 'It pays for itself and keeps growing', 'It’s bigger than I ever imagined'],
+      'It’s out there, and ready to grow': ['It’s grown many times over', 'It’s having a massive impact on people’s lives', 'It supports me and a growing team', 'It’s the go-to in its space'] } },
+  { k: 'detail', kick: 'Where you’re going', h: '“{g}.” Tell me what that looks like, in <em>detail.</em>', open: true, ph: 'Describe it…', need: 'Describe it in a line or two, any way you like.' },
+  { k: 'feel', kick: 'How it feels', h: 'Picture yourself already there. How does it <em>feel?</em>', reflect: true, ph: 'It feels…' },
+  { k: 'felt', kick: 'How it feels', h: '“{f}.” Say more. What’s it like to be <em>there?</em>', open: true, ph: 'It feels…', need: 'Say it any way you like, a line or two.' },
+  { k: 'why', kick: 'Why now', h: 'Why is now the time for <em>this?</em>', ph: 'Now is the time because…' },
+  { k: 'pname', kick: 'Your ideal customer', h: 'Let’s dream up one person you’d love to build this <em>for.</em>', persona: 'name', need: 'Give them a name. Any name you like.' },
+  { k: 'pface', kick: 'Your ideal customer', h: 'Now give {n} a <em>face.</em>', persona: 'face' },
+  { k: 'who', kick: 'Your ideal customer', h: 'What’s life like for {n} <em>right now?</em>', ph: '{n} is…' },
+  { k: 'want', kick: 'Where they’re going', h: 'What does {n} want <em>most?</em>', ph: '{n} wants…' },
 ];
 let Q = QN; const syncQ = () => { Q = S.a.door === 'have' ? QH : QN; };
 const STEPS = QN.length;
 /* the imagined person’s name, dropped into the questions about them */
-const nm = t => String(t || '').replace(/\{n\}/g, esc(S.a.pname || 'them'));
+const nm = t => String(t || '').replace(/\{n\}/g, esc(S.a.pname || 'them')).replace(/\{g\}/g, esc(String(S.a.goal || '').replace(/[.!]+$/, ''))).replace(/\{f\}/g, esc(String(S.a.feel || '').replace(/[.!]+$/, '')));
 /* their face: the Meadow’s avatar maker, shared files (/learn/avatar-kit.js and /learn/avatar.js) */
 let pfMods = null; const pfLoad = () => pfMods || (pfMods = Promise.all([import('/learn/avatar-kit.js?v=5'), import('/learn/avatar.js?v=2')]).then(([k, m]) => ({ k, m })));
 const pfDraw = (k, m, x) => m.avatarSvg(k.face(x));
@@ -118,6 +131,8 @@ const song = (() => { let au = null, want = 0, raf = 0, playing = false;
     on: () => playing,
     play() { const a = el(); want = level(); a.play().then(() => { playing = true; fade(want); api.paint(); }).catch(() => { playing = false; api.paint(); }); },
     stop() { playing = false; fade(0, () => el().pause()); api.paint(); },
+    hush() { if (playing) { api.hushed = true; playing = false; fade(0, () => el().pause()); } },
+    unhush() { if (api.hushed) { api.hushed = false; if (S.snd === 'on') api.play(); } },
     duck() { if (playing && Math.abs(level() - want) > .01) { want = level(); fade(want); } },
     paint() { let m = document.querySelector('.mini'); const show = S.snd === 'on' || !!S.sndYes; document.body.classList.toggle('has-mini', show); if (!show) { if (m) m.remove(); return; }
       if (!m) { m = document.createElement('div'); m.className = 'mini'; m.innerHTML = `<button class="mini-pp" type="button" aria-label="Play"><svg class="mi-play" viewBox="0 0 20 20"><path d="M6 4l11 6-11 6z"/></svg><svg class="mi-pause" viewBox="0 0 20 20"><rect x="5" y="4" width="3.6" height="12" rx="1"/><rect x="11.4" y="4" width="3.6" height="12" rx="1"/></svg></button><span class="mini-t"><b>Mystica</b> · Transmissions</span><span class="mini-eq"><i></i><i></i><i></i><i></i></span><i class="mini-bar"><i></i></i>`;
@@ -132,23 +147,30 @@ function fitInk() { requestAnimationFrame(() => app.querySelectorAll('.ix-bub:no
   while (hi - lo > 2) { const m = (lo + hi) >> 1; el.style.width = m + 'px'; if (el.offsetHeight > h0 || el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) lo = m; else hi = m; } el.style.width = hi + 'px'; void el.offsetWidth; el.style.transition = ''; }));
   requestAnimationFrame(tails); }
 /* each tail sits under her mouth: its flat side lines up with the corner of her mouth */
-function tails() { app.querySelectorAll('.ix-bub[data-mouth]').forEach(el => { const r = el.getBoundingClientRect(); if (!r.width) return; const x = +el.dataset.mouth * innerWidth - r.left; el.style.setProperty('--tl', Math.max(14, Math.min(r.width - 46, x)) + 'px'); }); }
+/* data-mouth="mid": halfway between the bubble’s right edge and the middle of the screen. Re-measured whenever a bubble changes size, so it never ends up past the edge */
+const tailRO = 'ResizeObserver' in window ? new ResizeObserver(es => es.forEach(e => tail1(e.target))) : null;
+function tail1(el) { const r = el.getBoundingClientRect(); if (!r.width) return; const m = el.dataset.mouth, x = (m === 'mid' ? (r.right + innerWidth / 2) / 2 - 17 : +m * innerWidth) - r.left; el.style.setProperty('--tl', Math.max(14, Math.min(r.width - 46, x)) + 'px'); }
+function tails() { app.querySelectorAll('.ix-bub[data-mouth]').forEach(el => { tail1(el); if (tailRO && !el._ro) { el._ro = 1; tailRO.observe(el); } }); }
 function render() {
   syncQ(); keep(); requestAnimationFrame(() => { const st = app.querySelector('.step'); if (st) document.documentElement.style.setProperty('--step-top', Math.round(st.getBoundingClientRect().top + scrollY) + 'px'); }); window.scrollTo(0, 0);
-  const onCall = S.won && S.seen && (S.paid ? S.meet !== 'ask' : S.at <= STEPS || !S.rvDone); document.body.classList.toggle('oncall', onCall);
+  const onCall = S.won && S.seen && (vipOn() ? vipTalk() : S.paid ? S.meet !== 'ask' : S.at <= STEPS || !S.rvDone); document.body.classList.toggle('oncall', onCall);
   const v = CALL.querySelector('video'); if (onCall) v.play().catch(() => {}); else v.pause();
   if (!S.won && !S.intro) intro();
   else if (!S.won) game();
   else if (!S.seen) prize();
+  else if (S.eo) snapshot();   // came from the email: the offer page first, whatever state they’re in
+  else if (vipOn()) vip();   // just joined for the year: Mystica’s VIP welcome first
   else if (S.paid && S.meet === 'ask') meet();
   else if (S.paid) paid();
-  else if (S.at <= STEPS) question(S.at - 1);
+  else if (S.at <= STEPS) { question(S.at - 1); if (S.left <= 0) app.insertAdjacentHTML('beforeend', timeUp()); }
+  else if (!S.snap && S.offer) snapshot();   // from the email, on a device without their vision: the offer still shows
   else if (!S.snap) making();
-  else if (!S.rvDone) reveal();
+  else if (!S.rvDone) { S.rvDone = true; ev('reveal_done'); keep(); snapshot(); }
   else snapshot();
   const key = S.paid && S.meet !== 'ask' ? 'paid' : onCall ? 'call' : null;
-  if (key && S.tb !== key && S.left > 0) { S.tb = key; keep(); timeBadge(); }
+  if (key && S.tb !== key && S.left > 0 && !thxDue() && !vipOn()) { S.tb = key; keep(); timeBadge(); }
   typeOn(); runClock(); fitInk(); song.duck(); requestAnimationFrame(() => song.paint());
+  if (thxDue()) thanksVideo();   // just paid $5: Mystic’s thank-you first, once
 }
 /* the time you have, called out as a badge in the middle; you start it yourself, then it settles into the timer */
 function timeBadge() {
@@ -166,7 +188,7 @@ function timeBadge() {
 function welcome() {
   app.innerHTML = top() + `<section class="step hero">
     <div class="bigorb" aria-hidden="true"><b></b></div>
-    <span class="kick">Build like a Mystic</span>
+    <span class="kick">Meet Mystica</span>
     <h1>Got an idea that won’t leave you <em>alone?</em></h1>
     <p class="scrawl">let’s give it room to breathe ↓</p>
     <p class="lede">Five questions with Mystica. Your idea becomes a little constellation: you, the people it’s for, and the line between you. Then your very next step. Free.</p>
@@ -174,18 +196,19 @@ function welcome() {
 }
 
 const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+const canTalk = MC.mic.can;
 /* ---------- first: Mystica tells you a story, comic-book style (draft words: Mystic shapes these) ---------- */
+/* off: she isn’t in the picture, so her balloon’s tail points out the side, as if she’s telling the story from off screen */
 const IX = [
   { img: 'hello', mouth: .57, say: 'Hi. I’m <b>Mystica.</b>', sub: 'I was hoping you’d find your way here.', you: 'Me? Why?' },
-  { img: 'secret', mouth: .48, say: 'Because of who you might be.', sub: 'Let me tell you a secret.', you: 'What is it?', more: 'While I tell you, do you want to hear my song?', song: true },
-  { img: 'stars', mouth: .8, cap: 'A long time ago…', say: 'Some distant stars got curious about Earth.', you: 'Then what happened?', more: 'They came down to see it up close.', you2: 'And then?' },
-  { img: 'squint', mouth: .8, cap: 'They ran into a problem…', say: 'To regular earthlings, their light was blinding.', you: 'What did they say?', side: ['Too much!', 'Too bright!', 'Tone it down!'], you2: 'Oh no. What did they do?' },
-  { img: 'ordinary', mouth: .8, say: 'They dimmed their light to fit in.', you: 'How?', more: 'Did what humans do. Jobs. Bills. Laundry.', you2: 'Sounds familiar…' },
-  { img: 'forgot', mouth: .8, cap: 'Over time…', say: 'Some of them forgot who they really were.', you: 'Did they ever remember?' },
-  { img: 'dream', mouth: .8, say: 'Many around the world are receiving transmissions as we speak.', you: 'Transmissions?', more: 'Like a forgotten dream that keeps calling you.', you2: 'Wait. I know that feeling.' },
+  { img: 'secret', mouth: .53, say: 'Because of who you might be.', sub: 'Let me tell you a secret.', you: 'What is it?', more: 'While I tell you, do you want to hear my song?', song: true },
+  { img: 'stars', off: true, cap: 'A long time ago…', say: 'Some distant stars got curious about Earth.', you: 'Then what happened?', more: 'They came down to see it up close.', you2: 'And then?' },
+  { img: 'squint', off: true, cap: 'They ran into a problem…', say: 'To regular earthlings, their light was blinding.', you: 'What did they say?', side: ['Too much!', 'Too bright!', 'Tone it down!'], you2: 'Oh no. What did they do?' },
+  { img: 'ordinary', off: true, say: 'They dimmed their light to fit in.', you: 'How?', more: 'Did what humans do. Jobs. Bills. Laundry.', you2: 'Sounds familiar…' },
+  { img: 'forgot', off: true, cap: 'Over time…', say: 'Some of them forgot who they really were.', you: 'Did they ever remember?' },
+  { img: 'dream', off: true, say: 'Many around the world are receiving transmissions as we speak.', you: 'Transmissions?', more: 'Like a forgotten dream that keeps calling you.', you2: 'Wait. I know that feeling.' },
   { img: 'you', mouth: .52, say: 'I came to Earth to find the ones who are starting to remember. <b>Like you.</b>', you: 'Me?' },
-  { img: 'you', mouth: .52, door: true, say: 'So tell me. What’s calling you <b>today?</b>' },
+  { img: 'you', mouth: .58, door: true, say: 'So tell me. What’s calling you <b>today?</b>' },
   { img: 'hello', pitch: true },
   { img: 'hello', mouth: .57, play: true },
 ];
@@ -198,18 +221,17 @@ function intro() {
   app.innerHTML = `<section class="ix${p.play ? ' play' : ''}${pv ? ` fx-${ixDir < 0 ? 'back' : FX[i]}` : ''}" data-i="${i}">
     ${pv ? `<div class="ix-prev"><img src="/img/comic/${pv}.webp" alt="" draggable="false"></div>` : ''}<div class="ix-art"><img src="/img/comic/${p.img}.webp" alt="" draggable="false"></div><i class="ix-dots"></i>
     <div class="lake-top ix-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a></div>
-    ${p.play ? `<div class="ix-say play"><p class="ix-bub" data-mouth=".57"><b>Play to earn free minutes.</b><small>Here are 3 stars. Hit the center ring and your first ${MINUTES} minutes with me are free.</small><span class="ix-stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span></p>
-        <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep go" type="button" data-a="ix-play">Let’s play ${ARROW}</button></span></div></div>`
-    : p.pitch ? `<div class="ix-say pitch"><div class="pitch-card"><p class="pc-k">Meet Mystica</p>
-        <h2 class="pc-h">A creative mastermind, created by the <em>Midlife Mystic.</em></h2>
-        <p class="pc-p">Your interdimensional personal assistant. I&nbsp;know all about marketing in ways that are uniquely yours, and bringing more creativity to your&nbsp;work.</p>
-        <p class="pc-k2">Ways to work with me</p><ul class="pc-ways">${WAYS[S.a.door === 'have' ? 'have' : 'new'].map((w, j) => `<li style="--d:${300 + j * 140}ms">${w}</li>`).join('')}</ul>
-        <p class="pc-cred"><img src="/img/mystic-painted.jpg" alt="" width="40" height="40"><span>Mystic used this approach to help build a $1 billion startup, and has taught it at Stanford.</span></p></div>
+    ${p.play ? `<div class="ix-say play"><p class="ix-bub" data-mouth=".57"><b>Before we talk,<br>a little&nbsp;test.</b><small>Starlight remembers its way home. Let’s see if yours&nbsp;does.</small><span class="ix-stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span></p>
+        <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep go" type="button" data-a="ix-play">Show me ${ARROW}</button></span></div></div>`
+    : p.pitch ? `<div class="ix-say pitch"><div class="pitch-card bill">
+        <h2 class="pc-h">Meet <em>Mystica.</em></h2>
+        <p class="pc-sub">A creative genius who sees your brilliance and helps others see it&nbsp;too.</p>
+        <p class="pc-bio"><b class="pc-by">Created by Mystic</b>25 years in marketing and design. A $1B+ exit. 100+&nbsp;patents. Stanford&nbsp;lecturer.</p></div>
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep" type="button" data-a="ix-next">Take me for a spin ${ARROW}</button></span></div></div>`
     : p.door ? `<div class="ix-say ask door"><p class="ix-bub" data-mouth="${p.mouth}">${p.say}</p>
         <div class="ix-doors">${DOOR.tiles.map(([t], j) => `<button class="ix-rep${(S.a.door === 'have') === !j && S.a.door ? ' on' : ''}" type="button" data-a="ix-door" data-door="${j ? 'new' : 'have'}">${t}</button>`).join('')}</div>
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span></span></div></div>`
-    : `<div class="ix-say${p.ask ? ' ask' : ''}">${p.cap ? `<p class="ix-cap">${p.cap}</p>` : ''}<p class="ix-bub"${p.mouth ? ` data-mouth="${p.mouth}"` : ''}>${p.more && S.ib ? p.more : p.say}${p.sub && !(p.more && S.ib) ? `<small>${p.sub}</small>` : ''}</p>${p.side && S.ib ? shouts(p.side, true) : ''}
+    : `<div class="ix-say${p.ask ? ' ask' : ''}">${p.cap ? `<p class="ix-cap">${p.cap}</p>` : ''}<p class="ix-bub${p.off ? ' off' : ''}"${p.mouth ? ` data-mouth="${p.mouth}"` : ''}>${p.more && S.ib ? p.more : p.say}${p.sub && !(p.more && S.ib) ? `<small>${p.sub}</small>` : ''}</p>${p.side && S.ib ? shouts(p.side, true) : ''}
         <div class="ix-you">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : '<span></span>'}<span class="ix-reps">${p.song && S.ib ? `<button class="ix-rep soft" type="button" data-a="song-no">Not now</button><button class="ix-rep" type="button" data-a="song-yes">Yes, play it ♪</button>` : p.ask ? `<button class="ix-rep soft" type="button" data-a="ix-maybe">I’m not sure</button><button class="ix-rep" type="button" data-a="ix-yes">Yes, there is</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${(p.more || p.side) && S.ib ? p.you2 : p.you}</button>`}</span></div></div>`}
   </section>`;
   const nx = IX[i + 1]; if (nx) { const im = new Image(); im.src = `/img/comic/${nx.img}.webp`; }
@@ -247,15 +269,21 @@ function ixGo(d) { if (d < 0 && S.ib) return ixBeat(0); const n = Math.max(0, Ma
    After two learning throws the lake plays its part: a frog, the wind or a fish changes the throw, and each shows a tell first, so you aim for what’s coming ---------- */
 const LOGO = '<span class="lg-from">from</span><img class="lg-av" src="/img/brand-avatar.webp" alt="" width="34" height="34"><span class="lg-w">midlife <i>mystic</i></span>';
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+let gameIn = false;
 function game() {
   app.innerHTML = `<section class="lake">
     <canvas id="pond" aria-hidden="true"></canvas>
     <div class="lake-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a><button class="ix-back lk-back" type="button" data-a="ix-again">${BACK}Back</button></div>
     <div class="lake-words"><p class="lk-play">Play</p><svg class="sk-logo sk-head" viewBox="0 0 320 130" role="img" aria-label="Starskip"><defs><linearGradient id="skg" x1="0" x2="1"><stop offset="0" stop-color="#f4ec4b"/><stop offset=".5" stop-color="#f15fa8"/><stop offset="1" stop-color="#ed248e"/></linearGradient></defs><path d="M282 14 l6 13 14 2 -10 10 2.5 14 -12.5 -7 -12.5 7 2.5 -14 -10 -10 14 -2z" fill="#f4ec4b" stroke="#0b0820" stroke-width="3" stroke-linejoin="round"/><text x="156" y="96" text-anchor="middle" class="sk-word">STARSKIP</text></svg></div>
-    <div class="lk-stars" aria-label="Stars left" hidden></div><div class="lk-tries" aria-hidden="true">3 tries</div><div class="lk-wind" aria-hidden="true"><span>Wind</span><i></i></div><p class="lk-rule"><img class="lk-face" src="/img/mystica-face.webp" alt="Mystica" width="34" height="34"><span>Hit the center ring to win <b>${MINUTES} minutes</b> with me.</span></p><div class="lk-mid" aria-hidden="true">Win ${MINUTES} minutes with Mystica</div>
+    <div class="lk-stars" aria-label="Stars left" hidden></div><div class="lk-tries" aria-hidden="true">3 tries</div><div class="lk-wind" aria-hidden="true"><span>Wind</span><i></i></div><div class="lk-rule" aria-live="polite"><img class="lk-face" src="/img/mystica-face.webp" alt="" width="34" height="34"><div class="lk-txt"><small>Mystica</small><span>Hit the center ring to win <b>${MINUTES}&nbsp;minutes</b> with&nbsp;me.</span></div></div><div class="lk-mid" aria-hidden="true">Win ${MINUTES} minutes with Mystica</div>
     <div class="hint" aria-live="polite"></div>
     <button class="sr" type="button" data-a="throw">Throw the star</button>
   </section>`;
+  if (gameIn) { gameIn = false; const L = app.querySelector('.lake'), A = (sel, kf, o) => app.querySelectorAll(sel).forEach(e => e.animate(kf, { fill: 'backwards', easing: 'cubic-bezier(.3,1.4,.5,1)', ...o }));
+    L.animate([{ clipPath: 'circle(0% at 50% 80%)', filter: 'brightness(1.8)' }, { clipPath: 'circle(140% at 50% 80%)', filter: 'brightness(1)' }], { duration: 950, easing: 'cubic-bezier(.65,0,.25,1)' });
+    A('.lake-words', [{ opacity: 0, transform: 'scale(.55) translateY(20px)' }, { opacity: 1, transform: 'none' }], { duration: 650, delay: 500 });
+    A('#pond, .lk-mid', [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 850, easing: 'ease-out' });
+    A('.lake-top, .hint', [{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 1200, easing: 'ease-out' }); }
   const c = app.querySelector('#pond'), x = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), hint = app.querySelector('.hint');
   // the painted rings: their middle in the picture, mapped through background-size: cover
   const IMG = [1152, 2064], RING = [587, 1025], RX_IMG = 112, RY_IMG = 22;
@@ -272,6 +300,13 @@ function game() {
   size(); place(); paintStars(); addEventListener('resize', () => { size(); place(); });
   const DECAY = .6, rings = [], drops = [], marks = [];
   let st = 'ready', tries = 0, drag = null, fly = null, shake = 0, phase = 'train', windStr = .85, windSide = Math.random() < .5 ? -1 : 1;
+  /* her texts in the corner: a new one pops in after each shot (draft words: Mystic shapes these) */
+  const TXT = { frog: ['Ha! That frog had other plans.', 'Didn’t see that frog coming? Neither did I.'],
+    wind: ['Close! Lean into the wind a little.', 'Missing is just information. Go again.', 'Trust your gut on this one.', 'Feel which way it’s blowing, then let go.'],
+    last: ['Last star. Breathe, then let it fly.', 'One left. You’ve got this.'],
+    again: ['Fresh stars! Take your time.', 'Here we go again. Feel the wind.', 'New stars, new chance. I believe in you.'] };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const text = t => { const r = app.querySelector('.lk-txt span'); if (!r) return; const b = r.parentNode; b.classList.remove('pop'); setTimeout(() => { r.innerHTML = t; void b.offsetWidth; b.classList.add('pop'); }, 220); };
   let sayN = 0;   // one line hands over to the next: the old one eases out before the new one eases in
   const say = (t, cls = '') => { const n = ++sayN, put = () => { if (n !== sayN) return; hint.className = 'hint ' + cls; hint.innerHTML = t; void hint.offsetWidth; hint.classList.add('on'); };
     if (hint.classList.contains('on') && hint.innerHTML !== t) { hint.classList.remove('on'); setTimeout(put, 380); } else put(); };
@@ -437,10 +472,11 @@ function game() {
       say('<b>That’s it!</b> <span>Now for real. No dots this time.</span>', 'gold'); phase = 'frog'; setTimeout(showStars, 700); setTimeout(() => lake.classList.add('playing'), 1400); pickNext(); setTimeout(() => { st = 'ready'; }, 900); return;
     }
     if (ok) { lake.classList.add('winning', 'flash'); setTimeout(() => lake.classList.remove('flash'), 700); say('<b>Right in the middle!</b>', 'gold big'); mid.classList.add('hit'); if (navigator.vibrate) navigator.vibrate([20, 60, 30]);
-      S.won = true; S.skips = 5; S.left = MINUTES * 60; S.cap = S.left; keep(); ev('won', { tries }); setTimeout(badge, 1900); return; }
+      S.won = true; S.skips = 5; MC.balance.grant(MINUTES * 60); ev('won', { tries }); setTimeout(badge, 1900); return; }
     left3--; { const lost = starsEl.children[left3]; if (lost) { const r = lost.getBoundingClientRect(), f = document.createElement('i'); f.className = 'lk-fly'; f.textContent = '★'; f.style.left = r.left + 'px'; f.style.top = r.top + 'px'; document.body.append(f);   // the lost star flies off, so it’s clear
         f.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(-10px,-12px) scale(2.2)', opacity: 1, offset: .2 }, { transform: 'translate(10px,40px) scale(2) rotate(90deg)', opacity: 1, offset: .45 }, { transform: 'translate(60px,240px) scale(1.2) rotate(320deg)', opacity: 0 }], { duration: 1400, easing: 'cubic-bezier(.45,0,.8,.6)' }).onfinish = () => f.remove(); } }
     paintStars(); if (left3 <= 0) { st = 'over'; say(`${off} <span>That was your last star.</span>`); setTimeout(over, 1500); return; }
+    if (left3 === 1) text(pick(TXT.last)); else text(pick(TXT[phase === 'frog' ? 'frog' : 'wind']));
     if (phase === 'frog') { say('<b>Ha. A frog.</b> <span>Life throws things in your path. Allow for the unexpected.</span>'); phase = 'wind'; }
     else { say(`The wind took it. ${off} <span>Aim into it.</span>`); windStr = Math.max(.3, windStr - .15); }   // fair, not impossible: it eases each miss
     pickNext(); setTimeout(() => { st = 'ready'; if (phase === 'wind' && tries === 2) setTimeout(() => say('<span>Feel the wind.</span>'), 1600); }, 700);
@@ -454,7 +490,7 @@ function game() {
       L.querySelectorAll('.lose-st i').forEach((s2, k) => setTimeout(() => s2.classList.add('on'), k * 280));
       setTimeout(() => { L.classList.add('out'); setTimeout(() => { L.remove(); left3 = 0; paintStars();
         [0, 1, 2].forEach(k => setTimeout(() => { left3 = k + 1; paintStars(); const st2 = starsEl.children[k]; st2?.animate([{ transform: 'scale(.2) rotate(-60deg)' }, { transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, k * 260));
-        setTimeout(() => { st = 'ready'; say('<b>3 more stars.</b> <span>Feel the wind.</span>'); }, 900); }, 380); }, 1100); };
+        setTimeout(() => { st = 'ready'; say('<b>3 more stars.</b> <span>Feel the wind.</span>'); }, 900); text(pick(TXT.again)); }, 380); }, 1100); };
   }
   function showStars() { starsEl.hidden = false; left3 = 0; paintStars();
     [0, 1, 2].forEach(k => setTimeout(() => { left3 = k + 1; paintStars(); starsEl.children[k]?.animate([{ transform: 'scale(.2) rotate(-60deg)' }, { transform: 'scale(1.6)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }, k * 220));
@@ -502,45 +538,56 @@ function badge(still) {
 /* words over her picture always sit on a soft dark panel, so they’re easy to read */
 function qPanel() { const sec = app.querySelector('.step'); if (!sec) return; const w = document.createElement('div'); w.className = 'q-panel'; w.append(...sec.childNodes); sec.append(w); }
 function persona(i) {
-  const q = Q[i];
-  app.innerHTML = top(dots(i)) + `<section class="step persona">
-    <button class="q-back" type="button" data-a="back">${BACK}Back</button><h2 class="q-h">${q.h}</h2>
-    <p class="q-sub">${S.a.door === 'have' ? 'Someone you’ve served, or the kind you’d love more of. A name and a face, just for you.' : 'Make them up. A name and a face, and they’ll start to feel real.'}</p>
-    <p class="pf-k">Give them a name</p>
-    <div class="pf-nrow"><label class="field pf-name"><input type="text" maxlength="40" placeholder="Their name" autocomplete="off" enterkeyhint="done" aria-label="Their name" value="${esc(S.a.pname || '')}"></label>
-      <button class="pf-b pf-pick" type="button" data-a="pf-namepick">Pick for me</button></div>
-    <p class="note"></p>
-    <p class="pf-k">And a face</p>
+  const q = Q[i], face = q.persona === 'face';
+  app.innerHTML = top(dots(i)) + `<section class="step persona${face ? ' pf-only' : ''}">
+    <button class="q-back" type="button" data-a="back">${BACK}Back</button><h2 class="q-h">${nm(q.h)}</h2>
+    ${face ? `<p class="q-sub">Roll the dice until they feel right, or change the&nbsp;look.</p>
     <div class="pf"><div class="pf-face" aria-hidden="true">${S.pfSvg || ''}</div>
       <div class="pf-btns"><button class="pf-b" type="button" data-a="pf-shuffle"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg>Surprise me</button>
         <button class="pf-b" type="button" data-a="pf-edit" aria-expanded="false">Change the look</button></div></div>
-    <div class="pf-kit" hidden></div>
+    <div class="pf-kit" hidden></div>`
+    : `<p class="q-sub">${S.a.door === 'have' ? 'Someone you’ve served, or the kind you’d love more of. Start with a name, just for&nbsp;you.' : 'Make them up. Start with a name, and they’ll begin to feel&nbsp;real.'}</p>
+    <p class="pf-k">Give them a name</p>
+    <div class="pf-nrow"><label class="field pf-name"><input type="text" maxlength="40" placeholder="Their name" autocomplete="off" enterkeyhint="done" aria-label="Their name" value="${esc(S.a.pname || '')}"></label>
+      <button class="pf-b pf-pick" type="button" data-a="pf-namepick">Pick for me</button></div>
+    <p class="note"></p>`}
   </section>` + foot('next', false); qPanel();
   const inp = app.querySelector('.pf-name input');
-  inp.addEventListener('input', () => { S.a.pname = inp.value.trim(); app.querySelector('.field').classList.remove('bad'); app.querySelector('.note').classList.remove('on'); keep(); });
+  if (inp) inp.addEventListener('input', () => { S.a.pname = inp.value.trim(); app.querySelector('.field').classList.remove('bad'); app.querySelector('.note').classList.remove('on'); keep(); });
   app.querySelectorAll('.pf-b,.other,.btn').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
   pfLoad().then(({ k, m }) => { if (!S.pface) S.pface = k.shuffle(); pfPaint(); }).catch(() => { app.querySelector('.pf')?.remove(); });
 }
 function pfPaint() { pfLoad().then(({ k, m }) => { S.pfSvg = pfDraw(k, m, S.pface); keep(); const f = app.querySelector('.pf-face'); if (f) f.innerHTML = S.pfSvg; }); }
 let pfCtl = null;
+/* the free minutes ran out mid-questions: she stops here and shows them what she has so far (draft words: Mystic shapes these) */
+function timeUp() { if (!S.tuSeen) { S.tuSeen = true; ev('time_up', { at: S.at }); }
+  return `<div class="tu" role="dialog" aria-label="Time’s up"><div class="tu-card"><img src="/img/mystica-face.webp" alt="" width="64" height="64">
+    <p class="tu-k">Time’s up</p><h2 class="tu-h">That’s our ${MINUTES}&nbsp;minutes.</h2><p class="tu-p">Let me show you what I see so&nbsp;far.</p></div>
+    <div class="tu-btns"><button class="ix-back" type="button" data-a="back">${BACK}Back</button><button class="ix-rep" type="button" data-a="tosofar">Show me ${ARROW}</button></div></div>`; }
 function question(i) {
-  const q = Q[i], v = S.a[q.k] || '', own = S.own === q.k;
+  const q = Q[i]; if (q.open) S.own = q.k; const v = S.a[q.k] || '';
+  if (v && !q.tiles && !q.persona && S.noOwn !== q.k && !(opts(q) || []).includes(v)) S.own = q.k;   // they said it in their own words: show those, not the options
+  const own = S.own === q.k;
   if (q.persona) return persona(i);
   app.innerHTML = top(dots(i)) + `<section class="step${own ? '' : ' nofoot'}">
-    <button class="q-back" type="button" data-a="back">${BACK}Back</button><h2 class="q-h">${nm(q.h)}</h2>
+    <button class="q-back" type="button" data-a="${own && !q.open ? 'own-back' : 'back'}">${BACK}Back</button>${(() => { const rf = q.reflect && S.refl && S.refl[optKey(q)]; return rf ? `${rf.r ? `<p class="q-refl">${esc(rf.r)}</p>` : ''}<h2 class="q-h">${esc(rf.q)}</h2>` : `<h2 class="q-h">${nm(q.h)}</h2>`; })()}
     ${q.tiles ? `<div class="tiles">${q.tiles.map(([t, ic], j) => `<button type="button" class="tile${t === v || (q.k === 'door' && (v === 'have') === t.startsWith('Doing more') && v) ? ' on' : ''}" data-pick="${esc(t)}" style="--d:${j * 70}ms"><i class="tic">${ICON[ic]}</i><b>${t}</b></button>`).join('')}</div>`
-      : `<div class="picks" aria-live="polite">${opts(q) ? picks(q, v) : '<span class="pick-wait" aria-label="Mystica is thinking"><i></i><i></i><i></i></span>'}</div>`}
+      : q.open || own ? '' : `<div class="picks" aria-live="polite">${opts(q) ? picks(q, v) : '<span class="pick-wait" aria-label="Mystica is thinking"><i></i><i></i><i></i></span>'}</div>`}
     <div class="mine"${own ? '' : ' hidden'}>
-      <p class="mine-hint">Tap one above to start from it, or say it all your way.</p>
       ${canTalk ? `<button class="mic" type="button" data-a="mic">${MIC}<span>Say it</span></button>` : ''}
       <label class="field"><textarea rows="3" maxlength="600" placeholder="${canTalk ? 'or type it here' : nm(q.ph)}" aria-label="${esc(q.kick)}">${esc(own ? v : '')}</textarea></label>
       <p class="note"></p></div>
     ${own || q.tiles ? '' : `<button class="other" type="button" data-a="own">Want to say more? Use your own words</button>`}
   </section>` + (own ? foot('next', false) : ''); qPanel();
-  const ta = app.querySelector('textarea');
+  const ta = app.querySelector('textarea'); const grow = () => { ta.closest('.field').classList.toggle('said', ta.value.length > 60); ta.style.height = 'auto'; ta.style.height = Math.max(96, ta.scrollHeight + 2) + 'px';
+    const st = ta.closest('.step'), ft = app.querySelector('.foot'), tp = app.querySelector('.top'); if (!st || !ft) return;   // lift the question only as far as it needs to, so the whole answer shows above Next
+    st.style.setProperty('--lift', '0px'); const need = ta.closest('.field').getBoundingClientRect().bottom + 16 - ft.getBoundingClientRect().top, room = st.firstElementChild.getBoundingClientRect().top - (tp ? tp.getBoundingClientRect().bottom - 30 : 0);
+    st.style.setProperty('--lift', -Math.max(0, Math.min(need, room)) + 'px');
+    const over = need - Math.max(0, room); ta.style.overflowY = over > 0 ? 'auto' : 'hidden'; if (over > 0) ta.style.height = Math.max(96, ta.offsetHeight - over) + 'px'; };   // very long: the box scrolls inside
+  requestAnimationFrame(grow); ta.addEventListener('input', grow);
   ta.addEventListener('input', () => { if (Math.random() < .35) sparkle(ta); app.querySelector('.field').classList.remove('bad'); app.querySelector('.note').classList.remove('on'); });
   app.querySelectorAll('.pick,.tile,.mic,.other,.btn,.q-back').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
-  if (!q.tiles && !opts(q)) loadOpts(i);
+  if (!q.tiles && !q.open && !opts(q)) loadOpts(i);
 }
 const ICON = {
   tool: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 7.5v6M7.5 10.5h6"/></svg>',
@@ -555,46 +602,100 @@ const VOICE = {   // whose voice each answer is in, so the options read right
   goal: 'in their own voice, bold and concrete, as if it already happened',
   working: 'in their own voice, naming something specific that already works in their business or practice, never implying anything is failing',
   more: 'in their own voice, starting with a verb, excited',
+  why: 'in their own voice, honest and personal: why now is the time for this (what’s changed for them, what they’re finally ready for, or what waiting longer would cost them), fitted to what they’ve said so far',
+  deeper: 'in their own voice, the more personal reason underneath their last answer, what they’re really longing for, starting with “Because”',
+  block: 'in their own voice, an honest, common thing in the way (time, money, doubt, energy, not knowing how), said gently',
+  feel: 'each just one or two feeling words, capitalized, no sentence, honestly different from each other, like “Free”, “Proud”, “Calm and clear”, “Alive”',
+  felt: 'in their own voice, what it’s like to be there, present tense, starting with “It feels”',
+  detail: 'in their own voice, vivid and concrete',
+  possible: 'in their own voice, honest evidence from what they’ve already done or who they are, starting with “I know it’s possible because”',
   meaning: 'in their own voice, what having it would mean to them and how it would feel, deeper than money or success, starting with “It would mean…” or “I’d feel…”',
   future: 'in their own voice and the present tense, as the person who already has it: who they are now, how their days feel, starting with “I…”, warm and a little vivid',
 };
 const optKey = q => q.k + '|' + Q.slice(0, Q.indexOf(q)).map(x => S.a[x.k] || '').join('|');
-const opts = q => q.chips || (S.opts && S.opts[optKey(q)]);
+const opts = q => { if (q.k === 'goal' && q.by && q.by[S.a.now]) return q.by[S.a.now]; if (q.k === 'goal' && q.chips) { const n = (Q.find(x => x.k === 'now')?.chips || []).indexOf(S.a.now); if (n > 0) return [q.chips[n], ...q.chips.filter((_, j) => j !== n)]; } return q.chips || (S.opts && S.opts[optKey(q)]); };
 const picks = (q, v) => opts(q).map((o, j) => `<button type="button" class="pick${o === v ? ' on' : ''}" data-pick="${esc(o)}" style="--d:${j * 70}ms">${esc(o)}</button>`).join('');
 async function loadOpts(i) {
   const q = Q[i], key = optKey(q);
   try {
-    const { options } = await ask('nudge', { q: q.k === 'idea' && S.a.door === 'have' ? `Describe the work they’ve already built (they called it “${S.a.kind || 'my work'}”; offer four broad, honestly different kinds, in their own voice, each under 8 words, wide enough that most people with that kind of work see themselves in one: no niches, industries or specific products)` : q.k === 'idea' ? `What kind of ${S.a.kind?.toLowerCase()} is it? (offer four broad, honestly different kinds, in their own voice, each under 8 words, wide enough that most people dreaming of one see themselves in one: no niches, industries or specific products)` : nm(q.h).replace(/<[^>]+>/g, '') + ' (offer four' + (VOICE[q.k] ? '; ' + VOICE[q.k] : '') + ')' });
-    S.opts = S.opts || {}; S.opts[key] = (options || []).slice(0, 4).map(curly); keep();
+    const { options, reflect, ask: pointed } = await ask('nudge', { reflect: !!q.reflect, last: q.reflect && Q[i - 1] ? String(S.a[Q[i - 1].k] || '') : '', q: q.k === 'idea' && S.a.door === 'have' ? `Describe the work they’ve already built (they called it “${S.a.kind || 'my work'}”; offer four broad, honestly different kinds, in their own voice, each under 8 words, wide enough that most people with that kind of work see themselves in one: no niches, industries or specific products)` : q.k === 'idea' ? `What kind of ${S.a.kind?.toLowerCase()} is it? (offer four broad, honestly different kinds, in their own voice, each under 8 words, wide enough that most people dreaming of one see themselves in one: no niches, industries or specific products)` : nm(q.h).replace(/<[^>]+>/g, '') + ' (offer four' + (VOICE[q.k] ? '; ' + VOICE[q.k] : '') + ')' });
+    S.opts = S.opts || {}; S.opts[key] = (options || []).slice(0, 4).map(curly); if (q.reflect && pointed) { S.refl = S.refl || {}; S.refl[key] = { r: curly(reflect || ''), q: curly(pointed) }; } keep();
   } catch (e) { S.own = q.k; }
   if (S.at - 1 === i) { question(i); typeOn(); }
 }
 let rec = null;
+/* while they talk, Mystica keeps them going: three gentle prompts per question, cycling when they pause or tap (draft words) */
+const NUDGE = {   // practical and easy: where they really are today, and a reminder of what they’ve already done (draft words)
+  kind: ['What have you made that you’re proud of?', 'Who pays you for it, or uses it?', 'What do people come to you for?'],
+  now: ['What have you already got going?', 'What takes up most of your week?', 'What’s already working, even a little?'],
+  goal: ['What’s the next win you can almost see?', 'What would you be doing more of?', 'What would you finally stop doing?'],
+  detail: ['What’s the big thing you’ve made happen?', 'Who’s it reaching, and what are they saying?', 'What does a normal day look like for you then?'],
+  feel: ['How do you feel when you wake up?', 'What worry is gone?', 'What do you do to celebrate?'],
+  felt: ['What’s the first thing you do when you wake up?', 'What worry isn’t there anymore?', 'Who’s the first person you tell?'],
+  why: ['What’s changed for you lately?', 'What would waiting another year cost you?', 'What are you finally ready for?'],
+  who: ['How old are they, and what do they do?', 'What’s their biggest headache this week?', 'Where do they look for help?'],
+  want: ['What would they pay to fix?', 'What would they do with more time?', 'What would make them say “finally”?'],
+  future: ['What does your morning look like?', 'What are you known for now?', 'What are people thanking you for?'],
+  idea: ['Who would use it first?', 'What problem does it solve?', 'What have you already tried or sketched?'],
+  _: ['What have you already done toward this?', 'Give me one example from this week.', 'Who’s involved, practically?'] };
+const CHEER = ['Yes!', 'Ooh!', 'Love that', 'Keep going!', 'So good'];
+/* talking: the whole screen listens. Her song hushes, their words appear big as they speak, and one pink button ends it;
+   then the words are tidied (grammar only, never changed in meaning) and land in the field (draft words) */
 function listen() {
-  const b = app.querySelector('.mic'), ta = app.querySelector('textarea');
-  if (rec) { rec.stop(); return; }
-  const R = window.SpeechRecognition || window.webkitSpeechRecognition; rec = new R(); rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = true;
-  const base = ta.value ? ta.value.trim() + ' ' : '';
-  rec.onresult = e => { ta.value = base + [...e.results].map(r => r[0].transcript).join(''); if (Math.random() < .5) sparkle(ta); };
-  rec.onend = () => { rec = null; b.classList.remove('on'); b.lastChild.textContent = 'Say more'; };
-  rec.onerror = () => { rec = null; b.classList.remove('on'); };
-  b.classList.add('on'); b.lastChild.textContent = 'Listening… tap to stop'; rec.start(); ev('mic');
+  const ta = app.querySelector('textarea'); if (!ta || rec) return;
+  const q = Q[S.at - 1]; let said = '', live = '', open = true;
+  song.hush();
+  const ov = document.createElement('div'); ov.className = 'talk';
+  ov.innerHTML = `<div class="talk-top"><button class="q-back talk-x" type="button">${BACK}Back</button><span class="talk-r">${S.tb && S.left > 0 ? `<span class="mins talk-mins${S.left < 60 ? ' low' : ''}">${mmss(S.left)}</span>` : ''}<span class="talk-dot"><i></i>Listening</span></span></div>
+    <p class="talk-q">${nm(q.h).replace(/<\/?em>/g, '')}</p>
+    <div class="talk-mys"><span class="talk-face"><img src="/img/mystica-face.webp" alt="Mystica, listening"></span><button class="talk-bub" type="button" aria-label="Another idea"><span class="talk-nudge"></span><i class="talk-more" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19.4 14.6A7.6 7.6 0 1 1 17.2 6.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M19.6 3.4l-.4 4.8-4.8-.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button></div><div class="talk-words"><p class="talk-txt"><span class="talk-hint">Start talking. I’m&nbsp;listening.</span></p></div>
+    <button class="talk-done" type="button"><i class="talk-stop"></i><span>I’m done talking</span></button>`;
+  document.body.append(ov); requestAnimationFrame(() => ov.classList.add('on'));
+  const txt = ov.querySelector('.talk-txt'), box = ov.querySelector('.talk-words'), face = ov.querySelector('.talk-face'), nudge = ov.querySelector('.talk-nudge');
+  const ideas = NUDGE[q.k] || NUDGE._; let ni = 0, lastSaid = Date.now(), lastNudge = Date.now(), finals = 0;
+  const showNudge = () => { nudge.classList.remove('in'); void nudge.offsetWidth; nudge.textContent = ideas[ni % ideas.length]; nudge.classList.add('in'); lastNudge = Date.now(); };
+  showNudge(); ov.querySelector('.talk-bub').onclick = () => { ni++; showNudge(); ev('mic_nudge'); };
+  const tick = setInterval(() => { if (!document.body.contains(ov)) return clearInterval(tick); const now = Date.now(); if (open && now - lastSaid > 6500 && now - lastNudge > 6500) { ni++; showNudge(); } }, 1000);
+  const react = big => { face.classList.remove('lean'); void face.offsetWidth; face.classList.add('lean');
+    const h = document.createElement('i'); h.className = 'talk-fx'; h.textContent = Math.random() < .5 ? '♥' : '★'; h.style.left = (20 + Math.random() * 40) + 'px'; face.append(h); setTimeout(() => h.remove(), 1400);
+    if (big) { const w = document.createElement('b'); w.className = 'talk-pow'; w.textContent = CHEER[Math.floor(Math.random() * CHEER.length)]; face.append(w); setTimeout(() => w.remove(), 1500); } };
+  const paint = () => { const all = (said + ' ' + live).trim(); if (!all) return;
+    txt.innerHTML = esc(curly(said)) + (live ? ` <span class="talk-live">${esc(curly(live))}</span>` : '');
+    const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80; txt.style.fontSize = Math.max(26, Math.min(48, 48 - all.length / 9)) + 'px'; if (near) box.scrollTop = box.scrollHeight; };
+  const go = () => { const ctl = MC.mic.listen({ lang: 'en-US', keep: true,   // phones stop listening after a pause: keep going until they tap done
+      onResult: e => { live = ''; for (let k = e.resultIndex; k < e.results.length; k++) { const r = e.results[k]; if (r.isFinal) said = (said + ' ' + r[0].transcript).trim(); else live += r[0].transcript; } lastSaid = Date.now(); const f = e.results[e.results.length - 1]; if (f && f.isFinal) { finals++; react(finals % 3 === 0); } else if (Math.random() < .12) react(false); paint(); },
+      onDenied: () => { open = false; close(); } });
+    rec = { stop: () => { ctl.stop(); rec = null; } }; };
+  const close = () => { open = false; if (rec) rec.stop(); ov.classList.remove('on'); setTimeout(() => ov.remove(), 300); song.unhush(); };
+  ov.querySelector('.talk-x').onclick = () => { ev('mic_back'); close(); };
+  ov.querySelector('.talk-done').onclick = async () => {
+    const raw = (said + ' ' + live).trim(); const btn = ov.querySelector('.talk-done'); open = false; if (rec) rec.stop();
+    song.unhush();   // straight away, inside the tap: phones only let the song restart from a tap
+    if (!raw) return close();
+    btn.disabled = true; btn.querySelector('span').textContent = 'Tidying it up…'; ov.querySelector('.talk-dot').classList.add('off');
+    let clean = curly(raw);
+    try { const j = await Promise.race([ask('tidy', { text: raw }), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 6000))]); if (j && j.text) clean = curly(j.text); } catch (_) {}
+    const base = ta.value.trim(); ta.value = (base ? base + ' ' : '') + clean; ta.dispatchEvent(new Event('input')); sparkle(ta);
+    const b = app.querySelector('.mic'); if (b) b.lastChild.textContent = 'Say more';
+    ev('mic_done'); close(); };
+  try { go(); ev('mic'); } catch (_) { close(); }
 }
 function readQ(i) {
   const q = Q[i], ta = app.querySelector('textarea');
+  if (q.persona === 'face') return 'face';
   if (q.persona) { const n = app.querySelector('.pf-name input'); if (n) S.a.pname = n.value.trim(); }
-  else if (ta && S.own === q.k) S.a[q.k] = ta.value.trim();
+  else if (ta && S.own === q.k) S.a[q.k] = curly(ta.value.trim());
   return S.a[q.k] || '';
 }
-function advance(i) { syncQ(); document.activeElement?.blur(); ev('answered', { q: Q[i].k }); if (rec) rec.stop(); S.own = null; S.at++; if (S.at > STEPS) S.snap = null; else { const nq = Q[S.at - 1];
-    if (!nq.tiles && !nq.persona && !opts(nq)) {   // stay here, gently waiting, until her answers are ready: the next screen arrives whole
+function advance(i) { syncQ(); document.activeElement?.blur(); ev('answered', { q: Q[i].k }); if (rec) rec.stop(); S.own = null; S.noOwn = null; S.at++; if (S.at > STEPS) S.snap = null; else { const nq = Q[S.at - 1];
+    if (!nq.tiles && !nq.persona && !nq.open && !opts(nq)) {   // stay here, gently waiting, until her answers are ready: the next screen arrives whole
       app.querySelector('.step')?.classList.add('waiting'); loadOpts(S.at - 1); const at = S.at;
       setTimeout(() => { if (S.at === at && app.querySelector('.step.waiting')) render(); }, 9000); return; } }
   setTimeout(render, 420); }
 
 function making() {
-  app.innerHTML = top() + `<section class="rv"><div class="ix-say"><p class="ix-bub nofit"><span class="making"><span class="mk-t">Give me a moment. I’m putting it all together…</span></span><span class="thinking"><i></i><i></i><i></i></span></p></div></section>`;
-  const lines = ['Give me a moment. I’m putting it all together…', 'Connecting your star to theirs…', 'Finding the heart of it…', 'Looking for your next step…'], p = app.querySelector('.mk-t'); let n = 0;
+  app.innerHTML = top() + `<section class="rv mk"><div class="ix-say"><p class="ix-bub nofit"><span class="making"><span class="mk-t">Give me a moment. I’m putting it all together…</span></span><span class="thinking"><i></i><i></i><i></i></span></p></div></section>`;
+  const lines = ['Give me a moment. I’m putting it all together…', 'Finding why it matters to you…', 'Finding the heart of it…', 'Looking for your next step…'], p = app.querySelector('.mk-t'); let n = 0;
   const tick = setInterval(() => { p.style.opacity = 0; setTimeout(() => { p.textContent = lines[++n % lines.length]; p.style.opacity = 1; }, 400); }, 2400);
   ask('snapshot').then(j => { S.snap = j; S.rv = 0; ev('snapshot'); }).catch(() => { S.snapErr = true; })
     .finally(() => { clearInterval(tick); if (!S.snap) { app.querySelector('.mk-t').innerHTML = 'I couldn’t quite finish that. <button class="help" type="button" data-a="retry">Try again</button>'; app.querySelector('.thinking')?.remove(); return; } render(); });
@@ -604,6 +705,10 @@ const RV = s => [
   { tag: 'Here’s what I’m hearing', say: s.title, sub: s.line, you: 'Yes, that’s it' },
   { tag: 'Where you are', say: s.you?.now, you: 'That’s true' },
   { tag: 'Where you’re going', say: s.you?.next, you: 'Yes. I want that' },
+  { tag: 'Why it matters', say: s.why, you: 'Yes. That’s why' },
+  { tag: 'How it feels', say: s.feel, you: 'Yes. I can feel it' },
+  { tag: 'What’s in the way', say: s.block, you: 'That’s honest' },
+  { tag: 'On the other side', say: s.beyond, you: 'I want that' },
   { tag: S.a.pname ? `Meet ${esc(S.a.pname)}` : 'Who it’s for', say: s.them?.now, you: 'I know them', face: true },
   { tag: 'What they want most', say: s.them?.want, you: 'That’s it exactly' },
   { tag: 'The line between you', say: s.bridge, you: 'Oh. Wow.' },
@@ -611,7 +716,7 @@ const RV = s => [
   { tag: 'Your very next step', say: s.step, you: 'I can do that' },
   { tag: 'The you who’s already there', say: s.future, you: 'That’s who I am' },
   { tag: '', say: s.cheer, you: 'Thank you, Mystica' },
-  { tag: 'Want to keep going?', say: `That’s the first sketch of where you’re going. Give me 25 minutes and we’ll make it vivid, for you and for ${S.a.pname ? esc(S.a.pname) : 'the people you serve'}: where you both are, where you’re going, and how it will feel to get there.`, sub: '25 minutes with me · $5', you: 'Yes, let’s keep going', act: 'pay', alt: 'Not now' },
+  { tag: 'Want to keep going?', say: `That’s the first sketch of where you’re going. Give me 25 minutes and we’ll make it vivid, for you and for ${S.a.pname ? esc(S.a.pname) : 'the people you serve'}: where you both are, where you’re going, and how it will feel to get there.`, sub: '25 minutes with me · $5 · beta price', you: 'Yes, let’s keep going', act: 'pay', alt: 'Not now' },
 ].filter(p => p.say);
 function reveal() {
   const P = RV(S.snap), i = Math.min(S.rv || 0, P.length - 1), p = P[i];
@@ -630,46 +735,110 @@ const snapCard = s => `<article class="snap">
       <svg viewBox="0 0 320 150" aria-hidden="true"><path class="bridge-line" d="M52 92 C 120 10, 200 10, 268 92"/><circle class="pulse" r="5"><animateMotion dur="3.2s" repeatCount="indefinite" path="M52 92 C 120 10, 200 10, 268 92"/></circle>
         <circle cx="52" cy="92" r="16" class="you"/><circle cx="268" cy="92" r="16" class="them"/></svg>
       <section class="pt you"><h3>You</h3><p>${esc(curly(s.you?.now))}</p><p class="to">→ ${esc(curly(s.you?.next))}</p></section>
-      <section class="pt them"><h3>${S.pfSvg ? `<span class="pt-face" aria-hidden="true">${S.pfSvg}</span>` : ''}${S.a.pname ? esc(S.a.pname) : 'Them'}</h3><p>${esc(curly(s.them?.now))}</p><p class="to">→ ${esc(curly(s.them?.want))}</p></section>
+${s.them ? `      <section class="pt them"><h3>${S.pfSvg ? `<span class="pt-face" aria-hidden="true">${S.pfSvg}</span>` : ''}${S.a.pname ? esc(S.a.pname) : 'Them'}</h3><p>${esc(curly(s.them?.now))}</p><p class="to">→ ${esc(curly(s.them?.want))}</p></section>` : `<section class="pt them"><h3>Why</h3><p>${esc(curly(s.why || ''))}</p></section>`}
     </div>
-    <p class="bridge"><span>the line between you</span>${esc(curly(s.bridge))}</p>
+    ${s.bridge ? `<p class="bridge"><span>the line between you</span>${esc(curly(s.bridge))}</p>` : ''}${s.block ? `<p class="bridge"><span>what’s in the way</span>${esc(curly(s.block))}${s.beyond ? ` ${esc(curly(s.beyond))}` : ''}</p>` : ''}
     <div class="next"><i class="tape"></i><h3>your next step</h3><p>${esc(curly(s.step))}</p></div>
+    ${s.why ? `<p class="bridge"><span>why it matters</span>${esc(curly(s.why))}</p>` : ''}${s.feel ? `<p class="bridge"><span>how it will feel</span>${esc(curly(s.feel))}</p>` : ''}
     ${s.future ? `<p class="bridge future"><span>the you who’s already there</span>${esc(curly(s.future))}</p>` : ''}
     <p class="cheer">${esc(curly(s.cheer))} <span>— Mystica</span></p></article>`;
 
 function snapshot() {
-  app.innerHTML = top() + `<section class="step">
-    <details class="snapfold"><summary>See it all on one page</summary>${snapCard(S.snap)}</details>
-    ${S.paidId ? '' : `<article class="price-card"><span class="kick">25 minutes with Mystica</span>
-      <h2>Make it <em>vivid.</em></h2>
-      <p class="pc-price"><b>$5</b><small>once</small></p>
-      <ul class="pc-list"><li>Where you are and where you’re going, in your own&nbsp;words</li><li>Where ${S.a.pname ? esc(S.a.pname) : 'the people you serve'} ${S.a.pname ? 'is' : 'are'} and where they want to&nbsp;be</li><li>How it will feel, for you and for&nbsp;them</li></ul>
+  const v = S.snap || {};
+  if ((S.offer && !S.paidId) || S.eo) {   // the price, once they’ve asked to keep going (or came from the email)
+    app.innerHTML = top() + `<section class="step"><button class="q-back" type="button" data-a="offer-back">${BACK}Back</button>
+    <article class="price-card"><span class="kick">A 25-minute marketing brainstorm</span>
+      <h2>Let’s make it <em>real.</em></h2>
+      <p class="pc-price"><b>$5</b><small>for 25 minutes</small></p>
+      <ul class="pc-list pc-more">
+        <li><details data-k="strategy"${S.openK === 'strategy' ? ' open' : ''}><summary><b>Start building your marketing strategy</b><span>A clear path you can start this&nbsp;week</span></summary>
+          <div class="pc-say"><img src="/img/mystica-face.webp" alt="" width="44" height="44"><p>Great work doesn’t find people on its own. When you truly understand the people you want to reach, what they worry about and hope for, you know what to say and where to say it. I’ll help you get to know them, then turn that into your plan, one step at a&nbsp;time.</p></div></details></li>
+        <li><details data-k="people"${S.openK === 'people' ? ' open' : ''}><summary><b>Understand what <button class="pn-link" type="button" data-a="persona-peek">${S.a.pname ? esc(S.a.pname) : 'your ideal customer'}</button> truly wants</b><span>And how to reach people like&nbsp;them</span></summary>
+          <div class="pc-say"><img src="/img/mystica-face.webp" alt="" width="44" height="44"><p>The best marketers start with people, not products. We’ll picture ${S.a.pname ? esc(S.a.pname) : 'them'} together until you can feel what they feel. Then the right words come&nbsp;easily.</p></div></details></li>
+        <li><details data-k="unstuck"${S.openK === 'unstuck' ? ' open' : ''}><summary><b>Get unstuck, and stay that way</b><span>Your cheerleader on the days it feels&nbsp;hard</span></summary>
+          <div class="pc-say"><img src="/img/mystica-face.webp" alt="" width="44" height="44"><p>I use positive psychology to help you notice what’s already working, turn doubt into your next small step and keep your goals in sight. Think of me as the friend who always believes in you, and helps you believe it&nbsp;too.</p></div></details></li>
+      </ul>
       <button class="btn go" type="button" data-a="pay">Yes, 25 minutes · $5 ${ARROW}</button>
-    </article>`}
-    ${(S.email || S.paidId) ? (S.paidId ? `<button class="btn go wide" type="button" data-a="tomys">Back to Mystica ${ARROW}</button>` : '<p class="int-ok">Saved. It’s on its way to your email.</p>') : `<form class="offer save" novalidate>
-      <svg class="glass" viewBox="0 0 40 60" aria-hidden="true"><path class="frame" d="M6 4h28M6 56h28M9 4c0 14 22 18 22 26S9 42 9 56M31 4c0 14-22 18-22 26s22 12 22 26"/><path class="sandT" d="M12 12h16c-2 6-6 9-8 12-2-3-6-6-8-12z"/><path class="sandB" d="M11 54h18c-2-6-6-8-9-10-3 2-7 4-9 10z"/><line class="drip" x1="20" y1="28" x2="20" y2="46"/></svg>
-      <span class="kick">Keep your snapshot</span>
-      <h2>Save it <em>for later.</em></h2>
-      <ul><li>Your snapshot, saved to your email</li><li>Plus Mystic’s free mini course</li></ul>
-      <label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>
-      <button class="btn year" type="submit">Save my snapshot</button>
-      <small>No password. Unsubscribe anytime.</small>
-    </form>`}
-  </section>` + foot(null);
+      <p class="yo-beta">Beta price until December 31. I’m built on the latest AI models, and <b>voice is coming soon</b> so you can talk with me&nbsp;live.</p>
+      <button class="btn pc-year" type="button" data-a="sheet-open"><span>I want a whole year</span><small>12 live calls with Mystic · beta price</small></button>
+    </article>
+    ${S.email ? `<p class="int-ok">Sent. Your vision is waiting in your inbox for when you’re&nbsp;ready.</p>` : `<button class="lite-link" type="button" data-a="save-open">Not ready yet? Get your vision by email</button>`}
+  </section>` + offerSheet() + (S.email ? '' : `<div class="tk-sheet sv" hidden role="dialog" aria-label="Keep your vision"><div class="tk-in sv-in">
+    <div class="yo-top"><button class="yo-x" type="button" data-a="save-close">${BACK}Back</button></div>
+    <span class="kick">Not ready yet? That’s okay</span>
+    <h2>Keep your vision <em>close.</em></h2>
+    ${S.snap && S.snap.title ? `<div class="sv-card"><img src="/img/mystica-face.webp" alt="" width="40" height="40"><div><small>Your vision</small><b>${esc(curly(S.snap.title))}</b></div></div>` : ''}
+    <ul class="yo-list sv-list">
+      <li><i class="yo-ic">✦</i><div><b>Your vision, saved</b><span>Everything we got clear on today, kept safe in your own private space, just for&nbsp;you.</span></div></li>
+      <li><i class="yo-ic">✉</i><div><b>A link in your inbox</b><span>Open it on any device, whenever you want to feel it&nbsp;again.</span></div></li>
+      <li><i class="yo-ic">♥</i><div><b>Pick up where we left off</b><span>When you’re ready, come back and keep going with&nbsp;me.</span></div></li>
+    </ul>
+    <form class="save sv-form" id="svForm" novalidate><label class="field"><input type="text" name="fname" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" maxlength="40" placeholder="Your first name" aria-label="Your first name"></label>
+      <label class="field"><input type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>
+</form>
+    <p class="sv-small">No spam. Just your vision, and the occasional note from&nbsp;Mystic.</p>
+    <div class="sv-foot"><button class="btn go sv-go" type="submit" form="svForm">Send it to me</button></div>
+  </div></div>`);
+  if (app.querySelector('.save')) app.querySelector('.save').onsubmit = saveSnap; app.querySelectorAll('.sv-go').forEach(b => b.addEventListener('mousedown', e => e.preventDefault())); return; }
+  app.innerHTML = top() + `<section class="step vis-page">${S.left > 0 ? `<button class="q-back" type="button" data-a="back">${BACK}Back</button>` : ''}
+    <article class="vis"><img class="vis-face" src="/img/mystica-face.webp" alt="" width="56" height="56">
+      <span class="kick">Five months from now</span><h2 class="vis-h">${esc(curly(v.title || ''))}</h2>
+      ${Array.isArray(v.points) && v.points.length ? `<ul class="vis-pts">${v.points.slice(0, 3).map(t => `<li>${esc(curly(t))}</li>`).join('')}</ul>` : v.future ? `<p class="vis-big">${esc(curly(v.future))}</p>` : ''}
+      ${v.feel ? `<p class="vis-p vp-feel"><span>How it feels</span>${esc(curly(v.feel))}</p>` : ''}
+      ${v.why ? `<p class="vis-p vp-why"><span>Why it matters</span>${esc(curly(v.why))}</p>` : ''}
+      ${v.cheer ? `<p class="vis-cheer">${esc(curly(v.cheer))} <span>— Mystica</span></p>` : ''}
+    </article>
+    ${S.paidId ? `<button class="btn go wide" type="button" data-a="tomys">Back to Mystica ${ARROW}</button>` : `<button class="btn go wide" type="button" data-a="offer">Keep going with me ${ARROW}</button>`}
+  </section>`;
   if (app.querySelector('.save')) app.querySelector('.save').onsubmit = saveSnap;
-  app.querySelectorAll('.save .btn').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+  app.querySelectorAll('.save .btn,.sv-go').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
   ev('offer_seen');
 }
 async function saveSnap(e) {
-  e.preventDefault(); const f = e.target, inp = f.querySelector('input'), note = f.querySelector('.note'), v = inp.value.trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { const fl = f.querySelector('.field'); fl.classList.remove('bad'); void fl.offsetWidth; fl.classList.add('bad'); note.textContent = 'That email doesn’t look quite right.'; note.classList.add('on'); return; }
-  const btn = f.querySelector('.btn.go'); btn.disabled = true; btn.textContent = 'One moment…';
-  const d = new FormData(); d.append('email_address', v); d.append('fields[signup_source]', 'mm_build'); Object.entries(profile()).forEach(([k, x]) => x && d.append(`fields[${k}]`, x)); const url = 'https://app.kit.com/forms/10309781/subscriptions';
+  e.preventDefault(); const f = e.target, inp = f.querySelector('input[type=email]'), note = f.querySelector('.note'), v = inp.value.trim(), fn = (f.querySelector('input[name=fname]')?.value || '').trim().slice(0, 40);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { const fl = inp.closest('.field'); fl.classList.remove('bad'); void fl.offsetWidth; fl.classList.add('bad'); note.textContent = 'That email doesn’t look quite right.'; note.classList.add('on'); return; }
+  const btn = document.querySelector(`button[form="${f.id}"]`) || f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'One moment…';
+  const d = new FormData(); d.append('email_address', v); if (fn) { d.append('first_name', fn); S.fname = fn; } d.append('fields[signup_source]', 'mm_build'); Object.entries(profile()).forEach(([k, x]) => x && d.append(`fields[${k}]`, x)); const url = 'https://app.kit.com/forms/10309781/subscriptions';
   fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, body: d }).catch(() => fetch(url, { method: 'POST', mode: 'no-cors', body: d })).catch(() => {});
   fetch(`${SB}/rest/v1/build_snapshots`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ email: v, snapshot: S.snap }) }).catch(() => {});
+  try { S.keptIn = (await keepTo('report', v)) === 'in'; } catch (err) { btn.disabled = false; btn.textContent = 'Send it to me'; note.textContent = 'That didn’t go through. Try again in a moment?'; note.classList.add('on'); return; }
+  sendVision(v, fn);
+  // they asked for their vision by email: it travels to Kit so the email can show it (tag: Mystica vision saved)
   document.activeElement?.blur(); S.email = v; ev('snapshot_saved'); render();
 }
 
+/* the price page’s three parts open and close smoothly: her bubble glides down, rather than snapping open */
+function slideDetails(d) {
+  const say = d.querySelector('.pc-say'); if (!say || d._busy) return; d._busy = 1;
+  const ease = 'cubic-bezier(.22,1,.36,1)', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!d.open) { d.open = true; ev('offer_open', { k: d.dataset.k }); const h = say.offsetHeight;
+    const an = say.animate(calm ? [{ opacity: 0 }, { opacity: 1 }] : [{ height: '0px', opacity: 0, transform: 'translateY(-8px)' }, { height: h + 'px', opacity: 1, transform: 'none' }], { duration: calm ? 200 : 480, easing: ease });
+    an.onfinish = () => { d._busy = 0; }; }
+  else { const h = say.offsetHeight;
+    const an = say.animate(calm ? [{ opacity: 1 }, { opacity: 0 }] : [{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], { duration: calm ? 160 : 320, easing: ease });
+    an.onfinish = () => { d.open = false; d._busy = 0; }; }
+}
+/* the beta price countdown on the year sheet */
+setInterval(() => document.querySelectorAll('[data-until]').forEach(el => { const ms = new Date(el.dataset.until) - Date.now(), w = el.closest('.yo-clock'); if (!w) return;
+  if (ms <= 0) { w.hidden = true; return; } w.hidden = false; const t = Math.floor(ms / 1000), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), x = t % 60;
+  el.textContent = (d ? d + (d > 1 ? ' days ' : ' day ') : '') + [h, m, x].map(n => String(n).padStart(2, '0')).join(':'); }), 1000);
+/* tap their person’s name: a small card grows from it, with the face they made and what they said about them */
+function personaPeek(btn) {
+  const old = document.querySelector('.pn-peek'); if (old) { closePeek(old); if (old._for === btn) return; }
+  const c = document.createElement('div'); c.className = 'pn-peek'; c._for = btn; c.setAttribute('role', 'dialog');
+  const nm0 = S.a.pname, gap = !S.a.who || !S.a.want;   // draft words
+  c.innerHTML = nm0 ? `${S.pfSvg ? `<span class="pn-face">${S.pfSvg}</span>` : ''}<b>${esc(nm0)}</b>${S.a.who ? `<p><small>Life right now</small>${esc(curly(S.a.who))}</p>` : ''}${S.a.want ? `<p><small>What they want most</small>${esc(curly(S.a.want))}</p>` : ''}${gap ? `<p class="pn-fill">We’ll fill in the rest of ${esc(nm0)}’s story together in your 25-minute marketing brainstorm with&nbsp;Mystica.</p>` : ''}`
+    : `<span class="pn-face pn-q"><img src="/img/mystica-face.webp" alt=""></span><b>Your ideal customer</b><p>The one person your work is really for. In a 25-minute marketing brainstorm, Mystica helps you picture them clearly: their life, their worries and what they want most.</p><p>Then you’ll know how to create marketing that reaches them, on social media, by email, on your website, by word of mouth or wherever they already&nbsp;are.</p>`;
+  document.body.append(c); const r = btn.getBoundingClientRect(), w = Math.min(300, innerWidth - 32), x = Math.max(16, Math.min(innerWidth - w - 16, r.left + r.width / 2 - w / 2));
+  c.style.width = w + 'px'; c.style.left = x + 'px'; c.style.setProperty('--ax', (r.left + r.width / 2 - x) + 'px');
+  const h = c.offsetHeight, up = r.bottom + 10 + h > innerHeight - 70 && r.top - 10 - h > 10; c.classList.toggle('up', up);   // opens above the name when there’s no room below
+  c.style.top = (up ? r.top - 10 - h : r.bottom + 10) + 'px'; c.style.transformOrigin = `${r.left + r.width / 2 - x}px ${up ? '100%' : '0'}`;
+  c.animate([{ opacity: 0, transform: 'scale(.6) translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+  const off = () => closePeek(c); addEventListener('scroll', off, { once: true, passive: true }); ev('persona_peek');
+}
+function closePeek(c) { if (c._closing) return; c._closing = 1; c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.7)' }], { duration: 180, easing: 'ease-in' }).onfinish = () => c.remove(); }
+function sendVision(v, fn = S.fname || '') { const sn = S.snap || {}; if (!sn.title && !sn.feel) return;
+  interest(v, 'vision', { first_name: fn, mystica_vision_title: curly(sn.title || ''), mystica_vision_points: (Array.isArray(sn.points) ? sn.points.slice(0, 3) : sn.future ? [sn.future] : []).map(curly).join(' · '), mystica_vision_feel: curly(sn.feel || ''), mystica_vision_why: curly(sn.why || '') }); }
 /* ---------- after the email: who’s behind Mystica, and Market like a Mystic (draft: Mystic shapes these words) ---------- */
 function meet() {
   app.innerHTML = top() + `<section class="step meet">
@@ -685,31 +854,83 @@ function meet() {
   ev('meet_seen');
 }
 /* they’d like to hear more: opt them in on Kit with the MLAM call interest tag */
-const interest = (email, what) => fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'interest', email, what, fields: profile() }) }).then(r => r.ok).catch(() => false);
+const interest = (email, what, more) => MC.post('interest', { email, what, fields: { ...profile(), ...(more || {}) } }).then(r => r.ok).catch(() => false);
 function meetAnswer(yes) {
   if (yes && S.email) interest(S.email);
   ev(yes ? 'meet_yes' : 'meet_no'); S.meet = yes ? 'yes' : 'no'; render();
 }
 
 /* ---------- paid: five minutes with Mystica ---------- */
-let clock = 0, lastAct = Date.now(), busy = false;
-const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+let busy = false;
 /* the 25 minutes: step 1 until their destination is vivid, then step 2 as play (ways it could happen if anything were possible).
    Along the way: a quick “is this helping?”, and once they’re dreaming up ways, the year with Mystica. (Draft words for Mystic to change.) */
-const SUBSTACK = window.BUILD_SUBSTACK || '';
-const fbSave = (kind, rating, body) => fetch(`${SB}/rest/v1/build_feedback`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-  body: JSON.stringify({ visit: S.vid, kind, rating, body: body || null, campaign: S.src?.c || null, source: S.src?.s || null, paid: !!S.paidId }) }).catch(() => {});
-function offerSheet() {
-  return `<div class="tk-sheet" hidden><div class="tk-in year-offer"><span class="kick">A year with Mystica</span>
-    <h2>Keep dreaming <em>with me.</em></h2>
-    <p class="yo-was">Time with me is <b>$100 an hour</b>.</p>
-    <p class="pc-price"><b>$500</b><small>for a whole year</small></p>
-    <ul class="pc-list"><li><b>5 hours with me every month</b>, for a year</li><li>I remember your work, your people and your path</li><li>Includes <b>the Mystic Method</b>, the program for building a marketing strategy for your&nbsp;business</li></ul>
-    ${S.mys === 'yes' ? '<p class="int-ok">Your spot is saved. Mystic will let you know the moment doors open in January.</p>'
-      : `${S.email ? '' : '<label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label><p class="note"></p>'}
-         <button class="btn go" type="button" data-a="year-spot">Save my spot · opens January ${ARROW}</button>`}
-    ${SUBSTACK ? `<a class="btn year" href="${SUBSTACK}" target="_blank" rel="noopener" data-ev="substack">Not yet? Follow along free on Substack</a>` : ''}
+const SUBSTACK = window.BUILD_SUBSTACK || '', YEAR = window.BUILD_YEAR || '';
+/* their Mystic Meadow account: the same sign-in as the Meadow (same site, same saved session). Their strategy and paused minutes live there. */
+const sbc = window.supabase ? window.supabase.createClient(SB, SB_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } }) : null;
+async function keepTo(kind, email) {
+  S.email = email; S.vid = S.vid || Math.random().toString(36).slice(2, 12); S.savedAt = Date.now(); keep();
+  const r = await MC.post(kind === 'report' ? 'strategy' : 'save', { email, visit: S.vid, a: theirs(), snapshot: S.snap, messages: S.chat, commit: S.commit || '', session: S });
+  if (!r.ok) throw new Error('save');
+  if (S.acct && S.acct.toLowerCase() === email.toLowerCase()) return 'in';
+  if (!sbc) throw new Error('auth');
+  const to = kind === 'report' ? location.origin + '/learn/?for=strategy' : location.origin + location.pathname + '?resume=1';
+  const { error } = await sbc.auth.signInWithOtp({ email, options: { emailRedirectTo: to } }); if (error) throw error;
+  return 'sent';
+}
+/* a thank-you for feedback: 5 more minutes with Mystica, once */
+function bonus() { if (!MC.balance.bonus()) return false; S.bonusNote = true; ev('bonus'); keep(); return true; }
+/* they can buy several 25-minute sessions at once: the Stripe webhook records how many, and the rest of the minutes are added here */
+function checkQty() { MC.balance.checkQty(q => { if (q > 1) ev('paid_qty', { q }); render(); runClock(); }); }
+function keepSheet(kind) {
+  const rp = kind === 'report';
+  return `<div class="tk-sheet ks-${kind}" hidden><div class="tk-in year-offer">
+    <span class="kick">${rp ? 'Your marketing strategy' : 'Pause and save'}</span>
+    <h2>${rp ? 'Part 1, <em>in your words.</em>' : 'Pick up <em>any time.</em>'}</h2>
+    <p class="yo-was">${rp ? 'I’ll write up what we got clear on, in the five steps of the Mystic Method. It will be waiting for you in your own private space, with a link in your&nbsp;email.' : 'I’ll keep your minutes and our conversation saved for you, so you can come back on any&nbsp;device.'}</p>
+    <div class="ks-body">${S.acct ? '' : `<label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email" value="${esc(S.email || '')}"></label>`}<p class="note"></p>
+      <button class="btn go" type="button" data-a="keep-go" data-k="${kind}">${rp ? 'Send it to me' : 'Save and send my link'} ${ARROW}</button></div>
     <button class="btn back" type="button" data-a="sheet-close">${BACK}Back to Mystica</button></div></div>`;
+}
+const fbSave = (kind, rating, body, more = {}) => fetch(`${SB}/rest/v1/build_feedback`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+  body: JSON.stringify({ visit: S.vid, kind, rating, body: body || null, campaign: S.src?.c || null, source: S.src?.s || null, paid: !!S.paidId, ...more }) }).catch(() => {});
+function offerSheet() {   // draft words: Mystic shapes these
+  const IC = { time: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>', call: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10.5l5-3v9l-5-3"/></svg>',
+    mind: '<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>', book: '<svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/></svg>',
+    spark: '<svg viewBox="0 0 24 24"><path d="M12 3l2 6.5L20.5 12 14 14l-2 7-2-7-6.5-2L10 9.5z"/></svg>' };
+  const row = (ic, h, p, extra = '') => `<li><i class="yo-ic">${IC[ic]}</i><div><b>${h}</b><span>${p}</span>${extra}</div></li>`;
+  return `<div class="tk-sheet yr" hidden role="dialog" aria-label="A year with Mystica"><div class="tk-in year-offer">
+    <div class="yo-top"><button class="yo-x" type="button" data-a="sheet-close" aria-label="Close">${BACK}Back</button></div>
+    <span class="kick yo-k">Beta price<br>until December&nbsp;31</span>
+    <div class="yo-us"><img src="/img/mystica-face.webp" alt="Mystica" width="64" height="64"><img src="/img/mystic.jpg" alt="Mystic" width="64" height="64"></div>
+    <h2>All of 2027, <em>with us on your&nbsp;side.</em></h2>
+    <p class="yo-clock" hidden>Beta price ends in<br><b data-until="2027-01-01T00:00:00"></b></p>
+    <div class="yo-deal"><p class="yo-then">From January<b><s>$500</s><small>a month</small></b></p><p class="yo-now">Join in beta<b>$500<small>the whole year</small></b></p></div>
+    <p class="yo-math">That’s about <b>$42 a month</b> for a coach built on the same marketing and product design expertise behind a $1B+ acquisition and campaigns for the world’s biggest&nbsp;brands.</p>
+    <ul class="yo-list">
+      ${row('time', 'Over an hour with me every week', '5 hours a month, every&nbsp;month.')}
+      ${row('call', '12 live group calls with Mystic', 'One every month. Bring your questions, workshop ideas and work through challenges in your business, with a mind behind 100+ patents and 25 years of marketing and design&nbsp;expertise.', '<button class="yo-who" type="button" data-a="mystic-open"><img src="/img/mystic.jpg" alt="" width="28" height="28">Who’s Mystic?</button>')}
+      ${row('mind', 'I remember everything', 'Your work, your people and your path, so we always pick up where we left&nbsp;off.')}
+      ${row('book', 'The Mystic Method course', 'Step-by-step lessons where you build the marketing strategy for your business, the way Mystic&nbsp;does.')}
+      ${row('spark', 'I only get better from here', 'Smarter every week, and soon you’ll be able to talk with me out loud. Everything new is yours, all&nbsp;year.')}
+    </ul>
+    ${S.year ? '<p class="int-ok">You’re in. Welcome to your year with me.</p>' : `
+    <div class="yo-later"><p class="yo-later-h">Not ready to decide?</p>
+      ${S.mys === 'yes' ? '<p class="int-ok">Sent. It’s on its way to your&nbsp;inbox.</p>'
+        : `<p class="yo-later-p">Leave your email and I’ll send you everything we’ve talked about so far, so it’s there whenever you’re&nbsp;ready.</p>
+        <div class="yo-later-f">${S.email ? '' : '<label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label>'}
+        <button class="btn back" type="button" data-a="year-spot">Send it to me</button></div><p class="note"></p>`}</div>`}
+    <button class="btn year yo-bk" type="button" data-a="pay">Start with your marketing plan · $5</button>
+    ${!S.year && YEAR ? `<div class="yo-foot"><button class="btn go" type="button" data-a="year-buy">Get my year · $500 ${ARROW}</button></div>` : ''}</div></div>
+  <div class="tk-sheet mm" hidden role="dialog" aria-label="Meet Mystic"><div class="tk-in mm-in">
+    <div class="yo-top"><button class="yo-x" type="button" data-a="mystic-close" aria-label="Back">${BACK}Back</button></div>
+    <img class="mm-photo" src="/img/mystic.jpg" alt="Mystic" width="443" height="614">
+    <span class="kick">The human behind Mystica</span>
+    <h2>Hi, I’m <em>Mystic.</em></h2>
+    <p class="mm-p">Maybe you found my videos on Instagram, TikTok or Threads. Mystica is how I help more people than I ever could on my&nbsp;own.</p>
+    <ul class="mm-facts"><li><b>25 years</b> in marketing and design</li><li><b>$1B+</b> exit</li><li><b>100+</b> patents</li><li><b>Stanford</b> lecturer</li></ul>
+    <p class="mm-p">I built Mystica to help you get clear on where you’re going and who you’re doing it for. And every month I host a group call to help you get the clarity and the confidence you need to keep building whatever you’re building. I can’t wait to hear more about&nbsp;it.</p>
+    <p class="mm-sig">— Mystic</p>
+    <div class="yo-foot"><button class="btn go" type="button" data-a="mystic-close">Let’s work together ${ARROW}</button></div></div></div>`;
 }
 function paid() {
   const out = S.left <= 0, last = [...S.chat].reverse().find(m => m.role === 'assistant'), said = S.chat.filter(m => m.role === 'assistant').length;
@@ -717,11 +938,23 @@ function paid() {
   let cap = S.stage === 'ways' ? 'Ways it could happen' : 'Mystica', bub = null, reps = '', extra = '';
   if (out) {
     cap = 'That’s our time, for now';
-    bub = S.stage === 'ways' ? 'Look at you, dreaming up ways. Keep that muscle strong. Want to keep going with me this year?' : 'I loved getting clear on this with you. Want to keep going with me this year?';
-    reps = rep('data-a="sheet-open"', 'Tell me about a year with you');
-    extra = S.fbEnd ? '<p class="fb-ok">Thank you. That helps Mystic make me better.</p>' : `<div class="fb"><p>How helpful were these 25 minutes?</p><div class="fb-b"><button type="button" data-fb="end:very">Very</button><button type="button" data-fb="end:somewhat">Somewhat</button><button type="button" data-fb="end:not">Not really</button></div></div>`;
+    const end = S.endStep || 'share';
+    if (end === 'share') { cap = 'Before we go'; bub = 'What was especially meaningful for you today? I’d love for Mystic to hear it.'; reps = '';
+      extra = `<div class="fb end"><p>Anything you’d like to share with Mystic about what you got out of this?</p><label class="field"><textarea rows="2" maxlength="1500" placeholder="In your own words" aria-label="What you got out of this"></textarea></label>
+        <label class="fb-chk"><input type="checkbox"> Mystic may share my words as a testimonial</label><label class="field fb-name"><input type="text" autocomplete="given-name" placeholder="Your first name (for the testimonial)" aria-label="Your first name"></label>
+        ${S.bonus || !S.paidId ? '' : '<p class="fb-gift">As a thank you, I’ll add 5 bonus minutes.</p>'}<p class="note"></p>
+        <div class="fb-b"><button type="button" data-a="end-skip" data-k="share">Skip</button><button type="button" class="on" data-a="end-share">Share</button></div></div>`; }
+    else if (end === 'commit') { cap = 'Going forward'; bub = 'And what will you commit to, going forward?'; reps = '';
+      extra = `<div class="fb end"><label class="field"><textarea rows="3" maxlength="800" placeholder="I commit to…" aria-label="What you commit to"></textarea></label><p class="note"></p>
+        <div class="fb-b"><button type="button" data-a="end-skip" data-k="commit">Skip</button><button type="button" class="on" data-a="end-commit">I commit</button></div></div>`; }
+    else if (!S.rep) { bub = 'I loved getting clear on this with you. Would you like a report of the parts of your marketing strategy we talked through?'; reps = rep('data-a="report-open"', 'Yes, show me my strategy') + rep('data-a="sheet-open"', 'Tell me about a year with you'); }
+    else { bub = S.stage === 'ways' ? 'Look at you, dreaming up ways. Keep that muscle strong. Want to keep going with me this year?' : 'Your strategy is saved and waiting for you. Want to keep going with me this year?';
+      reps = rep('data-a="sheet-open"', 'Tell me about a year with you'); }
+    if (end !== 'share' && end !== 'commit') extra = S.fbEnd ? '<p class="fb-ok">Thank you. That helps Mystic make me better.</p>' : `<div class="fb"><p>How helpful were these 25 minutes?</p><div class="fb-b"><button type="button" data-fb="end:very">Very</button><button type="button" data-fb="end:somewhat">Somewhat</button><button type="button" data-fb="end:not">Not really</button></div></div>`;
+  } else if (S.welc && !busy) {   // her welcome, right after Mystic’s thank-you
+    bub = S.thxHow === 'skip' ? WELC.skip : WELC.saw; reps = rep('data-a="welc-go"', 'Yes, let’s begin');
   } else if (last && !busy) {
-    bub = last.text; reps = (S.topts || []).slice(0, 3).map(o => rep(`data-opt="${esc(curly(o))}"`, o, true)).join('');
+    bub = last.text; if (S.bonusNote) cap = 'Thank you · 5 bonus minutes, on me'; reps = (S.topts || []).slice(0, 3).map(o => rep(`data-opt="${esc(curly(o))}"`, o, true)).join('');
     if (S.stage === 'ways' && (S.nWays || 0) >= 3) reps += rep('data-a="sheet-open"', 'Keep going with me all year');
     if (said >= 4 && !S.fbMid) extra = `<div class="fb"><p>Is this helping?</p><div class="fb-b"><button type="button" data-fb="mid:yes">Yes</button><button type="button" data-fb="mid:not">Not yet</button></div></div>`;
   }
@@ -731,32 +964,175 @@ function paid() {
       ${reps ? `<div class="tk-reps">${reps}</div>` : ''}
       ${!out ? `<div class="ask-row"><label class="field"><textarea rows="1" maxlength="800" placeholder="Or tell me in your own words" aria-label="Talk to Mystica"></textarea></label><button class="send" type="button" data-a="send" aria-label="Send">${ARROW}</button></div>` : ''}
       ${extra}
-      <div class="ix-you"><button class="ix-back" type="button" data-a="tosnap">${BACK}My snapshot</button><span class="ver">${VERSION}</span></div>
-    </div></section>` + offerSheet();
+      <div class="ix-you"><button class="ix-back" type="button" data-a="tosnap">${BACK}My snapshot</button>${S.vip && !S.vip.done && S.vip.later ? '<button class="ix-back vb" type="button" data-a="vip-resume">My welcome</button>' : ''}${out ? '' : '<button class="ix-back" type="button" data-a="pause-open">Pause and save</button>'}<span class="ver">${VERSION}</span></div>
+    </div></section>` + offerSheet() + keepSheet('report') + (out ? '' : keepSheet('pause'));
   app.querySelectorAll('.send,.ix-rep').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
-  if (!out && !last && !busy) send('I’m back. Let’s keep getting clear.', true);
+  if (!out && !last && !busy && !S.welc && !thxDue()) send('I’m back. Let’s keep getting clear.', true);
 }
 /* the minutes run while they’re answering or talking with Mystica (never while she’s writing their snapshot) */
-function runClock() { clearInterval(clock); if (S.won && S.seen && S.left > 0 && (S.paid || S.at <= STEPS || !S.rvDone) && S.tb && S.tbGo === S.tb) clock = setInterval(tickClock, 1000); }
-/* the minutes count while they’re here and engaged (or Mystica is answering); they rest when the page is away or idle */
-function tickClock() {
-  if (document.hidden || (!busy && Date.now() - lastAct > 45000)) return;
-  S.left = Math.max(0, S.left - 1); keep();
-  const el = app.querySelector('.mins'); if (el) { el.textContent = S.left > 0 ? mmss(S.left) : 'Time’s up'; el.classList.toggle('low', S.left < 60); }
-  if (S.left <= 0 && !busy) { clearInterval(clock); ev('minutes_out', { paid: !!S.paidId }); if (S.paid) render(); }
-}
-['pointerdown', 'keydown', 'scroll'].forEach(e => addEventListener(e, () => lastAct = Date.now(), { passive: true }));
+/* the minutes count while they’re here and engaged (or Mystica is answering); they rest when the page is away or idle (the clock is the core’s) */
+function runClock() { if (S.won && S.seen && S.left > 0 && !vipOn() && !thxDue() && (S.paid || S.at <= STEPS || !S.rvDone) && S.tb && S.tbGo === S.tb) MC.clock.run('build', { idleMs: 45000, busy: () => busy,
+    paint: left => document.querySelectorAll('.mins').forEach(el => { el.textContent = left > 0 ? mmss(left) : 'Time’s up'; el.classList.toggle('low', left < 60); }),
+    out: () => { ev('minutes_out', { paid: !!S.paidId }); if (S.paid || S.at <= STEPS || (S.snap && !S.rvDone)) render(); } });
+  else MC.clock.stop('build'); }
 async function send(text, quiet) {
   if (!text || busy || S.left <= 0) return;
-  busy = true; S.chat.push({ role: 'user', text }); S.topts = []; if (!quiet) render(); else setTimeout(render);
-  try { const j = await ask('coach', { snapshot: S.snap, messages: S.chat }); S.chat.push({ role: 'assistant', text: curly(j.say) }); S.topts = (j.options || []).map(curly);
+  busy = true; S.welc = 0; S.chat.push({ role: 'user', text }); S.topts = []; if (!quiet) render(); else setTimeout(render);
+  try { S.bonusNote = false; const j = await MC.turn('coach', { a: theirs(), snapshot: S.snap, messages: S.chat, left: S.left }); S.chat.push({ role: 'assistant', text: j.say }); S.topts = j.options || [];
     if (j.stage === 'ways') { if (S.stage !== 'ways') ev('stage_ways', { min: Math.round((S.cap - S.left) / 60) }); S.stage = 'ways'; S.nWays = (S.nWays || 0) + 1; } }
   catch (e) { S.chat.pop(); S.chat.push({ role: 'assistant', text: 'I lost the thread for a second. Try again?' }); }
   busy = false; render();
 }
 
+/* ---------- after the $5: a thank-you from Mystic, then Mystica welcomes them (draft words for Mystic to change) ----------
+   Shown once, right after a confirmed $5 checkout (remembered per checkout session). Full screen, plays on mute if the phone
+   won’t autoplay with sound, with a tap for sound, a Skip, and a pink Continue at the end. Then her welcome line in the talk view. */
+const THX = { src: 'mystic-thanks.mp4', poster: 'mystic-thanks.jpg' };
+const thxDue = () => !!(S.thx && S.thxSeen !== S.thx && S.paid);
+/* her welcome: a playful nod to the human who built her, that works whether or not they saw the story at the start (or the video) */
+const WELC = {
+  saw: 'Transmission received. That was Mystic, the human who built me. He says he gave me a heart before a brain, and I think he got the order right. You’re my mission now. Shall we start with where you’re going?',
+  skip: 'Welcome aboard. Mystic, the human who built me, asked me to say thank you. He says he gave me a heart before a brain, and I think he got the order right. You’re my mission now. Shall we start with where you’re going?' };
+const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.6 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
+const AGAIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg>';
+function thanksVideo() {
+  if (document.querySelector('.thx')) return; song.hush(); ev('thx_show');
+  const d = document.createElement('div'); d.className = 'thx'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'A thank-you from Mystic');
+  d.innerHTML = `<video src="${THX.src}" poster="${THX.poster}" playsinline preload="auto"></video><i class="thx-shade"></i>
+    <div class="thx-top"><span class="thx-k">A thank-you from <b>Mystic</b></span><button class="thx-skip" type="button">Skip</button></div>
+    <i class="thx-bar" aria-hidden="true"><b></b></i>
+    <button class="thx-snd" type="button" hidden>${SPK}Tap for sound</button>
+    <div class="thx-end" hidden><p class="thx-h">Thank you for <em>being here.</em></p>
+      <div class="thx-b"><button class="btn back thx-again" type="button">${AGAIN}Watch again</button><button class="btn go thx-go" type="button">Continue ${ARROW}</button></div></div>`;
+  document.body.append(d);
+  const v = d.querySelector('video'), snd = d.querySelector('.thx-snd'), end = d.querySelector('.thx-end'), bar = d.querySelector('.thx-bar b');
+  const play = () => { v.muted = false; v.play().then(() => { snd.hidden = true; }).catch(() => { v.muted = true; v.play().catch(() => {}); snd.hidden = false; }); };
+  const unmute = () => { d.classList.remove('ended'); if (v.currentTime < 10) v.currentTime = 0; v.muted = false; snd.hidden = true; end.hidden = true; v.play().catch(() => {}); ev('thx_sound'); };
+  const close = how => { S.thxSeen = S.thx; S.thxHow = how; S.welc = 1; keep(); ev('thx_' + how, { at: Math.round(v.currentTime) }); v.pause();
+    d.classList.add('out'); setTimeout(() => { d.remove(); song.unhush(); render(); }, 450); };
+  v.addEventListener('timeupdate', () => { if (v.duration) bar.style.width = (v.currentTime / v.duration * 100) + '%'; });
+  v.addEventListener('ended', () => { d.classList.add('ended'); end.hidden = false; snd.hidden = true; ev('thx_ended'); });
+  v.addEventListener('click', () => { if (v.muted) return unmute(); if (v.paused) { end.hidden = true; d.classList.remove('ended'); v.play().catch(() => {}); } else v.pause(); });
+  snd.onclick = unmute;
+  d.querySelector('.thx-skip').onclick = () => close('skip');
+  d.querySelector('.thx-go').onclick = () => close('saw');
+  d.querySelector('.thx-again').onclick = () => { d.classList.remove('ended'); v.currentTime = 0; end.hidden = true; v.muted = false; v.play().catch(() => {}); };
+  requestAnimationFrame(() => d.classList.add('on')); play();
+}
+
+/* ---------- the $500 year: a VIP welcome with Mystica (a draft, to refine over time; words for Mystic to change) ----------
+   Back from the year checkout (?year=<checkout session>): a slot for Mystic’s welcome video (coming soon), then Mystica gets to
+   know them in five questions (her minutes rest meanwhile), writes up their goals for the year, which live in their Meadow
+   account, and asks whether they’d like to share it with Mystic, along with what they most want from the year. */
+const VIP_VIDEO = '';   // Mystic’s welcome for year members: put the file’s path here (e.g. 'mystic-welcome-year.mp4') and the slot plays it
+const VQ = [   // her questions (drafts)
+  { say: 'First, I’d love to know you. Who are you, and what’s your world like right now?', opts: ['I run my own business', 'I’m in the middle of a big change', 'I’m a creative with a lot to share'] },
+  { say: 'What are you building, or planning to build, this year?', opts: ['Something I’ve already started', 'A brand-new idea', 'A bigger version of what I do now'] },
+  { say: 'Who is it for? Picture one person it will help.', opts: ['Someone a lot like me, a few years ago', 'People going through a big change', 'People who need what I know'] },
+  { say: 'Imagine it’s a year from now, and this was your year. What happened?', opts: ['I launched it, and people love it', 'It’s growing, and it feels like me', 'I finally believe in what I’m building'] },
+  { say: 'And why does this matter so much to you, right now?', opts: ['I’ve waited long enough', 'I want my work to mean more', 'The people I love are watching'] },
+];
+const TOP = (...x) => top(...x);
+const vipOn = () => !!(S.vip && !S.vip.done && !S.vip.later);   // their welcome is showing (not finished, and not set aside for later)
+const vipTalk = () => vipOn() && S.vip.at >= 1 && S.vip.at <= VQ.length;
+let vipBusy = false;
+function vip() {
+  const V = S.vip, at = V.at || 0, top = () => TOP().replace(/<span class="mins[^>]*>[^<]*<\/span>/, '');   // no clock here: the welcome doesn’t count toward their hours
+  const vback = (act, t = 'Back') => `<button class="btn back vb" type="button" data-a="${act}">${BACK}${t}</button>`;
+  if (at === 0) {   // Mystic’s welcome (a slot for now) and what comes next
+    app.innerHTML = top() + `<section class="step vip">
+      <span class="kick">A year with Mystica</span>
+      <h1>You’re <em>in.</em> Welcome.</h1>
+      <div class="vip-vid">${VIP_VIDEO ? `<video src="${VIP_VIDEO}" poster="/img/mystic.jpg" playsinline controls preload="metadata"></video>`
+        : `<img src="/img/mystic.jpg" alt="" width="443" height="614"><span class="vv-play" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M6 4l11 6-11 6z"/></svg></span><span class="vv-cap"><b>A welcome from Mystic</b>Coming soon</span>`}</div>
+      <p class="lede">You’re one of the first people to spend a whole year with Mystica. Before anything else, she’d love to get to know you: who you are, what you’re building, and what you want from this year.</p>
+      <p class="vip-fine">About five minutes. Your welcome doesn’t count toward your hours.</p></section>
+      <nav class="foot">${vback('vip-later', 'Later')}<button class="btn go" type="button" data-a="vip-go">Meet Mystica ${ARROW}</button></nav>`;
+    return; }
+  if (at <= VQ.length) {   // her five questions, in the talk view
+    const q = VQ[at - 1], ans = (V.ans || [])[at - 1] || '', refl = (V.refl || [])[at - 1];
+    const rep = t => `<button class="ix-rep soft" type="button" data-vopt="${esc(curly(t))}">${esc(curly(t))}</button>`;
+    app.innerHTML = top() + `<section class="rv talk"><div class="ix-say ask">
+      <p class="ix-cap">Getting to know you · ${at} of ${VQ.length}</p>
+      <p class="ix-bub" data-mouth=".52">${vipBusy ? '<span class="thinking"><i></i><i></i><i></i></span>' : esc(curly((refl ? refl.replace(/\s*$/, ' ') : '') + q.say))}</p>
+      ${vipBusy ? '' : `<div class="tk-reps">${q.opts.map(rep).join('')}</div>`}
+      <div class="ask-row"><label class="field"><textarea rows="1" maxlength="800" placeholder="Or tell me in your own words" aria-label="Your answer">${esc(ans)}</textarea></label><button class="send" type="button" data-a="vip-send" aria-label="Send">${ARROW}</button></div>
+      <p class="note vip-note"></p>
+      <div class="ix-you"><button class="ix-back vb" type="button" data-a="vip-back">${BACK}Back</button><span class="ver">${VERSION}</span></div>
+    </div></section>`;
+    app.querySelectorAll('.send,.ix-rep').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+    return; }
+  if (at === VQ.length + 1) {   // where to keep it: their email, unless they’re signed in
+    app.innerHTML = top() + `<section class="step vip">
+      <span class="kick">Your goals for the year</span>
+      <h1>Where should I <em>keep it?</em></h1>
+      <p class="lede">I’ll write up your goals for the year from what you just told me. They’ll live in your own private space in the Mystic Meadow, so you and I can come back to them all year.</p>
+      <label class="field"><input type="email" inputmode="email" autocomplete="email" enterkeyhint="go" placeholder="Your email" aria-label="Your email" value="${esc(S.email || '')}"></label><p class="note"></p></section>
+      <nav class="foot">${vback('vip-back')}<button class="btn go" type="button" data-a="vip-write">Write my goals ${ARROW}</button></nav>`;
+    return; }
+  /* their goals report, or Mystica writing it */
+  const R = V.rep;
+  if (!R) { app.innerHTML = top() + `<section class="step vip"><div class="making"><div><div class="bigorb" aria-hidden="true"><b></b></div>
+      <p>${V.err ? 'That didn’t go through. Shall we try again?' : 'Mystica is writing up your goals for the year…'}</p></div></div></section>
+      ${V.err ? `<nav class="foot">${vback('vip-back')}<button class="btn go" type="button" data-a="vip-write">Try again ${ARROW}</button></nav>` : ''}`; return; }
+  const y = R.you || {}, t = R.them || {}, f = (k, x) => x ? `<div class="vr-f"><small>${k}</small><p>${esc(x)}</p></div>` : '';
+  const goals = Array.isArray(R.goals) ? R.goals.filter(Boolean) : [];
+  app.innerHTML = top() + `<section class="step vip vrep">
+    <span class="kick">Your year with Mystica</span>
+    <h1>${esc(R.title || 'Your year')}</h1>${R.line ? `<p class="lede">${esc(R.line)}</p>` : ''}
+    ${goals.length ? `<div class="vr-goals"><small>Your goals for the year</small><ol>${goals.map(g => `<li>${esc(g)}</li>`).join('')}</ol></div>` : ''}
+    <div class="vr-card"><h3>You</h3>${f('Where you are', y.now)}${f('Where you’re going', y.want)}${f('Why it matters', y.why)}${f('How it will feel', y.feel)}</div>
+    ${t.name || t.now || t.want ? `<div class="vr-card"><h3>${esc(t.name || 'Who it’s for')}</h3>${f('Where they are', t.now)}${f('Where they want to be', t.want)}</div>` : ''}
+    ${R.remember ? `<blockquote class="vr-rem">${esc(R.remember)}</blockquote>` : ''}
+    <div class="vr-meadow"><b>This lives in your Meadow account.</b>
+      <p>${V.res === 'sent' ? `I’ve sent a sign-in link to ${esc(S.email || 'your email')}. Open it and your goals will be waiting for you in the Mystic Meadow, all year.` : 'Your goals are waiting for you in the Mystic Meadow, whenever you want to come back to them.'}</p>
+      <a class="vr-link" href="../learn/#strategy" target="_blank" rel="noopener">Open it in the Meadow ${ARROW}</a></div>
+    <div class="vr-share">${V.shared ? `<p class="int-ok">${V.shared === 'share' ? 'Sent to Mystic. He reads every one himself, and he’ll be glad to meet you.' : 'Kept just for you. You can share it with Mystic any time.'}</p>`
+      : `<h2>Would you like Mystic <em>to see it?</em></h2>
+      <p>Mystic reads every one himself. It helps him get to know you before your first live call.</p>
+      <label class="vr-q" for="vr-want">What do you most want to get out of this year?</label>
+      <label class="field"><textarea id="vr-want" rows="3" maxlength="1200" placeholder="In your own words">${esc(V.want || '')}</textarea></label><p class="note"></p>
+      <div class="vr-b"><button class="btn go" type="button" data-a="vip-share">Share it with Mystic ${ARROW}</button><button class="vr-priv" type="button" data-a="vip-private">Keep it just for me</button></div>`}</div>
+  </section>
+  <nav class="foot">${vback('vip-back', 'My answers')}<button class="btn go" type="button" data-a="vip-done">Talk with Mystica ${ARROW}</button></nav>`;
+  app.querySelectorAll('.vr-b button').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+}
+/* the welcome conversation as she and they said it, for writing up their goals */
+app.addEventListener('input', e => { if (!e.target.closest('.vip,.rv')) return; const n = app.querySelector('.vip .note.on,.vip-note.on'); if (n) n.classList.remove('on'); app.querySelector('.field.bad')?.classList.remove('bad'); });
+const vipMsgs = () => [{ role: 'user', text: 'Hi Mystica. I just joined for a whole year with you.' }].concat(VQ.flatMap((q, i) => [{ role: 'assistant', text: ((S.vip.refl || [])[i] ? S.vip.refl[i] + ' ' : '') + q.say }, { role: 'user', text: (S.vip.ans || [])[i] || '' }]).filter(m => m.text))
+  .concat([{ role: 'user', text: 'Please write this up as my goals for the year.' }]);
+function vipAnswer(text) {
+  const V = S.vip, i = V.at - 1; text = String(text || '').trim();
+  if (!text) { const n = app.querySelector('.vip-note'), f = app.querySelector('.ask-row .field'); if (n) { n.textContent = 'A few words is plenty, or tap one above.'; n.classList.add('on'); } if (f) { f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); } return; }
+  V.ans = V.ans || []; V.ans[i] = text; V.refl = V.refl || []; ev('vip_answer', { q: i + 1 }); react();
+  V.at = i + 2; keep();
+  if (V.at > VQ.length) { if (S.acct) return vipWrite(S.acct); return render(); }
+  vipBusy = true; render();   // a short reflection on what they said leads into her next question
+  Promise.race([ask('nudge', { q: VQ[i].say, last: text, reflect: true }), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 9000))])
+    .then(j => { V.refl[i + 1] = j && j.reflect ? curly(j.reflect) : ''; }, () => { V.refl[i + 1] = ''; })
+    .then(() => { vipBusy = false; keep(); if (vipTalk()) render(); });
+}
+async function vipWrite(email) {
+  const V = S.vip; S.email = email; S.vid = S.vid || Math.random().toString(36).slice(2, 12); V.at = VQ.length + 2; V.err = false; V.rep = null; keep(); render();
+  const body = { email, visit: 'vip-' + S.vid, a: theirs(), snapshot: S.snap, messages: vipMsgs(), commit: '', session: { vip: true, year: S.year || null } };
+  try {
+    /* a dedicated “goals” write-up once the server has it; until then her strategy write-up, which saves the same way */
+    let j = await MC.ask('goals', body).catch(() => null);
+    if (!j || !j.title) j = await MC.ask('strategy', body);
+    if (!j || !j.title) throw new Error('empty');
+    V.rep = j; V.res = 'in';
+    if (!(S.acct && S.acct.toLowerCase() === email.toLowerCase()) && sbc) {
+      const { error } = await sbc.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + '/learn/?for=strategy' } }); V.res = error ? 'later' : 'sent'; }
+    ev('vip_report', { res: V.res });
+  } catch (e) { V.err = true; ev('vip_report_fail'); }
+  keep(); if (vipOn() && V.at === VQ.length + 2) render();
+}
+
 /* ---------- taps ---------- */
 app.addEventListener('click', e => {
+  const pk0 = e.target.closest('[data-a="persona-peek"]'); if (pk0) { e.preventDefault(); e.stopPropagation(); return personaPeek(pk0); }
+  if (!e.target.closest('.pn-peek')) document.querySelectorAll('.pn-peek').forEach(x => closePeek(x));
+  const sm = e.target.closest('.pc-more summary'); if (sm) { e.preventDefault(); return slideDetails(sm.parentElement); }
   const ixs = e.target.closest('.ix'); if (ixs && Date.now() - ixSwiped < 400) return; if (ixs && !e.target.closest('a,button,svg') && !IX[S.ip || 0].ask && !IX[S.ip || 0].play && !IX[S.ip || 0].door && !IX[S.ip || 0].pitch) { app.querySelector('[data-a=ix-next]')?.click(); return; }
   const pk = e.target.closest('[data-pick]'); if (pk && S.own && pk.classList.contains('pick')) { const ta = app.querySelector('.mine textarea'); if (ta) { ta.value = pk.dataset.pick + ' '; app.querySelectorAll('.pick').forEach(x => x.classList.toggle('on', x === pk)); const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; } }
   if (pk) { app.querySelectorAll('.pick,.tile').forEach(x => x.classList.toggle('on', x === pk)); react(); { const k = Q[S.at - 1].k; S.a[k] = k === 'door' ? (pk.dataset.pick.startsWith('Doing more') ? 'have' : 'new') : pk.dataset.pick; } flyStar(pk); return advance(S.at - 1); }
@@ -768,12 +1144,27 @@ app.addEventListener('click', e => {
     if (v === 'not' || v === 'somewhat') { box.innerHTML = `<p>${v === 'not' ? 'What would help more?' : 'What would make it more helpful?'}</p><label class="field"><textarea rows="2" maxlength="1000" aria-label="Your feedback" placeholder="Anything at all"></textarea></label><div class="fb-b"><button type="button" data-a="fb-skip">Skip</button><button type="button" class="on" data-a="fb-send" data-k="${k}" data-v="${v}">Send</button></div>`; box.querySelector('textarea').focus(); }
     else { S[k === 'end' ? 'fbEnd' : 'fbMid'] = v; keep(); box.outerHTML = '<p class="fb-ok">Thank you.</p>'; }
     return; }
+  const vo = e.target.closest('[data-vopt]'); if (vo) { if (!vipBusy) vipAnswer(vo.dataset.vopt); return; }
   const opt = e.target.closest('[data-opt]'); if (opt) return send(opt.dataset.opt);
   const st = e.target.closest('[data-ask]'); if (st) return send(`Help me start “${st.dataset.ask}”.`);
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
   if (a === 'start') { S.at = 1; ev('start'); return render(); }
+  if (a === 'welc-go') { ev('welc_go'); return send('I’m ready. Let’s begin.', true); }
+  if (a === 'vip-go') { S.vip.at = 1; S.vip.later = false; ev('vip_start'); return render(); }
+  if (a === 'vip-later') { S.vip.later = true; ev('vip_later'); keep(); return render(); }
+  if (a === 'vip-resume') { S.vip.later = false; keep(); return render(); }
+  if (a === 'vip-send') { if (vipBusy) return; return vipAnswer(app.querySelector('.ask-row textarea')?.value); }
+  if (a === 'vip-back') { vipBusy = false; const V = S.vip, ta = app.querySelector('.ask-row textarea'); if (ta && V.at >= 1 && V.at <= VQ.length) { V.ans = V.ans || []; V.ans[V.at - 1] = ta.value.trim(); }
+    V.at = V.at > VQ.length + 1 ? (S.acct ? VQ.length : VQ.length + 1) : Math.max(0, V.at - 1); if (V.at <= VQ.length + 1) { V.err = false; } keep(); return render(); }
+  if (a === 'vip-write') { const inp = app.querySelector('.vip input[type=email]'), v = (inp ? inp.value : S.acct || S.email || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { const f = app.querySelector('.vip .field'), n = app.querySelector('.vip .note'); if (f) { f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); } if (n) { n.textContent = 'That email doesn’t look quite right.'; n.classList.add('on'); } return; }
+    document.activeElement?.blur(); return vipWrite(v); }
+  if (a === 'vip-share' || a === 'vip-private') { const V = S.vip, want = (app.querySelector('#vr-want')?.value || '').trim(); V.want = want; V.shared = a === 'vip-share' ? 'share' : 'private';
+    if (V.shared === 'share') fbSave('vip_share', 'share', [`What I most want from this year: ${want || '(not said)'}`, `Goals: ${V.rep?.title || ''}${V.rep?.line ? ' · ' + V.rep.line : ''}`, `Email: ${S.email || S.acct || ''}`, `Year checkout: ${S.year || V.sid || ''}`, `Report: mystica_strategies, visit vip-${S.vid}`].join('\n').slice(0, 1990));
+    ev('vip_' + V.shared, { want: !!want }); keep(); return render(); }
+  if (a === 'vip-done') { S.vip.done = true; ev('vip_done'); keep(); render(); runClock(); return; }
   if (a === 'back' && S.at <= 1 && !S.paid) { S.seen = false; return render(); }
-  if (a === 'back') { if (S.at > 0 && S.at <= STEPS) readQ(S.at - 1); if (rec) rec.stop(); S.own = null; S.at = Math.max(1, S.at - 1); if (S.at <= STEPS) S.snap = S.snap; return render(); }
+  if (a === 'back') { if (S.at > 0 && S.at <= STEPS) readQ(S.at - 1); if (rec) rec.stop(); S.own = null; S.noOwn = null; S.at = Math.max(1, S.at - 1); if (S.at <= STEPS) S.snap = S.snap; return render(); }
   if (a === 'rv-next') { react(); return rvGo(1); }
   if (a === 'rv-back') return rvGo(-1);
   if (a === 'ix-next') { const p = IX[S.ip || 0];
@@ -784,7 +1175,14 @@ app.addEventListener('click', e => {
   if (a === 'ix-back') return ixGo(-1);
   if (a === 'ix-door') { S.a.door = b.dataset.door; S.dream = 'yes'; syncQ(); keep(); ev('door', { door: S.a.door }); return ixGo(1); }
   if (a === 'ix-yes' || a === 'ix-maybe') { S.dream = a === 'ix-yes' ? 'yes' : 'maybe'; ev('intro_' + S.dream); return ixGo(1); }
-  if (a === 'ix-play') { ixFrom = -1; S.intro = true; ev('intro_play'); return render(); }
+  if (a === 'ix-play') {   // her three stars fly down to where the game star waits, her world falls away, the lake opens around them
+    ev('intro_play'); const sec = app.querySelector('.ix'); const go = () => { ixFrom = -1; S.intro = true; gameIn = true; render(); };
+    if (!sec || sec.classList.contains('ix-out') || matchMedia('(prefers-reduced-motion: reduce)').matches) return go();
+    const tx = innerWidth / 2, ty = innerHeight * .8;
+    sec.querySelectorAll('.ix-stars i').forEach((st, k) => { const r = st.getBoundingClientRect(), f = document.createElement('i'); f.className = 'ix-fly'; f.textContent = '★'; f.style.left = r.left + 'px'; f.style.top = r.top + 'px'; document.body.appendChild(f); st.style.visibility = 'hidden';
+      f.animate([{ transform: 'translate(0,0) scale(1) rotate(0deg)' }, { transform: `translate(${tx - r.left - r.width / 2}px,${ty - r.top - r.height / 2}px) scale(1.5) rotate(${300 + k * 60}deg)` }], { duration: 720, delay: k * 90, easing: 'cubic-bezier(.55,0,.3,1)', fill: 'forwards' });
+      f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: 1150, fill: 'forwards' }).onfinish = () => f.remove(); });
+    sec.classList.add('ix-out'); setTimeout(go, 760); return; }
   if (a === 'ix-again') { ixFrom = -1; S.intro = false; S.ip = IX.length - 1; return render(); }
   if (a === 'meet-yes') { if (!S.email) { const o = app.querySelector('.out') || app.querySelector('.meet'); const f = o && o.querySelector('.int-f');
       if (o && !f) { o.insertAdjacentHTML('beforeend', `<div class="int-f"><label class="field"><input type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="Your email" aria-label="Your email"></label><button class="btn go" type="button" data-a="int-send">Count me in ${ARROW}</button><p class="note"></p></div>`); o.querySelector('.int-f input').focus(); }
@@ -801,7 +1199,7 @@ app.addEventListener('click', e => {
   if (a === 'throw') return game.go && game.go();
   if (a === 'retry') return game.retry && game.retry();
   if (a === 'keep') return game.keep && game.keep();
-  if (a === 'again') { S.won = false; S.left = 0; return render(); }
+  if (a === 'again') { S.won = false; MC.balance.set(0); return render(); }
   if (a === 'spend') { S.seen = true; S.at = S.a.door ? 2 : 1; ev('spend'); return render(); }
   if (a === 'mic') return listen();
   if (a === 'pf-shuffle') { pfLoad().then(({ k }) => { S.pface = k.shuffle(); pfPaint(); pfCtl?.set(S.pface); const f = app.querySelector('.pf-face'); f?.animate([{ transform: 'scale(.85) rotate(-6deg)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }); ev('persona_shuffle'); return; }
@@ -809,39 +1207,89 @@ app.addEventListener('click', e => {
     if (open && !kit.childElementCount) pfLoad().then(({ k, m }) => { pfCtl = k.mountChoices(kit, { draw: f => m.avatarSvg(f), start: S.pface, onChange: x => { S.pface = x; pfPaint(); } }); });
     if (open) ev('persona_edit'); return; }
   if (a === 'pf-namepick') { const inp = app.querySelector('.pf-name input'); const pool = NAMES.filter(n => n !== inp.value); inp.value = pool[Math.floor(Math.random() * pool.length)]; inp.dispatchEvent(new Event('input')); const f = app.querySelector('.field'); f.classList.remove('glow'); void f.offsetWidth; f.classList.add('glow'); return; }
-  if (a === 'own') { const q = Q[S.at - 1]; S.own = q.k; question(S.at - 1); const ta = app.querySelector('.mine textarea'), sel = app.querySelector('.pick.on'); if (ta && !ta.value && sel) ta.value = sel.dataset.pick + ' '; typeOn(); return; }
+  if (a === 'own') { const q = Q[S.at - 1]; S.own = q.k; question(S.at - 1); const ta = app.querySelector('.mine textarea'), sel = app.querySelector('.pick.on'); if (ta && !ta.value && sel) ta.value = sel.dataset.pick + ' '; typeOn(); if (canTalk) listen(); return; }
+  if (a === 'own-back') { if (rec) rec.stop(); S.own = null; S.noOwn = Q[S.at - 1].k; question(S.at - 1); typeOn(); return; }
   if (a === 'next') {
     const i = S.at - 1, v = readQ(i);
     if (!v) { const f = app.querySelector('.field'); f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); const n = app.querySelector('.note'); n.textContent = Q[i].need || 'A few words is plenty.'; n.classList.add('on'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-    flyStar(app.querySelector('.field')); return advance(i);
+    flyStar(app.querySelector('.field') || app.querySelector('.pf-face') || app.querySelector('.btn.go')); return advance(i);
   }
   if (a === 'retry') return making();
-  if (a === 'pay') { ev('pay_tap'); if (!PAY) return; if (!window.open(PAY, '_blank')) location.href = PAY; return; }   // a new tab, so her song keeps playing here
-  if (a === 'fb-more') { S.more = true; S.left += PAID_MINUTES * 60; S.cap = (S.cap || 0) + PAID_MINUTES * 60; ev('more_time'); fbSave('more_time', 'yes'); keep(); render(); runClock(); return; }
+  if (a === 'pay') { ev('pay_tap'); return MC.pay.open(); }   // a new tab, so her song keeps playing here
+  if (a === 'end-share') { const box = b.closest('.fb'), t = box.querySelector('textarea').value.trim(), may = box.querySelector('.fb-chk input').checked, nm = box.querySelector('.fb-name input').value.trim();
+    if (!t) { const n = box.querySelector('.note'); n.textContent = 'Write a few words, or tap Skip.'; n.classList.add('on'); return; }
+    fbSave('share', may ? 'testimonial' : 'private', t, { name: nm || null, may_share: may }); ev('shared', { testimonial: may }); S.endStep = 'commit'; bonus(); keep(); render(); runClock(); return; }
+  if (a === 'end-commit') { const box = b.closest('.fb'), t = box.querySelector('textarea').value.trim();
+    if (!t) { const n = box.querySelector('.note'); n.textContent = 'Write a few words, or tap Skip.'; n.classList.add('on'); return; }
+    S.commit = t; fbSave('commit', null, t); ev('committed'); S.endStep = 'rate'; keep(); render(); return; }
+  if (a === 'end-skip') { ev('end_skip', { k: b.dataset.k }); S.endStep = b.dataset.k === 'share' ? 'commit' : 'rate'; keep(); render(); return; }
+  if (a === 'fb-more') { S.more = true; MC.balance.add(PAID_MINUTES * 60); ev('more_time'); fbSave('more_time', 'yes'); keep(); render(); runClock(); return; }
   if (a === 'fb-more-no') { ev('more_time_no'); fbSave('more_time', 'no'); b.closest('.fb').innerHTML = `<p>Would you like a refund?</p><div class="fb-b"><button type="button" data-a="fb-refund-no">No</button><button type="button" class="on" data-a="fb-refund">Yes, please</button></div>`; return; }
   if (a === 'fb-refund' || a === 'fb-refund-no') { const y = a === 'fb-refund'; ev(y ? 'refund_ask' : 'refund_no'); fbSave('refund', y ? 'yes' : 'no', y ? S.paidId || null : null);
     const box = b.closest('.fb'); if (!y) { box.innerHTML = `<p>Thank you for being honest. What would have made it more helpful?</p><label class="field"><textarea rows="2" maxlength="1000" aria-label="Your feedback" placeholder="Anything at all"></textarea></label><div class="fb-b"><button type="button" data-a="fb-skip" data-k="end">Skip</button><button type="button" class="on" data-a="fb-send" data-k="end" data-v="not">Send</button></div>`; return; }
     box.innerHTML = `<p>Of course. Mystic will refund your $5 within a few days.${S.email ? '' : ' Where should he send word?'}</p>${S.email ? '' : '<label class="field"><input type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Your email"></label>'}<p>What would have made it more helpful?</p><label class="field"><textarea rows="2" maxlength="1000" aria-label="Your feedback" placeholder="Anything at all"></textarea></label><div class="fb-b"><button type="button" class="on" data-a="fb-send" data-k="end" data-v="refund">Send</button></div>`; return; }
-  if (a === 'fb-send' || a === 'fb-skip') { const em = b.closest('.fb')?.querySelector('input[type=email]')?.value.trim(); if (em && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { S.email = em; fbSave('refund_email', 'yes', em); } const box = b.closest('.fb'), t = box.querySelector('textarea')?.value.trim(); if (a === 'fb-send' && t) fbSave(b.dataset.k + '_words', b.dataset.v, t);
+  if (a === 'fb-send' || a === 'fb-skip') { const em = b.closest('.fb')?.querySelector('input[type=email]')?.value.trim(); if (em && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { S.email = em; fbSave('refund_email', 'yes', em); } const box = b.closest('.fb'), t = box.querySelector('textarea')?.value.trim(); if (a === 'fb-send' && t) { fbSave(b.dataset.k + '_words', b.dataset.v, t); if (b.dataset.v !== 'refund' && bonus()) { keep(); render(); runClock(); return; } }
     const k = (b.dataset.k || box.querySelector('[data-k]')?.dataset.k) === 'end' ? 'fbEnd' : 'fbMid'; S[k] = 'given'; keep(); box.outerHTML = '<p class="fb-ok">Thank you. That helps Mystic make me better.</p>'; return; }
-  if (a === 'sheet-open') { ev('year_offer_seen', { stage: S.stage || 'clarify' }); app.querySelector('.tk-sheet').hidden = false; return; }
-  if (a === 'sheet-close') { app.querySelector('.tk-sheet').hidden = true; return; }
+  if (a === 'sheet-open') { ev('year_offer_seen', { stage: S.stage || 'clarify' }); const y = app.querySelector('.tk-sheet.yr'); y.hidden = false; y.scrollTop = 0; return; }
+  if (a === 'sheet-close') { b.closest('.tk-sheet').hidden = true; return; }
+  if (a === 'mystic-open') { ev('mystic_open'); const m = app.querySelector('.tk-sheet.mm'); if (m) { m.hidden = false; m.scrollTop = 0; } return; }
+  if (a === 'mystic-close') { app.querySelector('.tk-sheet.mm').hidden = true; return; }
+  if (a === 'report-open' || a === 'pause-open') { const k = a === 'report-open' ? 'report' : 'pause'; ev(k + '_open'); app.querySelector('.ks-' + k).hidden = false; return; }
+  if (a === 'keep-go') { const k = b.dataset.k, box = b.closest('.ks-body'), inp = box.querySelector('input'), v = (inp ? inp.value : S.acct || '').trim(), n = box.querySelector('.note');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { n.textContent = 'That email doesn’t look quite right.'; n.classList.add('on'); return; }
+    b.disabled = true; b.textContent = k === 'report' ? 'Writing it up…' : 'Saving…';
+    keepTo(k, v).then(res => { ev(k === 'report' ? 'report_sent' : 'pause_saved', { acct: res === 'in' }); if (k === 'report') S.rep = 1; keep();
+      box.innerHTML = res === 'in' ? (k === 'report' ? '<a class="btn go" href="/learn/#strategy">Open my strategy</a>' : '<p class="int-ok">Saved. Come back whenever you’re ready.</p>')
+        : `<p class="int-ok">${k === 'report' ? 'It’s ready. Check your email for your link to your strategy.' : 'Saved. Check your email for your link, and come back to me whenever you’re ready.'}</p>`; },
+      () => { b.disabled = false; b.textContent = 'Try again'; n.textContent = 'That didn’t go through. Please try again.'; n.classList.add('on'); });
+    return; }
+  if (a === 'year-buy') { ev('year_tap'); if (!YEAR) return; if (!window.open(YEAR, '_blank')) location.href = YEAR; return; }
   if (a === 'year-spot') { const inp = app.querySelector('.year-offer input'), v = (inp?.value || S.email || '').trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { const n = app.querySelector('.year-offer .note'); if (n) { n.textContent = 'That email doesn’t look quite right.'; n.classList.add('on'); } return; }
-    S.email = v; S.mys = 'yes'; ev('year_spot'); interest(v, 'mystica'); keep(); render(); app.querySelector('.tk-sheet').hidden = false; return; }
+    S.email = v; S.mys = 'yes'; ev('year_spot'); interest(v, 'mystica'); sendVision(v); keep(); render(); app.querySelector('.tk-sheet.yr').hidden = false; return; }
   if (a === 'mys-spot') { ev('mystica_want'); if (S.email) interest(S.email, 'mystica'); S.mys = 'yes'; keep(); return render(); }
   if (a === 'send') { const ta = app.querySelector('.ask-row textarea'); const t = ta.value.trim(); ta.value = ''; return send(t); }
+  if (a === 'tosofar') { ev('time_up_go', { at: S.at }); S.own = null; S.at = STEPS + 1; S.snap = null; return render(); }
   if (a === 'tosnap') { S.paid = false; S.at = STEPS + 1; return render(); }
   if (a === 'tomys') { S.paid = true; return render(); }
+  if (a === 'offer') { S.offer = true; ev('pay_offer', { at: 'vision' }); keep(); scrollTo(0, 0); return render(); }
+  if (a === 'offer-back' && S.eo) { S.eo = false; S.openK = null; if (!S.snap && !S.paid) { localStorage.removeItem(KEY); location.replace(location.pathname); return; } if (!S.paidId) S.offer = false; keep(); return render(); }
+  if (a === 'offer-back') { if (!S.snap) { localStorage.removeItem(KEY); location.replace(location.pathname); return; }   // came from the email on a new device: start fresh with her
+    S.offer = false; keep(); return render(); }
+  if (a === 'save-open') { ev('save_open'); const sv = app.querySelector('.tk-sheet.sv'); if (sv) { sv.hidden = false; sv.scrollTop = 0; } return; }
+  if (a === 'save-close') { app.querySelector('.tk-sheet.sv').hidden = true; return; }
 });
 
 /* back from Stripe: ?paid=<checkout session> unlocks the five minutes (a server check comes before this goes live) */
 const qs = new URLSearchParams(location.search);
-if (qs.get('paid') && S.snap) { if (S.paidId !== qs.get('paid')) { S.paidId = qs.get('paid'); S.left += PAID_MINUTES * 60; S.cap = S.left; S.tb = null; ev('paid', { sid: S.paidId.slice(0, 80), live: S.paidId.startsWith('cs_live_') }); } S.paid = true; history.replaceState(null, '', location.pathname); keep(); if (window.opener) { try { window.close(); } catch (_) {} } }
+/* signed in (the Meadow’s session, or the link in their email): pick up paused minutes saved to their account */
+if (sbc) sbc.auth.getSession().then(async ({ data }) => { const u = data?.session?.user; if (!u) return; S.acct = u.email; S.email = S.email || u.email;
+  const { data: rows } = await sbc.from('mystica_strategies').select('visit,session,updated_at').not('session', 'is', null).order('updated_at', { ascending: false }).limit(1);
+  const r = rows?.[0], want = qs.get('resume') || location.hash.includes('access_token');
+  if (location.hash.includes('access_token') || qs.get('resume')) history.replaceState(null, '', location.pathname);
+  if (r?.session?.left > 0 && r.session.paidId && (want || !S.paidId)) { Object.assign(S, r.session, { paid: true, acct: u.email, savedAt: Date.parse(r.updated_at) }); S.vid = r.visit; ev('resumed'); }
+  keep(); render(); runClock(); }).catch(() => {});
+setTimeout(() => checkQty(), 1500);
+/* back from the $500 checkout (the year’s Stripe link returns to /build/?year={CHECKOUT_SESSION_ID}): a year with Mystica.
+   Their first 5 hours start now, then Mystica’s VIP welcome; Mystic follows up himself (Stripe tags them in Kit) */
+const vipStart = sid => { if (!S.vip || S.vip.sid !== sid) S.vip = { sid, at: 0 }; };
+if (qs.get('year')) { const y = qs.get('year'); if (S.year !== y) { S.year = y; ev('year_paid', { sid: y.slice(0, 80), live: y.startsWith('cs_live_') });
+    if (!S.snap) { S.won = S.seen = S.intro = true; S.snap = { title: '' }; S.rvDone = true; S.at = STEPS + 1; }
+    if (S.snap) { MC.balance.add(300 * 60); S.paid = true; S.paidId = S.paidId || y; S.qtyDone = true; S.endStep = null; S.tb = S.tbGo = 'paid'; }
+    vipStart(y); }
+  history.replaceState(null, '', location.pathname); keep();
+  if (window.opener) { try { window.close(); } catch (_) {} } }
+/* a preview of the VIP welcome on staging and localhost: /build/?vip=preview (no minutes added) */
+if (qs.get('vip') === 'preview' && (/\/stage\//.test(location.pathname) || location.hostname === 'localhost')) { if (!S.snap) { S.won = S.seen = S.intro = true; S.snap = { title: '' }; S.rvDone = true; S.at = STEPS + 1; } S.paid = true; vipStart('preview'); history.replaceState(null, '', location.pathname); keep(); }
+if (qs.get('paid') && !S.snap) { S.won = S.seen = true; S.intro = true; S.snap = { title: '' }; S.rvDone = true; S.at = STEPS + 1; ev('paid_fresh'); }   // paid on a device without their vision (from the email): unlock all the same
+if (qs.get('paid') && S.snap) { if (MC.balance.credit(qs.get('paid'))) { S.tb = null; S.thx = S.paidId; ev('paid', { sid: S.paidId.slice(0, 80), live: S.paidId.startsWith('cs_live_') }); } S.paid = true; history.replaceState(null, '', location.pathname); keep(); if (window.opener) { try { window.close(); } catch (_) {} } }
 /* paid in the other tab: this tab picks it up and carries on with her, song and all; the checkout tab closes itself */
 addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; let n; try { n = JSON.parse(e.newValue); } catch (_) { return; }
-  if (n.paidId && n.paidId !== S.paidId) { Object.assign(S, n); render(); window.focus(); } });
+  if ((n.paidId && n.paidId !== S.paidId) || (n.year && n.year !== S.year)) { Object.assign(S, n); render(); window.focus(); checkQty(); } });
 
+if (qs.get('see') === 'offer') { S.eo = true; if (!S.won) { S.won = S.seen = S.intro = true; } if (!S.paidId) { S.offer = true; if (!S.snap) S.at = STEPS + 1; } ev('pay_offer', { at: 'email' }); keep();   // from the email: always the page that shows what she can do, even for someone who has paid before
+  S.openK = qs.get('open') || null; history.replaceState(null, '', location.pathname);
+  if (S.openK) setTimeout(() => app.querySelector(`.pc-more details[data-k="${S.openK}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 900); }
 if (qs.has('reset')) { localStorage.removeItem(KEY); location.replace(location.pathname); }
 else render();
 /* tapping the logo asks first, in a small card under it, so nobody loses their place */
