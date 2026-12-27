@@ -20,20 +20,9 @@
 /* the way back: pink, so it’s never missed */
 .myi-back{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:0 0 14px;padding:0 16px 0 10px;border-radius:999px;border:2px solid #ff4fa0;background:rgba(11,8,32,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font:600 15px/1 var(--sans);color:#ff8fc4}
 .myi-back svg{width:18px;height:18px}
-.myi-cap{position:relative;z-index:2;align-self:flex-start;max-width:78%;margin:0 0 -12px 6px;padding:9px 14px 8px;transform:rotate(-1.5deg);background:url(/img/newsprint.png) 0 0/180px,#f4ec4b;background-blend-mode:soft-light;color:#1a1033;border:3px solid #0b0820;box-shadow:3px 3px 0 #0b0820;font:700 12.5px/1 var(--sans);letter-spacing:.13em;text-transform:uppercase;animation:myiPop .5s .1s cubic-bezier(.3,1.5,.5,1) both}
-.myi-bub{position:relative;margin:0;padding:20px 25px 21px;border:3px solid #0b0820;border-radius:46% 44% 48% 42%/50% 46% 54% 48%;background:url(/img/newsprint.png) 0 0/180px,#fef1f8;background-blend-mode:soft-light;box-shadow:4px 4px 0 #0b0820;color:#1a1033;
-  font:500 clamp(23px,6.4vw,29px)/1.22 var(--serif);text-align:center;text-wrap:balance;animation:myiPop .55s .18s cubic-bezier(.3,1.5,.5,1) both}
-.myi-bub::after{content:"";position:absolute;right:22%;top:-20px;width:24px;height:23px;background:#fef1f8;border:3px solid #0b0820;border-bottom:0;border-right:0;transform:skewX(30deg) rotate(4deg)}
-.myi-bub b{color:#d0106f;font-weight:600}
-.myi-bub small{display:block;margin-top:9px;font:400 17px/1.4 var(--sans);color:#3c2a55;text-wrap:pretty}
 @keyframes myiPop{from{opacity:0;transform:perspective(800px) translateY(26px) rotateX(-38deg) scale(.94)}}
 .myi-you{display:flex;justify-content:flex-end;margin-top:20px}
-.myi-rep{min-height:52px;padding:14px 24px;border:3px solid #0b0820;border-radius:24px 24px 5px 24px;background:radial-gradient(rgba(150,10,70,.28) 1px,transparent 1.5px) 0 0/4px 4px,#f2479a;color:#fff;font:600 18px/1.2 var(--sans);
-  text-shadow:1.5px 1.5px 0 rgba(11,8,32,.55);box-shadow:4px 4px 0 #0b0820,0 0 30px rgba(237,36,142,.6);animation:myiYou .55s .7s cubic-bezier(.3,1.6,.5,1) both}
 .myi-you{gap:10px;flex-wrap:wrap}
-.myi-rep small{display:block;margin-top:3px;font:500 12.5px/1 var(--sans);opacity:.85;text-shadow:none}
-.myi-rep.soft{background:radial-gradient(rgba(0,0,0,.25) 1px,transparent 1.5px) 0 0/4px 4px,#2b1d4f;box-shadow:4px 4px 0 #0b0820}
-.myi-rep:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #0b0820}
 @keyframes myiYou{from{opacity:0;transform:translateY(14px) scale(.9)}}
 .myi .myi-story{width:auto;max-width:none;aspect-ratio:auto;overflow:visible;display:flex;align-items:center;gap:12px;align-self:flex-start;margin:16px 0 0;min-height:48px;padding:8px 16px 8px 8px;border-radius:999px;border:2px solid rgba(254,241,248,.35);background:rgba(11,8,32,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fef1f8;text-align:left;animation:myiYou .5s .5s both}
 .myi .myi-story::after{display:none}
@@ -53,10 +42,6 @@
 @media (prefers-reduced-motion:reduce){.myi-art,.myi-art img,.myi-bub,.myi-cap,.myi-rep,.myi-icon,.myi-icon img,.myi-story{animation:none}}
 
 /* her words inside the welcome’s steps: her icon beside a speech bubble */
-.msay{display:flex;align-items:flex-start;gap:10px;margin:14px 0 0}
-.msay-face{flex:none;width:44px;height:44px;margin-top:2px}
-.msay>p,.msay>div{position:relative;flex:1;min-width:0;margin:0!important;padding:11px 15px 12px;border-radius:4px 18px 18px 18px;background:rgba(254,241,248,.1);border:1.5px solid rgba(254,241,248,.22);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
-  color:rgba(254,241,248,.92)!important;font-size:16.5px!important;line-height:1.42!important;text-wrap:pretty}
 
 /* her icon on the buttons that open her: the header’s Talk, the welcome’s foot, the circle flows */
 .tk-ico{flex:none;display:block;width:30px;height:30px;margin:-4px 0;object-fit:contain;animation:tkIco 3.6s ease-in-out infinite}
@@ -78,3 +63,46 @@
 .mym-tag span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .mym-tag b{font:500 16px/1.2 var(--serif)}.mym-tag small{font-size:12.5px;line-height:1.3;color:rgba(254,241,248,.7);text-wrap:pretty}
 .mym-tag i{font-style:normal;font-size:24px;color:#ff8fc4}
+
+/* ---------- her comic bubbles, exactly as on her page (/build/: build.css .ix-say .ix-bub, .ix-cap, .ix-rep, values as computed there):
+   a rounded rectangle on halftone paper, a thick ink outline, an offset ink shadow, a drawn tail, serif words ---------- */
+.myi-bub,.myr-bub,.msay>p{position:relative;isolation:isolate;z-index:1;margin:0;box-sizing:border-box;border:0;background:none;box-shadow:none;border-radius:14px;padding:24px 28px 25px;
+  font:500 clamp(25px,6.9vw,30px)/1.22 var(--serif);color:#2a1645;text-align:center;text-wrap:balance;animation:myiPop .55s .18s cubic-bezier(.3,1.5,.5,1) both}
+.myi-bub::before,.myr-bub::before,.msay>p::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;border:3px solid #0b0820;box-shadow:5px 5px 0 #0b0820;
+  background:radial-gradient(rgba(18,15,43,.06) 1px,transparent 1.5px) 0 0/4px 4px,#fef1f8}
+.myi-bub::after,.myr-bub::after,.msay>p::after{content:"";position:absolute;left:60%;top:-33px;width:32px;height:40px;z-index:1;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2034%2040%22%3E%3Cpath%20d%3D%22M3%2040%20L3%202%20L31%2040%20Z%22%20fill%3D%22%23fef1f8%22/%3E%3Cpath%20d%3D%22M3%2035%20L3%202%20L27%2035%22%20fill%3D%22none%22%20stroke%3D%22%230b0820%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+.myi-bub b,.myr-bub b,.msay>p b{color:#ed248e;font-weight:600}
+.myi-bub small,.myr-bub small{display:block;margin-top:8px;font:400 19px/1.35 var(--sans);color:rgba(18,15,43,.72);text-wrap:balance}
+.myi-cap{position:relative;isolation:isolate;z-index:2;align-self:flex-start;max-width:78%;margin:0 0 -12px 6px;padding:12px 18px 11px;transform:rotate(-1.5deg);
+  font:700 clamp(13px,3.9vw,15.2px)/1.15 var(--sans);letter-spacing:.13em;text-transform:uppercase;color:#2a1645;text-wrap:balance;animation:myiPop .5s .1s cubic-bezier(.3,1.5,.5,1) both}
+.myi-cap::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:3px solid #0b0820;box-shadow:4px 4px 0 #0b0820;background:radial-gradient(rgba(18,15,43,.1) 1px,transparent 1.5px) 0 0/4px 4px,#f4ec4b;background-blend-mode:soft-light,soft-light}
+.myi-cap+.myi-bub::after{left:72%}
+.myi-you{margin-top:34px}
+.myi-rep{position:relative;isolation:isolate;min-height:52px;border:0;background:none;border-radius:16px;padding:17px 24px 18px;font:600 19px/1.2 var(--sans);color:#fff;text-align:center;
+  animation:myiYou .55s .7s cubic-bezier(.3,1.6,.5,1) both}
+.myi-rep::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;border:3px solid #0b0820;box-shadow:4px 4px 0 #0b0820;background:radial-gradient(rgba(170,0,80,.22) 1px,transparent 1.6px) 0 0/4px 4px,#ed248e}
+.myi-rep::after{content:"";position:absolute;right:14px;bottom:-27px;width:30px;height:30px;z-index:1;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M6.4%200%20L30%2030%20L22%200%20Z%22%20fill%3D%22%23ed248e%22/%3E%3Cpath%20d%3D%22M8%202%20L30%2030%20L22%202%22%20fill%3D%22none%22%20stroke%3D%22%230b0820%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+.myi-rep.soft::before{background:radial-gradient(rgba(0,0,0,.25) 1px,transparent 1.6px) 0 0/4px 4px,#4f297c}
+.myi-rep.soft::after{display:none}
+.myi-rep:active{transform:translate(2px,2px)}
+.myi-rep small{display:block;margin-top:3px;font:500 12.5px/1 var(--sans);opacity:.85}
+
+/* her words beside her small face (welcome steps, would-you-rather): the same bubble, smaller, its tail turned to point at her */
+.msay,.myr-her{display:flex;align-items:flex-start;gap:16px;margin:16px 0 20px}
+.msay-face{flex:none;width:40px;height:40px;margin-top:6px}
+.msay>p,.myr-her .myr-bub{flex:1;min-width:0;margin:0!important;padding:14px 18px 15px;text-align:left;text-wrap:pretty}
+.msay>p{font:400 17.5px/1.4 var(--sans)!important;color:#2a1645!important}
+.msay>p::after,.myr-her .myr-bub::after{left:-23px;top:12px;width:27px;height:32px;transform:rotate(-90deg) scaleX(-1)}
+.msay>p .t-circ{color:inherit}
+/* once per screen: on the welcome’s steps she’s already in her bubble, so “talk it through” keeps its words but not her face */
+#tour .tk-foot .tk-ico{display:none}
+/* in her drawer the screen’s name isn’t needed (she meets them where they are), and it sat over her face */
+.mm-moment .mc-log p.sep,.mm-look .mc-log p.sep{display:none}
+/* Kumara as she sees it (the pop art), then, softly, as the story paints it: the same scene, drifting together */
+.myi-art.fades img{position:absolute;inset:0}
+.myi-art .myi-fade{opacity:0;animation:myiKen 9s ease-out both,myiFade 2.5s 1.5s ease-in-out forwards}
+@keyframes myiFade{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.myi-art .myi-fade{animation:none;opacity:1}}
+.myi-art.fades+.myi-dots{animation:myiDotsOut 2.5s 1.5s ease-in-out forwards}   /* the story’s painting has no print dots */
+@keyframes myiDotsOut{to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.myi-art.fades+.myi-dots{animation:none;opacity:0}}

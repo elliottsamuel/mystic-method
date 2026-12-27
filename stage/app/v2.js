@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.93.0 (staging)';
+const VERSION = 'v1.93.1 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -1776,6 +1776,7 @@ function openMeadow(kind) {
 }
 function closeMeadow() {
   const fr = $('#meadowFrame'), sh = $('.mf-shade'); if (!fr) return; dimBars(false);
+  const sm = window.__mmStoryMusic; if (sm) { try { sm.pause(); } catch (e) {} window.__mmStoryMusic = null; }
   fr.classList.remove('in'); if (sh) sh.classList.remove('in');
   if (tour.hidden) document.documentElement.classList.remove('locked');
   setTimeout(() => { fr.parentNode && fr.parentNode.removeChild(fr); sh && sh.parentNode && sh.parentNode.removeChild(sh); }, 320);
@@ -2043,9 +2044,13 @@ let storyCtx = '';
 function openStoryFull(ctx) {
   if ($('#meadowFrame')) return;
   storyCtx = ctx; stopMic && stopMic();
+  /* sound on the first tap: phones only let sound start inside the tap itself, and the player is in a frame that never sees the tap.
+     So the story’s track starts right here, in the tap, and the frame takes this same element over (learn.js storyEmbed) */
+  try { const a = window.__mmStoryMusic = new Audio('/learn/audio/kumara-story-mix.mp3?v=4'); a.preload = 'auto';
+    const pr = a.play(); if (pr && pr.then) pr.then(() => { if (!a._taken) { a.pause(); a.currentTime = 0; } }, () => {}); } catch (e) {}
   const shade = document.createElement('div'); shade.className = 'mf-shade story'; document.body.appendChild(shade);
   const fr = document.createElement('iframe'); fr.id = 'meadowFrame'; fr.className = 'mf story'; fr.title = 'The story of Kumara'; fr.allow = 'autoplay';
-  fr.src = `learn/?embed=story&end=${encodeURIComponent(ctx)}`; document.body.appendChild(fr);
+  fr.src = `stage/app/learn/?embed=story&end=${encodeURIComponent(ctx)}`; document.body.appendChild(fr);
   document.documentElement.classList.add('locked'); dimBars(true); requestAnimationFrame(() => shade.classList.add('in'));
 }
 /* where the story’s end button leads, by where it was opened */
@@ -2842,15 +2847,18 @@ function talkScreen() {
   if (!tour.hidden) {
     const sl = $('.slide.on', tour), h = sl && $('h1', sl) ? $('h1', sl).textContent.trim() : '';
     const T = {
-      0: { key: 't-feel', label: 'How you feel', screen: 'the first screen of the welcome, asking how they feel right now, with feelings to tap.', prompt: 'How are you feeling today, honestly?', opts: ['Pretty hard', 'Okay, actually', 'I’m not sure'] },
-      1: { key: 't-work', label: 'What’s working', screen: 'a screen asking what’s working in their life right now, even a little (themselves, the people they love, something they’re creating, making a difference, their purpose).', prompt: 'What’s one thing going okay for you right now?', opts: ['Someone who’s there for me', 'I haven’t given up', 'Honestly, not much'] },
-      2: { key: 't-circles', label: 'Your circles', screen: 'a screen showing their life in 5 circles (me, my relationships, my work in the world, what I leave behind, why I’m here), where they can add a goal to any circle.', prompt: 'What would you love more of this year?', opts: ['Feeling like myself again', 'Closeness with someone I love', 'Work that feels like me'] },
-      3: { key: 't-five', label: 'The 5 circles', screen: 'a screen explaining that the app helps them grow a vision for all 5 circles of their life together.', prompt: 'Which part of your life needs the most care?', opts: ['Me, honestly', 'The people I love', 'My work'] },
-      4: { key: 't-old', label: 'Who you’ve been', screen: 'a screen asking who they’ve been: how the old them showed up.', form: 'past tense, starting with “I used to”', fill: fill('old'), prompt: 'Before now, what were you carrying that felt heavy?', opts: ['More than anyone knew', 'Everyone else’s needs', 'A lot of fear'] },
-      5: { key: 't-new', label: 'Who you’re becoming', screen: 'a screen asking who they’re becoming, said as if it’s already true.', form: 'present tense, as if it’s already true, starting with “I’m”', fill: fill('new'), prompt: 'Picture the new you. What feels different?', opts: ['I feel lighter', 'I trust myself', 'I like who I am'] },
-      6: { key: 't-reveal', label: 'Who you’re becoming', screen: 'a screen showing who they’ve been beside who they’re becoming, in their own words.', prompt: 'Seeing them side by side, what do you notice?', opts: ['I’ve come further than I thought', 'It feels possible', 'It feels far away'] },
+      /* opened from a step, she meets them where they are and offers help with it, never repeating the question on the screen (drafts) */
+      0: { key: tourFeel.length ? 't-feel+' : 't-feel', label: 'How you feel', screen: 'the first screen of the welcome, asking how they feel right now, with feelings to tap.' + (tourFeel.length ? ' They tapped: ' + tourFeel.join(', ') + '.' : ''),
+        prompt: tourFeel.length ? `${(tourFeel.length ? tourFeel.slice(0, 3).join(', ').toLowerCase() : '').replace(/^./, x => x.toUpperCase())}. Thank you for telling me. Want to say a little more about it?` : 'If none of those words quite fit, tell me in your own. What’s here for you?',
+        opts: tourFeel.length ? ['Yes, let’s talk', 'It’s a lot right now', 'That about covers it'] : ['It’s hard to name', 'A bit of everything', 'I’m just tired'] },
+      1: { key: 't-work', label: 'What’s working', screen: 'a screen asking what’s working in their life right now, even a little (themselves, the people they love, something they’re creating, making a difference, their purpose).', prompt: 'Even a small thing counts here. Want help spotting what’s working?', opts: ['Yes, help me look', 'Someone who’s there for me', 'It’s hard to see right now'] },
+      2: { key: 't-circles', label: 'Your circles', screen: 'a screen showing their life in 5 circles (me, my relationships, my work in the world, what I leave behind, why I’m here), where they can add a goal to any circle.', prompt: 'Not sure which circle to start with? I can help you choose.', opts: ['Help me choose', 'I know which one', 'Tell me about the circles'] },
+      3: { key: 't-five', label: 'The 5 circles', screen: 'a screen explaining that the app helps them grow a vision for all 5 circles of their life together.', prompt: 'All five grow together, like rings on a lake. Which one’s been asking for you lately?', opts: ['Me, honestly', 'The people I love', 'My work'] },
+      4: { key: 't-old', label: 'Who you’ve been', screen: 'a screen asking who they’ve been: how the old them showed up.', form: 'past tense, starting with “I used to”', fill: fill('old'), prompt: 'This one can be tender. Want to find the words together?', opts: ['Yes, help me', 'I know, it’s just hard to write', 'Where do I start?'] },
+      5: { key: 't-new', label: 'Who you’re becoming', screen: 'a screen asking who they’re becoming, said as if it’s already true.', form: 'present tense, as if it’s already true, starting with “I’m”', fill: fill('new'), prompt: 'Let’s dream it out loud. I’ll help you say it as if it’s already true.', opts: ['Yes, let’s', 'I’m not sure what I want', 'It feels too big'] },
+      6: { key: 't-reveal', label: 'Who you’re becoming', screen: 'a screen showing who they’ve been beside who they’re becoming, in their own words.', prompt: 'Look at that. How does it feel, seeing them side by side?', opts: ['I’ve come further than I thought', 'It feels possible', 'It feels far away'] },
     }[tourAt];
-    return T || { key: 't-save', label: 'Saving your words', screen: 'a screen where they can save what they wrote and sign in with just their email.', prompt: 'How are you feeling about all this?', opts: ['Proud of myself', 'A little exposed', 'Excited'] };
+    return T || { key: 't-save', label: 'Saving your words', screen: 'a screen where they can save what they wrote and sign in with just their email.', prompt: 'Your words are safe with me. Anything you’d like to know before you save them?', opts: ['Is it private?', 'Why my email?', 'I’m ready'] };
   }
   const c = S.circle ? circle(S.circle) : null, n = c ? CIRC_SHORT[c.position - 1].toLowerCase() : '';
   if (S.tab === 'lake' && c && !named(c.position)) return { key: 'a-empty' + c.position, label: cname(c.position),
@@ -2875,10 +2883,11 @@ function openTalk() {
   const ff = $('.fiveflow');
   return MysticaCore.talk({ timed, key: talkScreen().key, open: openTalkNow, self: ff ? ff._self : pos === 1 ? () => fiveFlow() : pos ? () => circleFlow(pos) : null });
 }
+const metHer = () => { try { return !!S.user || !!localStorage.getItem('mm-met-mystica') || !!localStorage.getItem('mm-talk'); } catch (e) { return !!S.user; } };
 function openTalkNow() {
   if (!window.MysticaCore) return; const scr = talkScreen();
   track('talk_open', { screen: scr.key, resumed: !!(TALK.msgs && TALK.msgs.length) });
-  MysticaCore.open({ mode: 'talk', thread: TALK, step: scr, buy: VG_BUY, signed: !!S.user, ctx: { pos: S.circle || tourCirc || 1 },
+  MysticaCore.open({ mode: 'talk', thread: TALK, step: scr, met: metHer(), buy: VG_BUY, signed: !!S.user, ctx: { pos: S.circle || tourCirc || 1 },
     getCtx: () => { const s2 = talkScreen(); return { screen: s2.screen, step: { q: s2.q || (($('.slide.on h1', $('.cflow') || tour) || {}).innerText || '').replace(/\s+/g, ' '), form: s2.form || '' }, known: talkKnown(), answers: s2.answers || {} }; },
     onUse: scr.fill || null, onChange: talkKeep,
     onSave: async email => { if (!client) return { error: 'Not connected right now.' };
