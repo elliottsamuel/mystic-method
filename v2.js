@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.91.0';
+const VERSION = 'v1.91.1';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -633,7 +633,7 @@ document.addEventListener('click', e => {
 
 /* ---------- attachments: every current can hold videos, photos, files and links. Uploads go to a private bucket, one folder per person;
    a video plays full screen when tapped. Until the attachments table exists (supabase/033), uploads say so and links still work ---------- */
-const ATT_MAX = 500 * 1024 * 1024;
+const ATT_MAX = 50 * 1024 * 1024;
 const attOf = id => (S.current_attachments || []).filter(x => x.current_id === id).sort((x, y) => (x.position || 0) - (y.position || 0) || String(x.created_at).localeCompare(String(y.created_at)));
 const attKind = mime => /^video\//.test(mime) ? 'video' : /^image\//.test(mime) ? 'image' : 'file';
 const attSize = n => !n ? '' : n > 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n > 1e6 ? Math.round(n / 1e6) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
@@ -700,7 +700,7 @@ function attachSheet(c) {
     : `<div class="choice off"><span class="ci">${ic}</span><span><b>${b}</b><small>Uploading turns on soon. For now, paste a link.</small></span></div>`;
   openSheet(`<p class="eyebrow">${esc(c.title)}</p><h2>Add an attachment</h2><p class="lede">Anything that belongs with this current. A video plays full screen when you tap it.</p>
     <div class="choices">
-      ${pick('video/*', apprIcon('video'), 'A video from your phone', 'Up to 500 MB')}
+      ${pick('video/*', apprIcon('video'), 'A video from your phone', 'Up to 50 MB')}
       ${pick('image/*,application/pdf,.doc,.docx,.key,.pages,.ppt,.pptx,.xls,.xlsx,.txt,.zip', svgI('<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8.5 8"/>'), 'A photo or a file', 'From your photos or files')}
       <button class="choice" data-act="new-link" data-id="${c.id}"><span class="ci">${svgI('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>')}</span><span><b>Paste a link</b><small>YouTube, Vimeo and Drive videos play here too</small></span></button>
     </div><div class="att-up" hidden><p class="att-name"></p><div class="att-bar"><i></i></div><p class="att-pct">Getting ready…</p></div>
@@ -719,7 +719,7 @@ function putFile(path, f, onPct) {
   });
 }
 async function attUpload(c, f) {
-  if (f.size > ATT_MAX) return toast('That one is over 500 MB. Paste a link to it instead, like Google Drive or YouTube.');
+  if (f.size > ATT_MAX) return toast('That one is over 50 MB. Paste a link to it instead, like Google Drive or YouTube.');
   const up = $('.att-up', card), bar = $('.att-bar i', card), pct = $('.att-pct', card); if (!up) return;
   $('.choices', card).hidden = true; up.hidden = false; $('.att-name', card).textContent = f.name;
   const kind = attKind(f.type || ''), title = one(f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')) || (kind === 'video' ? 'Video' : 'File');
