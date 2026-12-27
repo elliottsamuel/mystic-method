@@ -102,7 +102,7 @@ function supaStore(client) {
 function demoStore() {
   const KEY = 'mm-v2-demo';
   let db = JSON.parse(localStorage.getItem(KEY) || 'null') || demoSeed();
-  TABLES.forEach(t => (db[t] = db[t] || []));
+  [...TABLES, 'current_attachments', 'approvals'].forEach(t => (db[t] = db[t] || []));
   const save = () => localStorage.setItem(KEY, JSON.stringify(db));
   save();
   return {
@@ -135,7 +135,7 @@ function demoSeed() {
 }
 
 /* ---------- state ---------- */
-const S = { circles: [], currents: [], life: null, drops: [], links: [], resources: [], ripples: [], keep_close: [], user: null,
+const S = { circles: [], currents: [], life: null, drops: [], links: [], resources: [], ripples: [], keep_close: [], current_attachments: [], approvals: [], attachOK: null, user: null,
   tab: 'lake', circle: null, detail: null, riverMode: 'circles' };
 let store = null, client = null;
 const app = $('#app'), nav = $('#nav'), fab = $('#fab'), ov = $('#ov'), card = $('#card'), tour = $('#tour');
@@ -159,6 +159,7 @@ async function reload() {
   ['drops', 'links', 'resources', 'ripples', 'keep_close'].forEach(t => (S[t] = data[t] || []));
   keepCache(true);
   S.approvals = await apprLoad(data);
+  S.current_attachments = await attLoad(data);
   if (S.circles.length < 5) {
     for (let p = 1; p <= 5; p++) if (!circle(p)) S.circles.push(await store.insert('circles', { position: p, name: NAMES[p - 1], vision: '' }));
     S.circles.sort((a, b) => a.position - b.position);
@@ -564,57 +565,224 @@ function riverView() {
 }
 
 /* ---------- needs your approval: things the assistant sends (a video, a draft) wait at the top of Priorities until decided.
-   Only rows in the approvals table for this person show, so for everyone else there is nothing at all ---------- */
+   Only rows in the approvals table for this person show, so for everyone else there is nothing at all.
+   Once decided they stay findable: sent back with notes, they wait in their own short list, and every one shows on its current ---------- */
+async function attLoad(data) {
+  if (store.kind !== 'cloud') { S.attachOK = true; return data.current_attachments || []; }
+  try { const { data: rows, error } = await client.from('current_attachments').select('*'); S.attachOK = !error; return error ? [] : rows || []; }
+  catch (e) { S.attachOK = false; return []; }
+}
 async function apprLoad(data) {
-  if (store.kind !== 'cloud') return (data.approvals || []).filter(a => a.status === 'waiting');
-  try { const { data: rows, error } = await client.from('approvals').select('*').eq('status', 'waiting').order('created_at'); return error ? [] : rows || []; }
+  if (store.kind !== 'cloud') return data.approvals || [];
+  try { const { data: rows, error } = await client.from('approvals').select('*').order('created_at'); return error ? [] : rows || []; }
   catch (e) { return []; }
 }
 const apprIcon = k => k === 'doc'
   ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg>'
   : '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
+const APPR_STATE = { waiting: 'Waiting for your approval', notes: 'Notes sent · waiting for changes', approved: 'Good to publish' };
+const apprName = a => a.title || (a.kind === 'doc' ? 'A draft' : 'A video');
+const apprSent = () => (S.approvals || []).filter(a => a.status === 'notes').sort((x, y) => String(y.decided_at || y.created_at).localeCompare(String(x.decided_at || x.created_at)));
+function apprRow(a, sub) { const c = a.current_id && byId(a.current_id);
+  return `<button class="ap-row" data-appr="open" data-id="${a.id}"><span class="ap-ic">${apprIcon(a.kind)}</span><span class="t">${esc(apprName(a))}${sub || c ? `<small>${esc(sub || c.title)}</small>` : ''}</span><span class="chev">›</span></button>`; }
 function apprHtml() {
-  const list = (S.approvals || []).filter(a => a.status === 'waiting'); if (!list.length) return '';
-  return `<div class="ap-group"><h2 class="h2">Needs your approval</h2><div class="list">${list.map(a => { const c = a.current_id && byId(a.current_id);
-    return `<button class="ap-row" data-appr="open" data-id="${a.id}"><span class="ap-ic">${apprIcon(a.kind)}</span><span class="t">${esc(a.title || (a.kind === 'doc' ? 'A draft' : 'A video'))}${c ? `<small>${esc(c.title)}</small>` : ''}</span><span class="chev">›</span></button>`; }).join('')}</div></div>`;
+  const list = (S.approvals || []).filter(a => a.status === 'waiting'), sent = apprSent(); if (!list.length && !sent.length) return '';
+  return `<div class="ap-group">${list.length ? `<h2 class="h2">Needs your approval</h2><div class="list">${list.map(a => apprRow(a)).join('')}</div>` : ''}
+    ${sent.length ? `<button class="ap-sent" data-appr="sent"><span>Sent back with notes</span><b>${sent.length}</b><span class="chev">›</span></button>` : ''}</div>`;
+}
+function apprSentSheet() {
+  const sent = apprSent();
+  openSheet(`<div class="ap"><p class="eyebrow">Sent back with notes</p><h2>Waiting for changes</h2><p class="lede">I’m working on these. Each one is also on its current.</p></div>
+    <div class="list">${sent.map(a => apprRow(a, (a.current_id && byId(a.current_id) || {}).title)).join('') || '<p class="empty-note">Nothing waiting.</p>'}</div>
+    <div class="btns"><button class="btn primary" data-act="close">Done</button></div>`, null, { roomy: true });
 }
 async function apprSrc(a) {
   if (store.kind !== 'cloud') return a.media_path || a.url || '';
-  const { data, error } = await client.storage.from('review').createSignedUrl(a.media_path, 60 * 60); if (error) throw error; return data.signedUrl;
+  return signedSrc('review', a.media_path);
 }
 function apprSheet(a) {
-  const c = a.current_id && byId(a.current_id), doc = a.kind === 'doc';
-  openSheet(`<div class="ap"><p class="eyebrow">Needs your approval</p><h2>${esc(a.title || '')}</h2>${c ? `<p class="lede">${esc(c.title)}</p>` : ''}</div>
+  const c = a.current_id && byId(a.current_id), doc = a.kind === 'doc', st = a.status || 'waiting';
+  openSheet(`<div class="ap"><p class="eyebrow">${st === 'waiting' ? 'Needs your approval' : APPR_STATE[st] || ''}</p><h2>${esc(a.title || '')}</h2>${c ? `<button class="ap-cur" data-act="open" data-id="${c.id}">${esc(c.title)} ›</button>` : ''}</div>
     ${doc ? `<a class="btn primary ap-open" href="${esc(a.url || '#')}" target="_blank" rel="noopener">Open the draft</a>`
-      : `<div class="ap-media"><video playsinline controls preload="metadata"></video><p class="ap-wait">Loading the video…</p></div>
+      : `${attTile({ kind: 'video', src: 'appr:' + a.id, big: true, title: apprName(a) })}
     ${field({ name: 'caption', label: 'Caption', ph: 'The words that go with it', value: a.caption || '', tall: true })}`}
-    <button class="btn primary ap-ok" data-appr="ok" data-id="${a.id}">Good to publish</button>
-    ${field({ name: 'notes', label: 'Notes', ph: 'What would you change?', value: a.notes || '', tall: true })}
-    <div class="btns"><button class="btn ap-back" data-act="close">Back</button><button class="btn" data-appr="notes" data-id="${a.id}">Send notes</button></div>`);
+    <button class="btn primary ap-ok" data-appr="ok" data-id="${a.id}">${st === 'approved' ? 'Still good to publish' : 'Good to publish'}</button>
+    ${field({ name: 'notes', label: st === 'notes' ? 'Your notes' : 'Notes', ph: 'What would you change?', value: a.notes || '', tall: true })}
+    <div class="btns"><button class="btn ap-back" data-act="close">Back</button><button class="btn" data-appr="notes" data-id="${a.id}">${st === 'notes' ? 'Send new notes' : 'Send notes'}</button></div>`);
   $$('[data-appr]', card).forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));   // keep the keyboard up while typing
   const cap = $('[name="caption"]', card);
   if (cap) { let t; const save = () => { clearTimeout(t); const v = cap.value.trim(); if (v !== (a.caption || '')) patch('approvals', a, { caption: v }).catch(() => {}); };
     cap.addEventListener('input', () => { clearTimeout(t); t = setTimeout(save, 900); }); cap.addEventListener('blur', save); }
-  if (!doc) { const v = $('video', card), w = $('.ap-wait', card);
-    apprSrc(a).then(src => { if (!card.contains(v)) return; v.src = src; v.addEventListener('loadeddata', () => { w.hidden = true; }, { once: true }); })
-      .catch(() => { w.textContent = 'Couldn’t load the video. Close this and try again.'; }); }
+  attPaint(card);
 }
 async function apprDecide(a, status) {
   const notes = smart(val('notes')).trim(), cap = $('[name="caption"]', card);
   if (status === 'notes' && !notes) return need('notes', 'Write a note first.');
   const ch = { status, decided_at: nowIso() }; if (notes) ch.notes = notes; if (cap) ch.caption = cap.value.trim();
-  try { await patch('approvals', a, ch); } catch (e) { return; }
-  S.approvals = S.approvals.filter(x => x.id !== a.id);
-  closeSheet(); render(); toast(status === 'approved' ? 'Good to publish. I’ll take it from here.' : 'Notes sent. Thank you.');
+  try { await patch('approvals', a, ch); } catch (e) { return; }   // the row stays in S.approvals with its new status, so it stays findable
+  closeSheet(); render(); toast(status === 'approved' ? 'Good to publish. I’ll take it from here.' : 'Notes sent. You’ll find it under Sent back with notes.');
 }
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-appr]');
-  if (el) { const a = (S.approvals || []).find(x => x.id === el.dataset.id); if (!a) return;
+  if (el) { if (el.dataset.appr === 'sent') return apprSentSheet();
+    const a = (S.approvals || []).find(x => x.id === el.dataset.id); if (!a) return;
     if (el.dataset.appr === 'open') return apprSheet(a);
     if (el.disabled) return; el.disabled = true;
     return apprDecide(a, el.dataset.appr === 'ok' ? 'approved' : 'notes').finally(() => { el.disabled = false; }); }
-  if (e.target.closest('[data-act="close"]')) { const v = $('.ap-media video', card); if (v) v.pause(); }   // closing stops the sound too
 });
+
+/* ---------- attachments: every current can hold videos, photos, files and links. Uploads go to a private bucket, one folder per person;
+   a video plays full screen when tapped. Until the attachments table exists (supabase/033), uploads say so and links still work ---------- */
+const ATT_MAX = 500 * 1024 * 1024;
+const attOf = id => (S.current_attachments || []).filter(x => x.current_id === id).sort((x, y) => (x.position || 0) - (y.position || 0) || String(x.created_at).localeCompare(String(y.created_at)));
+const attKind = mime => /^video\//.test(mime) ? 'video' : /^image\//.test(mime) ? 'image' : 'file';
+const attSize = n => !n ? '' : n > 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n > 1e6 ? Math.round(n / 1e6) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+/* a pasted link that can play inside the app: a video file, YouTube, Vimeo, Loom, or a Google Drive file */
+function playable(url) {
+  let u; try { u = new URL(url); } catch (e) { return null; }
+  const h = u.hostname.replace(/^www\.|^m\./, ''), p = u.pathname;
+  if (/\.(mp4|m4v|mov|webm)$/i.test(p)) return { kind: 'video', src: url, label: 'Video' };
+  let id = h === 'youtu.be' ? p.slice(1) : h.endsWith('youtube.com') ? (u.searchParams.get('v') || (p.match(/^\/(?:shorts|embed|live)\/([\w-]+)/) || [])[1]) : '';
+  if (id) return { kind: 'embed', src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`, label: 'YouTube video' };
+  if (h.endsWith('vimeo.com') && (id = (p.match(/\/(\d{5,})/) || [])[1])) return { kind: 'embed', src: `https://player.vimeo.com/video/${id}?autoplay=1&playsinline=1`, label: 'Vimeo video' };
+  if (h.endsWith('loom.com') && (id = (p.match(/\/share\/(\w+)/) || [])[1])) return { kind: 'embed', src: `https://www.loom.com/embed/${id}?autoplay=1`, label: 'Loom video' };
+  if (h === 'drive.google.com' && (id = (p.match(/\/file\/d\/([\w-]+)/) || [])[1])) return { kind: 'embed', src: `https://drive.google.com/file/d/${id}/preview`, label: 'Google Drive', open: url };
+  return null;
+}
+const signedCache = {};
+async function signedSrc(bucket, path) {
+  const k = bucket + '/' + path, hit = signedCache[k]; if (hit && hit.until > Date.now()) return hit.url;
+  const { data, error } = await client.storage.from(bucket).createSignedUrl(path, 60 * 60 * 2); if (error) throw error;
+  signedCache[k] = { url: data.signedUrl, until: Date.now() + 60 * 60 * 1000 }; return data.signedUrl;
+}
+const demoBlobs = {};   // in the demo, an upload lives in this tab until it reloads
+async function attSrc(ref) {
+  const [t, id] = [ref.slice(0, ref.indexOf(':')), ref.slice(ref.indexOf(':') + 1)];
+  if (t === 'appr') { const a = (S.approvals || []).find(x => x.id === id); return a ? apprSrc(a) : ''; }
+  if (t === 'att') { const r = (S.current_attachments || []).find(x => x.id === id); if (!r) return '';
+    if (r.url) return r.url; if (store.kind !== 'cloud') return demoBlobs[r.id] || ''; return signedSrc('attachments', r.storage_path); }
+  return id;   // 'url:…'
+}
+const PLAY = '<i class="att-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></i>';
+/* one tile: a still from the video (or the photo) that opens full screen */
+function attTile({ kind, src, big = false, title = '' }) {
+  return `<button class="att-th${big ? ' big' : ''}" data-act="att-view" data-src="${esc(src)}" data-kind="${kind}" data-title="${esc(title)}" aria-label="Play ${esc(title || 'the video')} full screen">
+    ${kind === 'image' ? `<img alt="" data-attsrc="${esc(src)}">` : kind === 'video' ? `<video muted playsinline preload="metadata" data-attsrc="${esc(src)}"></video>` : ''}${kind === 'image' ? '' : PLAY}${big ? '<span class="att-hint">Tap to watch full screen</span>' : ''}</button>`;
+}
+function attPaint(root = document) {
+  $$('[data-attsrc]:not([data-painted])', root).forEach(async m => { m.dataset.painted = '1';
+    try { const u = await attSrc(m.dataset.attsrc); if (!u || !document.contains(m)) return; m.src = m.tagName === 'VIDEO' ? u + (u.includes('#') ? '' : '#t=0.1') : u; } catch (e) {} });
+}
+new MutationObserver(() => { if (document.querySelector('[data-attsrc]:not([data-painted])')) attPaint(); }).observe(document.documentElement, { childList: true, subtree: true });
+function attachHtml(c) {
+  const res = S.resources.filter(r => r.current_id === c.id).sort((x, y) => (x.position || 0) - (y.position || 0));
+  const aps = (S.approvals || []).filter(a => a.current_id === c.id), atts = attOf(c.id);
+  const line = (thumb, title, sub, more, tap) => `<div class="link att">${thumb}<${tap ? 'button' : 'span'} class="t"${tap || ''}><b>${esc(title)}</b><span>${esc(sub)}</span></${tap ? 'button' : 'span'}>${more || ''}</div>`;
+  const rows = [
+    ...aps.map(a => a.kind === 'doc'
+      ? `<div class="link att"><span class="ic web">${apprIcon('doc')}</span><button class="t" data-appr="open" data-id="${a.id}"><b>${esc(apprName(a))}</b><span>${esc(APPR_STATE[a.status] || '')}</span></button></div>`
+      : line(attTile({ kind: 'video', src: 'appr:' + a.id, title: apprName(a) }), apprName(a), APPR_STATE[a.status] || 'Video', `<button class="more" data-appr="open" data-id="${a.id}" aria-label="Notes and caption">⋯</button>`,
+        ` data-act="att-view" data-src="appr:${a.id}" data-kind="video" data-title="${esc(apprName(a))}"`)),
+    ...atts.map(r => { const sub = [r.kind === 'video' ? 'Video' : r.kind === 'image' ? 'Photo' : 'File', attSize(r.size_bytes)].filter(Boolean).join(' · '), more = `<button class="more" data-act="att-more" data-id="${r.id}" aria-label="Options">⋯</button>`;
+      if (r.kind === 'video' || r.kind === 'image') return line(attTile({ kind: r.kind, src: 'att:' + r.id, title: r.title }), r.title || sub, sub, more, ` data-act="att-view" data-src="att:${r.id}" data-kind="${r.kind}" data-title="${esc(r.title || '')}"`);
+      return line(`<span class="ic web">${apprIcon('doc')}</span>`, r.title || 'File', sub, more, ` data-act="att-file" data-id="${r.id}"`); }),
+    ...res.map(r => { const pv = playable(r.url);
+      if (pv) return line(`<button class="att-th" data-act="att-view" data-src="url:${esc(r.url)}" data-kind="link" data-title="${esc(r.title || '')}" aria-label="Play full screen">${PLAY}</button>`, r.title || pv.label, pv.label + ' · plays here', `<button class="more" data-act="link-more" data-id="${r.id}" aria-label="Link options">⋯</button>`, ` data-act="att-view" data-src="url:${esc(r.url)}" data-kind="link" data-title="${esc(r.title || '')}"`);
+      const [kind, ic, web] = linkIcon(r.url);
+      return `<div class="link"><a href="${esc(r.url)}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-decoration:none"><span class="ic${web ? ' web' : ''}">${ic}</span><span class="t"><b>${esc(r.title || kind)}</b><span>${esc(kind)} ↗</span></span></a><button class="more" data-act="link-more" data-id="${r.id}" aria-label="Link options">⋯</button></div>`; })];
+  return `<h2 class="h2">Attachments<button class="act" data-act="att-new" data-id="${c.id}">+ Add</button></h2>
+    ${rows.join('')}${rows.length ? '' : `<button class="dash" data-act="att-new" data-id="${c.id}">+ Add a video, photo, link or file</button>`}`;
+}
+function attachSheet(c) {
+  const can = S.attachOK !== false;
+  const pick = (accept, ic, b, small) => can
+    ? `<label class="choice att-pick"><input type="file" name="f" accept="${accept}"><span class="ci">${ic}</span><span><b>${b}</b><small>${small}</small></span></label>`
+    : `<div class="choice off"><span class="ci">${ic}</span><span><b>${b}</b><small>Uploading turns on soon. For now, paste a link.</small></span></div>`;
+  openSheet(`<p class="eyebrow">${esc(c.title)}</p><h2>Add an attachment</h2><p class="lede">Anything that belongs with this current. A video plays full screen when you tap it.</p>
+    <div class="choices">
+      ${pick('video/*', apprIcon('video'), 'A video from your phone', 'Up to 500 MB')}
+      ${pick('image/*,application/pdf,.doc,.docx,.key,.pages,.ppt,.pptx,.xls,.xlsx,.txt,.zip', svgI('<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8.5 8"/>'), 'A photo or a file', 'From your photos or files')}
+      <button class="choice" data-act="new-link" data-id="${c.id}"><span class="ci">${svgI('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>')}</span><span><b>Paste a link</b><small>YouTube, Vimeo and Drive videos play here too</small></span></button>
+    </div><div class="att-up" hidden><p class="att-name"></p><div class="att-bar"><i></i></div><p class="att-pct">Getting ready…</p></div>
+    <div class="btns"><button class="btn ap-back" data-act="close">Back</button></div>`);
+  $$('input[type="file"]', card).forEach(inp => inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; if (f) attUpload(c, f); }));
+}
+/* the upload itself: one request with real progress, so a big video shows how far along it is */
+function putFile(path, f, onPct) {
+  return new Promise(async (ok, no) => {
+    const { data } = await client.auth.getSession(), tok = data && data.session && data.session.access_token; if (!tok) return no(new Error('Please sign in again.'));
+    const x = new XMLHttpRequest(); x.open('POST', `${SB_URL}/storage/v1/object/attachments/${path.split('/').map(encodeURIComponent).join('/')}`);
+    x.setRequestHeader('Authorization', 'Bearer ' + tok); x.setRequestHeader('apikey', SB_KEY); x.setRequestHeader('Content-Type', f.type || 'application/octet-stream'); x.setRequestHeader('x-upsert', 'false');
+    x.upload.onprogress = e => e.lengthComputable && onPct(e.loaded / e.total);
+    x.onload = () => x.status < 300 ? ok() : no(new Error((() => { try { return JSON.parse(x.responseText).message; } catch (e) { return 'The upload didn’t go through.'; } })()));
+    x.onerror = () => no(new Error('The connection dropped. Try again on Wi-Fi.')); x.send(f);
+  });
+}
+async function attUpload(c, f) {
+  if (f.size > ATT_MAX) return toast('That one is over 500 MB. Paste a link to it instead, like Google Drive or YouTube.');
+  const up = $('.att-up', card), bar = $('.att-bar i', card), pct = $('.att-pct', card); if (!up) return;
+  $('.choices', card).hidden = true; up.hidden = false; $('.att-name', card).textContent = f.name;
+  const kind = attKind(f.type || ''), title = one(f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')) || (kind === 'video' ? 'Video' : 'File');
+  const show = k => { bar.style.width = Math.round(k * 100) + '%'; pct.textContent = k < 1 ? `Uploading… ${Math.round(k * 100)}%` : 'Saving…'; };
+  try {
+    const row = { current_id: c.id, kind, title, mime: f.type || null, size_bytes: f.size, position: attOf(c.id).length };
+    if (store.kind === 'cloud') {
+      const path = `${S.user.id}/${c.id}/${Date.now()}-${f.name.replace(/[^\w.-]+/g, '-').slice(-80)}`;
+      await putFile(path, f, show); row.storage_path = path;
+      try { await insert('current_attachments', row); } catch (e) { client.storage.from('attachments').remove([path]); throw e; }
+    } else { show(1); const r = await insert('current_attachments', row); demoBlobs[r.id] = URL.createObjectURL(f); }
+    track('attachment_added', { kind }); closeSheet(); render(); toast(kind === 'video' ? 'Added. Tap it to watch full screen.' : 'Added.');
+  } catch (e) { pct.textContent = 'Couldn’t upload that. ' + (e.message || ''); $('.choices', card).hidden = false; }
+}
+function attMore(r) {
+  openSheet(`<p class="eyebrow">${r.kind === 'video' ? 'Video' : r.kind === 'image' ? 'Photo' : 'File'}</p><h2>${esc(r.title || '')}</h2>${field({ name: 'title', label: 'Name', value: r.title || '', input: true })}
+    <div class="choices" style="margin-top:6px"><button class="choice" data-act="att-remove" data-id="${r.id}"><span class="ci danger">×</span><span><b class="danger">Remove from this current</b><small>Deletes the uploaded file too.</small></span></button></div>${btns()}`,
+  async () => { const t = one(val('title')); if (t && t !== r.title) await patch('current_attachments', r, { title: t }); });
+}
+async function attRemove(r) {
+  await removeRow('current_attachments', r);
+  if (store.kind === 'cloud' && r.storage_path) client.storage.from('attachments').remove([r.storage_path]).catch(() => {});
+}
+async function attFile(r) { try { const u = await attSrc('att:' + r.id); if (u) window.open(u, '_blank', 'noopener'); } catch (e) { toast('Couldn’t open that file.'); } }
+
+/* ---------- full screen: a video, a photo or an embedded player over everything. Back is pink; a swipe down closes it too ---------- */
+let mv = null;
+async function viewOpen(ref, kind, title, from) {
+  if (mv) viewClose(true);
+  const box = document.createElement('div'); box.className = 'mv'; mv = box;
+  const r = from && from.getBoundingClientRect();
+  if (r) { box.style.setProperty('--ox', (r.left + r.width / 2) + 'px'); box.style.setProperty('--oy', (r.top + r.height / 2) + 'px'); }
+  const pv = ref.startsWith('url:') ? playable(ref.slice(4)) : null;
+  box.innerHTML = `<div class="mv-bar"><button class="pill back mv-x" type="button" aria-label="Close">‹ Back</button>${title ? `<b class="mv-t">${esc(title)}</b>` : '<b class="mv-t"></b>'}${pv && pv.open ? `<a class="mv-ext" href="${esc(pv.open)}" target="_blank" rel="noopener">Open ↗</a>` : ''}</div>
+    <div class="mv-stage"><p class="mv-wait">Loading…</p></div>`;
+  document.body.appendChild(box); document.documentElement.classList.add('mv-open');
+  dimBars(true); requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('in')));
+  const stage = $('.mv-stage', box), wait = $('.mv-wait', box);
+  try {
+    let src = pv ? pv.src : await attSrc(ref); if (!src) throw new Error();
+    if (mv !== box) return;
+    if (pv && pv.kind === 'embed') stage.insertAdjacentHTML('beforeend', `<iframe src="${esc(src)}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen title="${esc(title || 'Video')}"></iframe>`);
+    else if (kind === 'image') stage.insertAdjacentHTML('beforeend', `<img alt="" src="${esc(src)}">`);
+    else { const v = document.createElement('video'); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.controls = true; v.autoplay = true; v.preload = 'auto'; v.src = src; stage.appendChild(v);
+      v.play().catch(() => {}); }
+    const m = stage.lastElementChild; m.addEventListener(m.tagName === 'VIDEO' ? 'loadeddata' : 'load', () => { wait.hidden = true; }, { once: true });
+    track('attachment_view', { kind });
+  } catch (e) { wait.textContent = 'Couldn’t load it. Go back and try again.'; }
+  $('.mv-x', box).addEventListener('click', () => viewClose());
+  /* swipe down to close: the picture follows the finger, and lets go past a short distance */
+  let y0 = null, dy = 0;
+  box.addEventListener('touchstart', e => { if (e.touches.length !== 1 || e.target.closest('.mv-bar')) return; y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+  box.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 8) { box.classList.add('drag'); box.style.setProperty('--dy', dy + 'px'); } }, { passive: true });
+  box.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; box.classList.remove('drag'); if (dy > 110) viewClose(); else box.style.setProperty('--dy', '0px'); });
+}
+function viewClose(now) {
+  const box = mv; if (!box) return; mv = null;
+  const v = $('video', box); if (v) { v.pause(); }
+  dimBars(false); document.documentElement.classList.remove('mv-open');
+  if (now) return box.remove();
+  box.classList.remove('in'); box.classList.add('out'); setTimeout(() => box.remove(), 380);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && mv) { e.stopImmediatePropagation(); viewClose(); } }, true);
 
 function todayView() {
   const t = today(), open = S.drops.filter(isOpen);
@@ -669,7 +837,6 @@ function crumbsOf(c) {
 }
 function currentView(c) {
   const b = head(c, 'b'), a = head(c, 'a'), drops = dropsOf(c.id), loose = drops.filter(d => !d.step);
-  const res = S.resources.filter(r => r.current_id === c.id).sort((x, y) => (x.position || 0) - (y.position || 0));
   const ch = kids(c.id), rel = related(c.id), rips = S.ripples.filter(r => r.current_id === c.id);
   const facts = [...(c.circles || []).map(p => `<span class="fact"><span class="dot" style="--c:${COL[p]}"></span>${esc(cname(p))}</span>`),
     c.priority ? `<span class="fact">#${c.priority} in the current</span>` : '', c.target_date ? `<span class="fact when">By ${fmtDate(c.target_date)}</span>` : '',
@@ -682,10 +849,7 @@ function currentView(c) {
       <div class="mid"><span></span><em>the current between</em></div>
       <button class="pt a" data-act="ab" data-id="${c.id}"><i>A</i><div><small>Where I am</small><p class="${a ? '' : 'empty'}">${a ? esc(a) : 'Tap to write where you are'}</p></div></button>
     </div>${(c.them || '').trim() ? `<div class="cur-them"><small>Who it’s for</small><p>${esc(c.them)}</p></div>` : ''}${facts ? `<div class="facts">${facts}</div>` : ''}
-    <h2 class="h2">Related links<button class="act" data-act="new-link" data-id="${c.id}">+ Add</button></h2>
-    ${res.map(r => { const [kind, ic, web] = linkIcon(r.url);
-      return `<div class="link"><a href="${esc(r.url)}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-decoration:none"><span class="ic${web ? ' web' : ''}">${ic}</span><span class="t"><b>${esc(r.title || kind)}</b><span>${esc(kind)} ↗</span></span></a><button class="more" data-act="link-more" data-id="${r.id}" aria-label="Link options">⋯</button></div>`; }).join('')}
-    ${res.length ? '' : `<button class="dash" data-act="new-link" data-id="${c.id}">+ Add a link or document</button>`}
+    ${attachHtml(c)}
     ${keepOf(c.id).length ? '' : `<button class="dash" data-act="keep-new" data-id="${c.id}" style="margin-top:8px">★ Keep something close, like allergies or a doctor’s number</button>`}
     <h2 class="h2">In motion<button class="act" data-act="new-drop" data-current="${c.id}">+ Drop</button></h2>
     <div class="steps">${loose.length ? lane('Not placed', loose, '') : ''}${STEPS.map((s, i) => lane(s, drops.filter(d => d.step === i + 1), i + 1)).join('')}</div>
@@ -1359,7 +1523,7 @@ function keepSheet(c, k) {
   const inp = $('[name="photo"]', card); if (inp) inp.onchange = () => { const n = $('.keep-fname', card); if (n) n.textContent = inp.files[0] ? inp.files[0].name : ''; };
 }
 function linkSheet(c) {
-  openSheet(`<p class="eyebrow">${esc(c.title)}</p><h2>Add a link</h2><p class="lede">A doc, a folder, a page: anything that belongs with this current. Tapping it later opens it straight away.</p>
+  openSheet(`<p class="eyebrow">${esc(c.title)}</p><h2>Add a link</h2><p class="lede">A doc, a folder, a page, a video: anything that belongs with this current. A YouTube, Vimeo or Drive video plays right here.</p>
     ${field({ name: 'url', label: 'Link', ph: 'Paste the link', input: true, type: 'url', mic: false, mode: 'url' })}
     ${field({ name: 'title', label: 'Name', ph: 'What is it?', input: true })}${btns('Add the link')}`,
   async () => { let url = val('url').trim(); if (!url) return need('url', 'Paste a link first.'); if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
@@ -1539,6 +1703,11 @@ document.addEventListener('click', async e => {
     case 'new-ripple': closeSheet(true); S.tab = 'ripples'; S.detail = null; render(); return;
     case 'drop': return dropSheet(S.drops.find(d => d.id === id));
     case 'new-link': return linkSheet(byId(id));
+    case 'att-new': return attachSheet(byId(id));
+    case 'att-view': return viewOpen(el.dataset.src, el.dataset.kind, el.dataset.title, el.closest('.link') || el);
+    case 'att-more': return attMore(S.current_attachments.find(r => r.id === id));
+    case 'att-remove': { const r = S.current_attachments.find(x => x.id === id); if (r) await attRemove(r); closeSheet(); return render(); }
+    case 'att-file': return attFile(S.current_attachments.find(r => r.id === id));
     case 'keep-new': return keepSheet(byId(id), null);
     case 'keep-edit': { const k = keepAll().find(x => x.id === id); return keepSheet(byId(k.current_id), k); }
     case 'keep-all': return keepAllSheet();
