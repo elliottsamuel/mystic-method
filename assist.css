@@ -5,8 +5,8 @@
 .list.mya-host{overflow:visible}
 .mya{position:absolute;z-index:6;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;
   animation:myaIn .6s cubic-bezier(.3,1.6,.5,1) .15s both}
-.mya-face{position:absolute;inset:0;border-radius:50%;background:#2b1d4f url(img/mystica-face.webp) 50% 71%/235% no-repeat;
-  border:2.5px solid #ed248e;box-shadow:0 0 0 2px #0b0820,2px 3px 0 2px #0b0820,0 0 18px rgba(237,36,142,.55)}
+.mya-face{position:absolute;inset:-9px;border-radius:50%;background:url(img/mystica-icon-132.webp) 50% 50%/100% no-repeat;
+  }
 .mya-spark{position:absolute;right:-7px;top:-8px;width:19px;height:19px;display:block}
 .mya-spark svg{width:100%;height:100%;fill:#f4ec4b;stroke:#0b0820;stroke-width:2.2;stroke-linejoin:round;overflow:visible;animation:myaTw 3.2s ease-in-out 1.2s infinite}
 .mya:active .mya-face{transform:translate(1px,2px);box-shadow:0 0 0 2px #0b0820,1px 1px 0 2px #0b0820}
@@ -47,3 +47,7 @@
 .cur-them{margin:10px 2px 0;padding:12px 16px 13px;border-radius:18px;background:var(--glass);border:1px solid var(--line)}
 .cur-them small{display:block;margin-bottom:4px;font:600 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;opacity:.7}
 .cur-them p{margin:0;font:400 17px/1.35 var(--serif);text-wrap:pretty}
+
+/* her icon (the same on every button that opens her) carries its own ring and sparkle */
+.mya .mya-spark{display:none}
+.mya:active .mya-face{box-shadow:none}

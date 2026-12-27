@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.92.0';
+const VERSION = 'v1.93.0';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -301,8 +301,8 @@ const descendants = id => { const out = new Set([id]); let grew = true; while (g
 /* ---------- views ---------- */
 let navDir = '';
 const hdr = document.getElementById('hdr');
-const TK_STAR = '<svg class="tk-star" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5z" fill="currentColor"/><circle cx="19.5" cy="18.5" r="1.4" fill="currentColor"/></svg>';
-const HDR = () => `<div class="top"><button type="button" class="brand" data-brand aria-haspopup="dialog" aria-expanded="false">Mystic <b>Method</b></button><span class="you"><button class="tk-hdr tk-color" data-act="talk" aria-label="Talk it through with Mystica"><svg class="tk-star" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5z" fill="currentColor"/><circle cx="19.5" cy="18.5" r="1.4" fill="currentColor"/></svg><span>Talk</span></button><button class="beta" data-act="feedback" aria-label="Beta: send feedback">Beta</button><button class="me" data-act="me" aria-label="Menu" aria-expanded="false">${meFace()}</button></span></div>`;
+const TK_STAR = '<img class="tk-ico" src="img/mystica-icon-88.webp" alt="" width="22" height="22">';   // her icon: wherever it is, she’s a tap away
+const HDR = () => `<div class="top"><button type="button" class="brand" data-brand aria-haspopup="dialog" aria-expanded="false">Mystic <b>Method</b></button><span class="you"><button class="tk-hdr tk-color" data-act="talk" aria-label="Talk it through with Mystica"><img class="tk-ico" src="img/mystica-icon-88.webp" alt="" width="22" height="22"><span>Talk</span></button><button class="beta" data-act="feedback" aria-label="Beta: send feedback">Beta</button><button class="me" data-act="me" aria-label="Menu" aria-expanded="false">${meFace()}</button></span></div>`;
 /* a real magnifying glass: brass rim, a walnut handle, and glass that catches the light */
 const MAG = `<svg viewBox="0 0 96 96" width="84" height="84" overflow="visible"><defs>
   <linearGradient id="mgRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b5a44"/><stop offset=".5" stop-color="#2a221a"/><stop offset="1" stop-color="#4a3c2c"/></linearGradient>
@@ -897,7 +897,7 @@ function circleFlow(pos) {
   const ck = '<i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>';
   const say = (f, list) => list.map(([t, s]) => `<button type="button" class="qchip sug" data-cf="say" data-f="${f}" data-s="${esc(s)}">${ck}${esc(t)}</button>`).join('');
   const sug = k => (SELF_SUG[pos] || SELF_SUG[1])[k].map(t => [t, SUG_SAY[t] || t]);
-  const TKM = '<button class="tk-mini" type="button" data-cf="talk" aria-label="Talk it through with Mystica"><svg class="tk-star" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5z" fill="currentColor"/><circle cx="19.5" cy="18.5" r="1.4" fill="currentColor"/></svg></button>';
+  const TKM = '<button class="tk-mini" type="button" data-cf="talk" aria-label="Talk it through with Mystica"><img class="tk-ico" src="img/mystica-icon-88.webp" alt="" width="22" height="22"></button>';
   const btns = (next, need, skip) => `<div class="btns"><button class="btn" type="button" data-cf="back">Back</button>${TKM}<button class="btn primary" type="button" data-cf="next"${need ? ` data-need="${need}"` : ''}${skip ? ' data-skip' : ''}>${next}</button></div>`;
   const k = (t) => `<small class="cf-k"><i></i>${nm} · ${t}</small>`;
   const bg = (img, y) => `<div class="bg"><div class="pic-bg" style="background-image:url(img/${img}.webp);--y:${y}px"></div></div>`;
@@ -1246,6 +1246,7 @@ function goalsFlow(pos, { rank = false } = {}) {
       <div class="btns">${back}<button class="btn primary" type="button" data-gf="next" data-s="${s}">Skip for now</button></div>`),
     `<div class="bg">${lakeSvg(pos, { view: TOUR_VIEW })}</div><small class="cf-k"><i></i>${nm} · your goals</small><h1>Which matter <em>most?</em></h1>
       <p>If you could only have five here, which would they be? Drag them into order. Your top one shows on your lake.</p>
+      <button class="gr-mys" type="button" data-gf="mystica" hidden><img src="img/mystica-icon-132.webp" alt="" width="44" height="44"><span><b>Help me prioritize</b><small>Mystica asks, two at a time: would you rather…</small></span></button>
       <ol class="gr-list"></ol>
       <div class="gr-add">${field({ name: 'gadd', ph: 'Add another goal…', tone: 'lk' })}<button class="btn small gr-addb" type="button" data-gf="add">Add</button></div>
       <div class="btns">${back}<button class="btn primary" type="button" data-gf="save">Save my goals</button></div>`];
@@ -1270,7 +1271,8 @@ function goalsFlow(pos, { rank = false } = {}) {
         <span class="gr-h" aria-hidden="true">${GRIP}</span><span class="gr-n">${i + 1}</span><span class="gr-t">${esc(it.t)}</span>
         <span class="gr-ud"><button type="button" data-gf="up" aria-label="Move up"${i ? '' : ' disabled'}>↑</button><button type="button" data-gf="down" aria-label="Move down"${i < order.length - 1 ? '' : ' disabled'}>↓</button></span>
         ${it.c ? '' : `<button type="button" class="gr-x" data-gf="x" aria-label="Remove">×</button>`}</li>`; }).join('')
-      : '<li class="gr-none">Nothing here yet, and that’s okay. Add one below, or come back any time.</li>'; };
+      : '<li class="gr-none">Nothing here yet, and that’s okay. Add one below, or come back any time.</li>';
+    const mb = $('.gr-mys', box); if (mb) mb.hidden = !(order.length > 1 && window.MysticaRank); };
   const label = s => { const b = $(`[data-gf="next"][data-s="${s}"]`, box); if (b) b.textContent = $$(`.gf-fields[data-s="${s}"] textarea`, box).some(t => t.value.trim()) ? 'Next' : 'Skip for now'; };
   const go = i => { at = Math.max(0, Math.min(RANK, i));
     $$('.slide', box).forEach(sl => { const n = +sl.dataset.i; sl.classList.toggle('on', n === at); sl.classList.toggle('past', n < at); });
@@ -1298,6 +1300,11 @@ function goalsFlow(pos, { rank = false } = {}) {
       if (k.startsWith('a:')) delete added[k]; else if (k.startsWith('f:')) { const ta = $(`[name="${k.slice(2)}"]`, box); if (ta) { ta.value = ''; grow(ta); label(ta.closest('.gf-fields').dataset.s); } }
       return paintRank(); }
     if (t === 'add') return addOne();
+    /* Mystica helps them choose, two at a time (mystica-rank.js); the order she finds is saved the same way as a drag */
+    if (t === 'mystica') { addOne(); const m = sync(); if (order.length < 2 || !window.MysticaRank) return;
+      track('goals_mystica', { circle: pos, n: order.length });
+      return MysticaRank.open({ items: order.map(k => ({ id: k, title: m.get(k).t })), label: `Circle ${pos} · ${cname(pos)}`, color: COL[pos],
+        onSave: ids => { order = ids.filter(k => m.has(k)); paintRank(); const sv = $('[data-gf="save"]', box); if (sv) sv.click(); } }); }
     if (t === 'save') { addOne(); const m = sync(); b.disabled = true;
       try { for (const [i, k] of order.entries()) { const it = m.get(k), r = i + 1;
           if (it.c) { if (it.c.goal_rank !== r) await patch('currents', it.c, { goal_rank: r }); }
@@ -2160,25 +2167,26 @@ function paintCirc(peek) { const k = peek || tourCirc || 1; softText($('.cbadge'
   $$('#tourLake .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === (peek || tourCirc)); g.classList.toggle('under', +g.dataset.ring < (peek || tourCirc)); }); }
 const SLIDES = [
   () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small>Welcome</small><h1>How do you feel<br><em>right now?</em></h1>
-    <p>Tap any that fit. There’s no wrong answer.</p>
+    <div class="msay"><img class="msay-face" src="img/mystica-icon-132.webp" alt="" width="44" height="44"><p>Before anything else, I’d love to know how you are. Tap any that fit. There’s no wrong&nbsp;answer.</p></div>
     <div class="sugs feels">${[...FEELS_UP, ...FEELS_DOWN, 'Not sure'].map(f => `<button type="button" class="qchip" data-tour="feel" data-v="${f}"><i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>${f}</button>`).join('')}</div>
-`,
+    <div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button></div>`,
   () => `<div class="bg"><div class="river-bg"></div></div><small class="ok-k">Thank you</small><h1 class="ok-h">That’s worth <em>noticing.</em></h1>
-    <p class="ok-p">Alongside it, what’s working for you right now, even a little?</p>
+    <div class="msay"><img class="msay-face" src="img/mystica-icon-132.webp" alt="" width="44" height="44"><p class="ok-p">Alongside it, what’s working for you right now, even a little?</p></div>
     <div class="sugs okays">${OKAY.map(f => `<button type="button" class="qchip" data-tour="okay" data-v="${f}"><i class="ck" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></i>${f}</button>`).join('')}</div>${gBtns('Next')}`,
   () => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-ease.webp);--y:-40px"></div></div><small class="area-k">Where to begin</small><h1 class="area-h">Where are you most drawn <em>to grow right now?</em></h1>
-    <p class="area-p">Choose the one that calls to you most.</p>
+    <div class="msay"><img class="msay-face" src="img/mystica-icon-132.webp" alt="" width="44" height="44"><p class="area-p">Choose the one that calls to you most.</p></div>
     <div class="wants">${SELF_AREAS.map(k => { const [n, d, ic] = AREAS[k - 1]; return `<button type="button" class="want clar area" data-tour="area" data-pos="${k}" style="--c:${COL[k]}"><i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><span><b>${n}</b><small>${d}</small></span><b class="go" aria-hidden="true">›</b></button>`; }).join('')}</div><div class="wants hopes" hidden></div>
     <div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button></div>`,
   () => `<div class="bg" id="tourLake">${lakeSvg(1, { view: TOUR_VIEW2 })}</div>${circDia()}<small>The 5 circles</small><h1>Grow your whole life, <em>not just one part.</em></h1>
-    <p><span class="t-circ" style="--cc:${COL[1]}">${wordWrap(CIRC_LIVES[0])}</span> inside one of 5 circles. The Mystic Method helps you grow a vision for all 5, so your whole life moves forward together.</p>${gBtns('Next')}`,
+    <div class="msay"><img class="msay-face" src="img/mystica-icon-132.webp" alt="" width="44" height="44"><p><span class="t-circ" style="--cc:${COL[1]}">${wordWrap(CIRC_LIVES[0])}</span> inside one of 5 circles. I’ll help you grow a vision for all 5, so your whole life moves forward&nbsp;together.</p></div>${gBtns('Next')}`,
   pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-today.webp);--y:-70px"></div></div><small>Your old self</small><h1>Who have you <em>been?</em></h1>
-    <p>One of the hardest parts of growth can be letting go of who we used to be. How did the old you show up?</p>
+    <div class="msay"><img class="msay-face" src="img/mystica-icon-132.webp" alt="" width="44" height="44"><p>One of the hardest parts of growth can be letting go of who we used to be. How did the old you show&nbsp;up?</p></div>
     <div class="sugs" data-f="old"></div><div class="askbox">${field({ name: 'old', ph: 'I used to…', tone: 'a' })}${vgBtn()}</div>${gBtns('Next', 'old')}`,
   pos => `<div class="bg"><div class="pic-bg" style="background-image:url(img/w-trees.webp);--y:-150px"></div></div><small>Your new self</small><h1>Who are you <em>becoming?</em></h1>
-    <p>Say it as if it’s already true.</p>
+    <div class="msay"><img class="msay-face" src="img/mystica-icon-132.webp" alt="" width="44" height="44"><p>Say it as if it’s already true. That’s how we do it back&nbsp;home.</p></div>
     <div class="sugs" data-f="new"></div><div class="askbox">${field({ name: 'new', ph: 'I’m becoming someone who…', tone: 'lk' })}${vgBtn()}</div>${gBtns('Next', 'new')}`,
   () => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Where you’re growing</small><h1>This is who <em>you’re becoming.</em></h1>
+    <div class="msay"><img class="msay-face" src="img/mystica-icon-132.webp" alt="" width="44" height="44"><p>I can see it already. This is who you came here to&nbsp;be.</p></div>
     <div class="glass pcard first selfcard"><h3 class="t-area">In my own life</h3><button type="button" class="self-old" data-tour="r-edit" data-f="old"><i>Who I’ve been</i><span class="r-old"></span></button><button type="button" class="self-new" data-tour="r-edit" data-f="new"><i>Who I’m becoming</i><span class="r-new"></span></button><p class="r-hint">Tap either one to change it or say more.</p></div>
     <div class="btns"><button class="btn" type="button" data-tour="g-back">Back</button><button class="btn primary" type="button" data-tour="g-save">I’m ready</button></div>`,
 ];
@@ -2318,7 +2326,7 @@ const flowPath = () => [ADS];
 const FLOW = [
   signed => `<div class="bg">${lakeSvg(null, { view: TOUR_VIEW, all: true })}</div><small>Your lake</small><h1>Save what <em>you wrote.</em></h1>
     ${signed ? `<div class="btns"><button class="btn" type="button" data-tour="f-back">Back</button><button class="btn primary" data-tour="f-save">Add it to my lake</button></div>`
-    : `<form id="tourForm" novalidate><p class="f-lede">Enter your email and we’ll send you a link to sign in. No password, nothing to download. Your answers are saved to your account, and your other 4 circles will be ready when you are.</p>
+    : `<form id="tourForm" novalidate><div class="msay"><img class="msay-face" src="img/mystica-icon-132.webp" alt="" width="44" height="44"><p class="f-lede">Enter your email and I’ll send you a link to sign in. No password, nothing to download. Your answers are saved to your account, and your other 4 circles will be ready when you&nbsp;are.</p></div>
     <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
     <label class="mini-opt"><input type="checkbox" name="mini"><span>Yes, help me get clear on 2027 with the free 5-day email course.</span></label>
     <p class="micnote" id="tourNote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn" type="button" data-tour="f-back">Back</button><button class="btn primary" type="submit">Save and step in</button></div></form>`}`,
@@ -2448,7 +2456,7 @@ async function plantSelf(f) {
 let tourAt = 0, tourSigned = false, tourCycle = 0;
 function openTour(signed) {
   tourSigned = !!signed; tourAt = 0; tourClar = ''; tourCirc = 1; tourFeel = []; heroShown = []; heroPick = []; qualPick = []; tourInt = ''; tourDream = ''; dCats = []; dPicks = []; dPh = 0;
-  tour.innerHTML = `<div class="tour-hdr"><div class="top"><button type="button" class="brand" data-brand aria-haspopup="dialog" aria-expanded="false">Mystic <b>Method</b></button>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}</section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}<div class="tour-foot"><button class="grab" type="button" data-tour="poster" aria-label="Something to lift you"><i></i></button><button class="tk-foot" type="button" data-tour="talk" aria-label="Talk it through with Mystica"><svg class="tk-star" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5z" fill="currentColor"/><circle cx="19.5" cy="18.5" r="1.4" fill="currentColor"/></svg><span>talk it through</span></button><button class="btn primary" type="button" data-tour="feel-next">Next</button></div>${posterHtml()}${reditHtml()}${vgHtml()}${offerHtml()}${tourSigned ? '' : `<section class="slide fl sign" data-i="${ADS + FLOW.length}"><div class="bg"><i class="sign-bg"></i></div><small>Sign in</small><h1>Step <em>in.</em></h1>
+  tour.innerHTML = `<div class="tour-hdr"><div class="top"><button type="button" class="brand" data-brand aria-haspopup="dialog" aria-expanded="false">Mystic <b>Method</b></button>${tourSigned ? '' : '<button class="tour-in" data-tour="signin">Sign in</button>'}</div></div>${SLIDES.map((f, i) => `<section class="slide" data-i="${i}">${f(tourSigned)}</section>`).join('')}${FLOW.map((f, i) => `<section class="slide fl" data-i="${ADS + i}">${f(tourSigned)}</section>`).join('')}<div class="tour-foot"><button class="grab" type="button" data-tour="poster" aria-label="Something to lift you"><i></i></button><button class="tk-foot" type="button" data-tour="talk" aria-label="Talk it through with Mystica"><img class="tk-ico" src="img/mystica-icon-88.webp" alt="" width="22" height="22"><span>talk it through</span></button><button class="btn primary" type="button" data-tour="feel-next">Next</button></div>${posterHtml()}${reditHtml()}${vgHtml()}${offerHtml()}${tourSigned ? '' : `<section class="slide fl sign" data-i="${ADS + FLOW.length}"><div class="bg"><i class="sign-bg"></i></div><small>Sign in</small><h1>Step <em>in.</em></h1>
     <form class="signForm" novalidate><p class="f-lede">Enter your email and I’ll send you a link. No password needed.</p>
     <div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your email" style="padding-right:15px"></div>
     <p class="micnote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn" type="button" data-tour="signback">Back</button><button class="btn primary" type="submit">Send my link</button></div></form></section>`}`;
@@ -2456,6 +2464,13 @@ function openTour(signed) {
   tour.hidden = false; nav.hidden = true; fab.hidden = true; hdr.hidden = true; document.documentElement.classList.add('locked');
   buildSheet();   // laid out once the welcome is showing, so on a computer the paintings are cut to its narrow column, not the whole window
   tourGo(0);
+  introOpen(0);   // Mystica tells them where they’ve landed, then hands over to the first question
+}
+/* Mystica’s welcome (mystica-intro.js), over the first question. Back on her first panel leaves (or, signed in, closes the welcome) */
+function introOpen(at) {
+  if (!window.MysticaIntro || qs.has('nointro')) return;
+  MysticaIntro.open({ at, signed: tourSigned, onDone: () => {},
+    onBack: () => { if (tourSigned) return closeTour(); if (history.length > 1) history.back(); else location.href = '/build/'; } });
 }
 const tourLast = () => ADS + FLOW.length - 1;
 /* one canvas: every welcome frame’s painting laid side by side on a single sheet, and after them one long river
@@ -2504,7 +2519,7 @@ function footFor(ft) {
   tour.classList.add('footed'); ft.classList.remove('gone'); ft.classList.toggle('solo', !own); fb.hidden = !own;
   if (own) { own.classList.add('infoot'); fb.dataset.tour = 'foot-next'; softText(fb, own.textContent.trim()); }
 }
-function closeTour() { clearInterval(tourCycle); document.documentElement.classList.remove('locked'); if (store) render();
+function closeTour() { clearInterval(tourCycle); if (window.MysticaIntro) MysticaIntro.close(); document.documentElement.classList.remove('locked'); if (store) render();
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { tour.hidden = true; return; }
   tour.classList.add('leaving'); setTimeout(() => { tour.hidden = true; tour.classList.remove('leaving'); }, 560); }
 /* while they type, the paper foot steps aside and the step’s own button comes back beside the field */
@@ -2544,7 +2559,7 @@ tour.addEventListener('click', async e => {
     ['old', 'new'].forEach(n => { const ta = $(`[name="${n}"]`, tour); if (ta && ta.dataset.area && ta.dataset.area !== String(tourCirc)) { ta.value = ''; grow(ta); } if (ta) ta.dataset.area = tourCirc; });
     stopMic(); if (document.activeElement) document.activeElement.blur(); return tourGo(F_CIRC); }
   if (t === 'talk') { stopMic(); if (document.activeElement) document.activeElement.blur(); return openTalk(); }
-  if (t === 'g-back') { stopMic(); return tourGo(tourAt - 1); }
+  if (t === 'g-back') { stopMic(); if (tourAt === 0) return introOpen(window.MysticaIntro ? MysticaIntro.last : 0); return tourGo(tourAt - 1); }
   if (t === 'g-next') { const el = b.dataset.need ? $(`[name="${b.dataset.need}"]`, tour) : null;
     if (el && !one(el.value)) { const box = el.closest('.fbox'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); return; }
     stopMic(); if (document.activeElement) document.activeElement.blur(); return tourGo(tourAt + 1); }
