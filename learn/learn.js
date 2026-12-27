@@ -141,7 +141,12 @@ let store = DEMO ? (() => {
     async feedback(row) { const d = get(); d.fb = [{ id: String(Date.now()), email: 'you@example.com', created_at: new Date().toISOString(), done: false, ...row }, ...(d.fb || [])]; put(d); },
     async feedbackList() { return get().fb || []; },
     async markFeedback(id, done) { const d = get(); (d.fb || []).forEach(f => { if (f.id === id) f.done = done; }); put(d); },
-    async setUpdates() {} };
+    async setUpdates() {},
+    /* goals: sample ones for the demo (add &goals=empty to see it as someone who hasn’t named any) */
+    async goals() { const d = get(); if (!d.goals) { d.goals = /[?&]goals=empty\b/.test(location.search) ? { c1: null, list: [] } : demoGoals(); put(d); } return JSON.parse(JSON.stringify(d.goals)); },
+    async goalAdd(row) { const d = get(), r = { id: 'g' + Date.now() + Math.random().toString(36).slice(2, 6), kind: 'current', created_at: new Date().toISOString(), ...row }; d.goals.list.push(r); put(d); return { ...r }; },
+    async goalSet(id, ch) { const d = get(), r = d.goals.list.find(x => x.id === id); if (r) Object.assign(r, ch); put(d); },
+    async headSet(text) { const d = get(), c1 = d.goals.c1 || { id: 'c1', position: 1, deep: {} }; c1.deep = { ...(c1.deep || {}), headline: { text, by: 'me', n: 0, at: new Date().toISOString() } }; c1.vision_lake = text; d.goals.c1 = c1; put(d); return { ...c1 }; } };
 })() : {
   async me() { return S.user; },
   async role() { const { data } = await client.from('profiles').select('role').eq('user_id', S.user.id).maybeSingle(); return data?.role || 'member'; },
@@ -170,7 +175,23 @@ let store = DEMO ? (() => {
   async feedbackList() { const { data, error } = await client.from('feedback').select('*').order('created_at', { ascending: false }).limit(300); if (error) throw error; return data; },
   async markFeedback(id, done) { const { error } = await client.from('feedback').update({ done }).eq('id', id); if (error) throw error; },
   async setUpdates(on) { const { error } = await client.rpc('set_updates', { on_: on }); if (error) throw error; },
-  async claim() { const { error } = await client.rpc('claim_grants'); if (error) throw error; } };
+  async claim() { const { error } = await client.rpc('claim_grants'); if (error) throw error; },
+  /* goals live in the Mystic Method app’s own tables, so they’re the same everywhere: currents (each goal) and circle 1’s headline (who I am).
+     Same account, same rows: each person reads and writes only their own (row level security, own_rows) */
+  async goals() {
+    const [a, b] = await Promise.all([client.from('currents').select(G_COLS).neq('kind', 'life'), client.from('circles').select('id,position,vision_lake,deep').eq('position', 1).maybeSingle()]);
+    if (a.error) throw a.error; return { list: a.data || [], c1: b.data || null }; },
+  async goalAdd(row) { const { data, error } = await client.from('currents').insert(row).select(G_COLS).single(); if (error) throw error; return data; },
+  async goalSet(id, ch) { const { error } = await client.from('currents').update(ch).eq('id', id); if (error) throw error; },
+  async headSet(text) {   // the same shape the app writes (saveHeadline in v2.js): deep.headline, and vision_lake beside it
+    const { data: c1 } = await client.from('circles').select('id,deep').eq('position', 1).maybeSingle(), now = new Date().toISOString(), headline = { text, by: 'me', n: 0, at: now };
+    const q = c1 ? client.from('circles').update({ deep: { ...(c1.deep || {}), headline }, vision_lake: text, updated_at: now }).eq('id', c1.id)
+                 : client.from('circles').insert({ position: 1, name: 'Self', vision: '', vision_lake: text, deep: { headline } });
+    const { data, error } = await q.select('id,position,vision_lake,deep').single(); if (error) throw error; return data; } };
+const G_COLS = 'id,title,priority,status,circles,parent_id,kind,created_at,b_text';
+function demoGoals() { const t = new Date().toISOString(), g = (id, title, priority, circles = []) => ({ id, title, priority, circles, status: 'active', kind: 'current', parent_id: null, created_at: t, b_text: '' });
+  return { c1: { id: 'c1', position: 1, vision_lake: '', deep: { headline: { text: 'I am rested, strong and creating work I love.', by: 'me', n: 0, at: t } } },
+    list: [g('g1', 'My new program is full of people it’s right for', 1, [3]), g('g2', 'I run three times a week', 2, [1]), g('g3', 'We have dinner together every Sunday', 3, [2]), g('g4', 'My book is out in the world', null, [3, 4])] }; }
 
 /* The test customer: lets an admin see the library as a customer would. Everything about them lives in this browser only. */
 const TC = 'mm-test-customer', tcGet = () => { try { return JSON.parse(localStorage.getItem(TC)) || {}; } catch (e) { return {}; } }, tcPut = d => { try { localStorage.setItem(TC, JSON.stringify(d)); } catch (e) {} };
@@ -182,7 +203,11 @@ const testStore = { ...store,
   async avatar() { return tcGet().avatar || null; },
   async setAvatar(a) { const d = tcGet(); d.avatar = a; tcPut(d); },
   async uploadPhoto(blob) { return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }); },
-  async story() {} };
+  async story() {},
+  async goals() { const d = tcGet(); return d.goals || { c1: null, list: [] }; },
+  async goalAdd(row) { const d = tcGet(); d.goals = d.goals || { c1: null, list: [] }; const r = { id: 't' + Date.now(), kind: 'current', created_at: new Date().toISOString(), ...row }; d.goals.list.push(r); tcPut(d); return r; },
+  async goalSet(id, ch) { const d = tcGet(), r = d.goals?.list.find(x => x.id === id); if (r) Object.assign(r, ch); tcPut(d); },
+  async headSet(text) { const d = tcGet(); d.goals = d.goals || { c1: null, list: [] }; d.goals.c1 = { id: 'tc1', position: 1, vision_lake: text, deep: { headline: { text, by: 'me' } } }; tcPut(d); return d.goals.c1; } };
 /* Viewing as a real person: their programs and avatar, read only. Their answers stay private (only they can read them), so the days start blank and nothing is saved. */
 const personStore = p => { const mem = {}; return { ...store,
   async role() { return 'member'; },
@@ -190,7 +215,8 @@ const personStore = p => { const mem = {}; return { ...store,
   async progress(k) { return mem[k] || {}; },
   async saveProgress(k, st) { mem[k] = st; },
   async avatar() { return p.avatar || null; },
-  async setAvatar() {}, async uploadPhoto() { return ''; }, async story() {} }; };
+  async setAvatar() {}, async uploadPhoto() { return ''; }, async story() {},
+  async goals() { return null; } }; };   // their goals are private too: the card stays away
 let realStore = null, realUser = null;
 async function viewAs(on, person) {
   if (on && !S.as) { realStore = store; realUser = S.user; }
@@ -200,6 +226,7 @@ async function viewAs(on, person) {
   if (dlg.open) dlg.close();
   S.people = null; S.view.day = null; S.preview = false;
   [S.role, S.owns, S.mm, S.km, S.avatar] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara'), store.avatar().catch(() => null)]);
+  await loadGoals();
   S.product = on ? 'home' : 'admin'; history.replaceState(null, '', '#' + S.product); render(); scrollTo(0, 0);
   if (on) preview();   // arriving as them: the home note, if this visit hasn’t shown it
 }
@@ -285,6 +312,7 @@ function home() {
   <div class="home fade">
     <div class="hero"><h1>Welcome to <em>Mystic Meadow.</em></h1>
     <p class="lede">A place to learn, stretch, and discover.</p></div>
+    ${goalsCard()}
     <div class="fcard start3"><small class="ft-tag">Start with these</small>
       <div class="duo">${kumCard('', 'ksq', true)}${mysticaCard()}</div>
       <button class="start-card" data-act="product" data-p="kumara"><img src="img/kumara-path.webp" alt="">
@@ -505,7 +533,7 @@ function kMine() {
     <button class="kf-open" data-act="kopen"><span>Define what I want</span><i>→</i></button>`;
   /* the whole card opens it for editing; the pencil does too, and the trash deletes it */
   return `<div class="kf-saved kf-tap ${S.view.kfresh ? 'kf-new' : ''}" data-act="kedit" role="button" tabindex="0" aria-label="Edit what I want">${kEntry(last)}
-    <div class="kf-meta"><span class="kf-ok">${CHK.replace(/17/g, '14')}${last.edited ? 'Updated' : 'Saved'} ${kDate(last.edited || last.at)}</span><span class="kf-btns"><button class="kf-ic" data-act="kedit" aria-label="Edit">${PENCIL}</button><button class="kf-ic kf-icx" data-act="kdel" aria-label="Delete">${TRASH.replace(/16/g, '17')}</button></span></div></div>${log}`;
+    <div class="kf-meta"><span class="kf-ok">${CHK.replace(/17/g, '14')}${last.edited ? 'Updated' : 'Saved'} ${kDate(last.edited || last.at)}</span><span class="kf-btns"><button class="kf-ic" data-act="kedit" aria-label="Edit">${PENCIL}</button><button class="kf-ic kf-icx" data-act="kdel" aria-label="Delete">${TRASH.replace(/16/g, '17')}</button></span></div></div>${gLink('kum', (last.goals || []).map(g => g.r), last.head)}${log}`;
 }
 /* the view where they write it: one flow, look then feel then five goals */
 /* Help me: a tip and 5 examples for each field, all in the present tense, as if it’s already true. Tapping one fills the field. */
@@ -882,10 +910,138 @@ function goalsBlock(g) {
   return `<div class="sg-goals"><div class="sg-head"><span class="tag">Your year with Mystica · Your goals</span>
       <h1>${esc(g.title || 'Your year')}</h1>${g.line ? `<p class="sg-line">${esc(g.line)}</p>` : ''}
       <p class="fine sg-by">Written by Mystica from your welcome conversation${g.made ? ', ' + new Date(g.made).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : ''}.</p></div>
-    <div class="sg-step open sg-gcard"><div>${goals.length ? `<b>Your goals for the year</b><ol class="sg-gl">${goals.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
+    <div class="sg-step open sg-gcard"><div>${goals.length ? `<b>Your goals for the year</b><ol class="sg-gl">${goals.map(x => `<li>${esc(x)}</li>`).join('')}</ol>${gLink('vip', S.vipGoals = goals.map(String), '')}` : ''}
       <div class="sg-side"><h3>You</h3>${f('Where you are', y.now)}${f('Where you’re going', y.want)}${f('Why it matters', y.why)}${f('How it will feel', y.feel)}</div>
       ${t.name || t.now || t.want ? `<div class="sg-side"><h3>${esc(t.name || 'Who it’s for')}</h3>${f('Where they are', t.now)}${f('Where they want to be', t.want)}</div>` : ''}
       ${g.remember ? `<blockquote class="sg-rem">${esc(g.remember)}</blockquote>` : ''}</div></div></div>`;
+}
+/* ---------- your goals: one list, shown in several places ----------
+   They live in the Mystic Method app’s tables (currents, and circle 1’s headline), so a goal named here, in the app,
+   in Align with your desire or from the VIP goals report is the same goal everywhere. Draft words for Mystic to change. */
+const G_APP = '../';   // the Mystic Method app (app.mysticmethod.com)
+async function loadGoals() { try { const g = await store.goals(); S.goals = g ? { list: g.list || [], c1: g.c1 || null } : null; } catch (e) { console.error(e); S.goals = null; } }
+const gHead = () => { const c = S.goals?.c1; return String(c?.deep?.headline?.text || c?.vision_lake || '').trim(); };
+/* in the order the app ranks them (priority 1 first), then the ones without a rank, oldest first */
+const gList = () => (S.goals?.list || []).filter(c => c.status !== 'complete' && c.kind !== 'life')
+  .sort((a, b) => (a.priority == null) - (b.priority == null) || (a.priority ?? 0) - (b.priority ?? 0) || String(a.created_at).localeCompare(String(b.created_at)));
+const gHas = t => { const k = String(t || '').trim().toLowerCase(); return (S.goals?.list || []).some(c => String(c.title || '').trim().toLowerCase() === k); };
+const G_ARR = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
+const G_PEN = PENCIL.replace(/17/g, '15');
+async function gAdd(title, extra = {}) {
+  const top = Math.max(0, ...(S.goals.list || []).filter(c => c.status !== 'complete' && c.priority != null).map(c => c.priority));
+  const r = await store.goalAdd({ title, circles: [], status: 'active', priority: top + 1, shifts: [], a_text: '', b_text: '', a_history: [], b_history: [], ...extra });
+  S.goals.list.push(r); return r; }
+/* priorities stay 1, 2, 3… in the order given, as the app keeps them */
+async function gRank(order) { for (const [i, c] of order.entries()) if (c.priority !== i + 1) { await store.goalSet(c.id, { priority: i + 1 }); c.priority = i + 1; } }
+/* the card at the top of home: who I am, and the first three */
+function goalsCard() {
+  if (!S.goals) return '';
+  const g = gList(), top = g.slice(0, 3), hd = gHead();
+  return `<section class="hsec gl-sec"><small class="ft-tag">Your goals</small><div class="gl-card">
+    ${hd ? `<button class="gl-head" data-act="g-head" data-from="home"><small>Who I am</small><span>${esc(hd)}</span></button>` : ''}
+    ${top.length ? `<ol class="gl-list">${top.map((c, i) => `<li><button data-act="g-edit" data-id="${esc(c.id)}" data-from="home"><i>${i + 1}</i><span>${esc(c.title)}</span><em aria-hidden="true">${G_PEN}</em></button></li>`).join('')}</ol>`
+      : `<button class="gl-first" data-act="g-new" data-from="home"><span class="gl-plus" aria-hidden="true">+</span><b>Name your first goal</b><span>What would you love to be true in 2027?</span></button>`}
+    <div class="gl-foot">${g.length ? `<button class="gl-all" data-act="g-list" data-from="home">${g.length > 3 ? `See all ${g.length}` : 'Add or reorder'}</button>` : '<span></span>'}
+      <a class="gl-app" href="${G_APP}" target="_blank" rel="noopener">Open in the app${G_ARR}</a></div></div></section>`;
+}
+/* the goals sheet: the list, a goal, a new goal, the headline. Each view has Back; from the account window Back returns to it */
+const GS = { from: 'home', view: 'list' };
+const gBack = () => `<button class="gl-back" data-act="g-back">‹ Back</button>`;
+function gView(view, id) {
+  const g = gList(), c = id && g.find(x => x.id === id), n = c ? g.indexOf(c) + 1 : g.length + 1, hd = gHead();
+  if (view === 'edit' && c) return `${gBack()}<small class="sh-k" style="--pc:#FF7FB6">Goal ${n}</small><h2>Your <em>goal</em></h2>
+    <div class="gl-form"><label class="q"><span class="vh">Your goal</span><textarea rows="2" data-g="t" maxlength="240">${esc(c.title)}</textarea></label><p class="gl-err" aria-live="polite"></p>
+      <button class="solid pinkbtn gl-save" data-act="g-save" data-id="${esc(c.id)}">Save</button>
+      <button class="gl-quiet" data-act="g-done" data-id="${esc(c.id)}">It’s arrived</button></div>
+    <p class="gl-note">The same goal is in the Mystic Method app, where you can map its path.</p>`;
+  if (view === 'new') return `${gBack()}<small class="sh-k" style="--pc:#FF7FB6">Your goals</small><h2>Name a <em>goal</em></h2>
+    <p class="gl-line">Write it as if it’s already true.</p>
+    <div class="gl-form"><label class="q"><span class="vh">Your goal</span><textarea rows="2" data-g="t" maxlength="240" placeholder="I…"></textarea></label><p class="gl-err" aria-live="polite"></p>
+      <button class="solid pinkbtn gl-save" data-act="g-save">Add this goal</button></div>`;
+  if (view === 'head') return `${gBack()}<small class="sh-k" style="--pc:#FF7FB6">Who I am</small><h2>Your <em>headline</em></h2>
+    <p class="gl-line">Who you are when it’s all true, in a line. Start with “I am.”</p>
+    <div class="gl-form"><label class="q"><span class="vh">Your headline</span><textarea rows="2" data-g="h" maxlength="240" placeholder="I am…">${esc(hd)}</textarea></label><p class="gl-err" aria-live="polite"></p>
+      <button class="solid pinkbtn gl-save" data-act="g-save" data-head="1">Save</button></div>`;
+  return `${gBack()}<small class="sh-k" style="--pc:#FF7FB6">Your goals</small><h2>What you’re <em>creating</em></h2>
+    <p class="gl-line">One list, here and in the Mystic Method app. Change it in either place.</p>
+    <button class="gl-head gl-head-sh" data-act="g-head"><small>Who I am</small><span>${hd ? esc(hd) : '<i>Add a headline</i>'}</span><em aria-hidden="true">${G_PEN}</em></button>
+    ${g.length ? `<ol class="gl-list gl-rank">${g.map((x, i) => `<li><button class="gl-t" data-act="g-edit" data-id="${esc(x.id)}"><i>${i + 1}</i><span>${esc(x.title)}</span></button>
+      <span class="gl-mv"><button data-act="g-up" data-id="${esc(x.id)}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button data-act="g-down" data-id="${esc(x.id)}" aria-label="Move down" ${i < g.length - 1 ? '' : 'disabled'}>↓</button></span></li>`).join('')}</ol>` : ''}
+    <button class="gl-add" data-act="g-new"><span class="gl-plus" aria-hidden="true">+</span>${g.length ? 'Add a goal' : 'Name your first goal'}</button>
+    <a class="solid pinkbtn gl-appbtn" href="${G_APP}" target="_blank" rel="noopener">Open in the app${G_ARR}</a>`;
+}
+function goalsSheet(view = 'list', id = null, from) {
+  if (from) GS.from = from;
+  if (!S.goals) return;
+  GS.view = view; GS.id = id;
+  const html = gView(view, id);
+  if (dlg.open && dlg.querySelector('.gl-sh')) { swapSheet(html, gWire); return; }
+  dlg.classList.remove('acct-dlg'); sheet(html, 'gl-sh'); gWire();
+}
+/* while typing, the buttons in the form don’t take the keyboard away (patterns/forms-on-phones.md, rule 2) */
+function gWire() { dlg.querySelectorAll('.gl-form button').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+  dlg.querySelectorAll('.gl-form textarea').forEach(t => { fit(t); t.addEventListener('input', () => { fit(t); t.classList.remove('nudge'); const er = dlg.querySelector('.gl-err'); if (er) er.textContent = ''; }); }); }
+function gNudge(msg) { const t = dlg.querySelector('.gl-form textarea'), er = dlg.querySelector('.gl-err'); if (t) { t.classList.remove('nudge'); t.offsetWidth; t.classList.add('nudge'); } if (er) er.textContent = msg; }   // no focus moved (rule 3)
+const gRepaint = () => { if (S.product === 'home') { const sec = app.querySelector('.gl-sec'), t = document.createElement('div'); t.innerHTML = goalsCard(); if (sec && t.firstElementChild) sec.replaceWith(t.firstElementChild); }
+  else if (S.product === 'strategy' || (S.product === 'kumara' && S.view.kday === 1 && !S.view.kform)) { const y = scrollY; render(); scrollTo(0, y); } };
+/* from Align with your desire (Day 1) and the VIP goals report: add what isn’t in the list yet */
+function gLink(kind, titles, head) {
+  if (!S.goals) return '';
+  const add = titles.filter(t => t && !gHas(t)), hNeed = !!head && !gHead();
+  if (!titles.length && !head) return '';
+  if (!add.length && !hNeed) return `<button class="gl-link done" data-act="g-list" data-from="home">${CHK.replace(/17/g, '15')}<span><b>In your goals</b><small>See them, or open them in the app</small></span><i>→</i></button>`;
+  return `<button class="gl-link" data-act="g-${kind}"><span class="gl-plus" aria-hidden="true">+</span><span><b>Add ${add.length + hNeed > 1 ? 'these' : 'this'} to my goals</b><small>They’ll be in the Mystic Method app too.</small></span></button>`;
+}
+async function gTake(el, titles, head, extra) {
+  el.disabled = true; el.querySelector('b') && (el.querySelector('b').textContent = 'Adding…');
+  try { for (const t of titles) if (t && !gHas(t)) await gAdd(t, extra(t));
+    if (head && !gHead()) S.goals.c1 = await store.headSet(head); }
+  catch (x) { console.error(x); el.disabled = false; if (el.querySelector('b')) el.querySelector('b').textContent = 'That didn’t save. Try again?'; return; }
+  gRepaint(); }
+async function gAct(act, el) {
+  const id = el.dataset.id;
+  if (act === 'g-list') { if (dlg.open && dlg.classList.contains('acct-dlg')) { dlg.close(); return setTimeout(() => goalsSheet('list', null, 'account'), 300); } return goalsSheet('list', null, el.dataset.from || (dlg.open ? GS.from : 'home')); }
+  if (act === 'g-edit' || act === 'g-new' || act === 'g-head') { const inList = dlg.open && GS.view === 'list' && dlg.querySelector('.gl-sh');
+    if (!inList) { GS.from = el.dataset.from || 'home'; GS.solo = true; } else GS.solo = false;
+    return goalsSheet(act.slice(2), id); }
+  if (act === 'g-back') { if (GS.view !== 'list' && !GS.solo) return goalsSheet('list');
+    dlg.close(); if (GS.from === 'account') setTimeout(accountDlg, 300); return; }
+  if (act === 'g-save') { const t = dlg.querySelector('.gl-form textarea'), v = smart((t?.value || '').replace(/\s+/g, ' ').trim());
+    if (!v) return gNudge(el.dataset.head ? 'Add a few words first.' : 'Name it in a few words first.');
+    el.disabled = true; growTo(el, 'Saving…');
+    try { if (el.dataset.head) S.goals.c1 = await store.headSet(v);
+      else if (id) { const c = S.goals.list.find(x => x.id === id); if (c && c.title !== v) { await store.goalSet(id, { title: v }); c.title = v; } }
+      else await gAdd(v); }
+    catch (x) { console.error(x); el.disabled = false; growTo(el, 'Save'); return gNudge('That didn’t save. Check your connection and try again.'); }
+    gRepaint(); if (GS.solo) { dlg.close(); if (GS.from === 'account') setTimeout(accountDlg, 300); return; } return goalsSheet('list'); }
+  if (act === 'g-done') { const c = S.goals.list.find(x => x.id === id); if (!c) return; el.disabled = true;
+    try { await store.goalSet(id, { status: 'complete', priority: null }); c.status = 'complete'; c.priority = null; await gRank(gList().filter(x => x.priority != null)); }
+    catch (x) { console.error(x); el.disabled = false; return gNudge('That didn’t save. Try again in a moment.'); }
+    gRepaint(); if (GS.solo) { dlg.close(); return; } return goalsSheet('list'); }
+  if (act === 'g-up' || act === 'g-down') { const g = gList(), i = g.findIndex(x => x.id === id), j = i + (act === 'g-up' ? -1 : 1); if (i < 0 || j < 0 || j >= g.length) return;
+    [g[i], g[j]] = [g[j], g[i]]; dlg.querySelectorAll('.gl-mv button').forEach(b => b.disabled = true);
+    try { await gRank(g); } catch (x) { console.error(x); }
+    const box = dlg.querySelector('.sh-in'); if (box) { box.innerHTML = gView('list'); const b = box.querySelector(`[data-act="${act}"][data-id="${CSS.escape(id)}"]`); (b && !b.disabled ? b : null)?.focus({ preventScroll: true }); }
+    return gRepaint(); }
+  if (act === 'g-kum') { const e = kEntries(), last = e[e.length - 1]; if (!last) return;
+    const by = Object.fromEntries((last.goals || []).map(x => [x.r, x.l]));
+    return gTake(el, (last.goals || []).map(x => x.r), last.head, t => ({ circles: [1], b_text: by[t] || '' })); }
+  if (act === 'g-vip') return gTake(el, S.vipGoals || [], '', () => ({}));
+}
+/* the account window (also where Back from the goals sheet returns to) */
+function accountDlg() {
+  const email = S.user.email || '', owned = Object.entries(PRODUCTS).filter(([k]) => has(k)), n = S.goals ? gList().length : 0;
+  dlg.classList.remove('sheet'); dlg.classList.add('acct-dlg');
+  dlg.innerHTML = `<div class="acct"><div class="acct-sky" aria-hidden="true"><img src="img/meadow.webp" alt=""></div><button class="x" value="close" aria-label="Close"></button>
+    <div class="me"><button class="ring" data-act="avatar" aria-label="Change your avatar"><span data-av>${esc((email[0] || '?').toUpperCase())}</span><i class="pen" aria-hidden="true"></i></button><b>${esc(email)}</b><small>${isAdmin() ? 'Admin' : 'Member'}</small></div>
+    ${S.goals ? `<ul class="mine gl-acct"><li><button data-act="g-list" data-from="account" style="--pc:#FF7FB6"><img src="img/mm-app-lake.webp" alt=""><span><b>My goals</b><small>${n ? `${n} goal${n > 1 ? 's' : ''}` : 'Name your first'}</small></span><i>→</i></button></li></ul>` : ''}
+    <span class="label">Your programs</span>
+    <ul class="mine">${owned.map(([k, p]) => `<li><button data-act="product" data-p="${k}" style="--pc:${p.c}"><img src="img/${p.img}.webp" alt=""><span><b>${p.name}</b><small>${p.sub}</small></span><i>→</i></button></li>`).join('')}</ul>
+    ${isAdmin() ? '<a class="linkrow" href="../">Open the Mystic Method app <span>→</span></a>' : ''}
+    <button class="signout" value="out">Sign out</button><p class="ver">${VERSION}</p></div>`;
+  paintAvatars();
+  dlg.querySelectorAll('button:not([data-act])').forEach(b => b.onclick = async () => { dlg.close(); if (b.value === 'out') { if (DEMO) { location.href = location.pathname; return; } await client.auth.signOut(); } });
+  dlg.showModal();
 }
 function locked(k) {
   if (k === 'mystic-method') { setTheme('var(--clay)');
@@ -1190,18 +1346,8 @@ document.addEventListener('click', async e => {
     try { await Promise.all(['kumara', 'mystic-method'].map(k => store.saveProgress(k, {}))); } catch (e) { console.error(e); }
     try { ['mm-preview', 'mm-beta-shown', 'mm-as'].forEach(k => sessionStorage.removeItem(k)); ['mm-beta-kumara', 'mm-upd-seen', 'mm-library-product'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
     location.replace(location.pathname + (DEMO ? '?demo' : '')); });
-  if (act === 'account') {
-    const email = S.user.email || '', owned = Object.entries(PRODUCTS).filter(([k]) => has(k));
-    dlg.classList.add('acct-dlg');
-    dlg.innerHTML = `<div class="acct"><div class="acct-sky" aria-hidden="true"><img src="img/meadow.webp" alt=""></div><button class="x" value="close" aria-label="Close"></button>
-      <div class="me"><button class="ring" data-act="avatar" aria-label="Change your avatar"><span data-av>${esc((email[0] || '?').toUpperCase())}</span><i class="pen" aria-hidden="true"></i></button><b>${esc(email)}</b><small>${isAdmin() ? 'Admin' : 'Member'}</small></div>
-      <span class="label">Your programs</span>
-      <ul class="mine">${owned.map(([k, p]) => `<li><button data-act="product" data-p="${k}" style="--pc:${p.c}"><img src="img/${p.img}.webp" alt=""><span><b>${p.name}</b><small>${p.sub}</small></span><i>→</i></button></li>`).join('')}</ul>
-      ${isAdmin() ? '<a class="linkrow" href="../">Open the Mystic Method app <span>→</span></a>' : ''}
-      <button class="signout" value="out">Sign out</button><p class="ver">${VERSION}</p></div>`;
-    paintAvatars();
-    dlg.querySelectorAll('button:not([data-act])').forEach(b => b.onclick = async () => { dlg.close(); if (b.value === 'out') { if (DEMO) { location.href = location.pathname; return; } await client.auth.signOut(); } });
-    return dlg.showModal(); }
+  if (act === 'account') return accountDlg();
+  if (act.startsWith('g-')) return gAct(act, el);
   if (act === 'pw-in' || act === 'pw-up') {
     const f = $('#magic'), email = f.email.value.trim(), password = f.password.value;
     if (!email || password.length < 8) return render2('Enter your email and a password of at least 8 characters.');
@@ -1362,9 +1508,11 @@ async function enter(user) {
   if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
   if (!app.querySelector('.boot')) app.innerHTML = BOOT;  // the dusk loading screen from index.html, kept until the Meadow draws
   try { await store.claim?.().catch(e => console.error(e));
-    [S.role, S.owns, S.mm, S.km, S.avatar] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara'), store.avatar().catch(() => null)]);
+    [S.role, S.owns, S.mm, S.km, S.avatar] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara'), store.avatar().catch(() => null), loadGoals()]);
     if (DEMO) { const m = (location.search.match(/[?&]mystica=(strat|paused)/) || [])[1];   // ?demo&mystica=strat or =paused: her card as someone who has been with her
-      S.strats = m === 'strat' ? [{ strategy: { title: 'Your Next Big Step', line: 'A sample strategy, for the demo.' } }] : m === 'paused' ? [{ session: { left: 720, paidId: 'demo' } }] : []; }
+      S.strats = m === 'strat' ? [{ strategy: { title: 'Your Next Big Step', line: 'A sample strategy, for the demo.' } }] : m === 'paused' ? [{ session: { left: 720, paidId: 'demo' } }] : [];
+      if (/[?&]vip\b/.test(location.search)) S.strats.push({ visit: 'vip-demo', strategy: { title: 'A year of being seen', line: 'A sample goals report, for the demo.', made: new Date().toISOString(),
+        goals: ['My new program is full of people it’s right for', 'I post three videos a week', 'I host a live workshop every month'], you: { now: 'A sample of where they are.', want: 'A sample of where they’re going.' } } }); }
     if (!DEMO && client) S.strats = (await client.from('mystica_strategies').select('visit,strategy,session,updated_at').order('updated_at', { ascending: false }).limit(10).then(r => r.data, () => null)) || []; }
   catch (e) { console.error(e); app.innerHTML = '<p class="loading">Couldn’t open your library. Please refresh.</p>'; return; }
   try { let w = null; try { w = localStorage.getItem('mm-want-pending'); } catch (e) {} w = w || S.user?.user_metadata?.want_2027 || null; if (w) { if (!S.km.want) { S.km.want = w;
