@@ -5,9 +5,9 @@
 # Commits only stage/app, from a clean checkout of origin/main (never the main checkout), then pushes main.
 set -e
 SRC=$(cd "$(dirname "$0")" && pwd); W=${STAGE_WT:-/home/user/mm-onb-stage}; V=$(date +%s); SHA=$(git -C "$SRC" rev-parse --short HEAD)
-git -C "$SRC" fetch -q origin main
-[ -d "$W" ] || git -C "$SRC" worktree add -q --detach "$W" FETCH_HEAD
-git -C "$W" checkout -q --detach FETCH_HEAD
+git -C "$SRC" fetch -q origin main:refs/remotes/origin/main 2>/dev/null || git -C "$SRC" fetch -q origin
+[ -d "$W" ] || git -C "$SRC" worktree add -q --detach "$W" origin/main
+git -C "$W" checkout -q --detach origin/main
 D=$W/stage/app; rm -rf "$D"; mkdir -p "$D/img"
 cp "$SRC"/img/kumara.webp "$SRC"/img/mystica-icon-*.webp "$D/img/"
 NEW='s#\b(img/(mystica-icon-[0-9]+\.webp|kumara\.webp))#stage/app/\1#g'
