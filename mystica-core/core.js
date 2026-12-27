@@ -26,7 +26,7 @@
     freeMinutes: 3, paidMinutes: 25, bonusMinutes: 5,
     key: 'mm-build',
   };
-  const MOMENT = ['old', 'new', 'bigger', 'deep', 'talk'];   // her conversations in the app; every other mode is the builder’s
+  const MOMENT = ['old', 'new', 'bigger', 'deep', 'talk', 'assist'];   // her conversations in the app; every other mode is the builder’s
   const endpoint = mode => config.fn || (MOMENT.includes(mode) ? config.fnMoment : config.fnBuild);
 
   /* ---------- text ---------- */
@@ -217,22 +217,23 @@
        intro    true to show her hello first (“Hi, I’m Mystica”, Talk with me / I’d rather type); the app skips it */
   function open(opts) {
     close(true); if (leaving) leaving();
+    const DR = opts.mode === 'talk' || opts.mode === 'assist';   // the drawer: the companion (talk) and her assistant mode (assist, opened from a page)
     const k = +(opts.ctx && opts.ctx.pos) || 1, heavy = ((opts.ctx && opts.ctx.feelings) || []).filter(f => HEAVY.includes(f)), SRx = mic.can;
-    const th = (opts.mode === 'deep' || opts.mode === 'talk') && opts.thread ? opts.thread : null;
+    const th = (opts.mode === 'deep' || DR) && opts.thread ? opts.thread : null;
     if (th && !th.msgs) Object.assign(th, { msgs: [], turns: 0, step: null, ai: true });
-    st = { ...opts, k, th, msgs: th ? th.msgs : [], userTurns: th ? th.turns : 0, ai: th ? th.ai : true, answers: [], one: opts.mode === 'talk' && !!th, view: null, note: noteNext };
+    st = { ...opts, k, th, msgs: th ? th.msgs : [], userTurns: th ? th.turns : 0, ai: th ? th.ai : true, answers: [], one: DR && !!th, view: null, note: noteNext };
     noteNext = '';
     const greet = opts.mode === 'bigger' ? 'Let’s see how big this can get. Two minutes?'
       : opts.mode === 'old' ? 'Who we’ve been can be tender. Want to talk it through? Two minutes.'
       : 'Want to dream it out loud with me? Two minutes.';
     const soft = heavy.length ? ' We’ll go gently.' : '';
-    el = document.createElement('div'); el.className = 'mm-moment' + (opts.mode === 'talk' ? ' drawer mm-look' : ''); el.dataset.s = opts.intro ? 'hello' : 'talk';   // straight into the conversation unless the place asks for her intro
+    el = document.createElement('div'); el.className = 'mm-moment' + (DR ? ' drawer mm-look' : ''); el.dataset.s = opts.intro ? 'hello' : 'talk';   // straight into the conversation unless the place asks for her intro
     /* in the companion drawer she’s there in person, as on the Mystica page: her face, moving (a still of her if they’d rather less motion) */
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches, img = opts.img || 'img/';
-    const her = opts.mode === 'talk' ? (still ? `<img class="mm-her" src="${img}mystica-call.webp" alt="" aria-hidden="true">`
+    const her = DR ? (still ? `<img class="mm-her" src="${img}mystica-call.webp" alt="" aria-hidden="true">`
       : `<video class="mm-her" src="${img}mystica-call.mp4" poster="${img}mystica-call.webp" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>`) : '';
     el.innerHTML = `<div class="mc-bg">${her}</div>
-      <div class="mc-top">${opts.mode === 'talk' ? '<i class="mc-grip" aria-hidden="true"></i>' : ''}<button class="mc-back" type="button" data-mm="close">${opts.mode === 'talk' ? 'Close' : 'Back'}</button></div>
+      <div class="mc-top">${DR ? '<i class="mc-grip" aria-hidden="true"></i>' : ''}<button class="mc-back" type="button" data-mm="close">${DR ? 'Close' : 'Back'}</button></div>
       <section class="mm-hello">
         <div class="mc-orb"><i class="mc-ring r3"></i><i class="mc-ring r2"></i><i class="mc-ring"></i><i class="mc-core"></i></div>
         <div class="mm-copy"><h2>Hi, I’m <em>Mystica.</em></h2><p>${greet}${soft}</p>
@@ -241,9 +242,10 @@
       </section>
       <section class="mm-talk">
         <div class="mc-head"><div class="mc-orb sm"><i class="mc-core"></i></div><b>Mystica</b></div>
-        ${opts.mode === 'talk' ? `<div class="mm-hist" hidden><button type="button" class="mh-b" data-mm="earlier" hidden>Earlier</button><button type="button" class="mh-b mh-later" data-mm="later" hidden>Later</button></div>` : ''}
+        ${DR ? '<div class="mm-map" hidden></div>' : ''}
+        ${DR ? `<div class="mm-hist" hidden><button type="button" class="mh-b" data-mm="earlier" hidden>Earlier</button><button type="button" class="mh-b mh-later" data-mm="later" hidden>Later</button></div>` : ''}
         <div class="mc-log" aria-live="polite"></div>
-        ${opts.mode === 'talk' ? `<div class="mm-now" hidden><button class="btn primary" type="button" data-mm="now">Back to now</button></div>` : ''}
+        ${DR ? `<div class="mm-now" hidden><button class="btn primary" type="button" data-mm="now">Back to now</button></div>` : ''}
         <div class="mm-draft" hidden><small>Your words</small><p class="mm-d"></p>
           <div class="mm-picks" hidden></div>
           <button class="btn primary" type="button" data-mm="use">Use these words</button><button class="mm-alt" type="button" data-mm="notquite">Not quite</button></div>
@@ -268,7 +270,7 @@
     /* buttons beside the field keep the keyboard where it is */
     el.querySelectorAll('.mc-send, .mm-mic').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
     document.documentElement.classList.add('mys-open'); document.documentElement.classList.remove('mys-closing');
-    if (opts.mode === 'talk') swipe(el);
+    if (DR) swipe(el);
     fit(); vv && vv.addEventListener('resize', fit); vv && vv.addEventListener('scroll', fit);
     requestAnimationFrame(() => requestAnimationFrame(() => el && el.classList.add('up')));
     track('mystica_moment_open', { mode: st.mode, circle: k });
@@ -291,7 +293,7 @@
     if (!el) return; const x = el; el = null;
     if (st && (st.userTurns >= 2 || st.used)) markMet();
     if (!now && st && st.onClose) setTimeout(() => st.onClose({ met: met() }), 480);
-    if (st && st.mode === 'talk' && !att) balance.flush();
+    if (st && (st.mode === 'talk' || st.mode === 'assist') && !att) balance.flush();
     vv && vv.removeEventListener('resize', fit); vv && vv.removeEventListener('scroll', fit);
     const html = document.documentElement;
     if (now) { html.classList.remove('mys-open', 'mys-closing'); x.parentNode && x.parentNode.removeChild(x); return; }
@@ -328,7 +330,10 @@
       if (st.th) return close(); el.dataset.s = 'done'; stopMic(); return; }
     if (a === 'notquite') { el.querySelector('.mm-draft').hidden = true; say(st.ai ? 'Tell me what’s missing, in a few words.' : 'Tell me a little more, in your own words.'); el.querySelector('textarea').placeholder = 'What’s missing?'; return; }
     if (a === 'pick') { b.classList.toggle('on'); const on = [...el.querySelectorAll('.mm-picks .on')].map(x => x.dataset.t); el.querySelector('.mm-d').textContent = on.join(' '); return; }
+    if (a === 'opt' && b.dataset.a && st.onAct) { track('mystica_moment_opt', { mode: st.mode, a: b.dataset.a }); return act(b.dataset.a, b.textContent); }
     if (a === 'opt') { const ta = el.querySelector('textarea'); ta.value = b.textContent; track('mystica_moment_opt', { mode: st.mode }); return send(); }
+    if (a === 'card') { const m = cardMsg(); if (!m || m.card.done || !st.onCard) return; track('mystica_card', { v: b.dataset.v }); return busyRun(() => st.onCard(m, b.dataset.v === 'yes')); }
+    if (a === 'map' && st.onMap) { if (el.classList.contains('thinking')) return; track('mystica_map', { i: b.dataset.i }); return busyRun(() => st.onMap(+b.dataset.i)); }
     if (a === 'more') track('mystica_moment_more', { mode: st.mode });
     if (a === 'nosave') { const c = b.closest('.mm-save'); if (c) c.remove(); if (st) st.saveEl = null; track('mystica_talk_save_no', {}); }
   }
@@ -367,7 +372,7 @@
     const th = st.th, stp = st.step || {}, moved = th.step !== stp.key, tidied = tidy(th, stp.key);
     const ms = th.msgs, last = ms[ms.length - 1], never = !ms.some(m => m.role === 'user');
     const ask = !last || (last.role === 'user' ? moved : last.ai ? moved : false);
-    if (never) st.hello = 'Hi, I’m Mystica.';
+    if (never && st.mode === 'talk') st.hello = 'Hi, I’m Mystica.';
     if (ask) ms.push({ role: 'assistant', text: stp.prompt || 'What’s on your mind?', o: stp.key, lb: stp.label || '', opts: stp.opts || null, nx: stp.next || '' });
     th.step = stp.key; if (ask || tidied) changed();
     paint('in');
@@ -382,8 +387,14 @@
     const box = document.createElement('div'); box.className = 'mm-mo' + (dir ? ' mo-' + dir : '');
     if (live && st.note) line(box, 'tnote', st.note);   // her minutes, in one small line
     if (mo && mo.a.lb) line(box, 'sep', mo.a.lb);
-    if (mo) { line(box, 'm', (live && st.hello && mo.a.o ? st.hello + '\n' : '') + mo.a.text); mo.u.forEach(t => line(box, 'u', t)); }
+    if (mo && mo.a.tn) line(box, 'tnote', mo.a.tn);   // a small line before her words (assistant mode: “Saved”, “Noted for Claude”)
+    if (mo) { const t = (live && st.hello && mo.a.o ? st.hello + '\n' : '') + mo.a.text;
+      /* assistant mode: one short idea per balloon (her lines are split where she breaks them) */
+      if (st.mode === 'assist') t.split('\n').map(x => x.trim()).filter(Boolean).forEach(x => line(box, 'm', x)); else line(box, 'm', t);
+      if (mo.a.card) box.appendChild(cardEl(mo.a, live && !mo.u.length));
+      mo.u.forEach(t => line(box, 'u', t)); }
     if (live && st.saveEl) box.appendChild(st.saveEl);
+    mapPaint();
     const old = [...log.querySelectorAll('.mm-mo')];
     old.forEach(o => { if (o.classList.contains('mo-gone') || o.classList.contains('mo-gone-down')) return;
       o.style.top = o.offsetTop + 'px'; o.classList.add(dir === 'back' ? 'mo-gone-down' : 'mo-gone'); setTimeout(() => o.remove(), 420); });
@@ -411,13 +422,54 @@
     const box = el && el.querySelector('.mm-opts'); if (!box) return;
     if (st.one && list && !own) return;   // in the drawer the moment draws its own answers
     if (!list || !list.length) { box.hidden = true; box.innerHTML = ''; return; }
-    box.innerHTML = list.slice(0, 3).map((t, i) => `<button type="button" class="qchip" data-mm="opt" style="--d:${i * 70}ms">${esc(t)}</button>`).join('');
+    /* an answer can also be an action ({ t: what it says, a: what it does }), handled by the place (assistant mode) */
+    box.innerHTML = list.slice(0, 3).map((o, i) => { const t = typeof o === 'string' ? o : o.t, a = typeof o === 'string' ? '' : o.a || '';
+      return `<button type="button" class="qchip${a ? ' act' : ''}" data-mm="opt"${a ? ` data-a="${esc(a)}"` : ''} style="--d:${i * 70}ms">${esc(t)}</button>`; }).join('');
     box.hidden = false;
     requestAnimationFrame(() => { const log = el.querySelector('.mc-log'); log.scrollTop = log.scrollHeight; });   // her latest words stay in view above the options
   }
   function say(text, x) { st.msgs.push({ role: 'assistant', text, ...(x || {}) }); changed();
     if (st.one) { st.view = null; return paint('next'); } return bubble('m', text); }
   const changed = () => { if (st && st.th && st.onChange) { st.th.turns = st.userTurns; try { st.onChange(st.th); } catch (e) {} } };
+  /* ---------- assistant mode: what the place can do in the drawer ----------
+     A tapped action answers her question (it shows as their reply), then the place goes on: st.onAct(a, label).
+     A proposal card (a message’s card: { label, was, now, yes, no }) waits for “Update it” / “Keep mine”: st.onCard(msg, yes).
+     The map (st.map() -> { stops: [{ label, done }], at }) shows where they are in a guided walk; a tap on a stop: st.onMap(i). */
+  const thinking = on => { if (!el) return null; el.classList.toggle('thinking', on); if (!on) { el.querySelectorAll('.mc-log .dots').forEach(d => d.remove()); return null; }
+    opts3(null); const d = bubble('m dots', ''); d.innerHTML = '<i></i><i></i><i></i>'; return d; };
+  async function busyRun(f) { if (!el || el.classList.contains('thinking')) return; thinking(true);
+    let x = null; try { x = await f(); } catch (e) { console.error(e); }
+    await new Promise(z => setTimeout(z, 250)); if (!el) return; thinking(false); if (x && x.say) say(x.say, x.x || {}); else paint(); }
+  function act(a, label) {
+    if (!el || el.classList.contains('thinking')) return;
+    if (st.view != null) st.view = null;
+    st.note = st.hello = ''; opts3(null);
+    st.msgs.push({ role: 'user', text: label, act: a }); st.userTurns++; changed(); paint('next');
+    return busyRun(() => st.onAct(a, label));
+  }
+  const cardMsg = () => { const M = moments(), mo = M[M.length - 1]; return mo && mo.a.card ? mo.a : null; };
+  function cardEl(m, live) {
+    const c = m.card, d = document.createElement('div'); d.className = 'mm-card in' + (c.done ? ' done' : '');
+    d.innerHTML = `<small>${esc(c.label || 'Your words')}</small>${c.was ? `<div class="mm-was"><i>Now</i>${esc(c.was)}</div>` : ''}<div class="mm-new">${c.was ? '<i>New</i>' : ''}${esc(c.now)}</div>`
+      + (c.done ? `<div class="mm-cdone">${esc(c.done === 'yes' ? (c.yesd || 'Saved') : (c.nod || 'Kept as it was'))}</div>`
+        : live ? `<div class="mm-cb"><button class="btn primary" type="button" data-mm="card" data-v="yes">${esc(c.yes || 'Update it')}</button><button class="mm-alt" type="button" data-mm="card" data-v="no">${esc(c.no || 'Keep mine')}</button></div>` : '');
+    d.querySelectorAll('button').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+    return d;
+  }
+  function mapPaint() {
+    const box = el && el.querySelector('.mm-map'); if (!box) return;
+    const m = st.map ? st.map() : null, list = m && m.stops, at = m && m.at != null ? m.at : -1;
+    if (!list || !list.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.innerHTML = `<ol aria-label="Where we are">${list.map((p, i) => `<li class="${i === at ? 'on' : ''}${p.done ? ' done' : ''}"><button type="button" data-mm="map" data-i="${i}" aria-current="${i === at}"><i></i><span>${esc(p.label)}</span></button></li>`).join('')}</ol>`;
+    box.hidden = false;
+  }
+  /* the place drives the drawer: say something, or redraw it (after a save, or a jump on the map) */
+  const drawer = {
+    say(text, x) { if (el) say(text, x || {}); },
+    repaint() { if (el) paint(); },
+    get open() { return !!el; },
+  };
+
   /* after a couple of exchanges, if they’re not signed in: keep this conversation, with just an email */
   function saveCard() {
     if (!el || !st.th || st.mode !== 'talk' || st.signed || st.th.saveAsked || st.userTurns < 2 || !st.onSave) return;
@@ -445,6 +497,11 @@
     el.querySelector('.mm-draft').hidden = true;
     const dots = bubble('m dots', ''); dots.innerHTML = '<i></i><i></i><i></i>'; el.classList.add('thinking');
     let r = null;
+    if (st.onTurn) {   // assistant mode: the place answers (it asks her server itself, and has its own fallback)
+      let x = null; try { x = await st.onTurn(text); } catch (e) { console.error(e); }
+      if (!el) return; dots.parentNode && dots.parentNode.removeChild(dots); el.classList.remove('thinking');
+      if (x && x.say) say(x.say, x.x || {}); return;
+    }
     if (st.ai) {
       try { const ctx = st.th && st.getCtx ? st.getCtx() : st.ctx; r = await turn(st.mode, { ctx, messages: st.msgs }); }
       catch (e) { st.ai = false; r = null; }
@@ -504,7 +561,7 @@
   /* where the app keeps who’s signed in (for the free minutes that follow them) */
   const setup = o => { if (o.who) who = o.who; };
 
-  const MC = { minWords, config, esc, curly, mmss, post, ask, turn, balance, clock, pay, mic, gate, open, close, met, isOpen, talk, setup };
+  const MC = { minWords, config, esc, curly, mmss, post, ask, turn, balance, clock, pay, mic, gate, open, close, met, isOpen, talk, setup, drawer };
   window.MysticaCore = window.MC = MC;
   window.MysticaMoment = { open, close, met };   // the name the app has always used
 })();
