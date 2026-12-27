@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.149';
+const VERSION = '0.150';
 /* Mystica herself (the conversation engine, the shared balance of minutes, her clock, paying and the mic) lives in the
    shared core, /mystica-core/core.js, the same one the Mystic Method app uses. This page is her full builder flow and its look. */
 const MC = window.MysticaCore;
@@ -1013,7 +1013,7 @@ function thanksVideo() {
   document.body.append(d);
   const v = d.querySelector('video'), snd = d.querySelector('.thx-snd'), end = d.querySelector('.thx-end'), bar = d.querySelector('.thx-bar b');
   const play = () => { v.muted = false; v.play().then(() => { snd.hidden = true; }).catch(() => { v.muted = true; v.play().catch(() => {}); snd.hidden = false; }); };
-  const unmute = () => { d.classList.remove('ended'); if (v.currentTime < 10) v.currentTime = 0; v.muted = false; snd.hidden = true; end.hidden = true; v.play().catch(() => {}); ev('thx_sound'); };
+  const unmute = () => { d.classList.remove('ended'); v.currentTime = 0; v.muted = false; snd.hidden = true; end.hidden = true; v.play().catch(() => {}); ev('thx_sound'); };
   const close = how => { S.thxSeen = S.thx; S.thxHow = how; S.welc = 1; keep(); ev('thx_' + how, { at: Math.round(v.currentTime) }); v.pause();
     d.classList.add('out'); setTimeout(() => { d.remove(); song.unhush(); render(); }, 450); };
   v.addEventListener('timeupdate', () => { if (v.duration) bar.style.width = (v.currentTime / v.duration * 100) + '%'; });
