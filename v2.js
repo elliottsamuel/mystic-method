@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.93.2';
+const VERSION = 'v1.93.3';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -319,6 +319,8 @@ const MAG_ROT = [30, 60, 90, 120, 150];
 const TABS = [['lake', 'Lake'], ['river', 'River'], ['today', 'Today'], ['drops', 'Drops'], ['ripples', 'Trees']];
 function render() {
   const y = window.scrollY, same = render.last === viewKey();
+  /* each page remembers where it was scrolled, so coming back (the Back button, or the phone’s back) lands in the same place (v1.93.3) */
+  if (render.last && !render.inVT && !same) render.ys[render.last] = y;
   if (!same && render.last && (navDir === 'left' || navDir === 'right') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const dir = navDir; navDir = '';
     $$('.page-old').forEach(n => n.parentNode.removeChild(n));
@@ -340,7 +342,7 @@ function render() {
   if (S.detail && byId(S.detail)) app.innerHTML = currentView(byId(S.detail));
   else { S.detail = null; app.innerHTML = ({ lake: lakeView, river: riverView, today: todayView, drops: dropsView, ripples: ripplesView })[S.tab](); }
   render.last = viewKey();
-  if (same) window.scrollTo(0, y); else { window.scrollTo(0, 0); if (!render.inVT && app.firstElementChild) app.firstElementChild.classList.add('view'); }
+  if (same) window.scrollTo(0, y); else if (render.back && render.ys[render.last] != null) { const by = render.ys[render.last]; window.scrollTo(0, by); requestAnimationFrame(() => window.scrollTo(0, by)); } else { window.scrollTo(0, 0); if (!render.inVT && app.firstElementChild) app.firstElementChild.classList.add('view'); }
   nav.hidden = false;
   /* one highlight that slides to the tab you tap (it has its own view-transition name, so it glides between the two pages) */
   paintNav();
@@ -424,6 +426,7 @@ function navStep() { const b = nav.querySelectorAll('button'); return b.length >
   nav.addEventListener('click', e => { if (e.isTrusted && Date.now() - quiet < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
 const viewKey = () => S.detail ? 'c:' + S.detail : 't:' + S.tab;
+render.ys = {}; render.back = false;
 
 /* the lake always opens on Circle 1 (Self): everything centres on it. While it’s empty it waits there, inviting them in,
    even if they’ve named another circle (it used to open on the first circle they had named) */
@@ -451,17 +454,19 @@ function capHtml() {
       : `<button class="invite" data-act="journey"><span class="plus">+</span><b>Where is your life flowing?</b><span>Tap to write the life you’re moving toward.</span></button>`}${nudgeHtml()}`;
   }
   const c = circle(sel) || {}, v = (c.vision_river || c.vision || '').trim(), nw = (c.vision_lake || '').trim(), old = (c.old_self || '').trim();
-  const showOld = S.selfView === 'old' && !!old, main = showOld ? old : (nw || v), sub = showOld ? '' : (nw && v ? v : '');
+  const showOld = S.selfView === 'old', main = showOld ? old : (nw || v), sub = showOld ? '' : (nw && v ? v : '');
   /* new self first, always: the old self is there to look back on, and the toggle comes back to new each time a circle is chosen */
   /* the circle’s name on top, the words in the middle, and beneath them one switch with a sliding thumb */
   if (sel === 1 && fiveOf().length) return oneCap(S.selfView === 'old');
-  const tog = old ? `<span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[sel]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I am</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I was</button></span>` : '';
+  const started = !!(nw || v || old || goalsOf(sel).length);   // a circle not yet begun keeps its welcome, without the switch
+  const tog = started ? selfTog(sel, showOld) : '';
   /* a circle with a #1 goal shows the goal itself (v1.92.0); Who I was still shows who they were */
   const tg = !showOld && topGoal(sel);
   if (tg) return `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>${tog}${goalCapHtml(sel, tg)}`;
-  return `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>${tog}${main
-    ? lkCard({ pos: sel, act: 'vision', edit: 'Edit these words', words: main, sub, was: showOld, invite: !showOld })
-    : emptyCirc(sel)}`;
+  const body = main ? lkCard({ pos: sel, act: 'vision', edit: 'Edit these words', words: main, sub, was: showOld, invite: !showOld })
+    : showOld ? lkCard({ pos: sel, words: WAS_EMPTY, empty: true, row: addIt(sel, 'old-edit') })
+    : started ? lkCard({ pos: sel, words: AM_EMPTY, empty: true, row: addIt(sel, 'vision') }) : emptyCirc(sel);
+  return `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>${tog}${body}`;
 }
 /* an empty circle: Mystica offers to help put it into words, and they can always do it on their own (the invitations are drafts for Mystic to rewrite) */
 const CIRC_INVITE = ['Who are you when you feel completely like yourself? Let me help you put it into words.',
@@ -1020,7 +1025,8 @@ function oneCap(showOld) {
   const top = `<small class="cap-k" style="--c:${COL[1]}"><i></i>${esc(cname(1))}</small><span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[1]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I am</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I was</button></span>`;
   const hw = ((c.deep || {}).headline_was || {}).text;
   if (showOld && hw) return top + lkCard({ pos: 1, words: hw, was: true });
-  if (showOld) return top + `<ul class="was5">${five.map(x => `<li>${esc(x.was)}</li>`).join('')}</ul>`;
+  if (showOld && five.some(x => (x.was || '').trim())) return top + `<ul class="was5">${five.map(x => `<li>${esc(x.was)}</li>`).join('')}</ul>`;
+  if (showOld) return top + ((c.old_self || '').trim() ? lkCard({ pos: 1, act: 'old-edit', edit: 'Edit who you were', words: c.old_self.trim(), was: true }) : lkCard({ pos: 1, words: WAS_EMPTY, empty: true, row: addIt(1, 'old-edit') }));
   const tg = topGoal(1); if (tg) return top + goalCapHtml(1, tg);   // their #1 goal, in place of the headline (v1.92.0)
   const text = (h && h.text) || (c.vision_lake || '').trim();
   return top + lkCard({ pos: 1, act: 'hl-edit', edit: 'Edit your headline', words: text, invite: true });
@@ -1217,25 +1223,37 @@ const GOAL_Q = [
 const GRIP = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
 /* the lake’s words for a circle with a #1 goal: the goal itself, in their words */
 /* a circle with words but no goals yet: a small invitation beneath its words */
-const goalInvite = pos => `<button class="g-inv" type="button" data-act="goals" data-pos="${pos}" style="--c:${COL[pos]}">What do you want here?<b aria-hidden="true">›</b></button>`;
+/* v1.93.3: once they’ve done something here (words, or any goals) it’s a quiet “Update”; only a truly empty circle asks the question (drafts for Mystic) */
+const ctaLabel = pos => named(pos) || goalsOf(pos).length ? 'Update' : 'What do you want here?';
+const goalInvite = pos => `<button class="g-inv" type="button" data-act="goals" data-pos="${pos}" style="--c:${COL[pos]}">${ctaLabel(pos)}<b aria-hidden="true">›</b></button>`;
 /* v1.93.2: the lake’s words sit in one card (the v1.85 look Mystic prefers): left-aligned serif, a round pencil in its top right corner.
    Mystica’s small icon goes in the card’s one .mya-slot (assist.js), at the start of the line that matters: “My #1 goal”, or the invitation */
-const lkCard = ({ pos, act, rank, edit, label, words, sub, was, invite }) => `<div class="hl v2 lk-card${was ? ' was' : ''}${act ? '' : ' no-pen'}" style="--c:${COL[pos]}">${act ? `<button class="ed-pen" type="button" data-act="${act}" data-pos="${pos}"${rank ? ' data-rank="1"' : ''} aria-label="${edit}">${PEN}</button>` : ''}${label ? `<small class="g1-k"><i class="mya-slot"></i><span>${label}</span></small>` : ''}${act ? `<button class="hl-t${hlLen(words)}" type="button" data-act="${act}" data-pos="${pos}"${rank ? ' data-rank="1"' : ''}>${wordWrap(esc(words))}</button>` : `<span class="hl-t${hlLen(words)}">${wordWrap(esc(words))}</span>`}${sub ? `<span class="feel">${wordWrap(esc(sub))}</span>` : ''}${invite ? `<div class="g-row"><i class="mya-slot"></i>${goalInvite(pos)}</div>` : ''}</div>`;
+const lkCard = ({ pos, act, rank, edit, label, words, sub, was, invite, empty, row }) => `<div class="hl v2 lk-card${was ? ' was' : ''}${empty ? ' empty' : ''}${act ? '' : ' no-pen'}" style="--c:${COL[pos]}">${act ? `<button class="ed-pen" type="button" data-act="${act}" data-pos="${pos}"${rank ? ' data-rank="1"' : ''} aria-label="${edit}">${PEN}</button>` : ''}${label ? `<small class="g1-k"><i class="mya-slot"></i><span>${label}</span></small>` : ''}${act ? `<button class="hl-t${hlLen(words)}" type="button" data-act="${act}" data-pos="${pos}"${rank ? ' data-rank="1"' : ''}>${wordWrap(esc(words))}</button>` : `<span class="hl-t${hlLen(words)}">${wordWrap(esc(words))}</span>`}${sub ? `<span class="feel">${wordWrap(esc(sub))}</span>` : ''}${invite || row ? `<div class="g-row"><i class="mya-slot"></i>${row || goalInvite(pos)}</div>` : ''}</div>`;
+/* v1.93.3: Who I am / Who I was is always there; an empty side invites them to name it (drafts for Mystic) */
+const WAS_EMPTY = 'Who were you before this journey? Name it, so you can see how far you’ve come.';
+const AM_EMPTY = 'Who are you becoming? Say it as if it’s already true.';
+const addIt = (pos, act) => `<button class="g-inv" type="button" data-act="${act}" data-pos="${pos}" style="--c:${COL[pos]}">Add it<b aria-hidden="true">›</b></button>`;
+const selfTog = (sel, showOld) => `<span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[sel]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I am</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I was</button></span>`;
 const goalCapHtml = (pos, g) => lkCard({ pos, act: 'goals', rank: true, edit: 'See and reorder your goals', label: 'My #1 goal', words: g.title });
 /* beneath the circles (v1.93.2): Your circles. Each one opens to its top five goals (its Level 5), each a tap from its own page;
    any number can be open, remembered on this device; on a first visit Circle 1 is open. No Mystica icon here: she’s on the lake’s card */
 const G5_KEY = 'mm-g5-open';
 const g5Open = () => { try { const v = JSON.parse(localStorage.getItem(G5_KEY)); return Array.isArray(v) ? v : [1]; } catch (e) { return [1]; } };
+/* v1.93.3: the top five can be put in order right here (a grip to drag by, and up and down buttons; forms on phones, rule 15); each saves at once */
+const g5Head = p => { const g = topGoal(p), all = goalsOf(p);
+  return g ? `<b>${esc(g.title)}</b>` : p === 1 && !all.length ? '<b>Start here</b>' : all.length ? `<span>${all.length === 1 ? 'One goal' : `${all.length} goals`}, not in order yet</span>` : '<span>No goals here yet</span>'; };
+function g5Panel(p) {
+  const all = goalsOf(p), top5 = all.slice(0, 5), many = top5.length > 1;
+  if (!top5.length) return `<button class="g5-inv" type="button" data-act="goals" data-pos="${p}">${named(p) ? 'Update' : p === 1 ? 'What do you want for yourself?' : `What do you want ${CIRC_IN[p - 1]}?`}<b aria-hidden="true">›</b></button>`;
+  return `<ol class="g5-gs${many ? ' can-move' : ''}" data-pos="${p}">${top5.map((x, i) => `<li class="g5-i" data-id="${x.id}">${many ? `<span class="g5-h" aria-hidden="true">${GRIP}</span>` : ''}<button class="g5-g" type="button" data-act="open" data-id="${x.id}"><span class="g5-gn">${i + 1}</span><span class="g5-gt">${esc(x.title)}</span></button>${many ? `<span class="g5-ud"><button type="button" data-act="g5-mv" data-d="-1" aria-label="Move up"${i ? '' : ' disabled'}>↑</button><button type="button" data-act="g5-mv" data-d="1" aria-label="Move down"${i < top5.length - 1 ? '' : ' disabled'}>↓</button></span>` : ''}</li>`).join('')}</ol>
+    <div class="g5-acts"><button class="g5-a" type="button" data-act="goals" data-pos="${p}">Add or change goals</button>${all.length > 5 ? `<button class="g5-a more" type="button" data-act="goals" data-pos="${p}" data-rank="1">See all ${all.length}</button>` : ''}</div>`;
+}
 function goalsHtml(sel) {
   const open = g5Open();
-  return `<div class="g5"><h2 class="h2">Your circles</h2><p class="sec-sub">Open a circle to see your top five goals in it, then tap a goal to go into it.</p>
-    <div class="g5-list">${[1, 2, 3, 4, 5].map(p => { const g = topGoal(p), all = goalsOf(p), top5 = all.slice(0, 5), on = open.includes(p), first = p === 1 && !all.length;
-      const inner = top5.length
-        ? `<ol class="g5-gs">${top5.map((x, i) => `<li><button class="g5-g" type="button" data-act="open" data-id="${x.id}"><span class="g5-gn">${i + 1}</span><span class="g5-gt">${esc(x.title)}</span><span class="chev" aria-hidden="true">›</span></button></li>`).join('')}</ol>
-          <div class="g5-acts"><button class="g5-a" type="button" data-act="goals" data-pos="${p}" data-rank="1">See all &amp; reorder</button>${all.length < 5 ? `<button class="g5-a add" type="button" data-act="goals" data-pos="${p}">+ Add a goal</button>` : ''}</div>`
-        : `<button class="g5-inv" type="button" data-act="goals" data-pos="${p}">${p === 1 ? 'What do you want for yourself?' : `What do you want ${CIRC_IN[p - 1]}?`}<b aria-hidden="true">›</b></button>`;
-      return `<div class="g5-c${on ? ' on' : ''}${p === sel ? ' sel' : ''}${first ? ' first' : ''}" style="--c:${COL[p]}"><button class="g5-r" type="button" data-act="g5-tog" data-pos="${p}" aria-expanded="${on}" aria-controls="g5p-${p}"><span class="g5-n">${p}</span><span class="g5-t"><small>${esc(cname(p))}</small>${g ? `<b>${esc(g.title)}</b>` : first ? '<b>Start here</b>' : all.length ? `<span>${all.length === 1 ? 'One goal' : `${all.length} goals`}, not in order yet</span>` : `<span>No goals here yet</span>`}</span><span class="g5-chev" aria-hidden="true"></span></button>
-        <div class="g5-p" id="g5p-${p}" role="region" aria-label="${esc(cname(p))}: top goals"${on ? '' : ' inert'}><div class="g5-pi">${inner}</div></div></div>`; }).join('')}</div></div>`;
+  return `<div class="g5"><h2 class="h2">Your circles</h2><p class="sec-sub">Open a circle to see its top five goals. Drag to change the order, or tap a goal to go into it.</p>
+    <div class="g5-list">${[1, 2, 3, 4, 5].map(p => { const on = open.includes(p), first = p === 1 && !goalsOf(p).length;
+      return `<div class="g5-c${on ? ' on' : ''}${p === sel ? ' sel' : ''}${first ? ' first' : ''}" data-pos="${p}" style="--c:${COL[p]}"><button class="g5-r" type="button" data-act="g5-tog" data-pos="${p}" aria-expanded="${on}" aria-controls="g5p-${p}"><span class="g5-n">${p}</span><span class="g5-t"><small>${esc(cname(p))}</small>${g5Head(p)}</span><span class="g5-chev" aria-hidden="true"></span></button>
+        <div class="g5-p" id="g5p-${p}" role="region" aria-label="${esc(cname(p))}: top goals"${on ? '' : ' inert'}><div class="g5-pi">${g5Panel(p)}</div></div></div>`; }).join('')}</div></div>`;
 }
 function g5Toggle(btn) {
   const box = btn.closest('.g5-c'), on = !box.classList.contains('on'), p = +btn.dataset.pos, panel = box.querySelector('.g5-p');
@@ -1243,13 +1261,36 @@ function g5Toggle(btn) {
   const open = g5Open().filter(x => x !== p); if (on) open.push(p);
   try { localStorage.setItem(G5_KEY, JSON.stringify(open)); } catch (e) {}
 }
+/* a new order for a circle’s top five: everything after them keeps its place; the ranks save at once, and the lake follows its #1 */
+async function g5Save(p, ids, focus) {
+  const all = goalsOf(p), was = (topGoal(p) || {}).id, top = ids.map(id => all.find(c => c.id === id)).filter(Boolean), order = [...top, ...all.filter(c => !ids.includes(c.id))];
+  try { for (const [i, c] of order.entries()) if (c.goal_rank !== i + 1) await patch('currents', c, { goal_rank: i + 1 }); } catch (e) { return; }
+  track('goals_reorder_inline', { circle: p });
+  const box = $(`.g5-c[data-pos="${p}"]`); if (box) { $('.g5-pi', box).innerHTML = g5Panel(p); $('.g5-t', box).innerHTML = `<small>${esc(cname(p))}</small>${g5Head(p)}`;
+    if (focus) { const b = $(`.g5-i[data-id="${focus.id}"] [data-d="${focus.d}"]`, box); if (b && !b.disabled) b.focus({ preventScroll: true }); else { const g = $(`.g5-i[data-id="${focus.id}"] .g5-g`, box); if (g) g.focus({ preventScroll: true }); } } }
+  if (S.circle === p && (topGoal(p) || {}).id !== was && $('#lakecap')) crossfade($('#lakecap'), `<div class="cap-l">${capHtml()}</div>`);
+  toast('Saved', 1400);
+}
+function g5Move(btn) { const li = btn.closest('.g5-i'), ol = li.closest('.g5-gs'), ids = $$('.g5-i', ol).map(x => x.dataset.id), i = ids.indexOf(li.dataset.id), j = i + +btn.dataset.d;
+  if (j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]]; g5Save(+ol.dataset.pos, ids, { id: li.dataset.id, d: btn.dataset.d }); }
+/* drag by the grip: the neighbours slide past the one held, so the phone never lets go of the finger */
+let g5Drag = null;
+document.addEventListener('pointerdown', e => { const h = e.target.closest && e.target.closest('#app .g5-h'); if (!h || g5Drag) return; const li = h.closest('.g5-i'); e.preventDefault();
+  g5Drag = { li, ol: li.closest('.g5-gs'), id: e.pointerId, y0: e.clientY, top0: li.offsetTop, ids0: $$('.g5-i', li.parentElement).map(x => x.dataset.id).join() }; li.classList.add('drag'); });
+document.addEventListener('pointermove', e => { if (!g5Drag || e.pointerId !== g5Drag.id) return; e.preventDefault();
+  const { li, ol } = g5Drag, want = g5Drag.top0 + (e.clientY - g5Drag.y0), prev = li.previousElementSibling, next = li.nextElementSibling;
+  if (prev && want < prev.offsetTop + prev.offsetHeight / 2) ol.insertBefore(prev, li.nextSibling);
+  else if (next && want + li.offsetHeight > next.offsetTop + next.offsetHeight / 2) ol.insertBefore(next, li);
+  li.style.transform = `translateY(${want - li.offsetTop}px)`; }, { passive: false });
+const g5Drop = e => { if (!g5Drag || (e && e.pointerId !== g5Drag.id)) return; const { li, ol, ids0 } = g5Drag; g5Drag = null; li.classList.remove('drag'); li.style.transform = '';
+  const ids = $$('.g5-i', ol).map(x => x.dataset.id); if (ids.join() !== ids0) g5Save(+ol.dataset.pos, ids); };
+document.addEventListener('pointerup', g5Drop); document.addEventListener('pointercancel', g5Drop);
 function goalsFlow(pos, { rank = false } = {}) {
   if (!pos || $('.cflow')) return;
-  const nm = esc(cname(pos)), have = goalsOf(pos), PICS = ['w-today', 'w-ease', 'w-trees', 'w-ease', 'w-today'], YS = [-70, -40, -150, -40, -70];
-  const back = '<button class="btn gf-back" type="button" data-gf="back">Back</button>';
+  const RANK = 6, nm = esc(cname(pos)), have = goalsOf(pos), PICS = ['w-today', 'w-ease', 'w-trees', 'w-ease', 'w-today'], YS = [-70, -40, -150, -40, -70];
+  const back = '<button class="btn gf-back" type="button" data-gf="back">Back</button>', y0 = window.scrollY, startAt = rank ? RANK : 0;
   const dots = i => `<span class="ff-dots" aria-hidden="true">${[1, 2, 3, 4, 5].map(k => `<i class="${k < i ? 'done' : k === i ? 'on' : ''}"></i>`).join('')}</span>`;
   const gField = (s, k) => field({ name: `g${s}_${k}`, ph: 'In a few words…', tone: 'lk' });
-  const RANK = 6;
   const slides = [
     `<div class="bg">${lakeSvg(pos, { view: TOUR_VIEW2 })}</div><small class="cf-k"><i></i>Circle ${pos} · ${nm}</small><h1>What do you want <em>${CIRC_ASK[pos - 1]}?</em></h1>
       <p>${GOAL_AREA[pos - 1]}</p>
@@ -1267,7 +1308,8 @@ function goalsFlow(pos, { rank = false } = {}) {
       <div class="gr-add">${field({ name: 'gadd', ph: 'Add another goal…', tone: 'lk' })}<button class="btn small gr-addb" type="button" data-gf="add">Add</button></div>
       <div class="btns">${back}<button class="btn primary" type="button" data-gf="save">Save my goals</button></div>`];
   const box = document.createElement('div'); box.className = 'tour cflow goalflow'; box.style.setProperty('--cc', COL[pos]);
-  box.innerHTML = slides.map((x, i) => `<section class="slide${i ? '' : ' on'}" data-i="${i}">${x}</section>`).join('');
+  box.innerHTML = slides.map((x, i) => `<section class="slide${i === startAt ? ' on' : i < startAt ? ' past' : ''}" data-i="${i}">${x}</section>`).join('') + '<button class="gf-x" type="button" data-gf="close" aria-label="Close">×</button>';
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', `Your goals in ${cname(pos)}`);
   document.body.appendChild(box); document.documentElement.classList.add('locked'); nav.hidden = true; fab.hidden = true;
   $$('textarea', box).forEach(grow); track('goals_open', { circle: pos, have: have.length, rank });
   /* buttons keep the keyboard up while they type (forms on phones, rule 2) */
@@ -1295,7 +1337,11 @@ function goalsFlow(pos, { rank = false } = {}) {
     const cur = $(`.slide[data-i="${at}"]`, box); if (cur) cur.scrollTop = 0; box.scrollLeft = 0;
     if (at === RANK) paintRank();
     track('goals_step', { circle: pos, step: at }); };
-  const close = () => { box.classList.add('out'); document.documentElement.classList.remove('locked'); nav.hidden = false; fab.hidden = S.tab === 'lake' && !S.detail; if (box._off) box._off(); setTimeout(() => box.remove(), 600); };
+  let shut = false;
+  const close = () => { if (shut) return; shut = true; release(); if (window.MysticaRank && MysticaRank.isOpen()) MysticaRank.close();
+    box.classList.add('out'); document.documentElement.classList.remove('locked'); nav.hidden = false; fab.hidden = S.tab === 'lake' && !S.detail; if (box._off) box._off(); setTimeout(() => box.remove(), 600);
+    window.scrollTo(0, y0); requestAnimationFrame(() => window.scrollTo(0, y0)); };
+  const release = ovOpen(() => close());
   box.addEventListener('input', e => { if (e.target.tagName !== 'TEXTAREA') return; grow(e.target); const f = e.target.closest('.gf-fields'); if (f) label(f.dataset.s); });
   const move = (k, d) => { const i = order.indexOf(k), j = i + d; if (i < 0 || j < 0 || j >= order.length) return; [order[i], order[j]] = [order[j], order[i]]; paintRank();
     const b = $(`.gr-i[data-k="${CSS.escape(k)}"] [data-gf="${d < 0 ? 'up' : 'down'}"]`, box); if (b && !b.disabled) b.focus({ preventScroll: true }); };
@@ -1304,7 +1350,8 @@ function goalsFlow(pos, { rank = false } = {}) {
   requestAnimationFrame(() => box.classList.add('in'));
   box.addEventListener('click', async e => {
     const b = e.target.closest('[data-gf]'); if (!b) return; const t = b.dataset.gf;
-    if (t === 'back') return at ? go(at - 1) : (track('goals_close', { circle: pos }), close());
+    if (t === 'back') return at > startAt ? go(at - 1) : (track('goals_close', { circle: pos }), close());
+    if (t === 'close') return track('goals_close', { circle: pos }), close();
     if (t === 'next') return go(at + 1);
     if (t === 'to-rank') return go(RANK);
     if (t === 'more') { const wrap = $(`.gf-fields[data-s="${b.dataset.s}"]`, box), typing = document.activeElement && wrap.contains(document.activeElement);
@@ -1327,7 +1374,7 @@ function goalsFlow(pos, { rank = false } = {}) {
           else await insert('currents', { title: it.t, circles: [pos], parent_id: null, status: 'active', priority: null, goal_rank: r, shifts: [], a_text: '', b_text: '', a_history: [], b_history: [] }); } }
       catch (er) { b.disabled = false; return; }
       track('goals_saved', { circle: pos, n: order.length }); close();
-      if (S.tab !== 'lake' || S.detail) { S.tab = 'lake'; S.detail = null; S.circle = pos; render(); } else { S.circle = null; selectCircle(pos); }
+      if (S.tab !== 'lake' || S.detail) { S.tab = 'lake'; S.detail = null; S.circle = pos; render(); } else if (S.circle === pos) { refreshLake(); setTimeout(() => window.scrollTo(0, y0), 60); } else { S.circle = null; selectCircle(pos); }
       if (order.length) toast('Your goals are saved.');
       return; }
   });
@@ -1348,7 +1395,7 @@ function goalsFlow(pos, { rank = false } = {}) {
     const ks = $$('.gr-i', list).map(x => x.dataset.k); if (ks.join() !== order.join()) { order = ks; track('goals_drag', { circle: pos }); } paintRank(); };
   document.addEventListener('pointerup', drop); document.addEventListener('pointercancel', drop);
   box._off = () => { document.removeEventListener('pointermove', onMove); document.removeEventListener('pointerup', drop); document.removeEventListener('pointercancel', drop); };
-  if (rank) go(RANK);
+  if (rank) { at = RANK; paintRank(); }
 }
 
 /* ---------- circle selection: one smooth change, nothing re-rendered above ---------- */
@@ -1451,7 +1498,15 @@ function crossfade(box, html) {
 function openCurrent(id, push = true) {
   navDir = 'fwd'; S.detail = id; if (push) history.pushState({ detail: id, tab: S.tab }, ''); render();
 }
-window.addEventListener('popstate', e => { const st = e.state || {}; navDir = 'back'; S.detail = st.detail || null; if (st.tab) S.tab = st.tab; closeSheet(true); render(); });
+/* full-screen flows take a history entry (v1.93.3), so the phone’s back gesture or Escape closes the one on top and leaves them
+   exactly where they were; their own Back and Close buttons step the history back too. No dead ends */
+const OV = []; let ovSkip = 0;
+function ovOpen(close) { const ent = { close }; OV.push(ent); history.pushState({ ...(history.state || {}), ov: OV.length }, '');
+  return () => { const i = OV.indexOf(ent); if (i < 0) return; OV.splice(i, 1); ovSkip++; history.back(); }; }
+window.mmOv = ovOpen;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && OV.length) { e.preventDefault(); e.stopImmediatePropagation(); OV[OV.length - 1].close(); } }, true);
+window.addEventListener('popstate', e => { if (ovSkip) { ovSkip--; return; } if (OV.length) { OV.pop().close(); return; }
+  const st = e.state || {}; navDir = 'back'; render.back = true; setTimeout(() => (render.back = false), 400); S.detail = st.detail || null; if (st.tab) S.tab = st.tab; closeSheet(true); render(); });
 
 /* ---------- the modal ---------- */
 let sheetSave = null;
@@ -1482,7 +1537,8 @@ function fitTour() {
   if (kb < 60 && scrollY) scrollTo(0, 0);
 }
 /* when a field lets go, the keyboard goes down: Safari doesn’t always say so, so settle back to the top ourselves */
-document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (a && a.matches('textarea,input')) return;
+document.addEventListener('focusout', e => e.target && e.target.matches && e.target.matches('textarea,input') && setTimeout(() => {   // only a field letting go (v1.93.3: a button being replaced no longer scrolls the page to the top)
+ const a = document.activeElement; if (a && a.matches('textarea,input')) return;
   if (!tour.hidden) { tour.style.top = '0px'; tour.style.height = ''; } if (!ov.hidden) { ov.style.top = '0px'; ov.style.height = ''; } if (scrollY) scrollTo(0, 0); fitOv(); fitTour(); }, 350));
 if (vv) { vv.addEventListener('resize', () => { fitOv(); fitTour(); }); vv.addEventListener('scroll', () => { fitOv(); fitTour(); }); }
 card.addEventListener('focusin', e => {
@@ -1574,6 +1630,14 @@ function visionSheet(pos) {
     ${field({ name: 'river', label: 'River · What’s happening when it’s true', value: c.vision_river || c.vision || '', ph: 'What’s happening, what you see…', tone: 'b' })}${btns()}`,
   async () => { const r = one(val('river')), l = one(val('lake')), o = one(val('old'));
     await patch('circles', c, { vision_river: r, vision_lake: l, old_self: o, vision: r, updated_at: nowIso() }); }, { roomy: true });
+}
+/* who they were, on its own (v1.93.3): saved, the lake shows it in the Who I was view */
+function oldSheet(pos) {
+  const c = circle(pos), name = cname(pos);
+  openSheet(`<p class="eyebrow">${esc(name)} · who you were</p><h2>Who were you before this journey?</h2>
+    <p class="lede">Name it, so you can see how far you’ve come.</p>
+    ${field({ name: 'old', label: 'Who I was', value: c.old_self || '', ph: 'I was someone who…', tone: 'a' })}${btns()}`,
+  async () => { await patch('circles', c, { old_self: one(val('old')), updated_at: nowIso() }); S.selfView = 'old'; });
 }
 function journeySheet() {
   const l = S.life;
@@ -1868,12 +1932,14 @@ document.addEventListener('click', async e => {
     case 'open': closeSheet(true); return openCurrent(id);
     case 'back': if (history.state && history.state.detail) return history.back(); S.detail = null; return render();
     case 'vision': return visionSheet(+el.dataset.pos || S.circle);
+    case 'old-edit': return oldSheet(+el.dataset.pos || S.circle);
     case 'selfview': if (S.selfView === el.dataset.v) return; S.selfView = el.dataset.v; return swapSelf(el.dataset.v);
     case 'nudge': { const pos = +el.dataset.pos; selectCircle(pos); return setTimeout(() => pos === 1 ? fiveFlow() : circleFlow(pos), 450); }
     case 'five': closeSheet(true); return fiveFlow({ talk: el.dataset.talk === '1' });
     case 'hl-edit': return headlineSheet();
     case 'cflow': return circleFlow(+el.dataset.pos || S.circle);
     case 'g5-tog': return g5Toggle(el);
+    case 'g5-mv': return g5Move(el);
     case 'goals': closeSheet(true); return goalsFlow(+el.dataset.pos || S.circle || 1, { rank: el.dataset.rank === '1' });
     case 'talk': return openTalk();
     case 'journey': return journeySheet();
