@@ -274,7 +274,9 @@
     if (a === 'talk' || a === 'type') { el.dataset.s = 'talk'; begin(a === 'talk'); return; }
     if (a === 'mic') return rec ? stopMic() : startMic();
     if (a === 'use') { const t = el.querySelector('.mm-d').textContent.trim(); if (!t) return;
-      st.onUse && st.onUse(t); st.used = true; markMet(); track('mystica_moment_use', { mode: st.mode, turns: st.userTurns, ai: st.ai });
+      const kept = st.onUse ? st.onUse(t) : null; st.used = true; markMet(); track('mystica_moment_use', { mode: st.mode, turns: st.userTurns, ai: st.ai });
+      /* a place can keep her open after using her words (the app’s five pairs): she says what happened and asks the next question */
+      if (st.th && kept && kept.keep) { el.querySelector('.mm-draft').hidden = true; if (kept.say) say(kept.say); opts3(kept.opts); return; }
       if (st.th) return close(); el.dataset.s = 'done'; stopMic(); return; }
     if (a === 'notquite') { el.querySelector('.mm-draft').hidden = true; say(st.ai ? 'Tell me what’s missing, in a few words.' : 'Tell me a little more, in your own words.'); el.querySelector('textarea').placeholder = 'What’s missing?'; return; }
     if (a === 'pick') { b.classList.toggle('on'); const on = [...el.querySelectorAll('.mm-picks .on')].map(x => x.dataset.t); el.querySelector('.mm-d').textContent = on.join(' '); return; }

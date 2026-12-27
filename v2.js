@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.82';
+const VERSION = 'v1.84-circle1';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -418,12 +418,13 @@ function navStep() { const b = nav.querySelectorAll('button'); return b.length >
 })();
 const viewKey = () => S.detail ? 'c:' + S.detail : 't:' + S.tab;
 
-/* the lake always opens on a circle: 1 if they’ve named it, otherwise the first one they have */
+/* the lake always opens on Circle 1 (Self): everything centres on it. While it’s empty it waits there, inviting them in,
+   even if they’ve named another circle (it used to open on the first circle they had named) */
 /* how each circle is asked about in plain words, since the names (Afterglow, Kumara) are new to them */
 const CIRC_ASK = ['in your own life', 'in your relationships', 'in your work in the world', 'in regards to your legacy', 'in regards to your purpose'];
 /* what each everyday area is called in the app */
 const CIRC_KNOWN = ['your own life is known as', 'your relationships are known as', 'your work in the world is known as', 'your legacy is known as your', 'your purpose is known as'];
-const defCircle = () => named(1) ? 1 : ([2, 3, 4, 5].find(named) || 1);
+const defCircle = () => 1;
 function lakeView() {
   if (!S.circle) S.circle = defCircle();
   const sel = S.circle;
@@ -446,6 +447,7 @@ function capHtml() {
   const showOld = S.selfView === 'old' && !!old, main = showOld ? old : (nw || v), sub = showOld ? '' : (nw && v ? v : '');
   /* new self first, always: the old self is there to look back on, and the toggle comes back to new each time a circle is chosen */
   /* the circle’s name on top, the words in the middle, and beneath them one switch with a sliding thumb */
+  if (sel === 1 && fiveOf().length) return oneCap(S.selfView === 'old');
   const tog = old ? `<span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[sel]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I am</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I was</button></span>` : '';
   return `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>${tog}${main
     ? `<button class="state${showOld ? ' was' : ''}" data-act="vision">${stateInner(main, sub)}</button>`
@@ -463,7 +465,7 @@ const CIRC_Q = [
   ['A year from now, what would you love your work to be doing in the world?', ['Reaching more people', 'Feeling like me', 'I’m not sure yet']],
   ['What would you love to leave behind?', ['Something I made', 'How I loved people', 'I’m not sure yet']],
   ['What feels like the reason you’re here?', ['To help people', 'To create', 'I’m not sure yet']]];
-const emptyCirc = sel => `<div class="c-empty" style="--c:${COL[sel]}"><div class="ce-say"><img class="ce-face" src="img/mystica-face.webp" alt="Mystica" width="64" height="64"><p>${CIRC_INVITE[sel - 1]}</p></div>
+const emptyCirc = sel => sel === 1 ? oneEmpty() : `<div class="c-empty" style="--c:${COL[sel]}"><div class="ce-say"><img class="ce-face" src="img/mystica-face.webp" alt="Mystica" width="64" height="64"><p>${CIRC_INVITE[sel - 1]}</p></div>
   <button class="ce-talk tk-color" type="button" data-act="talk-circle" data-pos="${sel}">${TK_STAR}<span>Let’s talk it through</span></button>
   <button class="ce-self" type="button" data-act="cflow" data-pos="${sel}">I’ll do it on my own</button></div>`;
 const stateInner = (main, sub) => `${wordWrap(esc(main))}${ICON.pen}${sub ? `<span class="feel">${wordWrap(esc(sub))}</span>` : ''}`;
@@ -471,7 +473,7 @@ const stateInner = (main, sub) => `${wordWrap(esc(main))}${ICON.pen}${sub ? `<sp
    Who they’ve been sinks away beneath; who they’re becoming rises into place */
 function swapSelf(v) {
   const cap = $('#lakecap'), tog = cap && $('.selftog', cap), st = cap && $('.state', cap), c = circle(S.circle) || {};
-  if (!tog || !st) return crossfade($('#lakecap .cap-l') || $('#lakecap'), capHtml());
+  if (!tog || !st || (S.circle === 1 && fiveOf().length)) return crossfade($('#lakecap .cap-l') || $('#lakecap'), capHtml());
   const old = (c.old_self || '').trim(), nw = (c.vision_lake || '').trim(), vr = (c.vision_river || c.vision || '').trim(), showOld = v === 'old' && !!old;
   tog.dataset.v = showOld ? 'old' : 'new';
   $$('button', tog).forEach(b => { const on = b.dataset.v === tog.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
@@ -746,7 +748,7 @@ function circleFlow(pos) {
         if (whys.length < CF_WHY_Q.length) return paintWhy(); }   // three rounds of why, each one opening the picture wider
       return go(at + 1); }
     if (t === 'save') { b.disabled = true;
-      const deep = { want: one(val('want')), why: whys, scene: one(val('scene')), blocks, truth: one(val('truth')), step: one(val('step')), at: nowIso() };
+      const deep = { ...(ci.deep || {}), want: one(val('want')), why: whys, scene: one(val('scene')), blocks, truth: one(val('truth')), step: one(val('step')), at: nowIso() };
       const up = { updated_at: nowIso(), deep };
       if (val('old')) up.old_self = one(val('old')); if (val('new')) up.vision_lake = one(val('new')); if (val('scene')) up.vision_river = one(val('scene'));
       try { await patch('circles', ci, up); if (deep.step) await insert('drops', { title: deep.step, current_id: null, position: 0, notes: '', priority: 0 }); }
@@ -754,6 +756,166 @@ function circleFlow(pos) {
       track('circle_flow_saved', { circle: pos, step: !!deep.step, blocks: blocks.length }); close();
       S.circle = null; selectCircle(pos); }
   });
+}
+
+/* ---------- Circle 1 (Self): five ways they’ve grown, from who they were to who they are now, and one headline ----------
+   Circle 1 is what the whole app centres on, so while it’s empty the lake waits on it with an invitation.
+   They name five pairs (who I was → who I am, said as true today), by talking with Mystica or on their own,
+   and Mystica turns the five into one headline for who they are now. Kept in circles.deep (jsonb, no new columns):
+     deep.five      [{ was, am }] × 5
+     deep.headline  { text, by: 'mystica' | 'me', n, at }   (the text is also saved as vision_lake, who they are)
+   Every word here is a draft for Mystic to change. */
+const fiveOf = () => { const d = (circle(1) || {}).deep || {}; return Array.isArray(d.five) ? d.five.filter(x => x && (x.was || x.am)) : []; };
+const hlOf = () => ((circle(1) || {}).deep || {}).headline || null;
+const ICON_REDO = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
+/* the empty Circle 1: a clear call-out that this is where everything begins */
+const oneEmpty = () => `<div class="c-empty c-one" style="--c:${COL[1]}"><span class="c1-tag">Start here</span>
+  <h2 class="c1-h">Everything begins <em>with you.</em></h2>
+  <p class="c1-p">Your other circles grow from this one. Name five ways you’ve grown, from who you were to who you are now.</p>
+  <button class="ce-talk tk-color" type="button" data-act="five" data-talk="1">${TK_STAR}<span>Talk it through with Mystica</span></button>
+  <button class="ce-self" type="button" data-act="five">I’ll write them myself</button></div>`;
+/* the headline, shown a little differently each time the app opens: three looks, and one of the five pairs beneath */
+const HL_LOOK = [{ k: 'Who I am', cls: 'v0' }, { k: 'Remember who you are', cls: 'v1' }, { k: 'This is me, now', cls: 'v2' }];
+const hlOpen = (() => { let n = 0; try { n = (+localStorage.getItem('mm-hl-open') || 0) + 1; localStorage.setItem('mm-hl-open', String(n)); } catch (e) {} return n; })();
+const hlBy = h => h && h.by === 'me' ? 'Your words, from Mystica’s draft' : 'Written by Mystica · AI';
+function oneCap(showOld) {
+  const five = fiveOf(), h = hlOf(), c = circle(1) || {};
+  const top = `<small class="cap-k" style="--c:${COL[1]}"><i></i>${esc(cname(1))}</small><span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[1]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I am</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I was</button></span>`;
+  if (showOld) return top + `<ul class="was5">${five.map(x => `<li>${esc(x.was)}</li>`).join('')}</ul>`;
+  const look = HL_LOOK[hlOpen % HL_LOOK.length], pair = five[hlOpen % five.length], text = (h && h.text) || (c.vision_lake || '').trim();
+  return top + `<div class="hl ${look.cls}"><small class="hl-k">${look.k}</small>
+    <button class="hl-t" type="button" data-act="hl-edit">${wordWrap(esc(text))}</button>
+    ${look.cls !== 'v1' && pair && pair.was && pair.am ? `<p class="hl-pair"><span>${esc(pair.was)}</span><i aria-hidden="true">→</i><b>${esc(pair.am)}</b></p>` : ''}
+    <div class="hl-foot"><span class="hl-ai">${TK_STAR}<span>${hlBy(h)}</span></span><span class="hl-acts"><button type="button" data-act="hl-edit">Edit</button><button type="button" data-act="hl-new">${ICON_REDO}<span>Refresh</span></button></span></div></div>`;
+}
+/* PROTOTYPE PLACEHOLDER, NOT AI YET. The live Mystica function (mystica-moment) only holds conversations: it has no
+   one-off “write a headline” mode. So for review this builds the headline from their own “who I am” lines, a different
+   mix and shape on each refresh. To make it real: add a “headline” mode to supabase/functions/mystica-core
+   (five pairs in, one short present-tense line out) and return MysticaCore.ask('headline', { ctx: { five } }).text here. */
+async function writeHeadline(five, n = 0) {
+  await new Promise(z => setTimeout(z, CALM() ? 0 : 900));
+  const am = five.map(x => one(x.am || '').replace(/[.!?]+$/, '')).filter(Boolean)
+    .map(t => /^i(\s|’)/i.test(t) ? 'I' + t.slice(1) : 'I’m ' + t.charAt(0).toLowerCase() + t.slice(1));
+  if (!am.length) return '';
+  const k = am.length, pick = j => am[(n * 2 + j) % k];
+  if (k === 1) return pick(0) + '.';
+  const three = k > 2 && (pick(0) + pick(1) + pick(2)).length <= 72;   // three short lines, or two longer ones
+  const forms = [() => three ? `${pick(0)}, ${pick(1)} and ${pick(2)}.` : `${pick(0)} and ${pick(1)}.`, () => `${pick(0)} and ${pick(1)}.`, () => `Today, ${pick(0)} and ${pick(1)}.`];
+  return forms[n % forms.length]();
+}
+async function saveHeadline(text, by, n) {
+  const ci = circle(1); if (!ci) return;
+  const headline = { text: one(text), by, n: n || 0, at: nowIso() };
+  await patch('circles', ci, { deep: { ...(ci.deep || {}), headline }, vision_lake: headline.text, updated_at: nowIso() });
+}
+function headlineSheet() {
+  const h = hlOf() || {};
+  openSheet(`<p class="eyebrow">${esc(cname(1))} · who I am</p><h2>Your headline</h2>
+    <p class="lede">Mystica wrote this from your five. Make it yours.</p>
+    ${field({ name: 'hl', value: h.text || (circle(1) || {}).vision_lake || '', ph: 'I am…', tone: 'lk', mic: false })}
+    <button class="hl-five" type="button" data-act="five">Change my five</button>${btns()}`,
+  async () => { const t = one(val('hl')); if (!t) return need('hl', 'Add a few words first.'); if (t === h.text) return; await saveHeadline(t, 'me', h.n); });
+}
+async function headlineRefresh(b) {
+  const card = b.closest('.hl'), five = fiveOf(), h = hlOf() || {}; if (!card || card.classList.contains('busy')) return;
+  card.classList.add('busy'); b.disabled = true; track('headline_refresh', { n: (h.n || 0) + 1 });
+  try { const n = (h.n || 0) + 1, t = await writeHeadline(five, n); if (t) { await saveHeadline(t, 'mystica', n);
+      wordSwap($('.hl-t', card), esc(t), 1, ''); softText($('.hl-ai>span', card), hlBy(hlOf())); } }
+  catch (e) { console.error(e); }
+  card.classList.remove('busy'); b.disabled = false;
+}
+/* the guided five: an opening, five pairs, the five together, then Mystica’s headline. Every step has Back */
+function fiveFlow({ talk = false } = {}) {
+  if ($('.cflow')) return; const ci = circle(1); if (!ci) return;
+  const prev = fiveOf(), pairs = [0, 1, 2, 3, 4].map(i => ({ was: (prev[i] || {}).was || '', am: (prev[i] || {}).am || '' }));
+  const nm = esc(cname(1)), h0 = hlOf();
+  const TKM = `<button class="tk-mini" type="button" data-ff="talk" aria-label="Talk it through with Mystica">${TK_STAR}</button>`;
+  const back = '<button class="btn ff-back" type="button" data-ff="back">Back</button>';
+  const dots = i => `<span class="ff-dots" aria-label="${i} of 5">${[1, 2, 3, 4, 5].map(k => `<i class="${k < i ? 'done' : k === i ? 'on' : ''}"></i>`).join('')}</span>`;
+  const HQ = ['One way <em>you’ve grown.</em>', 'Another way <em>you’ve grown.</em>', 'A third way <em>you’ve grown.</em>', 'A fourth. <em>Keep going.</em>', 'And <em>the fifth.</em>'];
+  const STEPS = [
+    `<div class="bg">${lakeSvg(1, { view: TOUR_VIEW2 })}</div><small class="cf-k"><i></i>Circle 1 · ${nm}</small><h1>Who you were. <em>Who you are.</em></h1>
+      <p>Name five ways you’ve grown. For each one: who you were then, and who you are now. Not who you’re becoming. Who you already are.</p>
+      <button class="ce-talk tk-color ff-talk" type="button" data-ff="talk">${TK_STAR}<span>Talk it through with Mystica</span></button>
+      <div class="btns">${back}<button class="btn primary" type="button" data-ff="next">I’ll write them myself</button></div>`,
+    ...pairs.map((p, i) => `<div class="bg"><div class="pic-bg" style="background-image:url(img/${['w-today', 'w-ease', 'w-trees', 'w-ease', 'w-today'][i]}.webp);--y:${[-70, -40, -150, -40, -70][i]}px"></div></div>
+      <small class="cf-k"><i></i>${nm} · ${i + 1} of 5 ${dots(i + 1)}</small><h1>${HQ[i]}</h1><p>Who you were, and who you are today.</p>
+      ${field({ name: 'was' + i, label: 'Who I was', value: p.was, ph: 'I was…', tone: 'a', mic: false })}<div class="ff-arrow" aria-hidden="true">↓</div>
+      ${field({ name: 'am' + i, label: 'Who I am now', value: p.am, ph: 'I am…', tone: 'lk', mic: false })}
+      <div class="btns">${back}${TKM}<button class="btn primary" type="button" data-ff="next" data-i="${i}">${i < 4 ? 'Next' : 'See all five'}</button></div>`),
+    `<div class="bg">${lakeSvg(1, { view: TOUR_VIEW })}</div><small class="cf-k"><i></i>${nm} · your five</small><h1>Look how <em>far you’ve come.</em></h1>
+      <div class="ff-list"></div><div class="btns">${back}<button class="btn primary" type="button" data-ff="next">Write my headline</button></div>`,
+    `<div class="bg">${lakeSvg(1, { view: TOUR_VIEW })}</div><small class="cf-k"><i></i>${nm} · who I am</small><h1>This is <em>who you are.</em></h1>
+      <div class="ff-hl"><span class="hl-ai">${TK_STAR}<span>Written by Mystica · AI</span></span><p class="ff-hl-t"></p>
+        <div class="fbox lk ff-hl-ed" hidden><textarea name="hl" rows="2" placeholder="I am…"></textarea></div>
+        <div class="hl-acts"><button type="button" data-ff="edit">Edit</button><button type="button" data-ff="redo">${ICON_REDO}<span>Refresh</span></button></div></div>
+      <div class="btns">${back}<button class="btn primary" type="button" data-ff="save">Keep it</button></div>`];
+  const REVIEW = 6, HL = 7, LAST = HL;
+  const box = document.createElement('div'); box.className = 'tour cflow fiveflow'; box.style.setProperty('--cc', COL[1]);
+  box.innerHTML = STEPS.map((x, i) => `<section class="slide${i ? '' : ' on'}" data-i="${i}">${x}</section>`).join('');
+  document.body.appendChild(box); document.documentElement.classList.add('locked'); nav.hidden = true; fab.hidden = true;
+  $$('textarea', box).forEach(grow); track('five_open', { talk, refill: prev.length });
+  /* buttons beside the fields keep the keyboard up while they type (forms on phones, rule 2) */
+  $$('.btns button, .hl-acts button', box).forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+  let at = 0, hl = h0 ? { ...h0 } : null, hlFor = h0 ? JSON.stringify(prev) : '';
+  const v = n => (($(`[name="${n}"]`, box) || {}).value || '').trim();
+  const read = () => pairs.forEach((p, i) => { p.was = one(v('was' + i)); p.am = one(v('am' + i)); });
+  const full = p => p.was && p.am, nextOpen = () => pairs.findIndex(p => !full(p));
+  const paintHl = () => { const t = $('.ff-hl-t', box); if (!hl) return; wordSwap(t, esc(hl.text), 1, ''); softText($('.ff-hl .hl-ai>span', box), hlBy(hl)); };
+  const makeHl = async n => { const card = $('.ff-hl', box); card.classList.add('busy'); const t = await writeHeadline(pairs, n);
+    card.classList.remove('busy'); hl = { text: t, by: 'mystica', n }; hlFor = JSON.stringify(pairs); paintHl(); };
+  const go = i => { read(); at = Math.max(0, Math.min(LAST, i));
+    $$('.slide', box).forEach(sl => { const n = +sl.dataset.i; sl.classList.toggle('on', n === at); sl.classList.toggle('past', n < at); });
+    const cur = $(`.slide[data-i="${at}"]`, box); if (cur) cur.scrollTop = 0; box.scrollLeft = 0;
+    if (at === REVIEW) $('.ff-list', box).innerHTML = pairs.map((p, k) => `<button type="button" class="ff-pair" data-ff="edit-pair" data-i="${k}"><span class="was">${esc(p.was)}</span><i aria-hidden="true">→</i><span class="am">${esc(p.am)}</span></button>`).join('');
+    if (at === HL) { if (!hl || hlFor !== JSON.stringify(pairs)) makeHl(hl ? (hl.n || 0) + 1 : 0); else paintHl(); }
+    track('five_step', { step: at }); };
+  const close = () => { box.classList.add('out'); document.documentElement.classList.remove('locked'); nav.hidden = false; fab.hidden = S.tab === 'lake' && !S.detail; setTimeout(() => box.remove(), 600); };
+  /* a missing answer: the field glows pink with a small nudge and a note; focus stays where it is (rule 3) */
+  const nudge = name => { const f = $(`[name="${name}"]`, box).closest('.field'); f.classList.remove('ff-miss'); void f.offsetWidth; f.classList.add('ff-miss');
+    if (!(f.nextElementSibling && f.nextElementSibling.classList.contains('ff-err'))) f.insertAdjacentHTML('afterend', '<p class="ff-err">Add a few words here.</p>'); };
+  box.addEventListener('input', e => { if (e.target.tagName !== 'TEXTAREA') return; grow(e.target); const f = e.target.closest('.field');
+    if (f) { f.classList.remove('ff-miss'); const n = f.nextElementSibling; if (n && n.classList.contains('ff-err')) n.remove(); } });
+  requestAnimationFrame(() => box.classList.add('in'));
+  /* talking it through: Mystica asks about one change at a time; each pair she offers lands in the next open pair */
+  const split = t => { t = one(t); let parts = t.split(/\s*(?:→|->)\s*/);
+    if (parts.length < 2) { const s = t.split(/(?<=[.!?])\s+/); parts = s.length > 1 ? [s[0], s.slice(1).join(' ')] : /^i (was|used to)\b/i.test(t) ? [t, ''] : ['', t]; }
+    const am = parts.slice(1).join(' ').replace(/^(and )?(now|today),?\s+/i, '').trim();
+    return { was: parts[0].trim(), am: am ? am.charAt(0).toUpperCase() + am.slice(1) : '' }; };
+  box._talk = () => { read(); const done = pairs.filter(full);
+    return { key: 'five', label: 'Who you were, who you are', prompt: 'Think of one way you’ve changed. Who were you, before?', opts: ['I put everyone else first', 'I was always rushing', 'I hid who I really was'],
+      form: 'one pair as two short sentences: first who they were (“I was…” or “I used to…”), then who they are now, true today, in the present tense (“Now I’m…”). Not who they’re becoming',
+      screen: `a guided step in the circle about themselves, where they name five ways they’ve grown: for each, who they were and who they are now, as it’s true today. They have ${done.length} of 5 so far. Ask about one change at a time, and when they’ve described one, offer it back as a pair.`,
+      answers: Object.fromEntries(pairs.map((p, k) => [`pair ${k + 1}`, full(p) ? `${p.was} → ${p.am}` : ''])),
+      fill: text => { read(); const k = Math.max(0, nextOpen()), pr = split(text);
+        ['was', 'am'].forEach(f => { if (!pr[f]) return; const ta = $(`[name="${f + k}"]`, box); ta.value = pr[f]; grow(ta); const fb = ta.closest('.fbox'); if (fb) { fb.classList.add('glow'); setTimeout(() => fb.classList.remove('glow'), 1600); } });
+        read(); const n = pairs.filter(full).length; track('five_talk_pair', { n });
+        if (n >= 5) { setTimeout(() => go(REVIEW), 300); return; }
+        go(nextOpen() + 1);
+        return { keep: true, say: `That’s ${n} of 5. What’s another way you’ve changed?`, opts: ['How I treat myself', 'How I show up for others', 'How I handle hard days'] }; } }; };
+  box._self = () => go(Math.max(0, nextOpen()) + 1);
+  box.addEventListener('click', async e => {
+    const b = e.target.closest('[data-ff]'); if (!b) return; const t = b.dataset.ff;
+    if (t === 'talk') return openTalk();
+    if (t === 'back') { if (at === HL && !$('.ff-hl-ed', box).hidden) return toggleEd(false); return at ? go(at - 1) : (track('five_close', { step: 0 }), close()); }
+    if (t === 'edit-pair') return go(+b.dataset.i + 1);
+    if (t === 'next') {
+      if (b.dataset.i != null) { const i = +b.dataset.i, miss = ['was' + i, 'am' + i].filter(n => !v(n)); if (miss.length) return miss.forEach(nudge); }
+      return go(at === 0 ? 1 : at + 1); }
+    if (t === 'edit') return toggleEd($('.ff-hl-ed', box).hidden);
+    if (t === 'redo') { if ($('.ff-hl', box).classList.contains('busy')) return; toggleEd(false, true); return makeHl((hl ? hl.n || 0 : 0) + 1); }
+    if (t === 'save') { if (!$('.ff-hl-ed', box).hidden) toggleEd(false); if (!hl || !hl.text) return; b.disabled = true; read();
+      const deep = { ...(ci.deep || {}), five: pairs.map(p => ({ was: p.was, am: p.am })), headline: { ...hl, at: nowIso() } };
+      try { await patch('circles', ci, { deep, vision_lake: hl.text, updated_at: nowIso() }); } catch (er) { b.disabled = false; return; }
+      track('five_saved', { by: hl.by, refreshes: hl.n || 0 }); close(); S.circle = null; selectCircle(1); }
+  });
+  /* editing the headline in place: the words turn into a field, and back again with their changes */
+  function toggleEd(on, discard) { const ed = $('.ff-hl-ed', box), ta = $('textarea', ed), p = $('.ff-hl-t', box), eb = $('[data-ff="edit"]', box);
+    if (on) { ta.value = hl ? hl.text : ''; ed.hidden = false; p.hidden = true; grow(ta); eb.textContent = 'Done'; return; }
+    if (!discard && hl && one(ta.value) && one(ta.value) !== hl.text) hl = { ...hl, text: one(ta.value), by: 'me' };
+    ed.hidden = true; p.hidden = false; eb.textContent = 'Edit'; paintHl(); }
+  if (prev.length >= 5) go(REVIEW);
+  if (talk) setTimeout(() => openTalk(), 650);
 }
 
 /* ---------- circle selection: one smooth change, nothing re-rendered above ---------- */
@@ -1214,13 +1376,16 @@ document.addEventListener('click', async e => {
     case 'growth': $$('.gopt', card).forEach(x => x.classList.toggle('on', x === el)); return;
     case 'tab': { const ti = k => TABS.findIndex(t => t[0] === k), from = ti(S.tab), to = ti(el.dataset.tab); if (!S.detail && to !== from && window.lensRide && lensRide(to)) return; if (!S.detail && to !== from) navDir = to > from ? 'right' : 'left'; } S.tab = el.dataset.tab; S.detail = null; if (S.tab === 'lake') S.circle = null; history.replaceState({ tab: S.tab }, ''); return render();
     case 'circle': return selectCircle(+el.dataset.pos);
-    case 'talk-circle': return openTalk();
+    case 'talk-circle': if (+el.dataset.pos === 1 && !named(1)) return fiveFlow({ talk: true }); return openTalk();
     case 'go-circle': S.tab = 'lake'; S.circle = +el.dataset.pos; S.detail = null; history.pushState({ tab: 'lake' }, ''); return render();
     case 'open': closeSheet(true); return openCurrent(id);
     case 'back': if (history.state && history.state.detail) return history.back(); S.detail = null; return render();
     case 'vision': return visionSheet(+el.dataset.pos || S.circle);
     case 'selfview': if (S.selfView === el.dataset.v) return; S.selfView = el.dataset.v; return swapSelf(el.dataset.v);
-    case 'nudge': { const pos = +el.dataset.pos; selectCircle(pos); return setTimeout(() => circleFlow(pos), 450); }
+    case 'nudge': { const pos = +el.dataset.pos; selectCircle(pos); return setTimeout(() => pos === 1 ? fiveFlow() : circleFlow(pos), 450); }
+    case 'five': closeSheet(true); return fiveFlow({ talk: el.dataset.talk === '1' });
+    case 'hl-edit': return headlineSheet();
+    case 'hl-new': return headlineRefresh(el);
     case 'cflow': return circleFlow(+el.dataset.pos || S.circle);
     case 'talk': return openTalk();
     case 'journey': return journeySheet();
@@ -2220,8 +2385,9 @@ if (window.MysticaCore) MysticaCore.setup({ who: () => ({ user: S.user, client }
 function openTalk() {
   const timed = (S.user && tour.hidden) || qs.has('gate');   // her time counts in the app; the welcome stays as it is
   const pos = S.tab === 'lake' && S.circle && !named(S.circle) ? S.circle : 0;
-  if (!window.MysticaCore) { if (pos) circleFlow(pos); return; }
-  return MysticaCore.talk({ timed, key: talkScreen().key, open: openTalkNow, self: pos ? () => circleFlow(pos) : null });
+  if (!window.MysticaCore) { if ($('.fiveflow')) return $('.fiveflow')._self(); if (pos) pos === 1 ? fiveFlow() : circleFlow(pos); return; }
+  const ff = $('.fiveflow');
+  return MysticaCore.talk({ timed, key: talkScreen().key, open: openTalkNow, self: ff ? ff._self : pos === 1 ? () => fiveFlow() : pos ? () => circleFlow(pos) : null });
 }
 function openTalkNow() {
   if (!window.MysticaCore) return; const scr = talkScreen();
