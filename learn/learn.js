@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.213';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.214';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
 const EMBED = (location.search.match(/[?&]embed=(feedback|avatar|story)\b/) || [])[1] || null;
@@ -872,15 +872,13 @@ const MM_STEPS = ['Clarify your destination', 'Visualize the path', 'Feel the tr
 const MYSTICA = '../build/';
 const stratOf = () => (S.strats || []).find(r => r.strategy)?.strategy || null;
 const sessOpen = () => (S.strats || []).find(r => r.session && r.session.left > 0 && r.session.paidId) || null;
-/* Mystica on the Meadow home, beside Kūm. Someone who has been with her picks up where they are: their strategy if she wrote
-   one (its page has the way back to her, with their minutes), or their paused minutes. Anyone else starts her from the very
-   beginning, with the intro story: /build/ opens on it for anyone who hasn’t played yet on that device. (Draft words.) */
+/* Mystica on the Meadow home, beside Kūm. Tapping her brings her up in person, over the Meadow (mysTalk, below): she knows
+   what they made together and how much time is left, and takes it from there. (Draft words.) */
 function mysticaCard() {
   const st = stratOf(), so = sessOpen(), min = so ? Math.max(1, Math.round(so.session.left / 60)) : 0;
   const sub = st ? 'Your strategy' : so ? `Paused · ${min} min left` : 'Talk it through';
   const inner = `<img src="../img/mystica-call.webp" alt=""><i class="msq-ic" aria-hidden="true"></i><span><b>Mystica</b><small>${sub}</small></span>`;
-  return st ? `<button class="fpk msq" data-act="product" data-p="strategy" style="--pc:#FF4F9A">${inner}</button>`
-    : `<a class="fpk msq" href="${MYSTICA}${so ? '?resume=1' : '?utm_source=meadow'}" style="--pc:#FF4F9A">${inner}</a>`;
+  return `<button class="fpk msq" data-act="mystica" style="--pc:#FF4F9A">${inner}</button>`;   // she comes up in person, over the Meadow (mysTalk)
 }
 function strategyPage() {
   setTheme('#FF4F9A');
@@ -929,6 +927,201 @@ function goalsBlock(g) {
       <div class="sg-side"><h3>You</h3>${f('Where you are', y.now)}${f('Where you’re going', y.want)}${f('Why it matters', y.why)}${f('How it will feel', y.feel)}</div>
       ${t.name || t.now || t.want ? `<div class="sg-side"><h3>${esc(t.name || 'Who it’s for')}</h3>${f('Where they are', t.now)}${f('Where they want to be', t.want)}</div>` : ''}
       ${g.remember ? `<blockquote class="sg-rem">${esc(g.remember)}</blockquote>` : ''}</div></div></div>`;
+}
+/* ---------- Mystica, in person ----------
+   Tapping her in the Meadow brings her up in a presented view: a sheet that slides up over the Meadow, nearly full height,
+   with a sliver of the Meadow still there, dimmed, above it. Nothing underneath moves: closing her (Back to the Meadow,
+   the grab handle, a swipe down, Escape, or a tap on the sliver) leaves them exactly where they were.
+   She knows who she’s talking to: what they made together (their strategy, their goals), how many minutes are left,
+   and serves it back as a conversation, a piece at a time, with no AI call (it’s all built from what’s saved).
+   Building something new with her takes her minutes: with minutes left she picks up in /build/, without them she
+   offers $5 for 25 more minutes, or the year. Her look is the app’s “mystica-look” (comic print, her moving face).
+   Every word here is a draft for Mystic to change. */
+const MT_PAY = 'https://buy.stripe.com/7sY4gzd9n8DKbOb6UN7ok0e';   // $5 for 25 minutes (as mystica-core’s config.pay)
+const MT_YEAR = 'https://buy.stripe.com/bJe5kD6KZcU0cSf2Ex7ok0f';  // the year with her, $500 (as the strategy page)
+const MT = { el: null, stack: [], busy: false, y: 0 };
+/* what this phone remembers of her page (/build/ shares this site, so its saved state is readable here) */
+function mysLocal() { if (DEMO) return S.demoLocal || null; try { return JSON.parse(localStorage.getItem('mm-build') || 'null'); } catch (e) { return null; } }
+/* everything she knows about them, and where they are with her: 'paid' (paid minutes left), 'free' (free minutes left),
+   'out' (they’ve been with her and the minutes are used up: the trial is over) or 'new' (they haven’t met) */
+function mysState() {
+  const vip = r => /^vip-/.test(r.visit || ''), rows = S.strats || [], loc = mysLocal() || {};
+  const st = rows.find(r => r.strategy && !vip(r))?.strategy || null, g = rows.find(r => r.strategy && vip(r))?.strategy || null;
+  const sess = rows.find(r => r.session && !vip(r))?.session || null, so = sessOpen();
+  const paidLeft = so ? so.session.left : loc.paidId && loc.left > 0 ? loc.left : 0;
+  const freeLeft = !paidLeft && loc.won && !loc.paidId && loc.left > 0 ? loc.left : 0;
+  const met = !!(st || g || sess || loc.won || loc.snap);
+  const goals = S.goals ? gList().map(c => c.title).filter(Boolean) : [], vipGoals = Array.isArray(g?.goals) ? g.goals.filter(Boolean) : [];
+  const name = String(loc.fname || S.user?.user_metadata?.first_name || '').trim().split(/\s+/)[0] || '';
+  return { st, g, so, loc, paidLeft, freeLeft, name, kind: paidLeft ? 'paid' : freeLeft ? 'free' : met ? 'out' : 'new',
+    snap: loc.snap || sess?.snap || null, goals: goals.length ? goals : vipGoals, canGoals: !!S.goals,
+    back: so ? MYSTICA + '?resume=1' : MYSTICA };   // where building with her picks up: their saved minutes, or this phone’s
+}
+const mtMin = s => { const m = Math.max(1, Math.round(s / 60)); return `${m} minute${m === 1 ? '' : 's'}`; };
+const mtStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function mysTalk() {
+  if (MT.el) return;
+  const M = mysState(); MT.M = M; MT.stack = []; MT.busy = false;
+  const her = mtStill() ? `<img class="mt-her" src="../img/mystica-call.webp" alt="">`
+    : `<video class="mt-her" src="../img/mystica-call.mp4" poster="../img/mystica-call.webp" autoplay muted loop playsinline preload="auto"></video>`;
+  const plan = M.st || M.g;
+  const t = M.paidLeft || M.freeLeft;
+  const wrap = document.createElement('div'); wrap.className = 'mt-wrap';
+  wrap.innerHTML = `<div class="mt-dim" data-mt="close"></div>
+    <section class="mt" role="dialog" aria-modal="true" aria-label="Mystica">
+      <div class="mt-bg" aria-hidden="true">${her}</div>
+      <div class="mt-top"><button class="mt-grip" type="button" data-mt="close" aria-label="Close Mystica"><i></i></button>
+        <button class="mt-x" type="button" data-mt="close">Back to the Meadow</button>
+        <span class="mt-r">${t ? `<span class="mt-clock" title="${M.paidLeft ? 'Minutes left' : 'Free minutes left'}">${mtMin(t).replace(' minutes', ' min').replace(' minute', ' min')}</span>` : ''}${plan ? '<button class="mt-plan" type="button" data-mt="plan">My plan</button>' : ''}</span></div>
+      <div class="mt-head"><b>Mystica</b></div>
+      <div class="mt-log" aria-live="polite"></div>
+      <div class="mt-opts"></div>
+    </section>`;
+  document.body.appendChild(wrap); MT.el = wrap;
+  document.documentElement.classList.add('mt-open');
+  wrap.addEventListener('click', mtClick);
+  mtSwipe(wrap.querySelector('.mt'));
+  addEventListener('keydown', mtKey);
+  requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('up')));
+  setTimeout(() => mtStep(mtHello(M), { root: true }), mtStill() ? 50 : 420);
+}
+function mysClose() {
+  const w = MT.el; if (!w) return; MT.el = null; MT.busy = false; clearTimeout(MT.t);
+  removeEventListener('keydown', mtKey);
+  w.classList.remove('up'); document.documentElement.classList.remove('mt-open');
+  setTimeout(() => w.remove(), mtStill() ? 0 : 420);
+}
+const mtKey = e => { if (e.key === 'Escape' && !dlg.open) mysClose(); };
+/* swipe her down to close: from the top of the sheet, or anywhere once the conversation is scrolled to its top */
+function mtSwipe(sh) {
+  let y0 = null, dy = 0;
+  sh.addEventListener('touchstart', e => { const log = sh.querySelector('.mt-log'), top = e.target.closest('.mt-top,.mt-head');
+    y0 = top || (e.target.closest('.mt-log') && log.scrollTop <= 0) ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+  sh.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0);
+    if (dy > 6) { sh.style.transition = 'none'; sh.style.transform = `translateY(${dy}px)`; } }, { passive: true });
+  sh.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; sh.style.transition = ''; sh.style.transform = '';
+    if (dy > 110) mysClose(); });
+}
+
+/* ---------- her conversation: steps she says, and answers to tap. Every step after the first has Back ---------- */
+/* a step: { say: [html…], opts: [{ t, k: 'pink'|'way'|'', go() | href }], user: what they tapped } */
+function mtStep(step, how = {}) {
+  if (!MT.el) return; const log = MT.el.querySelector('.mt-log');
+  MT.stack.push({ n: log.children.length, step }); MT.busy = true; mtOpts(null);
+  if (step.user) mtBubble('u', esc(step.user));
+  const says = (step.say || []).filter(Boolean); let i = 0;
+  const next = () => { if (!MT.el) return;
+    if (i >= says.length) { MT.busy = false; MT.stack[MT.stack.length - 1].end = log.children.length; return mtOpts(step.opts); }
+    const s = says[i++], dots = mtBubble('m dots', '<i></i><i></i><i></i>');
+    const wait = mtStill() ? 60 : Math.min(1100, 380 + String(s).replace(/<[^>]+>/g, '').length * 6);
+    MT.t = setTimeout(() => { if (!MT.el) return; dots.remove(); typeof s === 'object' ? mtCard(s.card) : mtBubble('m', s); MT.t = setTimeout(next, mtStill() ? 30 : 260); }, wait); };
+  how.root ? next() : (MT.t = setTimeout(next, 220));
+}
+function mtBack() {
+  if (MT.busy || MT.stack.length < 2) return; const cur = MT.stack.pop(), log = MT.el.querySelector('.mt-log');
+  while (log.children.length > cur.n) log.lastElementChild.remove(); if (!log.querySelector('.mt-card')) MT.el.querySelector('.mt').classList.remove('tall');
+  mtOpts(MT.stack[MT.stack.length - 1].step.opts);
+}
+function mtRoot() { if (MT.busy) return; const log = MT.el.querySelector('.mt-log'), first = MT.stack[0];
+  while (MT.stack.length > 1) MT.stack.pop(); while (log.children.length > first.end) log.lastElementChild.remove(); MT.el.querySelector('.mt').classList.remove('tall'); mtOpts(first.step.opts); }
+function mtBubble(cls, html) {
+  const log = MT.el.querySelector('.mt-log'), p = document.createElement('p'); p.className = cls; p.innerHTML = html;
+  log.appendChild(p); requestAnimationFrame(() => p.classList.add('in')); mtScroll(); return p;
+}
+function mtCard(html) { const log = MT.el.querySelector('.mt-log'), d = document.createElement('div'); d.className = 'mt-card'; d.innerHTML = html; log.appendChild(d);
+  MT.el.querySelector('.mt').classList.add('tall'); requestAnimationFrame(() => d.classList.add('in')); setTimeout(() => { if (MT.el) log.scrollTop = d.offsetTop - 70; }, 520); }
+const mtScroll = () => requestAnimationFrame(() => { const log = MT.el?.querySelector('.mt-log'); if (log) log.scrollTop = log.scrollHeight; });
+function mtOpts(list) {
+  const box = MT.el?.querySelector('.mt-opts'); if (!box) return; MT.opts = list || [];
+  if (!list) { box.innerHTML = ''; return; }
+  const all = [...list]; if (MT.stack.length > 1) all.unshift({ t: 'Back', k: 'way', back: true });   // Back first, on the left
+  MT.opts = all;
+  box.innerHTML = all.map((o, i) => o.href ? `<a class="mt-o ${o.k || ''}" href="${esc(o.href)}" ${o.ext ? 'target="_blank" rel="noopener"' : ''} data-mt="o" data-i="${i}" style="--d:${i * 70}ms">${o.t}</a>`
+    : `<button class="mt-o ${o.k || ''}${o.back ? ' mt-ob' : ''}" type="button" data-mt="o" data-i="${i}" style="--d:${i * 70}ms">${o.t}</button>`).join('');
+  mtScroll();
+}
+function mtClick(e) {
+  const b = e.target.closest('[data-mt]'); if (!b) return; const a = b.dataset.mt;
+  if (a === 'close') return mysClose();
+  if (a === 'plan') { mysClose(); return setTimeout(() => go('strategy'), 200); }
+  if (a === 'notnow') return mtBack();
+  if (a === 'o') { const o = MT.opts[+b.dataset.i]; if (!o) return;
+    if (MT.busy && !o.href) return e.preventDefault();
+    if (o.back) return mtBack();
+    if (o.root) return mtRoot();
+    if (o.href) return;   // a link: let it open
+    return o.go && o.go(o); }
+}
+
+/* ---------- what she says (all drafts) ---------- */
+const mtB = s => `<b>${esc(s)}</b>`;
+function mtTime(M) {
+  return M.kind === 'paid' ? `We still have ${mtMin(M.paidLeft)} together, whenever you’re ready.`
+    : M.kind === 'free' ? `You still have ${mtMin(M.freeLeft)} with me, on the house.`
+    : M.kind === 'out' ? 'Our minutes are used up for now, but I kept everything we made. It’s all right here.' : '';
+}
+/* the main way forward: build with her (minutes left), or the upgrade moment (none left) */
+function mtBuildOpt(M, t = 'Let’s keep building') {
+  return { t, k: 'pink', go: o => M.kind === 'paid' || M.kind === 'free' ? mtGo(M, o.t) : mtStep(mtUpgrade(M, o.t)) };
+}
+function mtGo(M, said) {
+  mtStep({ user: said, say: ['Let’s go. I’ll meet you there.'], opts: [] });
+  setTimeout(() => { if (MT.el) location.href = M.back; }, mtStill() ? 300 : 1900);
+}
+function mtHello(M) {
+  const hi = M.name ? `Hi, ${esc(M.name)}.` : 'Hi.', st = M.st;
+  const goalsOpt = M.canGoals || M.goals.length ? [{ t: 'My goals', go: o => mtStep(mtGoals(M, o.t)) }] : [];
+  if (M.kind === 'new') return { say: ['Hi. I’m <b>Mystica.</b>', 'I help you get clear on where you’re going, who it’s for, and the very next step to get there.', 'Before we start, I have a story for you. It’s short, and it might be about you.'],
+    opts: [{ t: 'Tell me the story', k: 'pink', href: MYSTICA + '?utm_source=meadow' }, { t: 'What can you do?', go: o => mtStep(mtCan(M, o.t)) }] };
+  if (st) return { say: [`${hi} I was hoping you’d come back.`, `Last time, we got clear on ${mtB(st.title || 'where you’re going')}${st.them?.name ? `, for ${esc(st.them.name)}` : ''}.`, mtTime(M),
+      'I can remind you what we worked out, show you your plan, or we can keep building. What would feel good?'],
+    opts: [{ t: 'Remind me what we worked out', go: o => mtServe(M, 0, o.t) }, { t: 'Show me my plan', go: () => { mysClose(); setTimeout(() => go('strategy'), 200); } }, ...goalsOpt, mtBuildOpt(M)] };
+  if (M.g) return { say: [`${hi} It’s good to see you.`, `In your welcome, we named your year: ${mtB(M.g.title || 'your year')}.`, mtTime(M), 'Want to look at your goals, or build on them?'],
+    opts: [{ t: 'My goals', go: o => mtStep(mtGoals(M, o.t)) }, { t: 'Show me my plan', go: () => { mysClose(); setTimeout(() => go('strategy'), 200); } }, mtBuildOpt(M)] };
+  const pick = M.kind === 'out' ? mtBuildOpt(M) : { t: 'Pick up where we left off', k: 'pink', go: o => mtGo(M, o.t) };
+  return { say: [`${hi} It’s good to see you again.`, M.snap?.title ? `Last time, you saw where you could be five months from now: ${mtB(M.snap.title)}.` : 'We started something together, and we didn’t get to finish.', mtTime(M), 'Want to pick up where we left off?'],
+    opts: [pick, ...goalsOpt, { t: 'What can you do?', go: o => mtStep(mtCan(M, o.t)) }] };
+}
+function mtCan(M, said) {
+  return { user: said, say: ['Here’s what I do best.', 'I help you find the message only you can share.', 'I get to know the people you want to reach, until you can feel what they feel.', 'Then I turn it into a plan, one step at a time.', 'And here in the Meadow, I keep everything we make, so you can come back to it anytime.'],
+    opts: M.kind === 'new' ? [{ t: 'Tell me the story', k: 'pink', href: MYSTICA + '?utm_source=meadow' }] : [M.kind === 'out' ? mtBuildOpt(M) : { t: 'Pick up where we left off', k: 'pink', go: o => mtGo(M, o.t) }] };
+}
+/* their strategy, served a piece at a time: each piece is a few balloons, with more if there is more */
+function mtPieces(st) {
+  const y = st.you || {}, t = st.them || {}, w = (k, v) => v ? `${k}${esc(v)}` : '';
+  return [
+    { say: ['Let’s start with you.', w('Where you were: ', y.now), w('Where you’re going: ', y.want)], more: [w('Why it matters to you: ', y.why), w('How it will feel: ', y.feel)] },
+    { say: [t.name ? `Then there’s ${mtB(t.name)}, the person you’re doing this for.` : 'Then there’s the person you’re doing this for.', w('Where they are: ', t.now), w('What they want most: ', t.want)], more: [w('What it would mean to them: ', t.why), w('How it will feel for them: ', t.feel)] },
+    st.insight ? { say: ['And you had a big insight.', w('', st.insight)], more: [w('What seemed to stand in the way, and the way through you glimpsed: ', st.through)] }
+      : { say: [st.through ? 'Something seemed to stand in the way, and you glimpsed a way through.' : '', w('', st.through)], more: [] },
+    { say: [st.ways?.length ? 'Then we dreamed a little. If anything were possible:' : '', st.ways?.length ? st.ways.map(esc).join(' · ') : ''], more: [w('', st.next)] },
+    { say: [w('What you committed to: ', st.commit), st.remember ? `And one thing to carry with you: “${esc(st.remember)}”` : ''], more: [] },
+  ].map(p => ({ say: p.say.filter(Boolean), more: p.more.filter(Boolean) })).filter(p => p.say.length > (p.say[0] && /^(Let’s start|Then there’s)/.test(p.say[0]) ? 1 : 0));
+}
+function mtServe(M, i, said) {
+  const ps = mtPieces(M.st), p = ps[i];
+  if (!p) { const n = M.st.ways?.length ? 2 : 1;
+    return mtStep({ user: said, say: ['That’s everything we’ve worked out so far.', `The next part is ${mtB(MM_STEPS[n])}. That’s where I’d love to take you next.`],
+      opts: [mtBuildOpt(M), { t: 'Show me my plan', go: () => { mysClose(); setTimeout(() => go('strategy'), 200); } }, { t: 'Start over', root: true }] }); }
+  const nextT = i + 1 < ps.length ? 'Next' : 'What’s next?';
+  mtStep({ user: said, say: p.say, opts: [...(p.more.length ? [{ t: 'Tell me more', go: o => mtStep({ user: o.t, say: p.more, opts: [{ t: nextT, k: 'pink', go: q => mtServe(M, i + 1, q.t) }] }) }] : []),
+    { t: nextT, k: p.more.length ? '' : 'pink', go: o => mtServe(M, i + 1, o.t) }] });
+}
+function mtGoals(M, said) {
+  if (!M.goals.length) return { user: said, say: ['You haven’t named your goals here yet.', 'What would you love to be true in 2027? Write it as if it’s already true.'],
+    opts: M.canGoals ? [{ t: 'Name my first goal', k: 'pink', go: () => goalsSheet('new', null, 'home') }] : [] };
+  return { user: said, say: ['Here’s what you’re creating.', `<span class="mt-gl">${M.goals.slice(0, 5).map((g, i) => `<span><i>${i + 1}</i>${esc(g)}</span>`).join('')}</span>`, 'I can help you find the next step for any of these.'],
+    opts: [mtBuildOpt(M, 'Brainstorm with me'), ...(M.canGoals ? [{ t: 'Change my goals', go: () => goalsSheet('list', null, 'home') }] : [])] };
+}
+/* the upgrade moment: warm, in her voice, and always a way back */
+function mtUpgrade(M, said) {
+  const what = M.st?.title || M.g?.title || M.snap?.title;
+  return { user: said, say: ['I’d love that.', `Building is where I really get to work with you: we pick up from ${what ? mtB(what) : 'where we left off'} and take the next step, together.`, 'Our minutes are used up, so here are two ways to keep going. Either way, everything we made stays right here.',
+      { card: `<a class="mt-buy pink" href="${MT_PAY}" target="_blank" rel="noopener"><b>25 minutes with me · $5</b><small>Pick up right where we left off.</small></a>
+        <a class="mt-buy" href="${MT_YEAR}" target="_blank" rel="noopener"><b>A whole year with me · $500</b><small>5 hours with me every month, a live call with Mystic every month, and the Mystic Method. Beta price until December 31.</small></a>
+        <button class="mt-buy way" type="button" data-mt="notnow">Not now</button>` },
+], opts: [] };
 }
 /* ---------- your goals: one list, shown in several places ----------
    They live in the Mystic Method app’s tables (currents, and circle 1’s headline), so a goal named here, in the app,
@@ -1419,6 +1612,7 @@ document.addEventListener('click', async e => {
     if (S.product !== 'home') glide(() => { S.product = 'home'; S.view.day = null; S.view.kday = null; history.replaceState(null, '', '#home'); render(); scrollTo(0, 0); setTimeout(spot, 120); });
     else setTimeout(spot, 250);
     return; }
+  if (act === 'mystica') return mysTalk();
   if (act === 'intro') return intro();
   if (act === 'feedback') { menu(false); return feedback(); }
   if (act === 'year-spot') { el.disabled = true; fetch(SB_URL + '/functions/v1/mystic-build', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY }, body: JSON.stringify({ mode: 'interest', what: 'mystica', email: S.user?.email, fields: { traffic_source: 'meadow' } }) })
@@ -1610,14 +1804,25 @@ addEventListener('pagehide', () => { if (kmT) { clearTimeout(kmT); store.savePro
 
 /* ---------- start ---------- */
 const BOOT = document.querySelector('.boot')?.outerHTML || '<p class="loading">Opening Mystic Meadow…</p>';
+/* the demo’s sample strategy, as Mystica writes one (mystica-core, mode “strategy”) */
+const DEMO_STRAT = { title: 'Booked out with people who light you up', line: 'A practice full of people you can truly help, found by being more yourself, not louder.', made: '2026-12-18T18:00:00Z',
+  you: { now: 'You’re posting most days and it feels like shouting into the wind. Clients come, but mostly by luck, and you never know who’s next.', want: 'A full calendar of people who already trust you before the first call, and mornings free to write.', why: 'You want your work to feel like you again, not like chasing.', feel: 'Calm. Like you can finally exhale.' },
+  them: { name: 'Dana', now: 'Dana is 48, successful on paper, and quietly sure she’s missed her moment.', want: 'To start the thing she’s been dreaming about, without blowing up her life.', why: 'Proof that it isn’t too late for her.', feel: 'Brave, and a little giddy.' },
+  insight: 'You don’t need more content. You need to tell Dana the truth you wish someone had told you at 48.', commit: 'Write one honest post a week, to Dana.', remember: 'You don’t need to know how yet.',
+  ways: ['A small circle for women starting over', 'A podcast of second acts', 'A weekend retreat'], next: 'Visualize the path could show you which of these feels most like you.' };
 async function enter(user) {
   S.user = user;
   if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
   if (!app.querySelector('.boot')) app.innerHTML = BOOT;  // the dusk loading screen from index.html, kept until the Meadow draws
   try { await store.claim?.().catch(e => console.error(e));
     [S.role, S.owns, S.mm, S.km, S.avatar] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara'), store.avatar().catch(() => null), loadGoals()]);
-    if (DEMO) { const m = (location.search.match(/[?&]mystica=(strat|paused)/) || [])[1];   // ?demo&mystica=strat or =paused: her card as someone who has been with her
-      S.strats = m === 'strat' ? [{ strategy: { title: 'Your Next Big Step', line: 'A sample strategy, for the demo.' } }] : m === 'paused' ? [{ session: { left: 720, paidId: 'demo' } }] : [];
+    if (DEMO) { const m = (location.search.match(/[?&]mystica=(strat|paused|both|expired|free|new)/) || [])[1];   // ?demo&mystica=…: Mystica as someone at each place with her
+      /* strat: a strategy, minutes used up (the trial is over) · paused: paid minutes left, no strategy · both: a strategy and paid minutes left
+         expired: played and used the free minutes, no strategy · free: free minutes left on this phone · new (or nothing): never met her */
+      S.strats = m === 'strat' ? [{ strategy: DEMO_STRAT, session: { won: true, left: 0, cap: 1680, paidId: 'demo' } }] : m === 'both' ? [{ strategy: DEMO_STRAT, session: { won: true, left: 720, cap: 1680, paidId: 'demo' } }]
+        : m === 'paused' ? [{ session: { left: 720, paidId: 'demo' } }] : [];
+      S.demoLocal = m === 'expired' ? { won: true, left: 0, cap: 180, fname: 'Mystic', snap: { title: 'Booked out with people who light you up' } }
+        : m === 'free' ? { won: true, left: 140, cap: 180, fname: 'Mystic', snap: { title: 'Booked out with people who light you up' } } : m === 'strat' || m === 'both' ? { fname: 'Mystic' } : null;
       if (/[?&]vip\b/.test(location.search)) S.strats.push({ visit: 'vip-demo', strategy: { title: 'A year of being seen', line: 'A sample goals report, for the demo.', made: new Date().toISOString(),
         goals: ['My new program is full of people it’s right for', 'I post three videos a week', 'I host a live workshop every month'], you: { now: 'A sample of where they are.', want: 'A sample of where they’re going.' } } }); }
     if (!DEMO && client) S.strats = (await client.from('mystica_strategies').select('visit,strategy,session,updated_at').order('updated_at', { ascending: false }).limit(10).then(r => r.data, () => null)) || []; }
