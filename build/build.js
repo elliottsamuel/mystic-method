@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.144';
+const VERSION = '0.145';
 /* Mystica herself (the conversation engine, the shared balance of minutes, her clock, paying and the mic) lives in the
    shared core, /mystica-core/core.js, the same one the Mystic Method app uses. This page is her full builder flow and its look. */
 const MC = window.MysticaCore;
@@ -26,8 +26,11 @@ const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 const theirs = () => ({ ...S.a, idea: [S.a.kind, S.a.idea].filter(Boolean).join(': ') });
 const ask = (mode, extra = {}) => MC.ask(mode, { a: theirs(), ...extra });
-/* a little tracking, never their words */
-const ev = (name, props = {}) => { try { fetch(`${SB}/rest/v1/app_events`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ visit: S.vid || (S.vid = Math.random().toString(36).slice(2, 12), keep(), S.vid), event: 'build_' + name, props: { ...props, c: S.src?.c || undefined, s: S.src?.s }, version: VERSION, device: /Mobi/.test(navigator.userAgent) ? 'phone' : 'desktop' }) }).catch(() => {}); } catch (e) {} };
+/* a little tracking, never their words. Mystic’s own phones and browsers carry mm-me=1 (?me sets it, ?me=0 clears it, and an admin
+   signed in on the app or the Meadow sets it), so his test visits are marked me:true and reports leave them out */
+try { const m = new URLSearchParams(location.search).get('me'); if (m === '0') localStorage.removeItem('mm-me'); else if (m !== null) localStorage.setItem('mm-me', '1'); } catch (e) {}
+const isMe = () => { try { return localStorage.getItem('mm-me') === '1'; } catch (e) { return false; } };
+const ev = (name, props = {}) => { try { fetch(`${SB}/rest/v1/app_events`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ visit: S.vid || (S.vid = Math.random().toString(36).slice(2, 12), keep(), S.vid), event: 'build_' + name, props: { ...props, c: S.src?.c || undefined, s: S.src?.s, me: isMe() || undefined }, version: VERSION, device: /Mobi/.test(navigator.userAgent) ? 'phone' : 'desktop' }) }).catch(() => {}); } catch (e) {} };
 
 /* ---------- the questions (SCALE: you, then them) ---------- */
 /* the first door: something they already do, or something new (draft words: Mystic shapes these) */
@@ -867,6 +870,9 @@ let busy = false;
 const SUBSTACK = window.BUILD_SUBSTACK || '', YEAR = window.BUILD_YEAR || '';
 /* their Mystic Meadow account: the same sign-in as the Meadow (same site, same saved session). Their strategy and paused minutes live there. */
 const sbc = window.supabase ? window.supabase.createClient(SB, SB_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } }) : null;
+/* signed in here as an admin (the same saved session as the app and the Meadow): this is Mystic’s own browser */
+if (sbc && !isMe()) sbc.auth.getSession().then(({ data }) => { const u = data?.session?.user; if (!u) return;
+  return sbc.from('profiles').select('role').eq('user_id', u.id).maybeSingle().then(({ data: p }) => { if (p?.role === 'admin') try { localStorage.setItem('mm-me', '1'); } catch (e) {} }); }).catch(() => {});
 async function keepTo(kind, email) {
   S.email = email; S.vid = S.vid || Math.random().toString(36).slice(2, 12); S.savedAt = Date.now(); keep();
   const r = await MC.post(kind === 'report' ? 'strategy' : 'save', { email, visit: S.vid, a: theirs(), snapshot: S.snap, messages: S.chat, commit: S.commit || '', session: S });
