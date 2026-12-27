@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.84-circle1';
+const VERSION = 'v1.85';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -158,6 +158,7 @@ async function reload() {
   S.currents = (data.currents || []).filter(c => c.kind !== 'life');
   ['drops', 'links', 'resources', 'ripples', 'keep_close'].forEach(t => (S[t] = data[t] || []));
   keepCache(true);
+  S.approvals = await apprLoad(data);
   if (S.circles.length < 5) {
     for (let p = 1; p <= 5; p++) if (!circle(p)) S.circles.push(await store.insert('circles', { position: p, name: NAMES[p - 1], vision: '' }));
     S.circles.sort((a, b) => a.position - b.position);
@@ -532,7 +533,7 @@ function riverView() {
     const five = list.filter(c => c.priority >= 1 && c.priority <= 5).sort((a, b) => a.priority - b.priority);
     const shown = new Set(), mark = c => { shown.add(c.id); kids(c.id).forEach(mark); };
     five.forEach(mark);
-    body = five.map(c => `<div class="rc" style="--c:${COL[(c.circles || [])[0]] || '#e0458f'}"><div class="rc-h"><span class="rc-n">${c.priority}</span><b>Priority ${c.priority}</b></div>
+    body = apprHtml() + five.map(c => `<div class="rc" style="--c:${COL[(c.circles || [])[0]] || '#e0458f'}"><div class="rc-h"><span class="rc-n">${c.priority}</span><b>Priority ${c.priority}</b></div>
       <div class="list tree">${walk(c)}</div></div>`).join('');
     const rest = list.filter(c => !shown.has(c.id)), inRest = new Set(rest.map(c => c.id));
     const walkR = c => { const k = kids(c.id).filter(x => inRest.has(x.id)).sort(byBest);
@@ -554,6 +555,59 @@ function riverView() {
     <button class="dash" style="margin-top:14px" data-act="new-current">+ A new current</button>
     ${arrived.length ? `<h2 class="h2">Arrived</h2><div class="list">${arrived.map(c => row(c, { sub: false })).join('')}</div>` : ''}</section></div>`;
 }
+
+/* ---------- needs your approval: things the assistant sends (a video, a draft) wait at the top of Priorities until decided.
+   Only rows in the approvals table for this person show, so for everyone else there is nothing at all ---------- */
+async function apprLoad(data) {
+  if (store.kind !== 'cloud') return (data.approvals || []).filter(a => a.status === 'waiting');
+  try { const { data: rows, error } = await client.from('approvals').select('*').eq('status', 'waiting').order('created_at'); return error ? [] : rows || []; }
+  catch (e) { return []; }
+}
+const apprIcon = k => k === 'doc'
+  ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg>'
+  : '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
+function apprHtml() {
+  const list = (S.approvals || []).filter(a => a.status === 'waiting'); if (!list.length) return '';
+  return `<div class="ap-group"><h2 class="h2">Needs your approval</h2><div class="list">${list.map(a => { const c = a.current_id && byId(a.current_id);
+    return `<button class="ap-row" data-appr="open" data-id="${a.id}"><span class="ap-ic">${apprIcon(a.kind)}</span><span class="t">${esc(a.title || (a.kind === 'doc' ? 'A draft' : 'A video'))}${c ? `<small>${esc(c.title)}</small>` : ''}</span><span class="chev">›</span></button>`; }).join('')}</div></div>`;
+}
+async function apprSrc(a) {
+  if (store.kind !== 'cloud') return a.media_path || a.url || '';
+  const { data, error } = await client.storage.from('review').createSignedUrl(a.media_path, 60 * 60); if (error) throw error; return data.signedUrl;
+}
+function apprSheet(a) {
+  const c = a.current_id && byId(a.current_id), doc = a.kind === 'doc';
+  openSheet(`<div class="ap"><p class="eyebrow">Needs your approval</p><h2>${esc(a.title || '')}</h2>${c ? `<p class="lede">${esc(c.title)}</p>` : ''}</div>
+    ${doc ? `<a class="btn primary ap-open" href="${esc(a.url || '#')}" target="_blank" rel="noopener">Open the draft</a>`
+      : `<div class="ap-media"><video playsinline controls preload="metadata"></video><p class="ap-wait">Loading the video…</p></div>
+    ${field({ name: 'caption', label: 'Caption', ph: 'The words that go with it', value: a.caption || '', tall: true })}`}
+    <button class="btn primary ap-ok" data-appr="ok" data-id="${a.id}">Good to publish</button>
+    ${field({ name: 'notes', label: 'Notes', ph: 'What would you change?', value: a.notes || '', tall: true })}
+    <div class="btns"><button class="btn ap-back" data-act="close">Back</button><button class="btn" data-appr="notes" data-id="${a.id}">Send notes</button></div>`);
+  $$('[data-appr]', card).forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));   // keep the keyboard up while typing
+  const cap = $('[name="caption"]', card);
+  if (cap) { let t; const save = () => { clearTimeout(t); const v = cap.value.trim(); if (v !== (a.caption || '')) patch('approvals', a, { caption: v }).catch(() => {}); };
+    cap.addEventListener('input', () => { clearTimeout(t); t = setTimeout(save, 900); }); cap.addEventListener('blur', save); }
+  if (!doc) { const v = $('video', card), w = $('.ap-wait', card);
+    apprSrc(a).then(src => { if (!card.contains(v)) return; v.src = src; v.addEventListener('loadeddata', () => { w.hidden = true; }, { once: true }); })
+      .catch(() => { w.textContent = 'Couldn’t load the video. Close this and try again.'; }); }
+}
+async function apprDecide(a, status) {
+  const notes = smart(val('notes')).trim(), cap = $('[name="caption"]', card);
+  if (status === 'notes' && !notes) return need('notes', 'Write a note first.');
+  const ch = { status, decided_at: nowIso() }; if (notes) ch.notes = notes; if (cap) ch.caption = cap.value.trim();
+  try { await patch('approvals', a, ch); } catch (e) { return; }
+  S.approvals = S.approvals.filter(x => x.id !== a.id);
+  closeSheet(); render(); toast(status === 'approved' ? 'Good to publish. I’ll take it from here.' : 'Notes sent. Thank you.');
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-appr]');
+  if (el) { const a = (S.approvals || []).find(x => x.id === el.dataset.id); if (!a) return;
+    if (el.dataset.appr === 'open') return apprSheet(a);
+    if (el.disabled) return; el.disabled = true;
+    return apprDecide(a, el.dataset.appr === 'ok' ? 'approved' : 'notes').finally(() => { el.disabled = false; }); }
+  if (e.target.closest('[data-act="close"]')) { const v = $('.ap-media video', card); if (v) v.pause(); }   // closing stops the sound too
+});
 
 function todayView() {
   const t = today(), open = S.drops.filter(isOpen);
