@@ -1848,3 +1848,4 @@ html .tk-gate{z-index:140}
 #lakecap .state.longer{font-size:19px!important;line-height:1.25!important}
 .hl .hl-t.long{font-size:22px!important;line-height:1.24}
 .hl .hl-t.longer{font-size:18.5px!important;line-height:1.28}
+.hl.was .hl-t{font-style:italic;color:#f3dfb0}

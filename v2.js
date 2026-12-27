@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.86.1';
+const VERSION = 'v1.86.2';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -840,6 +840,8 @@ const hlLen = t => { const n = String(t || '').length; return n > 150 ? ' longer
 function oneCap(showOld) {
   const five = fiveOf(), h = hlOf(), c = circle(1) || {};
   const top = `<small class="cap-k" style="--c:${COL[1]}"><i></i>${esc(cname(1))}</small><span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[1]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I am</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I was</button></span>`;
+  const hw = ((c.deep || {}).headline_was || {}).text;
+  if (showOld && hw) return top + `<div class="hl was"><span class="hl-t${hlLen(hw)}">${wordWrap(esc(hw))}</span></div>`;
   if (showOld) return top + `<ul class="was5">${five.map(x => `<li>${esc(x.was)}</li>`).join('')}</ul>`;
   const text = (h && h.text) || (c.vision_lake || '').trim();
   return top + `<div class="hl ${HL_LOOK[hlOpen % HL_LOOK.length]}"><button class="ed-pen" type="button" data-act="hl-edit" aria-label="Edit your headline">${PEN}</button>
