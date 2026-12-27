@@ -144,13 +144,13 @@
         '<button class="mmc-x" type="button" data-mmc="close" aria-label="Close" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
         '<div class="mmc-main">' +
           '<h2 class="mmc-t" id="mmc-t">A little light, if you’ll allow&nbsp;it&nbsp;✨</h2>' +
-          '<p class="mmc-b" id="mmc-b">With your okay, we use cookies to see how people move through these pages, so we can make them kinder and clearer. We never see what you type or what you share with&nbsp;Mystica.</p>' +
+          '<p class="mmc-b" id="mmc-b">With your okay, we use cookies to help improve your experience. We never see what you type or what you share with&nbsp;Mystica.</p>' +
           '<button class="mmc-more" type="button" data-mmc="more">What this means</button>' +
         '</div>' +
         '<div class="mmc-note" hidden>' +
           '<h2 class="mmc-t">What this&nbsp;means</h2>' +
-          '<p>If you say yes, we see a quiet replay of how people move through these pages: taps, scrolling, and which pages they visit. It shows us where things feel confusing, so we can make them&nbsp;gentler.</p>' +
-          '<p>What we never see: anything you type, your conversations with Mystica, or payment details. Those are hidden on your device before anything is&nbsp;sent.</p>' +
+          '<p>If you say yes, we see a simple replay of taps and scrolling, so we can find what’s confusing and make it&nbsp;better.</p>' +
+          '<p>We never see what you type, your conversations with Mystica, or payment&nbsp;details.</p>' +
           '<p>You can change your mind anytime with the Privacy link ' + esc(opts.where) + '.</p>' +
           '<p class="mmc-sig">~ Mystic</p>' +
           '<button class="mmc-more mmc-back" type="button" data-mmc="less"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button>' +
