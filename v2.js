@@ -829,25 +829,35 @@ const oneEmpty = () => `<div class="c-empty c-one" style="--c:${COL[1]}"><span c
   <button class="ce-talk tk-color" type="button" data-act="five" data-talk="1">${TK_STAR}<span>Talk it through with Mystica</span></button>
   <button class="ce-self" type="button" data-act="five">I’ll write them myself</button></div>`;
 /* the headline, shown a little differently each time the app opens: three looks, and one of the five pairs beneath */
-const HL_LOOK = [{ k: 'Who I am', cls: 'v0' }, { k: 'Remember who you are', cls: 'v1' }, { k: 'This is me, now', cls: 'v2' }];
+/* the headline alone, with a small pencil in the corner. Its look changes a little each time the app opens (plain, a quote, or leaning left) */
+const HL_LOOK = ['v0', 'v1', 'v2'];
 const hlOpen = (() => { let n = 0; try { n = (+localStorage.getItem('mm-hl-open') || 0) + 1; localStorage.setItem('mm-hl-open', String(n)); } catch (e) {} return n; })();
-const hlBy = h => h && h.by === 'me' ? 'Your words, from Mystica’s draft' : 'Written by Mystica · AI';
+const hlBy = h => h && h.by === 'me' ? 'Your words, from Mystica’s draft' : h && h.ai === false ? 'Made from your own words' : 'Written by Mystica · AI';   // ai false: Mystica couldn’t answer, so it was mixed from their lines
+const PEN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+const CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function oneCap(showOld) {
   const five = fiveOf(), h = hlOf(), c = circle(1) || {};
   const top = `<small class="cap-k" style="--c:${COL[1]}"><i></i>${esc(cname(1))}</small><span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[1]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I am</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I was</button></span>`;
   if (showOld) return top + `<ul class="was5">${five.map(x => `<li>${esc(x.was)}</li>`).join('')}</ul>`;
-  const look = HL_LOOK[hlOpen % HL_LOOK.length], pair = five[hlOpen % five.length], text = (h && h.text) || (c.vision_lake || '').trim();
-  return top + `<div class="hl ${look.cls}"><small class="hl-k">${look.k}</small>
-    <button class="hl-t" type="button" data-act="hl-edit">${wordWrap(esc(text))}</button>
-    ${look.cls !== 'v1' && pair && pair.was && pair.am ? `<p class="hl-pair"><span>${esc(pair.was)}</span><i aria-hidden="true">→</i><b>${esc(pair.am)}</b></p>` : ''}
-    <div class="hl-foot"><span class="hl-ai">${TK_STAR}<span>${hlBy(h)}</span></span><span class="hl-acts"><button type="button" data-act="hl-edit">Edit</button><button type="button" data-act="hl-new">${ICON_REDO}<span>Refresh</span></button></span></div></div>`;
+  const text = (h && h.text) || (c.vision_lake || '').trim();
+  return top + `<div class="hl ${HL_LOOK[hlOpen % HL_LOOK.length]}"><button class="ed-pen" type="button" data-act="hl-edit" aria-label="Edit your headline">${PEN}</button>
+    <button class="hl-t" type="button" data-act="hl-edit">${wordWrap(esc(text))}</button></div>`;
 }
-/* PROTOTYPE PLACEHOLDER, NOT AI YET. The live Mystica function (mystica-moment) only holds conversations: it has no
-   one-off “write a headline” mode. So for review this builds the headline from their own “who I am” lines, a different
-   mix and shape on each refresh. To make it real: add a “headline” mode to supabase/functions/mystica-core
-   (five pairs in, one short present-tense line out) and return MysticaCore.ask('headline', { ctx: { five } }).text here. */
-async function writeHeadline(five, n = 0) {
-  await new Promise(z => setTimeout(z, CALM() ? 0 : 900));
+/* Mystica writes the headline (supabase/functions/mystica-headline): their five in, one present-tense line out.
+   With a previous headline she writes a different take. If she can’t answer, the headline is made from their own
+   “who I am” lines instead (remixHeadline), so they’re never left waiting */
+const HL_FN = SB_URL + '/functions/v1/mystica-headline';
+async function writeHeadline(five, n = 0, previous = '') {
+  try {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000);
+    const r = await fetch(HL_FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
+      body: JSON.stringify({ five: five.map(p => ({ was: p.was || '', am: p.am || '' })), previous }) });
+    clearTimeout(tm); const j = await r.json();
+    if (r.ok && j.headline) { track('headline_ai', { n }); return { text: one(j.headline), ai: true }; }
+  } catch (e) { console.error(e); }
+  track('headline_fallback', { n }); return { text: remixHeadline(five, n), ai: false };
+}
+function remixHeadline(five, n = 0) {
   const am = five.map(x => one(x.am || '').replace(/[.!?]+$/, '')).filter(Boolean)
     .map(t => /^i(\s|’)/i.test(t) ? 'I' + t.slice(1) : 'I’m ' + t.charAt(0).toLowerCase() + t.slice(1));
   if (!am.length) return '';
@@ -870,14 +880,6 @@ function headlineSheet() {
     <button class="hl-five" type="button" data-act="five">Change my five</button>${btns()}`,
   async () => { const t = one(val('hl')); if (!t) return need('hl', 'Add a few words first.'); if (t === h.text) return; await saveHeadline(t, 'me', h.n); });
 }
-async function headlineRefresh(b) {
-  const card = b.closest('.hl'), five = fiveOf(), h = hlOf() || {}; if (!card || card.classList.contains('busy')) return;
-  card.classList.add('busy'); b.disabled = true; track('headline_refresh', { n: (h.n || 0) + 1 });
-  try { const n = (h.n || 0) + 1, t = await writeHeadline(five, n); if (t) { await saveHeadline(t, 'mystica', n);
-      wordSwap($('.hl-t', card), esc(t), 1, ''); softText($('.hl-ai>span', card), hlBy(hlOf())); } }
-  catch (e) { console.error(e); }
-  card.classList.remove('busy'); b.disabled = false;
-}
 /* the guided five: an opening, five pairs, the five together, then Mystica’s headline. Every step has Back */
 function fiveFlow({ talk = false } = {}) {
   if ($('.cflow')) return; const ci = circle(1); if (!ci) return;
@@ -898,11 +900,12 @@ function fiveFlow({ talk = false } = {}) {
       ${field({ name: 'am' + i, label: 'Who I am now', value: p.am, ph: 'I am…', tone: 'lk', mic: false })}
       <div class="btns">${back}${TKM}<button class="btn primary" type="button" data-ff="next" data-i="${i}">${i < 4 ? 'Next' : 'See all five'}</button></div>`),
     `<div class="bg">${lakeSvg(1, { view: TOUR_VIEW })}</div><small class="cf-k"><i></i>${nm} · your five</small><h1>Look how <em>far you’ve come.</em></h1>
-      <div class="ff-list"></div><div class="btns">${back}<button class="btn primary" type="button" data-ff="next">Write my headline</button></div>`,
+      <div class="ff-list"></div><div class="btns">${back}<button class="btn primary" type="button" data-ff="next">Show me who I am</button></div>`,
     `<div class="bg">${lakeSvg(1, { view: TOUR_VIEW })}</div><small class="cf-k"><i></i>${nm} · who I am</small><h1>This is <em>who you are.</em></h1>
-      <div class="ff-hl"><span class="hl-ai">${TK_STAR}<span>Written by Mystica · AI</span></span><p class="ff-hl-t"></p>
+      <div class="ff-mix" aria-hidden="true"></div><p class="ff-mixing" role="status"></p>
+      <div class="ff-hl"><button class="ed-pen" type="button" data-ff="edit" aria-label="Edit your headline">${PEN}</button><p class="ff-hl-t"></p>
         <div class="fbox lk ff-hl-ed" hidden><textarea name="hl" rows="2" placeholder="I am…"></textarea></div>
-        <div class="hl-acts"><button type="button" data-ff="edit">Edit</button><button type="button" data-ff="redo">${ICON_REDO}<span>Refresh</span></button></div></div>
+        <div class="ff-hl-foot"><span class="ff-by">${hlBy(null)}</span><button class="ff-redo" type="button" data-ff="redo">${ICON_REDO}<span>Refresh</span></button></div></div>
       <div class="btns">${back}<button class="btn primary" type="button" data-ff="save">Keep it</button></div>`];
   const REVIEW = 6, HL = 7, LAST = HL;
   const box = document.createElement('div'); box.className = 'tour cflow fiveflow'; box.style.setProperty('--cc', COL[1]);
@@ -910,19 +913,33 @@ function fiveFlow({ talk = false } = {}) {
   document.body.appendChild(box); document.documentElement.classList.add('locked'); nav.hidden = true; fab.hidden = true;
   $$('textarea', box).forEach(grow); track('five_open', { talk, refill: prev.length });
   /* buttons beside the fields keep the keyboard up while they type (forms on phones, rule 2) */
-  $$('.btns button, .hl-acts button', box).forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+  $$('.btns button, .ed-pen, .ff-redo', box).forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
   let at = 0, hl = h0 ? { ...h0 } : null, hlFor = h0 ? JSON.stringify(prev) : '';
   const v = n => (($(`[name="${n}"]`, box) || {}).value || '').trim();
   const read = () => pairs.forEach((p, i) => { p.was = one(v('was' + i)); p.am = one(v('am' + i)); });
   const full = p => p.was && p.am, nextOpen = () => pairs.findIndex(p => !full(p));
-  const paintHl = () => { const t = $('.ff-hl-t', box); if (!hl) return; wordSwap(t, esc(hl.text), 1, ''); softText($('.ff-hl .hl-ai>span', box), hlBy(hl)); };
-  const makeHl = async n => { const card = $('.ff-hl', box); card.classList.add('busy'); const t = await writeHeadline(pairs, n);
-    card.classList.remove('busy'); hl = { text: t, by: 'mystica', n }; hlFor = JSON.stringify(pairs); paintHl(); };
+  const paintHl = () => { const t = $('.ff-hl-t', box); if (!hl) return; wordSwap(t, esc(hl.text), 1, ''); softText($('.ff-by', box), hlBy(hl)); };
+  /* while she writes, their five “who I am” lines swirl together above the card and melt into one; then the headline arrives */
+  const makeHl = async (n, lead = 0) => { const card = $('.ff-hl', box); if (card.classList.contains('busy')) return; card.classList.add('busy');
+    const was = hl && hl.text, mixed = mix(lead), res = await writeHeadline(pairs, n, n ? (was || '') : '');
+    await mixed; card.classList.remove('busy'); box.classList.remove('mixing'); softText($('.ff-mixing', box), '');
+    hl = { text: res.text, by: 'mystica', n, ai: res.ai }; hlFor = JSON.stringify(pairs); paintHl(); };
+  const mix = (lead = 0) => { if (CALM()) lead = 0; const m = $('.ff-mix', box), calm = CALM(), lines = pairs.map(p => p.am).filter(Boolean);
+    box.classList.add('mixing'); softText($('.ff-mixing', box), 'Mixing your five…');
+    m.innerHTML = lines.map(t => `<span>${esc(t.length > 34 ? t.slice(0, 32).replace(/\s+\S*$/, '') + '…' : t)}</span>`).join('') + '<i class="ff-core"></i>';
+    const D = calm ? 1200 : 2400;   // lead: wait for the step to arrive, so they see the five before they mix
+    $$('span', m).forEach((sp, i) => { const a0 = i * 72 - 90, R = 92, ry = .5;
+      const at = (u, r, op, bl) => { const a = (a0 + u * 320) * Math.PI / 180; return { transform: `translate(-50%,-50%) translate(${Math.cos(a) * r}px,${Math.sin(a) * r * ry}px) scale(${.75 + r / R * .25})`, opacity: op, filter: `blur(${bl}px)` }; };
+      sp.animate(calm ? [{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: 1, offset: .7 }, { opacity: 0 }]
+        : [at(0, R * 1.1, 0, 4), at(.15, R, 1, 0), at(.55, R * .7, 1, 0), at(.85, R * .2, .8, 2), at(1, 0, 0, 8)],
+        { duration: D, delay: lead + (calm ? 0 : i * 60), easing: 'cubic-bezier(.45,0,.35,1)', fill: 'both' }); });
+    const core = $('.ff-core', m); core.animate(calm ? [{ opacity: 0 }, { opacity: 0 }] : [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.2)' }, { opacity: 0, offset: .6 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1.3)', offset: .9 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(2.2)' }], { duration: D + 300, delay: lead, fill: 'both' });
+    return new Promise(z => setTimeout(z, lead + D + (calm ? 0 : 300))); };
   const go = i => { read(); at = Math.max(0, Math.min(LAST, i));
     $$('.slide', box).forEach(sl => { const n = +sl.dataset.i; sl.classList.toggle('on', n === at); sl.classList.toggle('past', n < at); });
     const cur = $(`.slide[data-i="${at}"]`, box); if (cur) cur.scrollTop = 0; box.scrollLeft = 0;
     if (at === REVIEW) $('.ff-list', box).innerHTML = pairs.map((p, k) => `<button type="button" class="ff-pair" data-ff="edit-pair" data-i="${k}"><span class="was">${esc(p.was)}</span><i aria-hidden="true">→</i><span class="am">${esc(p.am)}</span></button>`).join('');
-    if (at === HL) { if (!hl || hlFor !== JSON.stringify(pairs)) makeHl(hl ? (hl.n || 0) + 1 : 0); else paintHl(); }
+    if (at === HL) { if (!hl || hlFor !== JSON.stringify(pairs)) makeHl(hl ? (hl.n || 0) + 1 : 0, 900); else paintHl(); }
     track('five_step', { step: at }); };
   const close = () => { box.classList.add('out'); document.documentElement.classList.remove('locked'); nav.hidden = false; fab.hidden = S.tab === 'lake' && !S.detail; setTimeout(() => box.remove(), 600); };
   /* a missing answer: the field glows pink with a small nudge and a note; focus stays where it is (rule 3) */
@@ -965,9 +982,9 @@ function fiveFlow({ talk = false } = {}) {
   });
   /* editing the headline in place: the words turn into a field, and back again with their changes */
   function toggleEd(on, discard) { const ed = $('.ff-hl-ed', box), ta = $('textarea', ed), p = $('.ff-hl-t', box), eb = $('[data-ff="edit"]', box);
-    if (on) { ta.value = hl ? hl.text : ''; ed.hidden = false; p.hidden = true; grow(ta); eb.textContent = 'Done'; return; }
+    if (on) { if (!hl) return; ta.value = hl.text; ed.hidden = false; p.hidden = true; grow(ta); eb.innerHTML = CHECK; eb.setAttribute('aria-label', 'Done'); eb.classList.add('on'); return; }
     if (!discard && hl && one(ta.value) && one(ta.value) !== hl.text) hl = { ...hl, text: one(ta.value), by: 'me' };
-    ed.hidden = true; p.hidden = false; eb.textContent = 'Edit'; paintHl(); }
+    ed.hidden = true; p.hidden = false; eb.innerHTML = PEN; eb.setAttribute('aria-label', 'Edit your headline'); eb.classList.remove('on'); paintHl(); }
   if (prev.length >= 5) go(REVIEW);
   if (talk) setTimeout(() => openTalk(), 650);
 }
@@ -1439,7 +1456,6 @@ document.addEventListener('click', async e => {
     case 'nudge': { const pos = +el.dataset.pos; selectCircle(pos); return setTimeout(() => pos === 1 ? fiveFlow() : circleFlow(pos), 450); }
     case 'five': closeSheet(true); return fiveFlow({ talk: el.dataset.talk === '1' });
     case 'hl-edit': return headlineSheet();
-    case 'hl-new': return headlineRefresh(el);
     case 'cflow': return circleFlow(+el.dataset.pos || S.circle);
     case 'talk': return openTalk();
     case 'journey': return journeySheet();
