@@ -1324,8 +1324,8 @@ else render();
 /* PostHog and the consent card (consent.js, shared with the homepage and the app). Cookieless until they say yes; with a yes,
    recordings show only the layout and their taps: every word on her screens is hidden (her questions, their answers, the chips
    that echo them, the snapshot, the offer, the chat), and only the comic-book story and the game, which are the same for everyone, show.
-   The card waits for a pause: never over the story, the game, her questions or the offer. The first pause is the “You have 3 minutes”
-   badge (her clock hasn’t started), which lifts to make room; the next is while she’s putting the snapshot together. */
+   The card waits for a pause: never over the story, the game, her questions or the offer, and never while her minutes tick. The pause is
+   the “You have 3 minutes” badge (her clock hasn’t started yet), which lifts to make room; after a $5, the same badge again. */
 if (window.MMConsent) {
   MMConsent.posthog({ maskAllText: true, props: { page: 'build', build_version: VERSION },
     maskTextSelector: `#app > :not(.ix):not(.lake), #app > :not(.ix):not(.lake) *, body > :not(#app):not(.mmc):not(#boot), body > :not(#app):not(.mmc):not(#boot) *`,
@@ -1333,9 +1333,7 @@ if (window.MMConsent) {
   MMConsent.init({ pink: '#ed248e', where: 'behind the Midlife Mystic logo at the top',
     clear: () => {
       if (document.querySelector('.thx, .brandmenu:not([hidden]), .secret.on, .pn-peek, .talk, .tk-sheet:not([hidden]), dialog[open]')) return false;
-      const tb = document.querySelector('.tbadge:not(.go) .tb-in'); if (tb) return innerHeight >= tb.offsetHeight + 300;   // room for both, the badge lifted
-      const mk = app.querySelector('.rv.mk .ix-bub'); if (mk) return !MMConsent.covers([mk]);
-      return false; } });
+      const tb = document.querySelector('.tbadge:not(.go) .tb-in'); return !!tb && innerHeight >= tb.offsetHeight + 300; } });   // room for both, the badge lifted
   MMConsent.ask();
 }
 /* a secret: swipe down on the logo and a tiny version number slides out (and the browser is marked as Mystic’s); swipe up, tap anywhere, or wait, and it tucks away */
