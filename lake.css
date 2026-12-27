@@ -1,0 +1,54 @@
+/* v1.93.4: the Lake stays where it is, and Your circles rises over it like a sheet (v2.js lakeSheet).
+   The lake’s words, switch and rings sit in the flow of the hero, so the card can never cover the rings. */
+:root{--lk-peek:calc(104px + var(--safe-b))}
+
+/* the lake: sticky behind the sheet; when it’s taller than the screen it scrolls until its foot shows, then holds */
+#app #hero.hero{position:sticky;top:var(--hero-top,0px);z-index:0;display:flex;flex-direction:column;height:auto;min-height:min(100svh,900px);
+  transform-origin:50% 35%;will-change:opacity,transform}
+#app #hero.lk-under{pointer-events:none}
+#app #hero .lakecap{position:relative;top:auto;left:auto;right:auto;margin:calc(58px + env(safe-area-inset-top,0px) + clamp(4px,5svh,64px)) 18px 0}
+#app #hero .rings{position:relative;bottom:auto;margin-top:auto;padding-top:16px;margin-bottom:calc(var(--lk-peek) + 10px)}
+@media (min-width:700px){#app #hero.hero{height:auto;min-height:860px}}
+
+/* the sheet: rounded top, a small grab handle, the page’s own dark, a soft shadow above it */
+.lk-sheet{position:relative;z-index:1;margin-top:calc(-1 * var(--lk-peek));padding-top:10px;min-height:calc(100svh - 60px);
+  border-radius:26px 26px 0 0;background:var(--bg);box-shadow:0 -18px 40px -14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
+.lk-grab{display:block;width:40px;height:5px;margin:0 auto 4px;border-radius:3px;background:rgba(255,255,255,.26)}
+.lk-sheet .keep-go{margin-top:8px}
+.lk-sheet #below .g5 .h2:first-child{margin-top:10px}
+.strip .lk-sheet{box-shadow:none}
+
+/* the card: compact, three lines of words at most (a tap opens the rest), its foot always the same */
+#lakecap .hl.v2.lk-card{padding:14px 44px 12px 16px}
+#lakecap .lk-card .ed-pen{top:8px;right:8px;width:32px;height:32px}
+#lakecap .lakecap small.g1-k,#lakecap small.g1-k{margin:0 0 6px}
+#lakecap .lk-card .hl-t{font-size:22px;line-height:1.22;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#lakecap .lk-card .hl-t.long{font-size:19.5px!important;line-height:1.24}
+#lakecap .lk-card .hl-t.longer{font-size:17.5px!important;line-height:1.28}
+#lakecap .lk-card .hl-t.full{display:block;-webkit-line-clamp:unset;overflow:visible}
+#lakecap .lk-card .feel{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#lakecap .lk-was5{padding-right:16px}
+#lakecap .lk-was5 .was5{padding:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;max-width:none;gap:6px}
+#lakecap .lk-was5 .was5 li{font-size:16px;text-shadow:none}
+
+.lk-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px -30px 0 -4px;min-height:44px}
+.lk-foot .g-inv{margin:0 0 0 auto;padding:8px 4px 8px 10px;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;font:500 14px/1.2 var(--sans);color:rgba(255,226,240,.78);white-space:nowrap}
+.lk-foot .g-inv b{font-size:17px}
+.lk-ask{display:flex;min-width:0}
+
+/* Mystica’s button: her face and two words, soft pink with a pink edge, a real 44px place to tap */
+.mya.mya-cta{position:relative;display:inline-flex;align-items:center;gap:8px;width:auto;height:40px;padding:0 15px 0 5px;border-radius:99px;
+  background:rgba(237,36,142,.2);border:1.5px solid rgba(255,105,180,.85);box-shadow:0 6px 18px -8px rgba(237,36,142,.8);
+  color:#fff;font:500 14.5px/1 var(--sans);letter-spacing:.01em;white-space:nowrap;transition:transform .15s,background .2s}
+.mya.mya-cta .mya-face{position:relative;inset:auto;flex:0 0 30px;width:30px;height:30px}
+.mya.mya-cta::after{inset:-4px -2px}
+.mya.mya-cta:active{transform:scale(.96);background:rgba(237,36,142,.36)}
+.mya.mya-cta:active .mya-face{transform:none}
+.lk-card.was .mya.mya-cta{background:rgba(237,36,142,.16)}
+@media (max-width:340px){.mya.mya-cta{font-size:14px;padding-right:12px}.lk-foot .g-inv{font-size:13.5px}}
+@media (prefers-reduced-motion:reduce){#app #hero.hero{will-change:opacity}.mya.mya-cta{transition:none}}
+
+/* Your circles: an open circle’s row says how many goals, since its #1 is right beneath it */
+.g5-t .g5-onl{display:none}
+.g5-c.on .g5-t .g5-top{display:none}
+.g5-c.on .g5-t .g5-onl{display:block}
