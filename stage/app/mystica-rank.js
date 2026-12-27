@@ -75,10 +75,12 @@
     if (o.color) el.style.setProperty('--c', o.color);
     document.body.appendChild(el); el.addEventListener('click', onClick);
     document.documentElement.classList.add('myr-open');
+    rel = window.mmOv ? window.mmOv(() => close()) : null;   // the phone’s back and Escape close her too (v1.93.3)
     paint(); requestAnimationFrame(() => el && el.classList.add('up')); track('wyr_open', { n: items.length });
   }
+  let rel = null;
   function close() {
-    const e = el; el = null; if (!e) return; document.documentElement.classList.remove('myr-open');
+    const e = el; el = null; if (!e) return; document.documentElement.classList.remove('myr-open'); if (rel) { const r = rel; rel = null; r(); }
     e.classList.remove('up'); setTimeout(() => e.remove(), 450); if (o.onClose) o.onClose();
   }
   async function onClick(e) {
