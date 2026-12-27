@@ -24,7 +24,7 @@ const track = (e, p) => A.track(e, p || {});
 const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c.7 5.6 3.4 8.3 9 9-5.6.7-8.3 3.4-9 9-.7-5.6-3.4-8.3-9-9 5.6-.7 8.3-3.4 9-9z"/></svg>';
 const badgeHtml = label => `<button class="mya" type="button" data-mya aria-label="${esc(label)}"><i class="mya-face" aria-hidden="true"></i><i class="mya-spark">${SPARK}</i></button>`;
 /* on the lake’s card: her face and a short label, as a real button (a draft for Mystic to rewrite) */
-const ctaHtml = () => `<button class="mya mya-cta" type="button" data-mya><i class="mya-face" aria-hidden="true"></i><span>Ask Mystica</span></button>`;
+const ctaHtml = () => `<button class="mya mya-cta" type="button" data-mya aria-label="Update this circle with Mystica"><i class="mya-face" aria-hidden="true"></i><span>Update</span></button>`;
 /* where she sits on each page, and what she’s about there */
 function spot() {
   if (S.detail) { const c = A.byId(S.detail), el = app.querySelector('.abig'); return c && el ? { el, host: el, ctx: { kind: 'current', id: c.id, from: 'current' } } : null; }
@@ -34,7 +34,7 @@ function spot() {
        and words, about what the card shows: their #1 goal, who they are, or who they were (filled or empty) */
     const ask = app.querySelector('#lakecap .lk-ask');
     if (ask && S.circle) { const v = ask.dataset.view || 'am', view = v.replace('-empty', '');
-      return { el: ask, host: ask, slot: true, cta: true, ctx: view === 'goal' && ask.dataset.id ? { kind: 'current', id: ask.dataset.id, from: 'lake' } : { kind: 'circle', pos: S.circle, view, empty: v.endsWith('-empty') } }; }
+      return { el: ask, host: ask, slot: true, cta: true, ctx: { kind: 'circle', pos: S.circle, view, id: ask.dataset.id || '', empty: v.endsWith('-empty') } }; }
     const host = app.querySelector('#lakecap'), g = host && app.querySelector('#lakecap .g1-k');
     if (g && S.circle) return { el: g, host, lead: true, ctx: { kind: 'circle', pos: S.circle } };
     const words = app.querySelector('#lakecap .hl, #lakecap .state'), el = words && app.querySelector('#lakecap .cap-k');
@@ -89,11 +89,16 @@ function ctxOf(x) {
       opts: [CHIP('Go through the Mystic Method', 'method'), CHIP('Talk it through', 'talk'), ELSE] }; }
   if (x.kind === 'circle') { const ci = A.circle(x.pos); if (!ci) return null;
     /* who they were (v1.93.4): her own thread, and new words save as who they were */
+    /* v1.93.5: from the lake’s card she opens as a chance to rethink the circle (inside a current she opens on the current) */
+    const RE = CHIP('Rethink my goals', 'rethink'), TALK = CHIP('Talk it through', 'talk');
     if (x.view === 'was') return { x, ci, key: 'as-lw-' + x.pos, label: A.cname(x.pos) + ' · Who I was',
-      prompt: x.empty ? 'Who were you before this journey?\nWant to find the words together?' : 'This is who you were.\nWhat would you like to do with it?',
-      opts: [CHIP(x.empty ? 'Find the words' : 'Change the words', 'words'), CHIP('Talk it through', 'talk'), ELSE] };
-    return { x, ci, key: 'as-l-' + x.pos, label: A.cname(x.pos), prompt: x.empty ? 'Who are you becoming here?\nWant to find the words together?' : 'What would you like to do with these words?',
-      opts: [CHIP(x.empty ? 'Find the words' : 'Change the words', 'words'), CHIP('Talk it through', 'talk'), ELSE] }; }
+      prompt: x.empty ? 'Who were you before this journey? Want to find the words together?' : 'Want to look at who you were, and how far you’ve come?',
+      opts: x.empty ? [CHIP('Find the words', 'words'), TALK, ELSE] : [CHIP('Reword who I was', 'words'), CHIP('See how far I’ve come', 'talk'), RE] };
+    if (x.view === 'goal') { const g = A.byId(x.id) || A.topGoal(x.pos); x.goal = g ? g.id : '';
+      return { x, ci, key: 'as-lg-' + x.pos, label: A.cname(x.pos), prompt: 'Let’s look at this circle together. Is this still the goal that matters most, or is something else asking to come first?',
+        opts: [RE, CHIP('Reword this one', 'words'), TALK] }; }
+    return { x, ci, key: 'as-l-' + x.pos, label: A.cname(x.pos), prompt: x.empty ? 'Who are you becoming here? Want to find the words together?' : 'Let’s look at this circle together. Do these words still feel like you?',
+      opts: x.empty ? [CHIP('Find the words', 'words'), TALK, RE] : [CHIP('Reword this', 'words'), RE, TALK] }; }
   if (x.kind === 'drop') { const d = S.drops.find(y => y.id === x.id); if (!d) return null;
     const loose = !d.current_id;
     return { x, d, key: 'as-d-' + d.id, label: d.title, prompt: 'What would you like to do with this one?',
@@ -155,6 +160,8 @@ function askStop(i, pre) {
 async function act(a) {
   const r = R();
   if (a === 'close') { setTimeout(() => MC.close(), 300); return reply('Okay. I’m here when you need me.'); }
+  if (a === 'rethink') { const pos = T.x.pos; track('assist_rethink', { pos }); setTimeout(() => { MC.close(); setTimeout(() => A.goalsFlow(pos), 350); }, 500);
+    return reply('Let’s look at all of them, one step at a time.'); }
   if (a === 'method') { track('assist_method', {}); return askStop(0, 'One step at a time'); }
   if (a === 'keep') return askStop(r.i + 1, 'Kept');
   if (a === 'change') { const s = stops()[r.i]; r.sub = 'ask'; return reply(s.again, { opts: s.dates ? DATES : s.opts }); }
@@ -222,7 +229,8 @@ function parseDate(t) {
   if (d < new Date()) d.setFullYear(d.getFullYear() + 1); return A.ymd(d);
 }
 const wasOf = ci => ((((ci.deep || {}).headline_was) || {}).text || ci.old_self || '').trim();
-const circleWords = () => { if (T.x.view === 'was') return wasOf(T.ci); const h = T.x.pos === 1 && A.fiveOf().length ? A.hlOf() : null; return ((h && h.text) || T.ci.vision_lake || T.ci.vision_river || T.ci.vision || '').trim(); };
+const goalOf = () => T.x.view === 'goal' && T.x.goal ? A.byId(T.x.goal) : null;
+const circleWords = () => { if (T.x.view === 'was') return wasOf(T.ci); const g = goalOf(); if (g) return g.title; const h = T.x.pos === 1 && A.fiveOf().length ? A.hlOf() : null; return ((h && h.text) || T.ci.vision_lake || T.ci.vision_river || T.ci.vision || '').trim(); };
 
 /* ---------- a card: they decide ---------- */
 async function card(m, yes) {
@@ -240,6 +248,7 @@ async function save(c) {
   if (c.k === 'step') return A.insert('drops', { title: c.now.replace(/\.$/, ''), current_id: cur.id, step: 4, position: A.dropsOf(cur.id).length, notes: '' });
   if (c.k === 'home') { const d = T.d; return A.patch('drops', d, { current_id: c.id }); }
   if (c.k === 'idea') return A.insert('ripples', { text: c.now.replace(/\.$/, ''), growth: 'seed', current_id: null });
+  if (c.k === 'words' && goalOf()) return A.patch('currents', goalOf(), { title: c.now.replace(/\.$/, '') });
   if (c.k === 'words' && T.x.view === 'was') { const ci = T.ci, hw = (ci.deep || {}).headline_was, up = { old_self: c.now, updated_at: A.nowIso() };
     if (hw && hw.text) up.deep = { ...(ci.deep || {}), headline_was: { ...hw, text: c.now, by: 'me', at: A.nowIso() } };
     return A.patch('circles', ci, up); }
@@ -263,7 +272,7 @@ async function ask(text, s, pend) {
   if (srv === false) return null;
   const r = R(), task = s ? 'field' : r.m === 'words' ? 'field' : r.m === 'plant' ? 'none' : 'talk';
   if (task === 'none' && !A.isAdmin()) return null;
-  const field = s ? { k: s.k, label: s.label, form: s.form, was: s.k === 'step' ? '' : s.has(T.c) } : r.m === 'words' ? (T.x.view === 'was' ? { k: 'words', label: 'Who they were before', form: 'who they were before this journey: past tense, plain and kind, one short sentence, starting with “I was”', was: circleWords() } : { k: 'words', label: 'Who they are becoming here', form: 'present tense, as if it’s already true, starting with “I’m” or “I”', was: circleWords() }) : null;
+  const field = s ? { k: s.k, label: s.label, form: s.form, was: s.k === 'step' ? '' : s.has(T.c) } : r.m === 'words' ? (goalOf() ? { k: 'words', label: 'Their #1 goal here', form: 'a goal, present tense, as if it’s already true, short, starting with “I”', was: circleWords() } : T.x.view === 'was' ? { k: 'words', label: 'Who they were before', form: 'who they were before this journey: past tense, plain and kind, one short sentence, starting with “I was”', was: circleWords() } : { k: 'words', label: 'Who they are becoming here', form: 'present tense, as if it’s already true, starting with “I’m” or “I”', was: circleWords() }) : null;
   const body = { task, ctx: { screen: T.label, item: about(), field, revising: pend ? pend.card.now : '', known: A.talkKnown(), admin: A.isAdmin() },
     messages: (T.th.msgs || []).slice(-20).map(m => ({ role: m.role, text: m.text })) };
   try { const j = await MC.ask('assist', body); if (!j || !j.assist) { srv = false; return null; } srv = true;
