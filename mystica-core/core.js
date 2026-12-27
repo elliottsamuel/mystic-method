@@ -53,7 +53,7 @@
   const record = () => { if (att) return att; try { return JSON.parse(localStorage.getItem(config.key) || 'null') || {}; } catch (e) { return {}; } };
   const save = r => { if (att) return attKeep && attKeep(); try { localStorage.setItem(config.key, JSON.stringify(r)); } catch (e) {} };
   const freeKey = () => { const w = who(); return 'mm-talk-bonus-' + (w.user ? w.user.id : 'guest'); };
-  let metaT = 0;
+  let metaT = 0, synced = null;
   const balance = {
     attach(S, keep) { att = S; attKeep = keep; },
     record,
@@ -68,7 +68,24 @@
       left = Math.max(0, left | 0); const b = record();
       if (att || (b && b.paidId)) { b.left = left; return save(b); }
       localStorage.setItem(freeKey(), String(left));
-      const w = who(); if (w.user && w.client) { clearTimeout(metaT); metaT = setTimeout(() => w.client.auth.updateUser({ data: { mm_talk_left: left } }).catch(() => {}), 4000); } },
+      const w = who(); if (w.user && w.client) { clearTimeout(metaT); metaT = setTimeout(balance.flush, 4000); } },
+    /* write their free minutes to their account now (on yes, and when she closes) rather than after the usual pause */
+    flush() { clearTimeout(metaT); metaT = 0; const w = who(), v = localStorage.getItem(freeKey()); if (!w.user || !w.client || v === null) return;
+      if (record().paidId) return; w.client.auth.updateUser({ data: { mm_talk_left: +v | 0 } }).catch(() => {}); },
+    /* once per sign-in, their account is the truth: minutes given or taken away in the admin show up here. An admin
+       reset leaves a time in their account: mm_talk_reset clears this phone’s copy of the free minutes (so they’re
+       offered again), and mm_talk_fresh also starts the conversation over on this phone (onFresh) */
+    async sync(onFresh) {
+      const w = who(); if (!w.user || !w.client || synced === w.user.id) return; synced = w.user.id;
+      try { const { data } = await w.client.auth.getUser(); const md = (data && data.user && data.user.user_metadata) || {};
+        w.user.user_metadata = md;   // the copy kept with the sign-in can be days old
+        const mark = (name, f) => { const k = 'mm-talk-' + name + '-' + w.user.id, t = +new Date(md['mm_talk_' + name] || 0) || 0;
+          if (t > (+localStorage.getItem(k) || 0)) { localStorage.setItem(k, String(t)); f(); return true; } return false; };
+        mark('fresh', () => { localStorage.removeItem(freeKey()); onFresh && onFresh(); });
+        mark('reset', () => localStorage.removeItem(freeKey()));
+        if (metaT || record().paidId) return;   // a write of their own is on its way: theirs wins
+        if (md.mm_talk_left != null) localStorage.setItem(freeKey(), String(Math.max(0, +md.mm_talk_left | 0)));
+      } catch (e) {} },
     /* a fresh grant: the builder’s game win (left and cap both start here) */
     grant(sec) { const b = record(); b.left = sec; b.cap = sec; save(b); },
     /* more minutes on top: an extra session, the year */
@@ -123,18 +140,23 @@
       go(); return { stop() { open = false; if (rec) { try { rec.stop(); } catch (_) {} rec = null; } }, get on() { return open; } }; },
   };
 
-  /* ---------- the upsell card: three free minutes the first time, then $5 for 25 (draft words: Mystic shapes these) ---------- */
+  /* ---------- the upsell card: the free minutes the first time (they start only when someone says yes), then $5 for 25 ----------
+     (draft words: Mystic shapes these) */
+  const minWords = sec => { sec = Math.max(0, sec | 0); const m = Math.floor(sec / 60), s = sec % 60;
+    if (m && s) return `${m} min ${s} sec`; if (m) return `${m} minute${m === 1 ? '' : 's'}`; return `${s} second${s === 1 ? '' : 's'}`; };
+  let noteNext = '';   // one short line she says as the drawer opens (about her minutes); shown, never saved
   function gate(o) {
     const bal = balance.get(), out = !bal.fresh, g = document.createElement('div'); g.className = 'tk-gate'; const key = o.key;
     g.innerHTML = `<div class="tg-card" role="dialog" aria-label="Mystica"><button class="tg-x" type="button" data-tg="no">Back</button>
     <img class="tg-face" src="${o.face || 'img/mystica-face.webp'}" alt="" width="96" height="96"><small>Mystica</small>
-    ${out ? `<h2>That’s our time, <em>for now.</em></h2><p>Keep going with me: ${config.paidMinutes} more minutes for $5.</p><a class="btn tg-yes" href="${config.pay}" target="_blank" rel="noopener" data-tg="buy">Keep going · $5</a>`
-          : `<h2>Mystica is <em>$500 a month</em> from January.</h2><p>Would you like ${config.freeMinutes} minutes free?</p><button class="btn tg-yes" type="button" data-tg="yes">Yes, ${config.freeMinutes} minutes free</button>`}
+    ${out ? `<h2>That’s our free time, <em>for now.</em></h2><p>Want to keep talking? It’s $5 for ${config.paidMinutes} more minutes.</p><a class="btn tg-yes" href="${config.pay}" target="_blank" rel="noopener" data-tg="buy">Keep talking · $5</a>`
+          : `<h2>You have ${config.freeMinutes} free minutes <em>with me.</em></h2><p>Want to use them now? The clock starts when you say yes.</p><button class="btn tg-yes" type="button" data-tg="yes">Yes, let’s talk</button>`}
     ${o.self ? `<button class="tg-self" type="button" data-tg="self">I’ll do it on my own</button>` : `<button class="tg-self" type="button" data-tg="no">Not now</button>`}</div>`;
     document.body.appendChild(g); requestAnimationFrame(() => g.classList.add('on'));
     const shut = () => { g.classList.remove('on'); setTimeout(() => g.remove(), 350); };
     g.addEventListener('click', e => { const b = e.target.closest('[data-tg]'); if (!b && e.target !== g) return; const a = b ? b.dataset.tg : 'no';
-      if (a === 'yes') { balance.set(config.freeMinutes * 60); track('talk_bonus_yes', { screen: key }); shut(); return setTimeout(o.go, 200); }
+      if (a === 'yes') { balance.set(config.freeMinutes * 60); balance.flush(); noteNext = `Your ${config.freeMinutes} free minutes start now.`;
+        track('talk_bonus_yes', { screen: key }); shut(); return setTimeout(o.go, 200); }
       if (a === 'buy') { track('talk_buy', { screen: key }); return; }
       if (a === 'self') { shut(); track('talk_self', { screen: key }); return setTimeout(o.self, 250); }
       track(out ? 'talk_out_no' : 'talk_bonus_no', { screen: key }); shut(); });
@@ -150,15 +172,15 @@
   const HEAVY = ['Nervous', 'Tired', 'Stuck', 'Overwhelmed', 'Sad'];
   const FIRST = {
     old: { 1: 'What does a normal weekday look like for you lately?',
-           2: 'Who do you spend most of your time with these days, and how do you usually show up with them?',
+           2: 'Who do you spend most of your time with these days?',
            3: 'What does a normal week of work look like for you right now?' },
-    new: { 1: 'Picture a morning a year from now when you feel completely like yourself. What’s the first thing you notice?',
-           2: 'Picture a year from now with the people who matter most. What’s different about how you are together?',
-           3: 'Picture your work a year from now, going better than you dared hope. What are you doing, and who is it for?' },
+    new: { 1: 'Picture a great morning, a year from now. What do you notice first?',
+           2: 'Picture you and the people you love, a year from now. What’s different?',
+           3: 'Picture your work a year from now, going really well. What are you doing?' },
   };
   const FIRST_OPTS = {
     old: { 1: ['Busy from the moment I wake up', 'Taking care of everyone but me', 'The same thing, every day'],
-           2: ['I keep the peace', 'I give more than I get', 'I hold back what I feel'],
+           2: ['My family', 'People at work', 'Mostly on my own'],
            3: ['Busy, but not fulfilled', 'Doing what’s expected of me', 'Working hard, playing small'] },
     new: { 1: ['I feel rested and light', 'I wake up excited', 'I feel at home in my body'],
            2: ['We laugh more', 'I say what I really feel', 'We’re closer than ever'],
@@ -166,22 +188,22 @@
     bigger: ['I wake up excited', 'I’m doing what I love', 'I feel free'],
   };
   const NEXT_OPTS = {
-    old: [['Everyone else comes first', 'My health gets left out', 'My own dreams wait'], ['For getting me through', 'For working so hard', 'For never giving up']],
+    old: [['Time for me', 'My health', 'My own dreams'], ['For getting me through', 'For working so hard', 'For never giving up']],
     new: [['I’d make time for me', 'I’d say no more often', 'I’d follow my heart'], ['I feel free', 'I feel calm and sure', 'I feel alive']],
     bigger: [['Doing it with people I love', 'Reaching more people', 'Feeling it every day'], ['My family', 'The people I help', 'Everyone around me']],
   };
   const NEXT = {
-    old: ['Thank you for telling me. In the middle of all that, what usually comes first for you, and what gets left out?',
-          'That version of you got you here. If you could thank them for one thing, what would it be?'],
-    new: ['I love that. What would you be doing differently on a normal day, if that were already true?',
-          'And how does it feel, being that person? Say it as if it’s already true.'],
+    old: ['Thank you for telling me. What usually gets left out?',
+          'That version of you got you here. What would you thank them for?'],
+    new: ['I love that. What would you do differently on a normal day?',
+          'How does it feel to be that person?'],
     bigger: ['I can feel it. What would make it even bigger than that?',
-             'And if that came true, who else would feel the difference?'],
+             'If that came true, who else would feel it?'],
   };
-  const DEEP_NEXT = ['Thank you for trusting me with that. What feels most important about it?',
-    'That took a lot to get through. What does it tell you about who you are?',
-    'If the you who already has this life were sitting with you now, what would they say?',
-    'Where do you feel that in your body right now?'];
+  const DEEP_NEXT = ['Thank you for telling me. What matters most about that?',
+    'That sounds like a lot. How are you feeling about it now?',
+    'What would help, even a little?',
+    'What would you love to happen next?'];
   const MIC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 
   let el = null, st = null, rec = null; const vv = window.visualViewport;
@@ -194,11 +216,12 @@
        onUse    what to do with words she suggests; onSave(email) to keep the conversation; onClose
        intro    true to show her hello first (“Hi, I’m Mystica”, Talk with me / I’d rather type); the app skips it */
   function open(opts) {
-    close(true);
+    close(true); if (leaving) leaving();
     const k = +(opts.ctx && opts.ctx.pos) || 1, heavy = ((opts.ctx && opts.ctx.feelings) || []).filter(f => HEAVY.includes(f)), SRx = mic.can;
     const th = (opts.mode === 'deep' || opts.mode === 'talk') && opts.thread ? opts.thread : null;
     if (th && !th.msgs) Object.assign(th, { msgs: [], turns: 0, step: null, ai: true });
-    st = { ...opts, k, th, msgs: th ? th.msgs : [], userTurns: th ? th.turns : 0, ai: th ? th.ai : true, answers: [] };
+    st = { ...opts, k, th, msgs: th ? th.msgs : [], userTurns: th ? th.turns : 0, ai: th ? th.ai : true, answers: [], one: opts.mode === 'talk' && !!th, view: null, note: noteNext };
+    noteNext = '';
     const greet = opts.mode === 'bigger' ? 'Let’s see how big this can get. Two minutes?'
       : opts.mode === 'old' ? 'Who we’ve been can be tender. Want to talk it through? Two minutes.'
       : 'Want to dream it out loud with me? Two minutes.';
@@ -218,7 +241,9 @@
       </section>
       <section class="mm-talk">
         <div class="mc-head"><div class="mc-orb sm"><i class="mc-core"></i></div><b>Mystica</b></div>
+        ${opts.mode === 'talk' ? `<div class="mm-hist" hidden><button type="button" class="mh-b" data-mm="earlier" hidden>Earlier</button><button type="button" class="mh-b mh-later" data-mm="later" hidden>Later</button></div>` : ''}
         <div class="mc-log" aria-live="polite"></div>
+        ${opts.mode === 'talk' ? `<div class="mm-now" hidden><button class="btn primary" type="button" data-mm="now">Back to now</button></div>` : ''}
         <div class="mm-draft" hidden><small>Your words</small><p class="mm-d"></p>
           <div class="mm-picks" hidden></div>
           <button class="btn primary" type="button" data-mm="use">Use these words</button><button class="mm-alt" type="button" data-mm="notquite">Not quite</button></div>
@@ -242,7 +267,8 @@
     ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); send(); } });
     /* buttons beside the field keep the keyboard where it is */
     el.querySelectorAll('.mc-send, .mm-mic').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
-    document.documentElement.classList.add('mys-open');
+    document.documentElement.classList.add('mys-open'); document.documentElement.classList.remove('mys-closing');
+    if (opts.mode === 'talk') swipe(el);
     fit(); vv && vv.addEventListener('resize', fit); vv && vv.addEventListener('scroll', fit);
     requestAnimationFrame(() => requestAnimationFrame(() => el && el.classList.add('up')));
     track('mystica_moment_open', { mode: st.mode, circle: k });
@@ -265,10 +291,25 @@
     if (!el) return; const x = el; el = null;
     if (st && (st.userTurns >= 2 || st.used)) markMet();
     if (!now && st && st.onClose) setTimeout(() => st.onClose({ met: met() }), 480);
-    document.documentElement.classList.remove('mys-open');
+    if (st && st.mode === 'talk' && !att) balance.flush();
     vv && vv.removeEventListener('resize', fit); vv && vv.removeEventListener('scroll', fit);
-    if (now) { x.parentNode && x.parentNode.removeChild(x); return; }
-    x.classList.remove('up'); setTimeout(() => x.parentNode && x.parentNode.removeChild(x), 450);
+    const html = document.documentElement;
+    if (now) { html.classList.remove('mys-open', 'mys-closing'); x.parentNode && x.parentNode.removeChild(x); return; }
+    html.classList.add('mys-closing'); x.style.transition = ''; x.style.transform = '';
+    x.classList.add('going'); x.classList.remove('up');
+    let t = 0; leaving = () => { clearTimeout(t); leaving = null; x.parentNode && x.parentNode.removeChild(x); if (!el) html.classList.remove('mys-open', 'mys-closing'); };
+    const done = leaving; x.addEventListener('transitionend', e => { if (e.target === x && leaving === done) done(); });   // gone once she’s all the way down
+    t = setTimeout(() => leaving === done && done(), 900);
+  }
+  let leaving = null;
+  /* pull the drawer down by its top to put her away; let go early and she settles back */
+  function swipe(box) {
+    let y0 = null, dy = 0;
+    box.addEventListener('touchstart', e => { y0 = e.target.closest('.mc-top, .mc-head, .mm-hist') ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+    box.addEventListener('touchmove', e => { if (y0 == null || box !== el) return; dy = Math.max(0, e.touches[0].clientY - y0);
+      box.style.transition = 'none'; box.style.transform = `translateY(${dy}px)`; }, { passive: true });
+    box.addEventListener('touchend', () => { if (y0 == null || box !== el) return; y0 = null; box.style.transition = '';
+      if (dy > 90) { track('mystica_moment_close', { mode: 'talk', turns: st.userTurns, swipe: true }); close(); } else box.style.transform = ''; }, { passive: true });
   }
   const isOpen = () => !!el;
 
@@ -277,20 +318,24 @@
     if (a === 'close') { track('mystica_moment_close', { mode: st.mode, turns: st.userTurns, stage: el.dataset.s }); return close(); }
     if (a === 'talk' || a === 'type') { el.dataset.s = 'talk'; begin(a === 'talk'); return; }
     if (a === 'mic') return rec ? stopMic() : startMic();
+    if (a === 'earlier' || a === 'later' || a === 'now') { const M = moments().length, at = st.view == null ? M - 1 : st.view;
+      st.view = a === 'now' ? null : Math.max(0, Math.min(M - 1, at + (a === 'earlier' ? -1 : 1)));
+      track('mystica_talk_history', { to: a }); return paint(a === 'earlier' ? 'back' : 'next'); }
     if (a === 'use') { const t = el.querySelector('.mm-d').textContent.trim(); if (!t) return;
       const kept = st.onUse ? st.onUse(t) : null; st.used = true; markMet(); track('mystica_moment_use', { mode: st.mode, turns: st.userTurns, ai: st.ai });
       /* a place can keep her open after using her words (the app’s five pairs): she says what happened and asks the next question */
-      if (st.th && kept && kept.keep) { el.querySelector('.mm-draft').hidden = true; if (kept.say) say(kept.say); opts3(kept.opts); return; }
+      if (st.th && kept && kept.keep) { el.querySelector('.mm-draft').hidden = true; if (kept.say) say(kept.say, { opts: kept.opts }); opts3(kept.opts); return; }
       if (st.th) return close(); el.dataset.s = 'done'; stopMic(); return; }
     if (a === 'notquite') { el.querySelector('.mm-draft').hidden = true; say(st.ai ? 'Tell me what’s missing, in a few words.' : 'Tell me a little more, in your own words.'); el.querySelector('textarea').placeholder = 'What’s missing?'; return; }
     if (a === 'pick') { b.classList.toggle('on'); const on = [...el.querySelectorAll('.mm-picks .on')].map(x => x.dataset.t); el.querySelector('.mm-d').textContent = on.join(' '); return; }
     if (a === 'opt') { const ta = el.querySelector('textarea'); ta.value = b.textContent; track('mystica_moment_opt', { mode: st.mode }); return send(); }
     if (a === 'more') track('mystica_moment_more', { mode: st.mode });
-    if (a === 'nosave') { const c = b.closest('.mm-save'); if (c) c.remove(); track('mystica_talk_save_no', {}); }
+    if (a === 'nosave') { const c = b.closest('.mm-save'); if (c) c.remove(); if (st) st.saveEl = null; track('mystica_talk_save_no', {}); }
   }
 
   /* as a companion: the conversation so far comes back, and when they’ve moved to a new screen she meets them there */
   function deepBegin() {
+    if (st.one) return talkBegin();
     const th = st.th, log = el.querySelector('.mc-log'), stp = st.step || {};
     th.msgs.forEach(m => { const p = document.createElement('p'); p.className = (m.role === 'assistant' ? 'm' : 'u') + ' in'; p.textContent = m.text; log.appendChild(p); });
     log.scrollTop = log.scrollHeight;
@@ -302,9 +347,56 @@
     track('mystica_moment_begin', { mode: 'deep', step: stp.key, resumed: !fresh });
   }
 
+  /* ---------- the companion drawer, one moment at a time ----------
+     Like her first conversation: what’s on screen is her one current question (and its three answers). Earlier moments
+     slide away; “Earlier” steps back through them and “Later” / “Back to now” forward again. The whole conversation is
+     still kept and sent to her, so she remembers. Each moment is one of her messages and their answer to it.
+     Her messages can carry: o (the screen whose opening question it is), lb (that screen’s name), opts (the answers
+     to tap), nx (her next question if she can’t be reached), ai (a reply of hers, not an opening question). */
+  const moments = () => { const M = []; st.msgs.forEach(m => { if (m.role === 'assistant') M.push({ a: m, u: [] }); else if (M.length) M[M.length - 1].u.push(m.text); }); return M; };
+  /* opening Talk again never stacks her questions: an opening question nobody answered gives way to the one for the
+     screen they’re on now (also tidying conversations saved before this, where they piled up) */
+  function tidy(th, key) {
+    const ms = th.msgs; let n = 0;
+    for (let i = ms.length - 2; i >= 0; i--) if (ms[i].role === 'assistant' && ms[i + 1].role === 'assistant' && (ms[i].o || !ms[i].ai)) { ms.splice(i, 1); n++; }
+    const last = ms[ms.length - 1];
+    if (last && last.role === 'assistant' && (last.o || !last.ai) && last.o !== key) { ms.pop(); n++; }
+    return n;
+  }
+  function talkBegin() {
+    const th = st.th, stp = st.step || {}, moved = th.step !== stp.key, tidied = tidy(th, stp.key);
+    const ms = th.msgs, last = ms[ms.length - 1], never = !ms.some(m => m.role === 'user');
+    const ask = !last || (last.role === 'user' ? moved : last.ai ? moved : false);
+    if (never) st.hello = 'Hi, I’m Mystica.';
+    if (ask) ms.push({ role: 'assistant', text: stp.prompt || 'What’s on your mind?', o: stp.key, lb: stp.label || '', opts: stp.opts || null, nx: stp.next || '' });
+    th.step = stp.key; if (ask || tidied) changed();
+    paint('in');
+    track('mystica_moment_begin', { mode: 'deep', step: stp.key, resumed: !never, tidied });
+  }
+  const line = (box, cls, text) => { const p = document.createElement('p'); p.className = cls + ' in'; p.textContent = text; box.appendChild(p); return p; };
+  /* draw one moment: the current one (live), or an earlier one they stepped back to */
+  function paint(dir) {
+    if (!el) return; const log = el.querySelector('.mc-log'), M = moments();
+    if (st.view != null && st.view >= M.length - 1) st.view = null;
+    const live = st.view == null, k = live ? M.length - 1 : st.view, mo = M[k];
+    const box = document.createElement('div'); box.className = 'mm-mo' + (dir ? ' mo-' + dir : '');
+    if (live && st.note) line(box, 'tnote', st.note);   // her minutes, in one small line
+    if (mo && mo.a.lb) line(box, 'sep', mo.a.lb);
+    if (mo) { line(box, 'm', (live && st.hello && mo.a.o ? st.hello + '\n' : '') + mo.a.text); mo.u.forEach(t => line(box, 'u', t)); }
+    if (live && st.saveEl) box.appendChild(st.saveEl);
+    const old = [...log.querySelectorAll('.mm-mo')];
+    old.forEach(o => { if (o.classList.contains('mo-gone') || o.classList.contains('mo-gone-down')) return;
+      o.style.top = o.offsetTop + 'px'; o.classList.add(dir === 'back' ? 'mo-gone-down' : 'mo-gone'); setTimeout(() => o.remove(), 420); });
+    log.appendChild(box); log.scrollTop = log.scrollHeight;
+    el.classList.toggle('past', !live);
+    const h = el.querySelector('.mm-hist'), e1 = h.querySelector('[data-mm=earlier]'), e2 = h.querySelector('[data-mm=later]');
+    e1.hidden = k <= 0; e2.hidden = live; h.hidden = e1.hidden && e2.hidden;
+    el.querySelector('.mm-now').hidden = live;
+    if (live) opts3(mo && !mo.u.length ? mo.a.opts : null, true); else opts3(null);
+  }
   function begin(talk) {
     if (st.th) { el.dataset.s = 'talk'; deepBegin(); if (talk) setTimeout(startMic, 2200); return; }
-    const first = st.mode === 'bigger' ? 'Picture it completely true a year from now. What does a normal day look like?' : FIRST[st.mode][st.k] || FIRST[st.mode][1];
+    const first = st.mode === 'bigger' ? 'Picture it all true, a year from now. What’s a normal day like?' : FIRST[st.mode][st.k] || FIRST[st.mode][1];
     say(first); opts3(st.mode === 'bigger' ? FIRST_OPTS.bigger : FIRST_OPTS[st.mode][st.k] || FIRST_OPTS[st.mode][1]);
     if (talk) setTimeout(startMic, 900);   // the tap on “Talk with me” is the permission; the browser asks once
     track('mystica_moment_begin', { mode: st.mode, talk });
@@ -312,27 +404,29 @@
 
   function bubble(cls, text) {
     const log = el.querySelector('.mc-log'), p = document.createElement('p'); p.className = cls; p.textContent = text;
-    log.appendChild(p); requestAnimationFrame(() => p.classList.add('in')); log.scrollTop = log.scrollHeight; return p;
+    ([...log.querySelectorAll('.mm-mo:not(.mo-gone):not(.mo-gone-down)')].pop() || log).appendChild(p); requestAnimationFrame(() => p.classList.add('in')); log.scrollTop = log.scrollHeight; return p;
   }
   /* three ways to answer: tap one of three, type, or speak */
-  function opts3(list) {
+  function opts3(list, own) {
     const box = el && el.querySelector('.mm-opts'); if (!box) return;
+    if (st.one && list && !own) return;   // in the drawer the moment draws its own answers
     if (!list || !list.length) { box.hidden = true; box.innerHTML = ''; return; }
     box.innerHTML = list.slice(0, 3).map((t, i) => `<button type="button" class="qchip" data-mm="opt" style="--d:${i * 70}ms">${esc(t)}</button>`).join('');
     box.hidden = false;
     requestAnimationFrame(() => { const log = el.querySelector('.mc-log'); log.scrollTop = log.scrollHeight; });   // her latest words stay in view above the options
   }
-  function say(text) { st.msgs.push({ role: 'assistant', text }); changed(); return bubble('m', text); }
+  function say(text, x) { st.msgs.push({ role: 'assistant', text, ...(x || {}) }); changed();
+    if (st.one) { st.view = null; return paint('next'); } return bubble('m', text); }
   const changed = () => { if (st && st.th && st.onChange) { st.th.turns = st.userTurns; try { st.onChange(st.th); } catch (e) {} } };
   /* after a couple of exchanges, if they’re not signed in: keep this conversation, with just an email */
   function saveCard() {
     if (!el || !st.th || st.mode !== 'talk' || st.signed || st.th.saveAsked || st.userTurns < 2 || !st.onSave) return;
     st.th.saveAsked = true; changed();
-    const log = el.querySelector('.mc-log'), c = document.createElement('div'); c.className = 'mm-save in';
+    const log = el.querySelector('.mc-log'), c = document.createElement('div'); c.className = 'mm-save in'; if (st.one) st.saveEl = c;
     c.innerHTML = `<b>Keep our conversation?</b>
       <form novalidate><div class="mc-field"><input type="email" name="em" inputmode="email" autocomplete="email" placeholder="you@email.com" aria-label="Your email"></div><button class="btn primary" type="submit">Keep it</button></form>
       <button class="mm-alt" type="button" data-mm="nosave">Not now</button><p class="mm-save-n" hidden></p>`;
-    log.appendChild(c); log.scrollTop = log.scrollHeight;
+    ([...log.querySelectorAll('.mm-mo:not(.mo-gone):not(.mo-gone-down)')].pop() || log).appendChild(c); log.scrollTop = log.scrollHeight;
     c.querySelector('button[type=submit]').addEventListener('mousedown', e => e.preventDefault());
     c.querySelector('form').addEventListener('submit', async e => { e.preventDefault();
       const i = c.querySelector('input'), n = c.querySelector('.mm-save-n'), b = c.querySelector('button[type=submit]'), v = i.value.trim();
@@ -345,6 +439,7 @@
 
   async function send() {
     const ta = el.querySelector('textarea'), text = ta.value.trim(); if (!text || el.classList.contains('thinking')) return;
+    if (st.one) { st.note = st.hello = ''; if (st.view != null) { st.view = null; paint(); } }   // her hello and the time line belong to the moment she opened on
     stopMic(); opts3(null); ta.value = ''; grow(ta); ta.placeholder = mic.can ? 'Tap the mic and talk, or type' : 'Type here';
     bubble('u', text); st.msgs.push({ role: 'user', text }); st.answers.push(text); st.userTurns++; if (st.th) st.th.turns = st.userTurns; changed();
     el.querySelector('.mm-draft').hidden = true;
@@ -357,9 +452,10 @@
     }
     await new Promise(z => setTimeout(z, r ? 200 : 900));
     if (!el) return; dots.parentNode && dots.parentNode.removeChild(dots); el.classList.remove('thinking');
-    if (r) { say(r.say); if (r.draft && st.onUse) offer(r.draft); else opts3(r.options); saveCard(); return; }
+    if (r) { say(r.say, { ai: 1, opts: r.draft && st.onUse ? null : (r.options || null) }); if (r.draft && st.onUse) offer(r.draft); else opts3(r.options); saveCard(); return; }
     /* as a companion without the AI: she keeps listening, with gentle questions that go one layer down */
-    if (st.th) { const q = DEEP_NEXT[(st.th.turns - 1) % DEEP_NEXT.length]; say(q); saveCard(); return; }
+    if (st.th) { const prev = [...st.msgs].reverse().find(m => m.role === 'assistant'), nx = prev && prev.o && prev.nx;
+      say(nx || DEEP_NEXT[(st.th.turns - 1) % DEEP_NEXT.length], { ai: 1 }); saveCard(); return; }
     /* her written path: two questions, then their own lines to choose from */
     const n = st.answers.length;
     if (n <= 2 && NEXT[st.mode][n - 1]) { say(NEXT[st.mode][n - 1]); opts3(NEXT_OPTS[st.mode][n - 1]); return; }
@@ -395,7 +491,9 @@
      and with no minutes left the $5 offer; while she’s open her clock runs, and at zero the offer comes up in her place.
      open() opens the drawer with the place’s context; self() is “I’ll do it on my own” (only where there’s something to do). */
   function talk(o) {
-    if (o.timed) { const b = balance.get(); if (b.fresh || b.left <= 0) return gate({ key: o.key, go: () => talk(o), self: o.self }); }
+    if (o.timed) { const b = balance.get(); if (b.fresh || b.left <= 0) return gate({ key: o.key, go: () => talk(o), self: o.self });
+      /* already running: one short line says how much time is left */
+      if (!noteNext) noteNext = b.paid ? `You have ${minWords(b.left)} left with me.` : `You have ${minWords(b.left)} of free time left.`; }
     if (o.timed) setTimeout(() => clock.run('talk', { alive: isOpen,
       paint: left => { const m = el; if (!m) return; let ch = m.querySelector('.tk-clock'); if (!ch) { ch = document.createElement('span'); ch.className = 'tk-clock'; const top = m.querySelector('.mc-top'); top && top.appendChild(ch); }
         ch.textContent = mmss(left) + (balance.get().paid ? '' : ' free'); ch.classList.toggle('low', left < 30); },
@@ -406,7 +504,7 @@
   /* where the app keeps who’s signed in (for the free minutes that follow them) */
   const setup = o => { if (o.who) who = o.who; };
 
-  const MC = { config, esc, curly, mmss, post, ask, turn, balance, clock, pay, mic, gate, open, close, met, isOpen, talk, setup };
+  const MC = { minWords, config, esc, curly, mmss, post, ask, turn, balance, clock, pay, mic, gate, open, close, met, isOpen, talk, setup };
   window.MysticaCore = window.MC = MC;
   window.MysticaMoment = { open, close, met };   // the name the app has always used
 })();

@@ -262,3 +262,42 @@ html.mys-open body::after{content:'';position:fixed;inset:0;z-index:149;backgrou
 .tg-yes{display:flex;width:100%}
 .tg-self{color:rgba(254,241,248,.82)}
 @media (prefers-reduced-motion:reduce){.tg-face,.mm-look.thinking .mc-head b,.tk-clock.low{animation:none}}
+
+/* the companion drawer, one moment at a time: her current question; earlier moments slide away, a tap brings them back */
+.mm-look .mc-log{position:relative}
+.mm-look .mm-mo{display:flex;flex-direction:column;gap:14px;flex:none}
+.mm-look .mm-mo.mo-in{animation:moIn .55s cubic-bezier(.16,1,.3,1) both}
+.mm-look .mm-mo.mo-next{animation:moUp .5s cubic-bezier(.16,1,.3,1) .12s both}
+.mm-look .mm-mo.mo-back{animation:moDown .5s cubic-bezier(.16,1,.3,1) .12s both}
+.mm-look .mm-mo.mo-gone,.mm-look .mm-mo.mo-gone-down{position:absolute;left:18px;right:18px;pointer-events:none;animation:moGone .38s cubic-bezier(.5,0,.75,0) both}
+.mm-look .mm-mo.mo-gone-down{animation-name:moGoneDown}
+@keyframes moIn{from{opacity:0;transform:translateY(14px)}}
+@keyframes moUp{from{opacity:0;transform:translateY(34px)}}
+@keyframes moDown{from{opacity:0;transform:translateY(-34px)}}
+@keyframes moGone{to{opacity:0;transform:translateY(-40px) scale(.97)}}
+@keyframes moGoneDown{to{opacity:0;transform:translateY(40px) scale(.97)}}
+.mm-hist{flex:none;display:flex;justify-content:space-between;gap:10px;padding:8px 18px 0;position:relative;z-index:1}
+.mm-hist[hidden]{display:none}
+.mm-hist .mh-b{height:34px;padding:0 14px 0 28px;border-radius:99px;border:2px solid rgba(254,241,248,.5);background:rgba(18,15,43,.72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 15l6-6 6 6'/%3E%3C/svg%3E") 9px center/14px no-repeat;color:var(--ml-paper,#fef1f8);font:600 13.5px/1 var(--sans);box-shadow:2px 2px 0 var(--ml-ink,#0b0820)}
+.mm-hist .mh-b[hidden]{display:none}
+.mm-hist .mh-later{margin-left:auto;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
+.mm-now{flex:none;padding:2px 18px 12px}
+.mm-now[hidden]{display:none}
+.mm-now .btn{display:flex;width:100%;justify-content:center}
+.mm-look.past .mm-opts,.mm-look.past .mm-draft{display:none}
+.mm-look.past .mc-log .mm-mo{opacity:.92}
+
+/* she leaves the way she came: the drawer glides back down, her words soften first, and the dim behind fades out */
+.mm-moment.drawer.going{opacity:1;transition:transform .52s cubic-bezier(.55,0,.75,.2)}
+.mm-moment.going .mc-log,.mm-moment.going .mm-opts,.mm-moment.going .mm-hist,.mm-moment.going .mm-now{opacity:0;transform:translateY(12px);transition:opacity .28s ease,transform .32s ease}
+.mm-moment.going .mm-her{opacity:.55;transition:opacity .5s ease}
+html.mys-closing body::after{animation:mmDimOut .5s ease both}
+@keyframes mmDimOut{to{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .mm-moment.drawer,.mm-moment.drawer.going{transform:none!important;transition:opacity .3s ease}
+  .mm-moment.drawer.going{opacity:0}
+  .mm-look .mm-mo.mo-in,.mm-look .mm-mo.mo-next,.mm-look .mm-mo.mo-back{animation:moFade .25s ease both}
+  .mm-look .mm-mo.mo-gone,.mm-look .mm-mo.mo-gone-down{animation:moFadeOut .2s ease both}
+  @keyframes moFade{from{opacity:0}} @keyframes moFadeOut{to{opacity:0}}
+}
+.mm-look .mc-log p.tnote{align-self:flex-start;max-width:none;padding:7px 13px 6px;border-radius:99px;background:rgba(18,15,43,.82);border:2px solid var(--ml-gold);box-shadow:2px 2px 0 var(--ml-ink);color:var(--ml-paper);font:600 13.5px/1.2 var(--sans);text-wrap:balance}
