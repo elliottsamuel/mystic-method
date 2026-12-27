@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.86.4';
+const VERSION = 'v1.89.0';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -678,7 +678,7 @@ function currentView(c) {
       <button class="pt b" data-act="ab" data-id="${c.id}"><i>B</i><div><small>Where I’m going</small><p class="${b ? '' : 'empty'}">${b ? esc(b) : 'Tap to write where you’re going'}</p></div></button>
       <div class="mid"><span></span><em>the current between</em></div>
       <button class="pt a" data-act="ab" data-id="${c.id}"><i>A</i><div><small>Where I am</small><p class="${a ? '' : 'empty'}">${a ? esc(a) : 'Tap to write where you are'}</p></div></button>
-    </div>${facts ? `<div class="facts">${facts}</div>` : ''}
+    </div>${(c.them || '').trim() ? `<div class="cur-them"><small>Who it’s for</small><p>${esc(c.them)}</p></div>` : ''}${facts ? `<div class="facts">${facts}</div>` : ''}
     <h2 class="h2">Related links<button class="act" data-act="new-link" data-id="${c.id}">+ Add</button></h2>
     ${res.map(r => { const [kind, ic, web] = linkIcon(r.url);
       return `<div class="link"><a href="${esc(r.url)}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-decoration:none"><span class="ic${web ? ' web' : ''}">${ic}</span><span class="t"><b>${esc(r.title || kind)}</b><span>${esc(kind)} ↗</span></span></a><button class="more" data-act="link-more" data-id="${r.id}" aria-label="Link options">⋯</button></div>`; }).join('')}
@@ -1347,7 +1347,7 @@ function meFace() {
 }
 async function loadAvatar() {
   if (!client || !S.user) return;
-  try { const { data } = await client.from('profiles').select('avatar').eq('user_id', S.user.id).maybeSingle(); S.avatar = (data && data.avatar) || null; } catch (e) { S.avatar = null; }
+  try { const { data } = await client.from('profiles').select('avatar, role').eq('user_id', S.user.id).maybeSingle(); S.avatar = (data && data.avatar) || null; S.role = (data && data.role) || null; } catch (e) { S.avatar = null; }
   await paintMe();
 }
 async function paintMe() {
@@ -2480,6 +2480,13 @@ function openTalkNow() {
       const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, data: first ? { mm_first: { want: '', b: '', a: '', lake: '', old: one(first.old || ''), new: one(first.new || ''), circle: first.circle || 1 } } : {} } });
       return error ? { error: error.message } : { ok: true }; } });
 }
+/* Mystica as an assistant (assist.js): her badge, once on each page, and what she can do there. It reads and saves through
+   the app’s own helpers, so her changes are the same saves the app makes (and the same rows, under the same rules) */
+if (qs.has('demo') && qs.has('admin')) S.role = 'admin';
+window.MMApp = { S, VERSION, byId, head, snap, ranked, active, dropsOf, circle, cname, named, fiveOf, hlOf, patch, setHead, insert, render,
+  toast, track, talkKnown, one, nowIso, ymd, addDays, fmtDate, esc, STEPS, CIRC_SHORT, COL, VG_BUY,
+  client: () => client, isAdmin: () => S.role === 'admin', timed: () => (!!S.user && tour.hidden && S.role !== 'admin') || qs.has('gate'),
+  demo: () => qs.has('demo'), busy: () => !tour.hidden || !!$('.cflow') || !!$('.fiveflow') || !ov.hidden };
 /* signed in: bring their conversation with Mystica from their account */
 setInterval(() => { if (S.user) talkLoad(); }, 1500);
 
