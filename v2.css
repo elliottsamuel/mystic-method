@@ -1849,6 +1849,13 @@ html .tk-gate{z-index:140}
 .hl .hl-t.long{font-size:22px!important;line-height:1.24}
 .hl .hl-t.longer{font-size:18.5px!important;line-height:1.28}
 .hl.was .hl-t{font-style:italic;color:#f3dfb0}
+/* v1.86.3: dark strips beside the header on iPhone Safari. The fixed header carried its own drop-shadow filter (plus a clip-path
+   and a view-change name), and WebKit could draw that filtered layer narrower than the screen. The header itself now has no filter
+   and no clip-path: the shadow is its own soft layer underneath the paper, and anything spilling sideways is simply clipped. */
+#hdr,#hdr.solid{filter:none;clip-path:none;overflow-x:clip;isolation:isolate}
+#hdr::before{z-index:-1}
+#hdr::after{content:"";position:absolute;inset:5px 0 -5px;z-index:-2;pointer-events:none;opacity:.32;filter:blur(3.5px);
+  background:linear-gradient(#000,#000) top/100% calc(100% - 14px) no-repeat,url(img/torn-b.svg) bottom/480px 16px repeat-x}
 
 /* switching circles (v1.87): the leaving words sink into the lake as a layer of their own, the lake ripples in the new colour, the chosen circle gets a halo */
 #lakecap .cap-l{position:relative}
