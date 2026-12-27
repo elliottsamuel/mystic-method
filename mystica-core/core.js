@@ -346,7 +346,7 @@
     log.scrollTop = log.scrollHeight;
     const fresh = !th.msgs.length, moved = th.step !== stp.key;
     th.step = stp.key;
-    if (fresh) setTimeout(() => el && say(st.mode === 'talk' ? 'Hi, I’m Mystica.' : 'Hi, I’m Mystica. I’m right here the whole way. Go as deep as you like, about anything on any page.'), 450);
+    if (fresh && !st.met) setTimeout(() => el && say(st.mode === 'talk' ? 'Hi, I’m Mystica.' : 'Hi, I’m Mystica. I’m right here the whole way. Go as deep as you like, about anything on any page.'), 450);
     if (fresh || moved) setTimeout(() => { if (!el) return; if (!fresh) bubble('sep', stp.label || 'A new page'); say(stp.prompt || 'What’s coming up for you here?'); opts3(stp.opts); }, fresh ? 900 : 350);
     else setTimeout(() => el && opts3(stp.opts), 300);
     track('mystica_moment_begin', { mode: 'deep', step: stp.key, resumed: !fresh });
@@ -372,7 +372,7 @@
     const th = st.th, stp = st.step || {}, moved = th.step !== stp.key, tidied = tidy(th, stp.key);
     const ms = th.msgs, last = ms[ms.length - 1], never = !ms.some(m => m.role === 'user');
     const ask = !last || (last.role === 'user' ? moved : last.ai ? moved : false);
-    if (never && st.mode === 'talk') st.hello = 'Hi, I’m Mystica.';
+    if (never && st.mode === 'talk' && !st.met) st.hello = 'Hi, I’m Mystica.';   // met: she’s already introduced herself
     if (ask) ms.push({ role: 'assistant', text: stp.prompt || 'What’s on your mind?', o: stp.key, lb: stp.label || '', opts: stp.opts || null, nx: stp.next || '' });
     th.step = stp.key; if (ask || tidied) changed();
     paint('in');

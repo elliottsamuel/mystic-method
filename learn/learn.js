@@ -1865,7 +1865,9 @@ const STORY_ENDS = { welcome: ['Start from being', ''], app: ['Back to my lake',
 function storyEmbed() {
   document.documentElement.classList.add('embed-story');
   const end = (location.search.match(/[?&]end=([a-z-]+)/) || [])[1] || '', [label, note] = STORY_ENDS[end] || ['Close', ''];
-  const music = new Audio(STORY_MIX); music.volume = 0;
+  /* the app starts the story’s track inside the tap that opened this frame (phones allow sound only there): take that same element */
+  let music = null; try { music = parent !== window && parent.__mmStoryMusic; if (music) music._taken = true; } catch (e) { music = null; }
+  if (!music) music = new Audio(STORY_MIX); music.volume = 0;
   const go = autoplay => import('./story.js?v=46').then(m => {
     window.__story = m.openStory({ autoplay, music, gain: null, mixed: true,
       onBegin: () => toApp({ story: 'begin' }), onClose: () => toApp({ close: true }), onDone: () => note });

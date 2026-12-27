@@ -9,7 +9,7 @@
   const ICON = 'img/mystica-icon-132.webp', ICON_BIG = 'img/mystica-icon-288.webp';
   const PANELS = [
     { img: 'img/comic/hello.webp', say: 'Hi, I’m <b>Mystica.</b> Welcome to my&nbsp;app.', sub: 'I’m so glad you found your way&nbsp;here.', you: 'Hi, Mystica!' },
-    { img: 'img/kumara.webp', cap: 'Far, far from here…', say: 'This is <b>Kumara,</b> my home&nbsp;planet.', sub: 'On Kumara, everyone remembers who they really are. Would you like to hear its&nbsp;story?', you: 'Maybe later', story: true },
+    { img: 'img/kumara.webp', fade: 'img/kumara-story.webp', cap: 'Far, far from here…', say: 'This is <b>Kumara,</b> my home&nbsp;planet.', sub: 'On Kumara, everyone remembers who they really are. Would you like to hear its&nbsp;story?', you: 'Maybe later', story: true },
     { img: 'img/comic/ordinary.webp', say: 'Down here on Earth, it’s easy to&nbsp;forget.', sub: 'Busy days, other people’s plans, your light turned down to fit&nbsp;in.', you: 'That sounds familiar.' },
     { img: 'img/comic/you.webp', say: 'So I made this app to be a little piece of&nbsp;home.', sub: 'A place to become who you really are, and get done what you came here to do in the earth&nbsp;realm.', you: 'The earth realm?' },
     { img: 'img/comic/secret.webp', say: 'Between us, I don’t think you’re from around here <b>either.</b>', you: 'How did you know?' },
@@ -22,7 +22,7 @@
 
   function panel(i, dir) {
     const p = PANELS[i];
-    return `<div class="myi-art${dir < 0 ? ' back' : ''}"><img src="${p.img}" alt="" draggable="false"></div><i class="myi-dots" aria-hidden="true"></i>
+    return `<div class="myi-art${dir < 0 ? ' back' : ''}${p.fade ? ' fades' : ''}"><img src="${p.img}" alt="" draggable="false">${p.fade ? `<img class="myi-fade" src="${p.fade}" alt="" draggable="false">` : ''}</div><i class="myi-dots" aria-hidden="true"></i>
       <div class="myi-top"><span class="myi-n" aria-label="${i + 1} of ${PANELS.length}">${PANELS.map((_, k) => `<i class="${k < i ? 'on' : k === i ? 'now' : ''}"></i>`).join('')}</span></div>
       ${p.icon ? `<button type="button" class="myi-icon" data-myi="icon" aria-label="Mystica’s icon"><img src="${ICON_BIG}" alt="" width="132" height="132"><span class="myi-pop" aria-hidden="true">That’s me!</span></button>` : ''}
       <div class="myi-say" aria-live="polite">
@@ -34,15 +34,16 @@
   }
   function paint(dir) {
     if (!el) return; el.innerHTML = panel(at, dir || 1); el.dataset.at = at;
-    const nx = PANELS[at + 1]; if (nx) { const im = new Image(); im.src = nx.img; }   // the next picture is ready before they tap
+    const nx = PANELS[at + 1]; if (nx) [nx.img, nx.fade].filter(Boolean).forEach(u => { const im = new Image(); im.src = u; });   // the next picture is ready before they tap
     track('intro_step', { at });
   }
   function open(o) {
+    try { localStorage.setItem('mm-met-mystica', '1'); } catch (e) {}   // she’s introduced herself: she never says “Hi, I’m Mystica” again
     opts = o || {}; at = Math.max(0, Math.min(PANELS.length - 1, opts.at || 0));
     if (!el) { el = document.createElement('div'); el.className = 'myi'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Mystica’s welcome');
       document.body.appendChild(el); el.addEventListener('click', onClick); }
     el.classList.remove('leaving'); paint(1); requestAnimationFrame(() => el && el.classList.add('in'));
-    PANELS.forEach(p => { const im = new Image(); im.src = p.img; });
+    PANELS.forEach(p => [p.img, p.fade].filter(Boolean).forEach(u => { const im = new Image(); im.src = u; }));
   }
   function close(after) {
     const e = el; el = null; if (!e) return after && after();

@@ -28,10 +28,14 @@ function spot() {
   if (S.detail) { const c = A.byId(S.detail), el = app.querySelector('.abig'); return c && el ? { el, host: el, ctx: { kind: 'current', id: c.id, from: 'current' } } : null; }
   if (S.tab === 'lake') {
     if (app.querySelector('.c-empty')) return null;   // an empty circle already has her, inviting them in (tour guide)
-    /* beside the circle’s name, just above its words (the words fill the width, so a corner would cover them) */
-    const words = app.querySelector('#lakecap .hl, #lakecap .state'), el = words && app.querySelector('#lakecap .cap-k'), host = el && app.querySelector('#lakecap');
+    /* tied to the one thing that matters most here: their #1 goal, small, at the start of its label line; else the circle’s words */
+    const host = app.querySelector('#lakecap'), g = host && app.querySelector('#lakecap .g1-k');
+    if (g && S.circle) return { el: g, host, lead: true, ctx: { kind: 'circle', pos: S.circle } };
+    const words = app.querySelector('#lakecap .hl, #lakecap .state'), el = words && app.querySelector('#lakecap .cap-k');
     return el && host && S.circle ? { el, host, beside: true, ctx: { kind: 'circle', pos: S.circle } } : null;
   }
+  /* screens that organize many things (River, Today, Drops, Trees): she lives in the top bar’s Talk only (patterns/mystica-icon.md) */
+  if (['river', 'today', 'drops', 'ripples'].includes(S.tab)) return null;
   if (S.tab === 'river') {
     const top = A.ranked()[0], el = (top && app.querySelector(`.row[data-id="${top.id}"]`)) || app.querySelector('.row[data-act="open"]');
     return el ? { el, host: el.closest('.list') || el.parentElement, ctx: { kind: 'current', id: el.dataset.id, from: 'river' } } : null;
@@ -46,6 +50,8 @@ function spot() {
 let here = null;
 function place() {
   const sp = spot(), old = [...document.querySelectorAll('#app .mya')];
+  /* once per screen: when she’s tied to the focal element, the top bar’s Talk keeps its word but not her face */
+  document.documentElement.classList.toggle('mya-focal', !!sp || !!app.querySelector('.ce-talk'));
   if (!sp) { old.forEach(b => b.remove()); here = null; return; }
   let b = old.find(x => x.parentElement === sp.host && x._for === sp.el);
   old.forEach(x => x !== b && x.remove());
@@ -54,6 +60,9 @@ function place() {
   /* the top right corner of the thing she’s about, a little over its edge */
   const hr = sp.host.getBoundingClientRect(), r = sp.el.getBoundingClientRect();
   if (!r.width) return;
+  b.classList.toggle('sm', !!sp.lead);
+  if (sp.lead) { const rg = document.createRange(); rg.selectNodeContents(sp.el); const t = rg.getBoundingClientRect();
+    b.style.top = Math.round(t.top - hr.top + t.height / 2 - 17) + 'px'; b.style.left = Math.round(t.left - hr.left - 44) + 'px'; return; }
   if (sp.beside) { b.style.top = Math.round(r.top - hr.top + r.height / 2 - 21) + 'px'; b.style.left = Math.round(r.right - hr.left + 10) + 'px'; return; }
   b.style.top = Math.round(r.top - hr.top - 15) + 'px'; b.style.left = Math.round(r.right - hr.left - 38) + 'px';
 }
