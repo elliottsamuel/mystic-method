@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.146';
+const VERSION = '0.150';
 /* Mystica herself (the conversation engine, the shared balance of minutes, her clock, paying and the mic) lives in the
    shared core, /mystica-core/core.js, the same one the Mystic Method app uses. This page is her full builder flow and its look. */
 const MC = window.MysticaCore;
@@ -993,7 +993,7 @@ async function send(text, quiet) {
 /* ---------- after the $5: a thank-you from Mystic, then Mystica welcomes them (draft words for Mystic to change) ----------
    Shown once, right after a confirmed $5 checkout (remembered per checkout session). Full screen, plays on mute if the phone
    won’t autoplay with sound, with a tap for sound, a Skip, and a pink Continue at the end. Then her welcome line in the talk view. */
-const THX = { src: 'mystic-thanks.mp4', poster: 'mystic-thanks.jpg' };
+const THX = { src: 'mystic-thanks-2.mp4?v=149', poster: 'mystic-thanks-2.jpg?v=149' };   // 0.149: elegant subtitles (Fraunces Italic) and a natural colour grade; Mystica peeks into his selfie from behind his shoulder (her line is in the video). Bump ?v= when the file changes
 const thxDue = () => !!(S.thx && S.thxSeen !== S.thx && S.paid);
 /* her welcome: a playful nod to the human who built her, that works whether or not they saw the story at the start (or the video) */
 const WELC = {
@@ -1013,7 +1013,7 @@ function thanksVideo() {
   document.body.append(d);
   const v = d.querySelector('video'), snd = d.querySelector('.thx-snd'), end = d.querySelector('.thx-end'), bar = d.querySelector('.thx-bar b');
   const play = () => { v.muted = false; v.play().then(() => { snd.hidden = true; }).catch(() => { v.muted = true; v.play().catch(() => {}); snd.hidden = false; }); };
-  const unmute = () => { d.classList.remove('ended'); if (v.currentTime < 10) v.currentTime = 0; v.muted = false; snd.hidden = true; end.hidden = true; v.play().catch(() => {}); ev('thx_sound'); };
+  const unmute = () => { d.classList.remove('ended'); v.currentTime = 0; v.muted = false; snd.hidden = true; end.hidden = true; v.play().catch(() => {}); ev('thx_sound'); };
   const close = how => { S.thxSeen = S.thx; S.thxHow = how; S.welc = 1; keep(); ev('thx_' + how, { at: Math.round(v.currentTime) }); v.pause();
     d.classList.add('out'); setTimeout(() => { d.remove(); song.unhush(); render(); }, 450); };
   v.addEventListener('timeupdate', () => { if (v.duration) bar.style.width = (v.currentTime / v.duration * 100) + '%'; });
