@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.150';
+const VERSION = '0.151';
 /* Mystica herself (the conversation engine, the shared balance of minutes, her clock, paying and the mic) lives in the
    shared core, /mystica-core/core.js, the same one the Mystic Method app uses. This page is her full builder flow and its look. */
 const MC = window.MysticaCore;
@@ -957,6 +957,8 @@ function paid() {
     else { bub = S.stage === 'ways' ? 'Look at you, dreaming up ways. Keep that muscle strong. Want to keep going with me this year?' : 'Your strategy is saved and waiting for you. Want to keep going with me this year?';
       reps = rep('data-a="sheet-open"', 'Tell me about a year with you'); }
     if (end !== 'share' && end !== 'commit') extra = S.fbEnd ? '<p class="fb-ok">Thank you. That helps Mystic make me better.</p>' : `<div class="fb"><p>How helpful were these 25 minutes?</p><div class="fb-b"><button type="button" data-fb="end:very">Very</button><button type="button" data-fb="end:somewhat">Somewhat</button><button type="button" data-fb="end:not">Not really</button></div></div>`;
+  } else if (S.welc === 2 && !busy) {   // 0.151: then how this works, in plain words, before her first question
+    bub = WELC.how; reps = rep('data-a="welc-q"', 'Sounds good');
   } else if (S.welc && !busy) {   // her welcome, right after Mystic’s thank-you
     bub = S.thxHow === 'skip' ? WELC.skip : WELC.saw; reps = rep('data-a="welc-go"', 'Yes, let’s begin');
   } else if (last && !busy) {
@@ -966,11 +968,11 @@ function paid() {
   }
   app.innerHTML = top() + `<section class="rv talk"><div class="ix-say${out ? '' : ' ask'}">
       <p class="ix-cap">${cap}</p>
-      <p class="ix-bub" data-mouth=".52">${bub ? esc(curly(bub)) : `<span class="thinking"><i></i><i></i><i></i></span>`}</p>
+      <p class="ix-bub" data-mouth=".52">${bub ? esc(curly(bub)) : `<span class="thinking" role="status" aria-label="Mystica is typing"><i></i><i></i><i></i></span>`}</p>
       ${reps ? `<div class="tk-reps">${reps}</div>` : ''}
       ${!out ? `<div class="ask-row"><label class="field"><textarea rows="1" maxlength="800" placeholder="Or tell me in your own words" aria-label="Talk to Mystica"></textarea></label><button class="send" type="button" data-a="send" aria-label="Send">${ARROW}</button></div>` : ''}
       ${extra}
-      <div class="ix-you"><button class="ix-back" type="button" data-a="tosnap">${BACK}My snapshot</button>${S.vip && !S.vip.done && S.vip.later ? '<button class="ix-back vb" type="button" data-a="vip-resume">My welcome</button>' : ''}${out ? '' : '<button class="ix-back" type="button" data-a="pause-open">Pause and save</button>'}<span class="ver">${VERSION}</span></div>
+      <div class="ix-you">${welcBack() ? `<button class="ix-back" type="button" data-a="welc-back">${BACK}Back</button>` : `<button class="ix-back" type="button" data-a="tosnap">${BACK}My snapshot</button>`}${S.vip && !S.vip.done && S.vip.later ? '<button class="ix-back vb" type="button" data-a="vip-resume">My welcome</button>' : ''}${out ? '' : '<button class="ix-back" type="button" data-a="pause-open">Pause and save</button>'}<span class="ver">${VERSION}</span></div>
     </div></section>` + offerSheet() + keepSheet('report') + (out ? '' : keepSheet('pause'));
   app.querySelectorAll('.send,.ix-rep').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
   if (!out && !last && !busy && !S.welc && !thxDue()) send('I’m back. Let’s keep getting clear.', true);
@@ -997,8 +999,13 @@ const THX = { src: 'mystic-thanks-2.mp4?v=149', poster: 'mystic-thanks-2.jpg?v=1
 const thxDue = () => !!(S.thx && S.thxSeen !== S.thx && S.paid);
 /* her welcome: a playful nod to the human who built her, that works whether or not they saw the story at the start (or the video) */
 const WELC = {
+  /* 0.151: a gentle start, so nobody is dropped into a big question: how this works, then one easy question, scripted (no wait for her first line) */
+  how: 'Here’s how this works. I’ll ask you a few simple questions, one at a time, and there are no wrong answers. Then I’ll turn what you share into a picture of where you’re going, and how to get there.',
+  first: { say: 'Every map starts with a little dot that says “you are here.” So let’s start there: lately, how is life feeling for you?', opts: ['Full, maybe a little too full', 'Good, but something’s missing', 'Ready for something new'] },
   saw: 'Transmission received. That was Mystic, the human who built me. He says he gave me a heart before a brain, and I think he got the order right. You’re my mission now. Shall we start with where you’re going?',
   skip: 'Welcome aboard. Mystic, the human who built me, asked me to say thank you. He says he gave me a heart before a brain, and I think he got the order right. You’re my mission now. Shall we start with where you’re going?' };
+/* a way back through the gentle start: from how this works to her welcome, and from her first question to how this works */
+const welcBack = () => !busy && (S.welc === 2 || (S.chat.length === 2 && S.chat[1].first));
 const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.6 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
 const AGAIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg>';
 function thanksVideo() {
@@ -1155,7 +1162,9 @@ app.addEventListener('click', e => {
   const st = e.target.closest('[data-ask]'); if (st) return send(`Help me start “${st.dataset.ask}”.`);
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
   if (a === 'start') { S.at = 1; ev('start'); return render(); }
-  if (a === 'welc-go') { ev('welc_go'); return send('I’m ready. Let’s begin.', true); }
+  if (a === 'welc-go') { ev('welc_go'); S.welc = 2; return render(); }
+  if (a === 'welc-q') { ev('welc_q'); S.welc = 0; S.chat.push({ role: 'user', text: 'I’m ready. Let’s begin.' }, { role: 'assistant', text: WELC.first.say, first: 1 }); S.topts = WELC.first.opts.slice(); return render(); }
+  if (a === 'welc-back') { if (S.welc === 2) S.welc = 1; else { S.chat = []; S.topts = []; S.welc = 2; } return render(); }
   if (a === 'vip-go') { S.vip.at = 1; S.vip.later = false; ev('vip_start'); return render(); }
   if (a === 'vip-later') { S.vip.later = true; ev('vip_later'); keep(); return render(); }
   if (a === 'vip-resume') { S.vip.later = false; keep(); return render(); }
