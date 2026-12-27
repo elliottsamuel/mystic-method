@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.145';
+const VERSION = '0.146';
 /* Mystica herself (the conversation engine, the shared balance of minutes, her clock, paying and the mic) lives in the
    shared core, /mystica-core/core.js, the same one the Mystic Method app uses. This page is her full builder flow and its look. */
 const MC = window.MysticaCore;
@@ -1310,13 +1310,13 @@ else render();
     if (e.target.closest('.bm-go')) { ev('brand_go'); setTimeout(() => open(false), 200); return; }
     if (!m.hidden && !e.target.closest('.brandmenu')) open(false); });
 })();
-/* a secret: swipe down on the logo and a tiny version number slides out; swipe up, tap anywhere, or wait, and it tucks away */
+/* a secret: swipe down on the logo and a tiny version number slides out (and the browser is marked as Mystic’s); swipe up, tap anywhere, or wait, and it tucks away */
 (() => {
   const dr = document.createElement('div'); dr.className = 'secret'; dr.setAttribute('aria-hidden', 'true'); const STAGING = /\/stage\//.test(location.pathname) || location.hostname === 'localhost';   // the Start over button is only on staging
-  dr.innerHTML = `<span>v${VERSION}</span>${STAGING ? '<button class="sec-reset" type="button">Start over</button>' : ''}`; document.body.append(dr);
+  dr.innerHTML = `<span>v${VERSION}</span><span class="sec-me" hidden>Marked as you</span>${STAGING ? '<button class="sec-reset" type="button">Start over</button>' : ''}`; document.body.append(dr);
   if (STAGING) dr.querySelector('.sec-reset').addEventListener('click', () => { ev('restart'); try { song.stop(); } catch (_) {} try { localStorage.removeItem(KEY); } catch (_) {} location.reload(); });
   let y0 = null, x0 = 0, swiped = false, t = 0, onBrand = false;
-  const open = on => { const av = document.querySelector('.brand .lg-av')?.getBoundingClientRect(); if (on && av) { dr.style.left = (av.left + av.width / 2) + 'px'; dr.style.top = (av.bottom + 6) + 'px'; } dr.classList.toggle('on', on); dr.setAttribute('aria-hidden', String(!on)); clearTimeout(t); if (on) { ev('secret'); t = setTimeout(() => open(false), 6000); } };
+  const open = on => { const av = document.querySelector('.brand .lg-av')?.getBoundingClientRect(); if (on && av) { dr.style.left = (av.left + av.width / 2) + 'px'; dr.style.top = (av.bottom + 6) + 'px'; } dr.classList.toggle('on', on); dr.setAttribute('aria-hidden', String(!on)); clearTimeout(t); if (on) { try { localStorage.setItem('mm-me', '1'); } catch (_) {} dr.querySelector('.sec-me').hidden = !isMe(); ev('secret'); t = setTimeout(() => open(false), 6000); } };   // the swipe also marks this browser as Mystic’s (one swipe in Instagram’s browser); only ?me=0 unmarks
   document.addEventListener('pointerdown', e => { y0 = e.clientY; x0 = e.clientX; swiped = false; onBrand = !!e.target.closest('.brand');
     if (e.target.closest('.brand')) e.target.closest('.brand').addEventListener('dragstart', d => d.preventDefault(), { once: true }); }, true);
   document.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0, flat = Math.abs(e.clientX - x0) < 60;
