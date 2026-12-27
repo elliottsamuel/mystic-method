@@ -1355,3 +1355,11 @@ body.has-mini .yo-foot,body.has-mini .sv-foot{padding-bottom:calc(var(--safe-b) 
 .vr-b{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin-top:6px}.vr-b .btn.go{flex:none;height:56px}
 .vr-priv{height:46px;border:0;background:none;font:500 16px/1 var(--sans);color:var(--soft);text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(254,241,248,.35)}
 .thx [hidden]{display:none!important}
+
+/* she’s off screen (the story pages without her in the picture): her tail points out the right edge, flat on top, as if she’s telling it from just out of frame */
+.ix-say .ix-bub.off::after{left:auto!important;right:-35px!important;top:50%!important;bottom:auto!important;margin:-19px 0 0!important;width:40px!important;height:34px!important;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2034%22%3E%3Cpath%20d%3D%22M0%204%20L38%205%20L0%2030%20Z%22%20fill%3D%22%23fef1f8%22/%3E%3Cpath%20d%3D%22M4%204%20L38%205%20L4%2028%22%20fill%3D%22none%22%20stroke%3D%22%230b0820%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") no-repeat 0 0/100% 100%!important}
+.ix-say .ix-bub.off{max-width:calc(100% - 26px);margin-right:26px}
+/* the door question sits lower, off her face: shorter pink choices, closer to Back, Back closer to the bottom */
+.ix-say.door .ix-doors{gap:12px}
+.ix-say.door .ix-doors .ix-rep{padding:15px 22px 16px;min-height:48px}
+.ix-say.door .ix-you{margin-top:12px;margin-bottom:0}
