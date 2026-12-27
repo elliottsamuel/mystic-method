@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.148';
+const VERSION = '0.149';
 /* Mystica herself (the conversation engine, the shared balance of minutes, her clock, paying and the mic) lives in the
    shared core, /mystica-core/core.js, the same one the Mystic Method app uses. This page is her full builder flow and its look. */
 const MC = window.MysticaCore;
@@ -993,7 +993,7 @@ async function send(text, quiet) {
 /* ---------- after the $5: a thank-you from Mystic, then Mystica welcomes them (draft words for Mystic to change) ----------
    Shown once, right after a confirmed $5 checkout (remembered per checkout session). Full screen, plays on mute if the phone
    won’t autoplay with sound, with a tap for sound, a Skip, and a pink Continue at the end. Then her welcome line in the talk view. */
-const THX = { src: 'mystic-thanks-2.mp4?v=148', poster: 'mystic-thanks-2.jpg' };   // 0.148: Mystic in the field; Mystica peeks into his selfie from behind his shoulder (her line is in the video). Bump ?v= when the file changes
+const THX = { src: 'mystic-thanks-2.mp4?v=149', poster: 'mystic-thanks-2.jpg?v=149' };   // 0.149: elegant subtitles (Fraunces Italic) and a natural colour grade; Mystica peeks into his selfie from behind his shoulder (her line is in the video). Bump ?v= when the file changes
 const thxDue = () => !!(S.thx && S.thxSeen !== S.thx && S.paid);
 /* her welcome: a playful nod to the human who built her, that works whether or not they saw the story at the start (or the video) */
 const WELC = {
