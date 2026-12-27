@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.86.3';
+const VERSION = 'v1.86.4';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -460,12 +460,15 @@ const CIRC_INVITE = ['Who are you when you feel completely like yourself? Let me
   'Imagine your work lighting you up and reaching the people it’s for. Shall we find the words together?',
   'What would you love to leave behind? Let me help you see it.',
   'Why are you here? It’s a big question. We can take it gently, together.'];
+/* Mystica’s first question on an empty circle: one question in everyday words, three answers that fit it, then her next question */
 const CIRC_Q = [
-  ['A year from now, when you feel completely like yourself, what’s different?', ['I feel calm', 'I trust myself', 'I’m not sure yet']],
-  ['Who matters most to you, and what would you love between you a year from now?', ['More time together', 'Feeling truly close', 'I’m not sure yet']],
-  ['A year from now, what would you love your work to be doing in the world?', ['Reaching more people', 'Feeling like me', 'I’m not sure yet']],
-  ['What would you love to leave behind?', ['Something I made', 'How I loved people', 'I’m not sure yet']],
-  ['What feels like the reason you’re here?', ['To help people', 'To create', 'I’m not sure yet']]];
+  ['Picture yourself a year from now, feeling great. What’s different?', ['I feel calm', 'I trust myself', 'I’m not sure yet'], 'What would a normal day look like then?'],
+  ['Who matters most to you right now?', ['My partner', 'My kids', 'A close friend'], 'What would you love with them this year?'],
+  ['What kind of work would you love to be doing?', ['Helping people', 'Making things', 'I’m not sure yet'], 'Who would you love that work to help?'],
+  ['What would you love people to remember about you?', ['How I loved them', 'Something I made', 'I’m not sure yet'], 'Who would you most love to remember that?'],
+  ['What do you feel you’re here to do?', ['Help people', 'Create something', 'I’m not sure yet'], 'When do you feel that the most?']];
+/* the circles in everyday words, as she’d say them in a question */
+const CIRC_IN = ['in your own life', 'with the people you love', 'in your work', 'in what you’ll leave behind', 'with your sense of purpose'];
 const emptyCirc = sel => sel === 1 ? oneEmpty() : `<div class="c-empty" style="--c:${COL[sel]}"><div class="ce-say"><img class="ce-face" src="img/mystica-face.webp" alt="Mystica" width="64" height="64"><p>${CIRC_INVITE[sel - 1]}</p></div>
   <button class="ce-talk tk-color" type="button" data-act="talk-circle" data-pos="${sel}">${TK_STAR}<span>Let’s talk it through</span></button>
   <button class="ce-self" type="button" data-act="cflow" data-pos="${sel}">I’ll do it on my own</button></div>`;
@@ -703,14 +706,14 @@ const CF_WHY = [['More time with my family', 'More time with my family.'], ['Fre
 const CF_WHY_Q = ['Why do you want that?', 'And what would that make possible?', 'And what would that open up for the people you love?'];
 /* what Mystica brings to each page when they go deeper: her question, three answers to tap, and the form her words take there */
 const CF_DEEP = [null,
-  { key: 'old', f: 'old', label: 'Who you’ve been', prompt: 'What was the old you carrying?', opts: ['I was carrying a lot', 'I was just getting by', 'I didn’t know another way'], form: 'past tense, starting with “I used to”' },
-  { key: 'want', f: 'want', label: 'What you want', prompt: 'What would this mean to you, deep down?', opts: ['I’d finally feel free', 'I’d know I’m enough', 'I could breathe again'], form: 'starting with “I want”' },
-  { key: 'why', f: 'why', label: 'Why it matters', prompt: 'When did you first want this?', opts: ['When I was a kid', 'After something hard', 'I’ve always wanted it'], form: 'one short reason, in their words' },
-  { key: 'scene', f: 'scene', label: 'Step into it', prompt: 'Step into it. What do you see?', opts: ['I can hear them laughing', 'I feel calm', 'I feel proud of myself'], form: 'present tense, a moment that’s already happening' },
-  { key: 'new', f: 'new', label: 'Who you are now', prompt: 'How does it feel to be you, there?', opts: ['Light', 'Strong', 'Like myself, finally'], form: 'present tense, starting with “I am” or “I’m”' },
-  { key: 'block', f: 'truth', label: 'What’s in the way', prompt: 'Where did that voice come from? We can go gently.', opts: ['Yes, gently', 'Maybe from my childhood', 'Not today'], form: 'what the them who already has it would say to that voice' },
-  { key: 'step', f: 'step', label: 'One step', prompt: 'What would make this step easy?', opts: ['Doing it with someone', 'Starting small', 'Making it fun'], form: 'one small action this week' },
-  { key: 'reveal', f: '', label: 'Who you’re becoming', prompt: 'Looking at it all, what do you notice?', opts: ['I’ve come a long way', 'I’m stronger than I knew', 'I’m ready'], form: '' }];
+  { key: 'old', f: 'old', label: 'Who you’ve been', prompt: 'Before now, what were you carrying that felt heavy?', opts: ['Too much, honestly', 'Everyone else’s needs', 'A lot of worry'], form: 'past tense, starting with “I used to”' },
+  { key: 'want', f: 'want', label: 'What you want', prompt: 'If you had this, what would it mean to you?', opts: ['I’d finally feel free', 'I’d know I’m enough', 'I could breathe again'], form: 'starting with “I want”' },
+  { key: 'why', f: 'why', label: 'Why it matters', prompt: 'When did you first start wanting this?', opts: ['When I was a kid', 'After something hard', 'I’ve always wanted it'], form: 'one short reason, in their words' },
+  { key: 'scene', f: 'scene', label: 'Step into it', prompt: 'Picture it already happening. What do you see?', opts: ['People I love, laughing', 'Me, feeling calm', 'Me, proud of myself'], form: 'present tense, a moment that’s already happening' },
+  { key: 'new', f: 'new', label: 'Who you are now', prompt: 'Picture yourself there. How does it feel?', opts: ['Light', 'Strong', 'Like myself, finally'], form: 'present tense, starting with “I am” or “I’m”' },
+  { key: 'block', f: 'truth', label: 'What’s in the way', prompt: 'Do you know where that doubt comes from?', opts: ['Maybe my childhood', 'I’m not sure', 'I’d rather not today'], form: 'what the them who already has it would say to that voice' },
+  { key: 'step', f: 'step', label: 'One step', prompt: 'What would make this first step easier?', opts: ['Doing it with someone', 'Starting small', 'Making it fun'], form: 'one small action this week' },
+  { key: 'reveal', f: '', label: 'Who you’re becoming', prompt: 'Looking at all of it, what do you notice?', opts: ['I’ve come a long way', 'I’m stronger than I knew', 'I’m ready'], form: '' }];
 const CF_BLOCK = ['I don’t deserve it', 'Wanting this is selfish', 'I’ll be too much', 'It isn’t safe to have it', 'I have to earn it first', 'It’s too late for me'];
 function circleFlow(pos) {
   if (!pos || $('.cflow')) return;
@@ -773,8 +776,8 @@ function circleFlow(pos) {
   const close = () => { box.classList.add('out'); document.documentElement.classList.remove('locked'); nav.hidden = false; fab.hidden = S.tab === 'lake' && !S.detail; setTimeout(() => box.remove(), 600); };
   requestAnimationFrame(() => box.classList.add('in'));
   box.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') grow(e.target); });
-  box._talk = () => { const stp = CF_DEEP[at] || { key: 'intro', label: 'Getting started', prompt: `What made you want to start with ${CIRC_SHORT[pos - 1].toLowerCase()}?`, opts: ['It’s where I feel stuck', 'It’s what I care about most', 'I’m just curious'] };
-    return { key: `cf${pos}-${stp.key}`, label: stp.label, prompt: stp.prompt, opts: stp.opts, form: stp.f ? stp.form : '',
+  box._talk = () => { const stp = CF_DEEP[at] || { key: 'intro', label: 'Getting started', prompt: `What made you start with “${CIRC_SHORT[pos - 1]}”?`, opts: ['It’s where I feel stuck', 'It matters most to me', 'I’m just curious'] };
+    return { key: `cf${pos}-${stp.key}`, label: stp.label, prompt: stp.prompt, opts: stp.opts, next: stp.next || '', form: stp.f ? stp.form : '',
       screen: `a guided journey for the circle about ${CIRC_SHORT[pos - 1].toLowerCase()}, on the step “${stp.label}”, which asks: “${$('.slide.on h1', box) ? $('.slide.on h1', box).textContent : ''}”.`,
       answers: { 'who they’ve been': val('old'), 'what they want': val('want'), 'why it matters': whys.concat(val('why') ? [val('why')] : []), 'the moment lived as if it’s done': val('scene'),
         'who they are, living it': val('new'), 'what doesn’t believe it yet': blocks, 'what they know now': val('truth'), 'their first step': val('step') },
@@ -958,7 +961,7 @@ function fiveFlow({ talk = false } = {}) {
     const am = parts.slice(1).join(' ').replace(/^(and )?(now|today),?\s+/i, '').trim();
     return { was: parts[0].trim(), am: am ? am.charAt(0).toUpperCase() + am.slice(1) : '' }; };
   box._talk = () => { read(); const done = pairs.filter(full);
-    return { key: 'five', label: 'Who you were, who you are', prompt: 'Think of one way you’ve changed. Who were you, before?', opts: ['I put everyone else first', 'I was always rushing', 'I hid who I really was'],
+    return { key: 'five', label: 'Who you were, who you are', prompt: 'What’s one way you’ve changed?', opts: ['I’m kinder to myself', 'I speak up more', 'I slow down more'], next: 'And who were you before that change?',
       form: 'one pair as two short sentences: first who they were (“I was…” or “I used to…”), then who they are now, true today, in the present tense (“Now I’m…”). Not who they’re becoming',
       screen: `a guided step in the circle about themselves, where they name five ways they’ve grown: for each, who they were and who they are now, as it’s true today. They have ${done.length} of 5 so far. Ask about one change at a time, and when they’ve described one, offer it back as a pair.`,
       answers: Object.fromEntries(pairs.map((p, k) => [`pair ${k + 1}`, full(p) ? `${p.was} → ${p.am}` : ''])),
@@ -2399,6 +2402,9 @@ function talkKeep(th) {
 /* signed in: the longer of the two conversations wins, so nothing is lost moving between phones */
 async function talkLoad() {
   if (!S.user || !client || talkRemote === S.user.id) return; talkRemote = S.user.id;
+  /* an admin reset (Meadow admin) starts her fresh on this phone too: her free minutes are offered again, the conversation starts over */
+  if (window.MysticaCore && MysticaCore.balance.sync) await MysticaCore.balance.sync(() => {
+    Object.assign(TALK, { msgs: [], turns: 0, step: null, saveAsked: false }); try { localStorage.removeItem(TALK_KEY); } catch (e) {} track('talk_reset', {}); });
   try { const { data } = await client.from('mystica_threads').select('msgs').eq('user_id', S.user.id).maybeSingle();
     const far = (data && Array.isArray(data.msgs)) ? data.msgs : [];
     if (far.length > (TALK.msgs || []).length) { TALK.msgs = far; TALK.turns = far.filter(m => m.role === 'user').length; TALK.saveAsked = true; talkKeep(TALK); }
@@ -2430,28 +2436,28 @@ function talkScreen() {
   if (!tour.hidden) {
     const sl = $('.slide.on', tour), h = sl && $('h1', sl) ? $('h1', sl).textContent.trim() : '';
     const T = {
-      0: { key: 't-feel', label: 'How you feel', screen: 'the first screen of the welcome, asking how they feel right now, with feelings to tap.', prompt: 'How’s today been, really?', opts: ['It’s been a hard day', 'Honestly, I’m doing okay', 'I’m not sure how I feel'] },
-      1: { key: 't-work', label: 'What’s working', screen: 'a screen asking what’s working in their life right now, even a little (themselves, the people they love, something they’re creating, making a difference, their purpose).', prompt: 'What’s one thing going okay right now?', opts: ['Someone who’s there for me', 'I haven’t given up', 'Honestly, not much'] },
-      2: { key: 't-circles', label: 'Your circles', screen: 'a screen showing their life in 5 circles (me, my relationships, my work in the world, what I leave behind, why I’m here), where they can add a goal to any circle.', prompt: 'What would you love to grow this year?', opts: ['Feeling like myself again', 'Closer with someone I love', 'Work that feels like me'] },
-      3: { key: 't-five', label: 'The 5 circles', screen: 'a screen explaining that the app helps them grow a vision for all 5 circles of their life together.', prompt: 'Which part of life needs you most?', opts: ['Me, honestly', 'The people I love', 'My work'] },
-      4: { key: 't-old', label: 'Who you’ve been', screen: 'a screen asking who they’ve been: how the old them showed up.', form: 'past tense, starting with “I used to”', fill: fill('old'), prompt: 'What was the old you carrying?', opts: ['More than anyone knew', 'Everyone else’s needs', 'A lot of fear'] },
-      5: { key: 't-new', label: 'Who you’re becoming', screen: 'a screen asking who they’re becoming, said as if it’s already true.', form: 'present tense, as if it’s already true, starting with “I’m”', fill: fill('new'), prompt: 'Picture it true. What feels different?', opts: ['I feel lighter', 'I trust myself', 'I like who I am'] },
-      6: { key: 't-reveal', label: 'Who you’re becoming', screen: 'a screen showing who they’ve been beside who they’re becoming, in their own words.', prompt: 'Side by side, what do you notice?', opts: ['I’ve come further than I thought', 'It feels possible', 'It feels far away'] },
+      0: { key: 't-feel', label: 'How you feel', screen: 'the first screen of the welcome, asking how they feel right now, with feelings to tap.', prompt: 'How are you feeling today, honestly?', opts: ['Pretty hard', 'Okay, actually', 'I’m not sure'] },
+      1: { key: 't-work', label: 'What’s working', screen: 'a screen asking what’s working in their life right now, even a little (themselves, the people they love, something they’re creating, making a difference, their purpose).', prompt: 'What’s one thing going okay for you right now?', opts: ['Someone who’s there for me', 'I haven’t given up', 'Honestly, not much'] },
+      2: { key: 't-circles', label: 'Your circles', screen: 'a screen showing their life in 5 circles (me, my relationships, my work in the world, what I leave behind, why I’m here), where they can add a goal to any circle.', prompt: 'What would you love more of this year?', opts: ['Feeling like myself again', 'Closeness with someone I love', 'Work that feels like me'] },
+      3: { key: 't-five', label: 'The 5 circles', screen: 'a screen explaining that the app helps them grow a vision for all 5 circles of their life together.', prompt: 'Which part of your life needs the most care?', opts: ['Me, honestly', 'The people I love', 'My work'] },
+      4: { key: 't-old', label: 'Who you’ve been', screen: 'a screen asking who they’ve been: how the old them showed up.', form: 'past tense, starting with “I used to”', fill: fill('old'), prompt: 'Before now, what were you carrying that felt heavy?', opts: ['More than anyone knew', 'Everyone else’s needs', 'A lot of fear'] },
+      5: { key: 't-new', label: 'Who you’re becoming', screen: 'a screen asking who they’re becoming, said as if it’s already true.', form: 'present tense, as if it’s already true, starting with “I’m”', fill: fill('new'), prompt: 'Picture the new you. What feels different?', opts: ['I feel lighter', 'I trust myself', 'I like who I am'] },
+      6: { key: 't-reveal', label: 'Who you’re becoming', screen: 'a screen showing who they’ve been beside who they’re becoming, in their own words.', prompt: 'Seeing them side by side, what do you notice?', opts: ['I’ve come further than I thought', 'It feels possible', 'It feels far away'] },
     }[tourAt];
     return T || { key: 't-save', label: 'Saving your words', screen: 'a screen where they can save what they wrote and sign in with just their email.', prompt: 'How are you feeling about all this?', opts: ['Proud of myself', 'A little exposed', 'Excited'] };
   }
   const c = S.circle ? circle(S.circle) : null, n = c ? CIRC_SHORT[c.position - 1].toLowerCase() : '';
   if (S.tab === 'lake' && c && !named(c.position)) return { key: 'a-empty' + c.position, label: cname(c.position),
-    screen: `their lake, on the circle about ${n}, which they haven’t put into words yet. Help them find who they are becoming ${CIRC_ASK[c.position - 1]}, then offer it back as one sentence they can keep.`,
-    form: 'present tense, as if it’s already true, starting with “I’m”', prompt: CIRC_Q[c.position - 1][0], opts: CIRC_Q[c.position - 1][1],
+    screen: `their lake, on the circle about ${n}, which they haven’t put into words yet. Help them find who they are becoming ${CIRC_ASK[c.position - 1]}, then offer it back as one sentence they can keep. Your first question here was “${CIRC_Q[c.position - 1][0]}”; once they answer it, your next question is simply “${CIRC_Q[c.position - 1][2]}” (in your own words, about what they said).`,
+    form: 'present tense, as if it’s already true, starting with “I’m”', prompt: CIRC_Q[c.position - 1][0], opts: CIRC_Q[c.position - 1][1], next: CIRC_Q[c.position - 1][2],
     fill: async text => { try { await patch('circles', c, { vision_lake: one(text), updated_at: nowIso() }); if (S.tab === 'lake') crossfade($('#lakecap'), `<div class="cap-l">${capHtml()}</div>`); toast('Saved to ' + cname(c.position) + '.'); } catch (e) { console.error(e); toast('Couldn’t save that. Try again in a moment.'); } } };
   return {
-    lake: { key: 'a-lake' + (S.circle || ''), label: c ? cname(c.position) : 'Your lake', screen: c ? `their lake, looking at the circle about ${n}: who they’ve been and who they’re becoming there.` : 'their lake: the 5 circles of their life.', prompt: c ? `What’s working in ${n} right now, even a little?` : 'What’s working in your life right now, even a little?', opts: ['More than I give it credit for', 'Not much, honestly', 'One small thing'] },
-    river: { key: 'a-river', label: 'Your river', screen: 'their river: the things they’re working toward, from where they are to where they want to be.', prompt: 'Which of these matters most right now?', opts: ['The one I keep putting off', 'The one that excites me', 'I’m not sure anymore'] },
-    today: { key: 'a-today', label: 'Today', screen: 'their today screen: what they’re focusing on today.', prompt: 'What would make today good?', opts: ['Getting one thing done', 'Feeling calm', 'Being kind to myself'] },
-    drops: { key: 'a-drops', label: 'Your drops', screen: 'their drops: small next steps toward what they want.', prompt: 'What small step feels good?', opts: ['Something easy', 'The one I’ve been avoiding', 'I don’t know where to start'] },
-    ripples: { key: 'a-trees', label: 'Your trees', screen: 'their trees: what’s growing from what they’ve done.', prompt: 'What are you proud of lately?', opts: ['That I kept going', 'Something small', 'It’s hard to say'] },
-  }[S.tab] || { key: 'a-app', label: 'The Mystic Method', screen: 'the Mystic Method app.', prompt: 'What’s on your mind?', opts: ['How I’m feeling', 'Something I want', 'Something that’s hard'] };
+    lake: { key: 'a-lake' + (S.circle || ''), label: c ? cname(c.position) : 'Your lake', screen: c ? `their lake, looking at the circle about ${n}: who they’ve been and who they’re becoming there.` : 'their lake: the 5 circles of their life.', prompt: c ? `What’s going well ${CIRC_IN[c.position - 1]} right now?` : 'What’s going well in your life right now?', opts: ['A few things, actually', 'Not much, honestly', 'One small thing'] },
+    river: { key: 'a-river', label: 'Your river', screen: 'their river: the things they’re working toward, from where they are to where they want to be.', prompt: 'Which one of these matters most to you right now?', opts: ['The one I keep putting off', 'The one that excites me', 'I’m not sure anymore'] },
+    today: { key: 'a-today', label: 'Today', screen: 'their today screen: what they’re focusing on today.', prompt: 'What would make today a good day?', opts: ['Getting one thing done', 'Feeling calm', 'Being kind to myself'] },
+    drops: { key: 'a-drops', label: 'Your drops', screen: 'their drops: small next steps toward what they want.', prompt: 'What’s one small step you could take today?', opts: ['Something easy', 'The one I’ve been avoiding', 'I don’t know where to start'] },
+    ripples: { key: 'a-trees', label: 'Your trees', screen: 'their trees: what’s growing from what they’ve done.', prompt: 'What’s something you’re proud of lately?', opts: ['That I kept going', 'Something small', 'It’s hard to say'] },
+  }[S.tab] || { key: 'a-app', label: 'The Mystic Method', screen: 'the Mystic Method app.', prompt: 'What’s on your mind right now?', opts: ['How I’m feeling', 'Something I want', 'Something that’s hard'] };
 }
 /* her minutes, the free-minutes offer, $5 for 25 and her clock all live in the shared Mystica core (mystica-core/core.js):
    the same balance as the builder page. Here the app passes only who’s signed in, the screen, and what “on my own” does. */
