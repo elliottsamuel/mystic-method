@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.212';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.213';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
 const EMBED = (location.search.match(/[?&]embed=(feedback|avatar|story)\b/) || [])[1] || null;
@@ -122,14 +122,25 @@ let store = DEMO ? (() => {
     async owns() { const d = get(); return new Set(member ? [] : (d.owns || ['mystic-method'])); },
     async progress(p) { return (get().progress || {})[p] || {}; },
     async saveProgress(p, st) { const d = get(); d.progress = d.progress || {}; d.progress[p] = st; put(d); },
-    async people() { const d = get(), o = d.owns || ['mystic-method'];
-      return [{ user_id: 'demo', email: 'you@example.com', role: 'admin', created_at: new Date().toISOString(), products: o },
-              { user_id: 'demo2', email: 'friend@example.com', role: 'member', created_at: new Date().toISOString(), products: d.friend || [] }]; },
+    async people() { const d = get(), o = d.owns || ['mystic-method'], gone = d.gone || [], day = n => new Date(Date.now() - n * 864e5).toISOString();
+      return [{ user_id: 'demo', email: 'you@example.com', role: 'admin', created_at: day(6), products: o },
+              { user_id: 'demo2', email: 'friend@example.com', role: 'member', created_at: day(4), products: d.friend || [] },
+              { user_id: 'demo3', email: 'new@example.com', role: 'member', created_at: day(1), products: [] }].filter(p => !gone.includes(p.user_id)); },
+    /* sample engagement: you use everything; a friend came from Instagram and is on Day 1; someone new hasn’t signed in */
+    async engagement() { const day = n => new Date(Date.now() - n * 864e5).toISOString(), z = { from_kum: false, from_app: false, source: null, align_intro: false, align_days: 0, align_want: false, course_started: false, course_days: 0, course_finished: false, goals: 0, app_steps: 0, app_done: 0, app_other: 0, app_last: null, mystica_msgs: 0, voice_seconds: 0, voice_calls: 0, vip_goals: false, vip_shared: false, notes_sent: 0, updates: true };
+      return [{ ...z, user_id: 'demo', joined: day(6), confirmed: true, last_active: day(0), days_seen: 5, source: 'direct', align_intro: true, align_days: 1, align_want: true, course_started: true, course_days: 2, goals: 4, app_steps: 20, app_done: 2, app_other: 9, app_last: day(0), mystica_msgs: 14 },
+        { ...z, user_id: 'demo2', joined: day(4), confirmed: true, last_active: day(2), days_seen: 2, source: 'instagram', from_kum: true, align_intro: true, align_days: 1, align_want: true, goals: 1, voice_seconds: 436, vip_goals: true, vip_shared: true, notes_sent: 1 },
+        { ...z, user_id: 'demo3', joined: day(1), confirmed: false, last_active: day(1), days_seen: 0, source: 'tiktok' }]; },
+    async giveMinutes(uid, minutes) { const d = get(), l = await this.mystica(), r = l.find(x => x.user_id === uid);
+      const free = r.app_free_left > 0 ? r.app_free_left : 0; if (free) r.app_free_left = 0;   // as the database does: the app’s free minutes left fold into the gift
+      r.build_rows = r.build_rows || 1; r.build_left = Math.max(0, r.build_left || 0) + minutes * 60 + free; r.build_cap = (r.build_cap || 0) + minutes * 60; d.mys = l; put(d); },
+    async deleteUser(uid) { if (uid === 'demo') throw new Error('You can’t delete your own account here.'); const d = get(); d.gone = [...(d.gone || []), uid]; put(d); },
     async grant(uid, p, on) { const d = get(), k = uid === 'demo' ? 'owns' : 'friend'; const s = new Set(d[k] || (k === 'owns' ? ['mystic-method'] : [])); on ? s.add(p) : s.delete(p); d[k] = [...s]; put(d); },
     async setRole() {},
     async mystica() { const d = get(); return d.mys || [   // sample: you have a strategy and took the app’s free minutes; a friend paid for a session
       { user_id: 'demo', app_free_left: 172, build_rows: 1, build_won: true, build_left: 0, build_cap: 180, paid_checkouts: 0, paid_sessions: 0, year_paid: false, has_strategy: true, last_seen: new Date().toISOString() },
-      { user_id: 'demo2', app_free_left: null, build_rows: 1, build_won: true, build_left: 1064, build_cap: 1500, paid_checkouts: 1, paid_sessions: 1, year_paid: false, has_strategy: false, last_seen: new Date().toISOString() }]; },
+      { user_id: 'demo2', app_free_left: null, build_rows: 1, build_won: true, build_left: 1064, build_cap: 1500, paid_checkouts: 1, paid_sessions: 1, year_paid: false, has_strategy: false, last_seen: new Date().toISOString() },
+      { user_id: 'demo3', app_free_left: null, build_rows: 0, build_won: false, build_left: null, build_cap: null, paid_checkouts: 0, paid_sessions: 0, year_paid: false, has_strategy: false, last_seen: null }]; },
     async mysticaReset(uid, trial, minutes) { const d = get(), l = await this.mystica(), r = l.find(x => x.user_id === uid);
       if (trial) { r.app_free_left = null; if (!r.paid_checkouts) { r.build_won = false; r.build_left = 0; r.build_cap = 0; } }
       if (minutes) { if (r.app_free_left != null) r.app_free_left = 0; if (r.build_rows) r.build_left = 0; }
@@ -164,6 +175,10 @@ let store = DEMO ? (() => {
   /* what each person has with Mystica, and a reset: admins only, checked in the database (supabase/030_admin_mystica.sql) */
   async mystica() { const { data, error } = await client.rpc('admin_mystica'); if (error) throw error; return data || []; },
   async mysticaReset(uid, trial, minutes) { const { error } = await client.rpc('admin_mystica_reset', { target: uid, trial, minutes }); if (error) throw error; },
+  /* how each person is engaging (counts and dates only), minutes with Mystica, and deleting an account (supabase/031_admin_people.sql) */
+  async engagement() { const { data, error } = await client.rpc('admin_people'); if (error) throw error; return data || []; },
+  async giveMinutes(uid, minutes) { const { error } = await client.rpc('admin_give_minutes', { target: uid, minutes }); if (error) throw error; },
+  async deleteUser(uid, withMystica) { const { error } = await client.rpc('admin_delete_user', { target: uid, with_mystica: !!withMystica }); if (error) throw error; },
   async setRole(uid, role) { const { error } = await client.from('profiles').update({ role }).eq('user_id', uid); if (error) throw error; },
   async avatar() { const { data } = await client.from('profiles').select('avatar').eq('user_id', S.user.id).maybeSingle(); return data?.avatar || null; },
   async setAvatar(a) { const { error } = await client.rpc('set_avatar', { a }); if (error) throw error; },
@@ -1140,66 +1155,146 @@ function story() {
 }
 
 /* ---------- admin: who has what ----------
-   Each person is a small card: who they are, when they joined, and badges for what they have. Tap it to open the rest:
-   their programs (switch on and off), what they have with Mystica (from their account), and a reset for Mystica. */
-const mmssOr = (s, none) => s == null ? none : s <= 0 ? 'None left' : mmss(s) + ' left';
+   Each person is a small card: who they are, one line on how they’re engaging, and badges for what they have. Tap it to open
+   the rest: how they’re engaging (counts and dates only), their programs, Mystica in plain words with three actions, and, for
+   anyone but you and other admins, Delete account. Draft words for Mystic to change. */
 const joined = d => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-/* Mystica, in a few words, for the closed card */
-function mysBadge(m) { if (!m) return '';
-  const left = Math.max(m.build_left || 0, m.app_free_left || 0);
-  const t = m.paid_sessions || m.year_paid ? (m.year_paid ? 'Mystica · Year' : `Mystica · Paid${m.paid_sessions > 1 ? ' ×' + m.paid_sessions : ''}`)
-    : m.build_won || m.app_free_left != null ? 'Mystica · Trial used' : '';
-  return t ? `<span class="pbadge mys">${t}${left > 0 ? ` · ${Math.round(left / 60)} min` : ''}</span>` : ''; }
-function mysPanel(p, m) {
-  if (S.mysErr) return `<div class="pm"><h4>Mystica</h4><p class="pm-note">Couldn’t load this just now. ${esc(S.mysErr)}</p></div>`;
-  if (!m) return `<div class="pm"><h4>Mystica</h4><p class="pm-note">Loading…</p></div>`;
-  if (S.mysReset === p.user_id) return mysReset(p, m);
+const shortDay = d => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+/* “today”, “yesterday”, “3 days ago”, “2 weeks ago”, then the date */
+function ago(d) { if (!d) return ''; const t = new Date(d), n = new Date(), day = x => Math.floor((x - new Date(x).getTimezoneOffset() * 6e4) / 864e5);
+  const k = day(n) - day(t); return k <= 0 ? 'today' : k === 1 ? 'yesterday' : k < 14 ? `${k} days ago` : k < 60 ? `${Math.floor(k / 7)} weeks ago` : 'on ' + joined(d); }
+const mins = s => { const m = Math.round((s || 0) / 60); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${m} min`; };
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const SRC = { instagram: 'Instagram', tiktok: 'TikTok', threads: 'Threads', facebook: 'Facebook', youtube: 'YouTube', direct: '', kit: 'an email' };
+const srcName = s => { if (!s) return ''; const k = String(s).toLowerCase(); return k in SRC ? SRC[k] : String(s).replace(/^www\./, ''); };
+/* where they came in, in a few words (only from what the sign-up or her page recorded) */
+function cameFrom(e) { const s = srcName(e.source);
+  return e.from_kum ? 'through Kūm' : e.from_app ? 'through the Mystic Method app' : s ? 'from ' + s : ''; }
+
+/* one line for the closed card: how recently, and the few things that say most about how far they’ve come */
+function engLine(p, e) {
+  if (!e) return `<span>Joined ${joined(p.created_at)}</span>`;
+  const bits = [!e.confirmed && !e.days_seen ? 'Hasn’t signed in yet' : e.last_active ? 'Active ' + ago(e.last_active) : 'Joined ' + shortDay(p.created_at)];
+  if (e.course_finished) bits.push('Course done'); else if (e.course_days) bits.push(`Course day ${e.course_days}`);
+  if (e.align_days) bits.push(`Align day ${e.align_days}`); else if (e.align_intro) bits.push('Align story');
+  if (e.goals) bits.push(plural(e.goals, 'goal'));
+  if (e.app_steps) bits.push('Uses the app');
+  if (e.mystica_msgs || e.voice_seconds) bits.push('Talks with Mystica');
+  if (bits.length === 1 && e.last_active) bits.push('Joined ' + shortDay(p.created_at));
+  return bits.slice(0, 4).map(b => `<span>${b}</span>`).join(' · '); }   // each piece stays whole on its line
+
+/* the fuller picture, when the card is open. Counts and dates only, never what they wrote */
+function engPanel(p, e) {
+  if (S.engErr) return `<div class="pm"><h4>Engagement</h4><p class="pm-note">Couldn’t load this just now.</p></div>`;
+  if (!e) return `<div class="pm"><h4>Engagement</h4><p class="pm-note">Loading…</p></div>`;
   const row = (k, v, note) => `<div class="pm-r"><span>${k}</span><b>${v}</b>${note ? `<small>${note}</small>` : ''}</div>`;
-  const saved = m.build_rows > 0;
-  return `<div class="pm"><h4>Mystica</h4>
-    ${row('Free trial in the app', m.app_free_left == null ? 'Unused' : 'Used', m.app_free_left == null ? '3 free minutes, not taken on this account yet' : 'Free minutes ' + mmssOr(m.app_free_left))}
-    ${row('Free trial on her page', !saved ? 'Unknown' : m.build_won ? 'Used' : 'Unused', !saved ? 'Nothing saved to this account yet' : m.build_won ? 'Won the free minutes in the game' : 'Hasn’t won the free minutes yet')}
-    ${saved ? row('Minutes left with her', mmssOr(m.build_left, '—'), m.build_cap ? `Of ${Math.round(m.build_cap / 60)} min` : '') : ''}
-    ${row('Paid', m.year_paid ? 'A year' : m.paid_sessions ? `${m.paid_sessions} session${m.paid_sessions === 1 ? '' : 's'}` : 'Nothing yet', m.paid_sessions ? `25 minutes each${m.paid_checkouts > 1 ? ', over ' + m.paid_checkouts + ' checkouts' : ''}` : '')}
-    ${row('Strategy', m.has_strategy ? 'Written' : 'Not yet')}
-    <p class="pm-note">Only what’s saved to their account. Before someone gives Mystica their email, everything stays on their own device, so it can’t show here.</p>
-    <button class="viewas pm-reset" data-act="mys-reset" data-uid="${p.user_id}">Reset Mystica…</button></div>`;
+  const from = cameFrom(e), never = !e.confirmed && !e.days_seen;
+  const align = [e.align_intro && 'Watched the story', e.align_days && `Day ${e.align_days} done`, e.align_want && 'Brought their answer from Kūm'].filter(Boolean);
+  const course = e.course_finished ? 'Finished' : e.course_days ? `Day ${e.course_days} of 5` : e.course_started ? 'Started' : '';
+  const mys = [e.mystica_msgs && plural(e.mystica_msgs, 'message') + ' in the app', e.voice_seconds && mins(e.voice_seconds) + ' of voice'].filter(Boolean);
+  return `<div class="pm"><h4>Engagement</h4>
+    ${row('Joined', joined(p.created_at), from ? 'Came in ' + from : '')}
+    ${row('Last active', never ? 'Not signed in yet' : e.last_active ? ago(e.last_active).replace(/^./, c => c.toUpperCase()) : '—', never ? 'They have an account but haven’t opened the sign-in email' : '')}
+    ${never ? '' : row('Days they came in', e.days_seen || '—', 'Days they were here signed in')}
+    ${row('Align with your desire', align.length ? align.join(' · ') : 'Not yet')}
+    ${row('Mystic Method course', course || (p.products.includes('mystic-method') ? 'Has it, not started' : '—'))}
+    ${row('Goals', e.goals || 'None yet')}
+    ${row('Mystic Method app', e.app_steps ? plural(e.app_steps, 'step') + (e.app_done ? `, ${e.app_done} done` : '') : e.app_other ? 'A little' : 'Not yet', e.app_last ? 'Last added something ' + ago(e.app_last) : '')}
+    ${row('With Mystica', mys.length ? mys.join(' · ') : 'Not yet')}
+    ${e.vip_goals ? row('Goals for the year', e.vip_shared ? 'Shared with you' : 'Written, kept private') : ''}
+    ${e.notes_sent ? row('Feedback sent', e.notes_sent) : ''}
+    ${row('Update emails', e.updates === false ? 'Off' : 'On')}
+    <p class="pm-note">Counts and dates only, never what they wrote. Visits before they sign in can’t be tied to anyone.</p></div>`;
 }
-/* the reset, as a step inside the card: choose what to reset, then confirm. Back returns to the card */
-function mysReset(p, m) {
-  const ch = S.mysPick || {};
-  const opt = (k, t, d) => `<button class="pm-opt ${ch[k] ? 'on' : ''}" data-act="mys-pick" data-k="${k}" role="checkbox" aria-checked="${!!ch[k]}"><i aria-hidden="true"></i><span><b>${t}</b><small>${d}</small></span></button>`;
-  return `<div class="pm pm-step"><h4>Reset Mystica for ${esc(p.email || 'this person')}</h4>
-    ${opt('trial', 'Free trial', 'Offer it again: the app’s 3 free minutes, and the game on her page (unless they’ve paid there)')}
-    ${opt('minutes', 'Minutes', 'Set what they have left to 0')}
-    <p class="pm-note">This changes their account only. A phone that has already used Mystica keeps its own copy: on that phone, her page starts over at /build/?reset. Their strategy and payments stay as they are.</p>
-    <div class="pm-acts"><button class="ghost" data-act="mys-back">Back</button><button class="solid pinkbtn" data-act="mys-go" data-uid="${p.user_id}" ${ch.trial || ch.minutes ? '' : 'disabled'}>Reset</button></div></div>`;
+
+/* Mystica, in a few words: what they have right now */
+const mysLeft = m => Math.max(m?.build_left || 0, m?.app_free_left || 0);
+function mysStatus(m) {
+  const left = mysLeft(m), paid = m.year_paid || m.paid_sessions, tried = m.build_won || m.app_free_left != null;
+  return [m.year_paid ? 'Year member' : m.paid_sessions ? `Bought ${plural(m.paid_sessions, 'session')}` : tried ? 'Used the free trial' : 'Hasn’t tried her yet',
+    left > 0 ? mins(left) + ' left' : tried || paid ? 'No minutes left' : '', paid ? '' : 'No purchases'].filter(Boolean).join(' · '); }
+function mysBadge(m) { if (!m) return '';
+  const left = mysLeft(m), t = m.year_paid ? 'Mystica · Year' : m.paid_sessions ? `Mystica · Paid${m.paid_sessions > 1 ? ' ×' + m.paid_sessions : ''}` : m.build_won || m.app_free_left != null ? 'Mystica · Trial used' : left ? 'Mystica' : '';
+  return t ? `<span class="pbadge mys">${t}${left > 0 ? ` · ${mins(left)}` : ''}</span>` : ''; }
+function mysPanel(p, m) {
+  if (S.mysErr) return `<div class="pm"><h4>Mystica</h4><p class="pm-note">Couldn’t load this just now.</p></div>`;
+  if (!m) return `<div class="pm"><h4>Mystica</h4><p class="pm-note">Loading…</p></div>`;
+  const step = S.mysStep?.uid === p.user_id ? S.mysStep.k : null, back = `<button class="pinkline" data-act="mys-back">Back</button>`;
+  let body;
+  if (step === 'give') { const n = S.mysStep.n;
+    body = `<div class="pm-ask"><div class="pm-picks" role="group" aria-label="How many minutes">${[15, 30, 60].map(v => `<button class="pm-pick ${n === v && !S.mysStep.own ? 'on' : ''}" data-act="mys-n" data-n="${v}" aria-pressed="${n === v && !S.mysStep.own}">${v} min</button>`).join('')}
+        <label class="pm-own ${S.mysStep.own ? 'on' : ''}"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="Other" aria-label="Other number of minutes" value="${S.mysStep.own ? n || '' : ''}" data-own><span>min</span></label></div>
+      <p class="pm-q" data-q>${giveQ(n)}</p><p class="pm-note pm-after" data-after data-left="${mysLeft(m)}">${giveAfter(mysLeft(m), n)}</p><p class="pm-err" data-err hidden></p>
+      <div class="pm-acts">${back}<button class="solid pinkbtn" data-act="mys-give" data-uid="${p.user_id}" ${n >= 1 && n <= 600 ? '' : 'disabled'}>Add</button></div></div>`; }
+  else if (step === 'trial') body = `<div class="pm-ask"><p class="pm-q">Let them try Mystica for free again?</p>
+      ${m.app_free_left != null ? '<p class="pm-note">If they already used the free minutes in the app on their phone, that phone still counts them as used.</p>' : ''}
+      <div class="pm-acts">${back}<button class="solid pinkbtn" data-act="mys-trial" data-uid="${p.user_id}">Yes, let them</button></div></div>`;
+  else if (step === 'zero') body = `<div class="pm-ask"><p class="pm-q">Set their minutes to 0? They can still see their plan.</p>
+      <div class="pm-acts">${back}<button class="solid pinkbtn" data-act="mys-zero" data-uid="${p.user_id}">Set to 0</button></div></div>`;
+  else body = `<div class="pm-do">
+      <button class="pm-btn" data-act="mys-step" data-k="give" data-uid="${p.user_id}">Add minutes</button>
+      <button class="pm-btn" data-act="mys-step" data-k="trial" data-uid="${p.user_id}">Give the free trial again</button>
+      ${mysLeft(m) > 0 ? `<button class="pm-btn" data-act="mys-step" data-k="zero" data-uid="${p.user_id}">Take away their minutes</button>` : ''}</div>`;
+  return `<div class="pm pm-mys" data-uid="${p.user_id}"><h4>Mystica</h4><p class="pm-status">${mysStatus(m)}</p>${m.has_strategy ? '<p class="pm-sub">Mystica has written their plan.</p>' : ''}${body}</div>`;
 }
+const giveQ = n => n >= 1 && n <= 600 ? `Add ${n} minutes to their time with Mystica?` : n > 600 ? 'Up to 600 minutes at a time.' : 'How many minutes?';
+const giveAfter = (left, n) => `They have ${mins(left)} now.${n >= 1 && n <= 600 ? ` After: ${mins(left + n * 60)}.` : ''}`;
+
+/* delete: a quiet button at the foot of the card, then a sheet that says what goes, and asks them to type DELETE */
+const canDelete = p => p.user_id !== S.user.id && p.role !== 'admin' && !S.as;
+function deleteSheet(p) {
+  const m = (S.mys || {})[p.user_id], mysRows = m?.build_rows > 0;
+  sheet(`<h2 class="del-h">Delete this account and all its data?</h2>
+    <p class="del-who">${esc(p.email || 'This person')}</p>
+    <p>This removes, for good:</p>
+    <ul class="del-list"><li>Their account and sign-in</li><li>Their programs and course progress</li><li>Their goals, steps and everything in the Mystic Method app</li>
+      <li>Their conversation with Mystica in the app, and her voice minutes</li><li>Any feedback they’ve sent you</li></ul>
+    ${mysRows ? `<button type="button" class="del-opt" role="checkbox" aria-checked="false"><i aria-hidden="true"></i><span><b>Also delete their saved plan and minutes on Mystica’s page</b><small>Kept under their email, separate from the account. Payments stay on record.</small></span></button>` : ''}
+    <p class="del-warn">This can’t be undone.</p>
+    <label class="field del-field"><span>Type DELETE to confirm</span><input type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="del-err"></label>
+    <p class="pm-err" id="del-err" hidden></p>
+    <div class="pm-acts del-acts"><button type="button" class="pinkline" data-d="back">Back</button><button type="button" class="solid redbtn" data-d="go" disabled>Delete</button></div>`, 'del-in');
+  const box = dlg.querySelector('.del-in'), inp = box.querySelector('input'), go = box.querySelector('[data-d="go"]'), err = box.querySelector('.pm-err'), opt = box.querySelector('.del-opt');
+  const ok = () => /^delete$/i.test(inp.value.trim()) || (p.email && inp.value.trim().toLowerCase() === p.email.toLowerCase());
+  inp.addEventListener('input', () => { go.disabled = !ok(); err.hidden = true; });
+  box.querySelectorAll('button').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));   // the keyboard stays up while they tap (forms on phones, rule 2)
+  if (opt) opt.onclick = () => opt.setAttribute('aria-checked', String(opt.getAttribute('aria-checked') !== 'true'));
+  box.querySelector('[data-d="back"]').onclick = () => dlg.close();
+  go.onclick = async () => { if (!ok()) return; go.disabled = true; go.textContent = 'Deleting…';
+    try { await store.deleteUser(p.user_id, opt?.getAttribute('aria-checked') === 'true');
+      dlg.close(); S.people = S.people.filter(x => x.user_id !== p.user_id); S.openP?.delete(p.user_id); render();
+      const n = document.createElement('p'); n.className = 'pm-done del-done'; n.textContent = `${p.email || 'That account'} is deleted.`; app.querySelector('.people')?.before(n); setTimeout(() => n.remove(), 5000); }
+    catch (x) { err.textContent = 'That didn’t delete: ' + (x.message || x); err.hidden = false; go.disabled = false; go.textContent = 'Delete'; } };
+}
+
 function admin() {
   setTheme('var(--lav)');
   if (!S.people) { loadPeople(); return `<span class="eyebrow">Admin</span><h1>People</h1><p class="lede">Loading…</p>`; }
   const sellable = Object.entries(PRODUCTS).filter(([, p]) => !p.free), open = S.openP || (S.openP = new Set());
   return `<span class="eyebrow">Admin</span><h1>People <em>and products</em></h1>
-    <p class="lede">Tap anyone to switch their products on or off and see what they have with Mystica. Kumara Step 1 is free for everyone.</p>
+    <p class="lede">Tap anyone to see how they’re doing, switch their products on or off, and give them time with Mystica. Kumara Step 1 is free for everyone.</p>
     <div class="tcust"><div class="who"><b>Test customer</b><small>Only on this device. Nothing here touches real accounts.</small></div>
       <div class="toggles">${sellable.map(([k, pr]) => { const on = (tcGet().owns || []).includes(k); return `<button class="tog ${on ? 'on' : ''}" style="--pc:${pr.c}" data-act="tc-grant" data-p="${k}" aria-pressed="${on}">${pr.name}</button>`; }).join('')}</div>
       <div class="row"><button class="viewas" data-act="view-as">View as</button><button class="viewas" data-act="tc-reset">Start fresh</button></div></div>
-    <ul class="people">${S.people.map(p => { const me = p.user_id === S.user.id, isOpen = open.has(p.user_id), m = (S.mys || {})[p.user_id];
+    <ul class="people">${S.people.map(p => { const me = p.user_id === S.user.id, isOpen = open.has(p.user_id), m = (S.mys || {})[p.user_id], e = (S.eng || {})[p.user_id];
       const owned = sellable.filter(([k]) => p.products.includes(k));
       return `<li class="person ${isOpen ? 'open' : ''}">
         <button class="p-head" data-act="p-open" data-uid="${p.user_id}" aria-expanded="${isOpen}">
           <span class="p-av" aria-hidden="true">${p.avatar?.photo ? `<img src="${esc(p.avatar.photo)}" alt="">` : esc(((p.email || '?')[0]).toUpperCase())}</span>
-          <span class="p-id"><b>${esc(p.email || 'No email')}${me ? ' <i>(you)</i>' : ''}</b><small>Joined ${joined(p.created_at)}</small>
+          <span class="p-id"><b>${esc(p.email || 'No email')}${me ? ' <i>(you)</i>' : ''}</b><small class="p-eng">${engLine(p, e)}</small>
             <span class="p-badges">${p.role === 'admin' ? '<span class="pbadge adm">Admin</span>' : ''}${owned.map(([, pr]) => `<span class="pbadge" style="--pc:${pr.c}">${pr.name}</span>`).join('')}${mysBadge(m)}</span></span>
           <i class="chev" aria-hidden="true"></i></button>
         ${isOpen ? `<div class="p-more">
+          ${engPanel(p, e)}
           <div class="pm"><h4>Programs</h4><div class="toggles">${sellable.map(([k, pr]) => `<button class="tog ${p.products.includes(k) ? 'on' : ''}" style="--pc:${pr.c}" data-act="grant" data-uid="${p.user_id}" data-p="${k}" aria-pressed="${p.products.includes(k)}">${pr.name}</button>`).join('')}
             <button class="tog ${p.role === 'admin' ? 'on' : ''}" style="--pc:var(--lav)" data-act="role" data-uid="${p.user_id}" ${me ? 'disabled title="You can’t change your own role"' : ''} aria-pressed="${p.role === 'admin'}">Admin</button></div></div>
           ${mysPanel(p, m)}
-          <div class="row">${me ? (S.as ? '<button class="viewas" data-act="view-exit">View as</button>' : '') + '<button class="viewas" data-act="me-reset">Start fresh</button>' : `<button class="viewas" data-act="view-as" data-uid="${p.user_id}">View as</button>`}</div></div>` : ''}</li>`; }).join('')}</ul>`;
+          <div class="row">${me ? (S.as ? '<button class="viewas" data-act="view-exit">View as</button>' : '') + '<button class="viewas" data-act="me-reset">Restart my courses</button>' : `<button class="viewas" data-act="view-as" data-uid="${p.user_id}">View as</button>`}</div>
+          ${canDelete(p) ? `<div class="p-danger"><button class="delbtn" data-act="p-delete" data-uid="${p.user_id}">Delete account</button></div>` : ''}</div>` : ''}</li>`; }).join('')}</ul>`;
 }
 async function loadMystica() { try { S.mys = Object.fromEntries((await store.mystica()).map(r => [r.user_id, r])); S.mysErr = null; } catch (e) { console.error(e); S.mysErr = e.message || 'Please try again.'; } }
-async function loadPeople() { try { S.people = await store.people(); } catch (e) { console.error(e); S.people = []; } render(); await loadMystica(); if (S.product === 'admin') render(); }
+async function loadEng() { try { S.eng = Object.fromEntries((await store.engagement()).map(r => [r.user_id, r])); S.engErr = null; } catch (e) { console.error(e); S.engErr = e.message || 'Please try again.'; } }
+async function loadPeople() { try { S.people = await store.people(); } catch (e) { console.error(e); S.people = []; } render(); await Promise.all([loadMystica(), loadEng()]); if (S.product === 'admin') render(); }
 
 /* ---------- sign in ---------- */
 /* The sign-in page features what they came for. With no ?for= it’s the free 5-day course; a purchase
@@ -1342,7 +1437,7 @@ document.addEventListener('click', async e => {
     return; }
   if (act === 'product') { menu(false); if (dlg.open) dlg.close(); return go(el.dataset.p); }
   /* admins: their own account back to the beginning: course progress cleared, notes show again; programs and avatar stay */
-  if (act === 'me-reset') return ask('Start fresh?', 'Your progress in the courses goes back to the start, and the notes show again. Your programs and avatar stay as they are.', 'Start fresh', async () => {
+  if (act === 'me-reset') return ask('Restart your courses?', 'Your progress in the courses goes back to the start, and the notes show again. Your programs and avatar stay as they are.', 'Restart', async () => {
     try { await Promise.all(['kumara', 'mystic-method'].map(k => store.saveProgress(k, {}))); } catch (e) { console.error(e); }
     try { ['mm-preview', 'mm-beta-shown', 'mm-as'].forEach(k => sessionStorage.removeItem(k)); ['mm-beta-kumara', 'mm-upd-seen', 'mm-library-product'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
     location.replace(location.pathname + (DEMO ? '?demo' : '')); });
@@ -1398,14 +1493,19 @@ document.addEventListener('click', async e => {
     flash('The test customer is starting fresh.'); });
   if (act === 'view-as') return viewAs(true, el.dataset.uid ? S.people.find(x => x.user_id === el.dataset.uid) : null);
   if (act === 'view-exit') return viewAs(false);
-  if (act === 'p-open') { const u = el.dataset.uid, o = S.openP || (S.openP = new Set()); o.has(u) ? o.delete(u) : o.add(u); if (S.mysReset === u) S.mysReset = null; return render(); }
-  if (act === 'mys-reset') { S.mysReset = el.dataset.uid; S.mysPick = {}; return render(); }
-  if (act === 'mys-back') { S.mysReset = null; return render(); }
-  if (act === 'mys-pick') { S.mysPick = { ...S.mysPick, [el.dataset.k]: !S.mysPick?.[el.dataset.k] }; return render(); }
-  if (act === 'mys-go') { const u = el.dataset.uid, { trial, minutes } = S.mysPick || {}; el.disabled = true; el.textContent = 'Resetting…';
-    try { await store.mysticaReset(u, !!trial, !!minutes); await loadMystica(); S.mysReset = null; render(); flashAdmin(u, 'Done. Mystica is reset on their account.'); }
-    catch (x) { alert('That didn’t reset: ' + (x.message || x)); el.disabled = false; el.textContent = 'Reset'; }
+  if (act === 'p-open') { const u = el.dataset.uid, o = S.openP || (S.openP = new Set()); o.has(u) ? o.delete(u) : o.add(u); if (S.mysStep?.uid === u) S.mysStep = null; return render(); }
+  /* Mystica: each action opens a one-line question in place, with Back */
+  if (act === 'mys-step') { S.mysStep = { uid: el.dataset.uid, k: el.dataset.k, n: el.dataset.k === 'give' ? 30 : 0 }; return render(); }
+  if (act === 'mys-back') { S.mysStep = null; return render(); }
+  if (act === 'mys-n') { S.mysStep = { ...S.mysStep, n: +el.dataset.n, own: false }; return render(); }
+  if (act === 'mys-give' || act === 'mys-trial' || act === 'mys-zero') { const u = el.dataset.uid, n = S.mysStep?.n, label = el.textContent; el.disabled = true; el.textContent = 'One moment…';
+    try { if (act === 'mys-give') await store.giveMinutes(u, n); else await store.mysticaReset(u, act === 'mys-trial', act === 'mys-zero');
+      await loadMystica(); S.mysStep = null; render();
+      flashAdmin(u, act === 'mys-give' ? `Done. Added ${n} minutes. They now have ${mins(mysLeft((S.mys || {})[u]))} with Mystica.` : act === 'mys-trial' ? 'Done. They can try Mystica for free again.' : 'Done. Their minutes are at 0.'); }
+    catch (x) { const er = el.closest('.pm-ask')?.querySelector('[data-err]'); el.disabled = false; el.textContent = label;
+      if (er) { er.textContent = 'That didn’t work: ' + (x.message || x); er.hidden = false; } else alert('That didn’t work: ' + (x.message || x)); }
     return; }
+  if (act === 'p-delete') { const p = S.people.find(x => x.user_id === el.dataset.uid); if (p && canDelete(p)) deleteSheet(p); return; }
   if (act === 'grant') {
     const uid = el.dataset.uid, p = el.dataset.p, on = !el.classList.contains('on'); el.disabled = true;
     try { await store.grant(uid, p, on); const person = S.people.find(x => x.user_id === uid); person.products = on ? [...person.products, p] : person.products.filter(x => x !== p);
@@ -1416,7 +1516,14 @@ document.addEventListener('click', async e => {
     ask(role === 'admin' ? 'Make an admin?' : 'Remove admin?', role === 'admin' ? `${esc(person.email)} will be able to switch products on and off for everyone.` : `${esc(person.email)} will go back to being a member.`, 'Yes', async () => {
       try { await store.setRole(uid, role); person.role = role; } catch (x) { alert('That didn’t save: ' + (x.message || x)); } render(); }); }
 });
-function flashAdmin(uid, msg) { const b = app.querySelector(`.pm-reset[data-uid="${uid}"]`); if (!b) return; const n = document.createElement('p'); n.className = 'pm-done'; n.textContent = msg; b.after(n); setTimeout(() => n.remove(), 4000); }
+function flashAdmin(uid, msg) { const b = app.querySelector(`.pm-mys[data-uid="${uid}"]`); if (!b) return; const n = document.createElement('p'); n.className = 'pm-done'; n.textContent = msg; b.append(n); setTimeout(() => n.remove(), 4000); }
+/* the custom minutes field: the question under it follows what they type, without redrawing the card (the keyboard stays up) */
+app.addEventListener('input', e => { const f = e.target.closest('[data-own]'); if (!f || !S.mysStep) return;
+  f.value = f.value.replace(/\D/g, ''); const n = parseInt(f.value, 10) || 0, box = f.closest('.pm-ask');
+  S.mysStep = { ...S.mysStep, n, own: true }; f.closest('.pm-own').classList.add('on');
+  box.querySelectorAll('.pm-pick').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); });
+  box.querySelector('[data-q]').textContent = giveQ(n); const af = box.querySelector('[data-after]'); af.textContent = giveAfter(+af.dataset.left || 0, n); box.querySelector('[data-act="mys-give"]').disabled = !(n >= 1 && n <= 600); box.querySelector('[data-err]').hidden = true; });
+app.addEventListener('mousedown', e => { if (e.target.closest('.pm-ask button') && document.activeElement?.matches('[data-own]')) e.preventDefault(); });   // tapping Give or Back while typing keeps the keyboard (forms on phones, rule 2)
 function render2(msg, sent) { cancelAnimationFrame(meadowRaf); app.innerHTML = auth(msg, sent); meadowLife(); }
 
 app.addEventListener('submit', async e => {
