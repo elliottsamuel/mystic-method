@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.209';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.211';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
 const EMBED = (location.search.match(/[?&]embed=(feedback|avatar|story)\b/) || [])[1] || null;
