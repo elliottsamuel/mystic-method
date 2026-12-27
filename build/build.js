@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.139';
+const VERSION = '0.140';
 /* Mystica herself (the conversation engine, the shared balance of minutes, her clock, paying and the mic) lives in the
    shared core, /mystica-core/core.js, the same one the Mystic Method app uses. This page is her full builder flow and its look. */
 const MC = window.MysticaCore;
@@ -198,14 +198,15 @@ function welcome() {
 const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 const canTalk = MC.mic.can;
 /* ---------- first: Mystica tells you a story, comic-book style (draft words: Mystic shapes these) ---------- */
+/* off: she isn’t in the picture, so her balloon’s tail points out the side, as if she’s telling the story from off screen */
 const IX = [
   { img: 'hello', mouth: .57, say: 'Hi. I’m <b>Mystica.</b>', sub: 'I was hoping you’d find your way here.', you: 'Me? Why?' },
   { img: 'secret', mouth: .53, say: 'Because of who you might be.', sub: 'Let me tell you a secret.', you: 'What is it?', more: 'While I tell you, do you want to hear my song?', song: true },
-  { img: 'stars', mouth: .76, cap: 'A long time ago…', say: 'Some distant stars got curious about Earth.', you: 'Then what happened?', more: 'They came down to see it up close.', you2: 'And then?' },
-  { img: 'squint', mouth: .8, cap: 'They ran into a problem…', say: 'To regular earthlings, their light was blinding.', you: 'What did they say?', side: ['Too much!', 'Too bright!', 'Tone it down!'], you2: 'Oh no. What did they do?' },
-  { img: 'ordinary', mouth: .8, say: 'They dimmed their light to fit in.', you: 'How?', more: 'Did what humans do. Jobs. Bills. Laundry.', you2: 'Sounds familiar…' },
-  { img: 'forgot', mouth: 'mid', cap: 'Over time…', say: 'Some of them forgot who they really were.', you: 'Did they ever remember?' },
-  { img: 'dream', mouth: 'mid', say: 'Many around the world are receiving transmissions as we speak.', you: 'Transmissions?', more: 'Like a forgotten dream that keeps calling you.', you2: 'Wait. I know that feeling.' },
+  { img: 'stars', off: true, cap: 'A long time ago…', say: 'Some distant stars got curious about Earth.', you: 'Then what happened?', more: 'They came down to see it up close.', you2: 'And then?' },
+  { img: 'squint', off: true, cap: 'They ran into a problem…', say: 'To regular earthlings, their light was blinding.', you: 'What did they say?', side: ['Too much!', 'Too bright!', 'Tone it down!'], you2: 'Oh no. What did they do?' },
+  { img: 'ordinary', off: true, say: 'They dimmed their light to fit in.', you: 'How?', more: 'Did what humans do. Jobs. Bills. Laundry.', you2: 'Sounds familiar…' },
+  { img: 'forgot', off: true, cap: 'Over time…', say: 'Some of them forgot who they really were.', you: 'Did they ever remember?' },
+  { img: 'dream', off: true, say: 'Many around the world are receiving transmissions as we speak.', you: 'Transmissions?', more: 'Like a forgotten dream that keeps calling you.', you2: 'Wait. I know that feeling.' },
   { img: 'you', mouth: .52, say: 'I came to Earth to find the ones who are starting to remember. <b>Like you.</b>', you: 'Me?' },
   { img: 'you', mouth: .58, door: true, say: 'So tell me. What’s calling you <b>today?</b>' },
   { img: 'hello', pitch: true },
@@ -230,7 +231,7 @@ function intro() {
     : p.door ? `<div class="ix-say ask door"><p class="ix-bub" data-mouth="${p.mouth}">${p.say}</p>
         <div class="ix-doors">${DOOR.tiles.map(([t], j) => `<button class="ix-rep${(S.a.door === 'have') === !j && S.a.door ? ' on' : ''}" type="button" data-a="ix-door" data-door="${j ? 'new' : 'have'}">${t}</button>`).join('')}</div>
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span></span></div></div>`
-    : `<div class="ix-say${p.ask ? ' ask' : ''}">${p.cap ? `<p class="ix-cap">${p.cap}</p>` : ''}<p class="ix-bub"${p.mouth ? ` data-mouth="${p.mouth}"` : ''}>${p.more && S.ib ? p.more : p.say}${p.sub && !(p.more && S.ib) ? `<small>${p.sub}</small>` : ''}</p>${p.side && S.ib ? shouts(p.side, true) : ''}
+    : `<div class="ix-say${p.ask ? ' ask' : ''}">${p.cap ? `<p class="ix-cap">${p.cap}</p>` : ''}<p class="ix-bub${p.off ? ' off' : ''}"${p.mouth ? ` data-mouth="${p.mouth}"` : ''}>${p.more && S.ib ? p.more : p.say}${p.sub && !(p.more && S.ib) ? `<small>${p.sub}</small>` : ''}</p>${p.side && S.ib ? shouts(p.side, true) : ''}
         <div class="ix-you">${i ? `<button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button>` : '<span></span>'}<span class="ix-reps">${p.song && S.ib ? `<button class="ix-rep soft" type="button" data-a="song-no">Not now</button><button class="ix-rep" type="button" data-a="song-yes">Yes, play it ♪</button>` : p.ask ? `<button class="ix-rep soft" type="button" data-a="ix-maybe">I’m not sure</button><button class="ix-rep" type="button" data-a="ix-yes">Yes, there is</button>` : `<button class="ix-rep" type="button" data-a="ix-next">${(p.more || p.side) && S.ib ? p.you2 : p.you}</button>`}</span></div></div>`}
   </section>`;
   const nx = IX[i + 1]; if (nx) { const im = new Image(); im.src = `/img/comic/${nx.img}.webp`; }
