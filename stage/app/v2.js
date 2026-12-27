@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.93.3 (staging)';
+const VERSION = 'v1.93.4 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -443,7 +443,7 @@ function lakeView() {
     <div class="lakecap" id="lakecap"><div class="cap-l">${capHtml()}</div></div>
     <div class="rings">${[1, 2, 3, 4, 5].map(p => { const n = active().filter(c => (c.circles || []).includes(p)).length;
       return `<button class="ring${sel === p ? ' sel' : ''}" data-act="circle" data-pos="${p}" style="--c:${COL[p]}" aria-pressed="${sel === p}" aria-label="Circle ${p}, ${esc(cname(p))}: ${n} current${n === 1 ? '' : 's'}"><span class="o">${p}</span><b>${esc(cname(p))}</b></button>`; }).join('')}</div>
-  </section>${keepAll().length ? `<div class="keep-go"><button class="pill keep-pill" data-act="keep-all">★ Keep close</button></div>` : ''}<div id="below">${belowHtml()}</div></div>`;
+  </section><div class="lk-sheet" id="lksheet"><i class="lk-grab" aria-hidden="true"></i>${keepAll().length ? `<div class="keep-go"><button class="pill keep-pill" data-act="keep-all">★ Keep close</button></div>` : ''}<div id="below">${belowHtml()}</div></div></div>`;
 }
 function capHtml() {
   const sel = S.circle;
@@ -464,7 +464,7 @@ function capHtml() {
   const tg = !showOld && topGoal(sel);
   if (tg) return `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>${tog}${goalCapHtml(sel, tg)}`;
   const body = main ? lkCard({ pos: sel, act: 'vision', edit: 'Edit these words', words: main, sub, was: showOld, invite: !showOld })
-    : showOld ? lkCard({ pos: sel, words: WAS_EMPTY, empty: true, row: addIt(sel, 'old-edit') })
+    : showOld ? lkCard({ pos: sel, words: WAS_EMPTY, empty: true, view: 'was', row: addIt(sel, 'old-edit') })
     : started ? lkCard({ pos: sel, words: AM_EMPTY, empty: true, row: addIt(sel, 'vision') }) : emptyCirc(sel);
   return `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>${tog}${body}`;
 }
@@ -521,7 +521,8 @@ function belowHtml() {
       <p class="ver">${VERSION}</p></section>`;
   }
   const c = circle(sel), feels = (c && c.feelings) || [], mine = active().filter(x => (x.circles || []).includes(sel)).sort(byGoal);
-  return `<section class="sec" style="--c:${COL[sel]}">${goalsHtml(sel)}<h2 class="sec-h">${esc(cname(sel))}</h2>
+  /* v1.93.4: no second heading with the circle’s name here: the lake’s pill and the rings already say it */
+  return `<section class="sec" style="--c:${COL[sel]}">${goalsHtml(sel)}
     <h2 class="h2">What I want to feel<button class="act" data-act="feelings">${feels.length ? 'Change' : ''}</button></h2>
     <div class="chips feelchips">${feels.map(f => `<button class="chip" data-act="feelings">${esc(f)}</button>`).join('')}<button class="chip add" data-act="feelings">+ ${feels.length ? 'Add' : 'Add a feeling'}</button></div>
     <h2 class="h2">Flowing in ${esc(cname(sel))}<button class="act" data-act="new-current" data-circle="${sel}">+ Add</button></h2>
@@ -903,30 +904,33 @@ function circleFlow(pos) {
   const say = (f, list) => list.map(([t, s]) => `<button type="button" class="qchip sug" data-cf="say" data-f="${f}" data-s="${esc(s)}">${ck}${esc(t)}</button>`).join('');
   const sug = k => (SELF_SUG[pos] || SELF_SUG[1])[k].map(t => [t, SUG_SAY[t] || t]);
   const TKM = '<button class="tk-mini" type="button" data-cf="talk" aria-label="Talk it through with Mystica"><img class="tk-ico" src="stage/app/img/mystica-icon-88.webp" alt="" width="22" height="22"></button>';
-  const btns = (next, need, skip) => `<div class="btns"><button class="btn" type="button" data-cf="back">Back</button>${TKM}<button class="btn primary" type="button" data-cf="next"${need ? ` data-need="${need}"` : ''}${skip ? ' data-skip' : ''}>${next}</button></div>`;
+  const btns = (next, need, skip, tk = TKM) => `<div class="btns"><button class="btn" type="button" data-cf="back">Back</button>${tk}<button class="btn primary" type="button" data-cf="next"${need ? ` data-need="${need}"` : ''}${skip ? ' data-skip' : ''}>${next}</button></div>`;
+  /* v1.93.4: on a step with a field, talk it through is attached to the field (her face at its start), and not between Back and Next */
+  const askF = o => `<div class="askbox">${field(o)}<button type="button" class="vg-btn tk-row" data-cf="talk" aria-label="Talk it through with Mystica"><img class="tk-ico" src="stage/app/img/mystica-icon-88.webp" alt="" width="28" height="28"><span>Or talk it through</span></button></div>`;
+  const fbtns = (next, need, skip) => btns(next, need, skip, '');
   const k = (t) => `<small class="cf-k"><i></i>${nm} · ${t}</small>`;
   const bg = (img, y) => `<div class="bg"><div class="pic-bg" style="background-image:url(img/${img}.webp);--y:${y}px"></div></div>`;
   const STEPS = [
     `<div class="bg">${lakeSvg(pos, { view: TOUR_VIEW2 })}</div><small class="cf-k"><i></i>Circle ${pos} · ${nm}</small><h1>Who are you becoming <em>${ask}?</em></h1>
       <p>Let’s paint the life you want here so clearly it feels like it already exists.</p>${btns('Let’s begin')}`,
     `${bg('w-today', -70)}${k('Who you’ve been')}<h1>Who have you <em>been?</em></h1>
-      <p>Honour the version of you that got you here. How did the old you show up?</p><div class="sugs">${say('old', sug('old'))}</div>${field({ name: 'old', ph: 'I used to…', tone: 'a', mic: false })}${btns('Next', 'old')}`,
+      <p>Honour the version of you that got you here. How did the old you show up?</p><div class="sugs">${say('old', sug('old'))}</div>${askF({ name: 'old', ph: 'I used to…', tone: 'a', mic: false })}${fbtns('Next', 'old')}`,
     `${bg('w-ease', -40)}${k('What you want')}<h1>What do you <em>really want?</em></h1>
-      <p>Let yourself want it fully. Don’t worry about how yet.</p><div class="sugs">${say('want', CF_WANT[pos] || CF_WANT[1])}</div>${field({ name: 'want', ph: 'I want…', tone: 'lk', mic: false })}${btns('Next', 'want')}`,
+      <p>Let yourself want it fully. Don’t worry about how yet.</p><div class="sugs">${say('want', CF_WANT[pos] || CF_WANT[1])}</div>${askF({ name: 'want', ph: 'I want…', tone: 'lk', mic: false })}${fbtns('Next', 'want')}`,
     `${bg('w-ease', -40)}${k('Why it matters')}<h1 class="cf-whyq">${CF_WHY_Q[0]}</h1>
-      <div class="cf-echo"></div><div class="sugs">${say('why', CF_WHY)}</div>${field({ name: 'why', ph: 'Because…', tone: 'lk', mic: false })}${btns('Next', 'why')}`,
+      <div class="cf-echo"></div><div class="sugs">${say('why', CF_WHY)}</div>${askF({ name: 'why', ph: 'Because…', tone: 'lk', mic: false })}${fbtns('Next', 'why')}`,
     `${bg('w-trees', -150)}${k('Step into it')}<h1>Now, live it <em>as if it’s done.</em></h1>
       <p>Picture one moment that could only happen if it were already true. Where are you? Who’s with you? What do you hear them say?</p>
-      ${field({ name: 'scene', ph: 'I’m sitting with…', tone: 'lk', mic: false })}<p class="cf-how">There are a hundred ways it could come together. The how isn’t yours to carry.</p>${btns('Next', 'scene')}`,
+      ${askF({ name: 'scene', ph: 'I’m sitting with…', tone: 'lk', mic: false })}<p class="cf-how">There are a hundred ways it could come together. The how isn’t yours to carry.</p>${fbtns('Next', 'scene')}`,
     `${bg('w-trees', -150)}${k('Who you are now')}<h1>Who are you, <em>living this?</em></h1>
-      <p>Say it as if it’s already true.</p><div class="sugs">${say('new', sug('new'))}</div>${field({ name: 'new', ph: 'I am…', tone: 'lk', mic: false })}${btns('Next', 'new')}`,
+      <p>Say it as if it’s already true.</p><div class="sugs">${say('new', sug('new'))}</div>${askF({ name: 'new', ph: 'I am…', tone: 'lk', mic: false })}${fbtns('Next', 'new')}`,
     `${bg('w-today', -70)}${k('What’s in the way')}<h1>What part of you <em>doesn’t believe it yet?</em></h1>
       <p>Most of us carry a quiet voice that says we can’t have this. Tap any you hear.</p>
       <div class="sugs">${CF_BLOCK.map(t => `<button type="button" class="qchip sug" data-cf="pick" data-s="${esc(t)}">${ck}${esc(t)}</button>`).join('')}</div>
-      <p class="cf-sub">What would the you who already has this say to that part?</p>${field({ name: 'truth', ph: 'I’d say…', tone: 'lk', mic: false })}${btns('Next', '', true)}`,
+      <p class="cf-sub">What would the you who already has this say to that part?</p>${askF({ name: 'truth', ph: 'I’d say…', tone: 'lk', mic: false })}${fbtns('Next', '', true)}`,
     `${bg('w-ease', -40)}${k('One step')}<h1>One step <em>from the end.</em></h1>
       <p>Not to make it happen, but to live as if it already has. What’s one thing the you who has this would do this week?</p>
-      ${field({ name: 'step', ph: 'This week I’ll…', tone: 'lk', mic: false })}${btns('Next', '', true)}`,
+      ${askF({ name: 'step', ph: 'This week I’ll…', tone: 'lk', mic: false })}${fbtns('Next', '', true)}`,
     `<div class="bg">${lakeSvg(pos, { view: TOUR_VIEW })}</div><h1>This is who you’re becoming <em>${ask}.</em></h1>
       <p class="cf-known">In the Mystic Method app, ${CIRC_KNOWN[pos - 1]} <b>${nm}</b>.</p>
       <div class="glass pcard first selfcard cf-card"></div>
@@ -1025,8 +1029,8 @@ function oneCap(showOld) {
   const top = `<small class="cap-k" style="--c:${COL[1]}"><i></i>${esc(cname(1))}</small><span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[1]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I am</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I was</button></span>`;
   const hw = ((c.deep || {}).headline_was || {}).text;
   if (showOld && hw) return top + lkCard({ pos: 1, words: hw, was: true });
-  if (showOld && five.some(x => (x.was || '').trim())) return top + `<ul class="was5">${five.map(x => `<li>${esc(x.was)}</li>`).join('')}</ul>`;
-  if (showOld) return top + ((c.old_self || '').trim() ? lkCard({ pos: 1, act: 'old-edit', edit: 'Edit who you were', words: c.old_self.trim(), was: true }) : lkCard({ pos: 1, words: WAS_EMPTY, empty: true, row: addIt(1, 'old-edit') }));
+  if (showOld && five.some(x => (x.was || '').trim())) return top + `<div class="hl v2 lk-card was no-pen lk-was5" style="--c:${COL[1]}"><ul class="was5">${five.filter(x => (x.was || '').trim()).map(x => `<li>${esc(x.was)}</li>`).join('')}</ul>${lkFoot(1, 'was')}</div>`;
+  if (showOld) return top + ((c.old_self || '').trim() ? lkCard({ pos: 1, act: 'old-edit', edit: 'Edit who you were', words: c.old_self.trim(), was: true }) : lkCard({ pos: 1, words: WAS_EMPTY, empty: true, view: 'was', row: addIt(1, 'old-edit') }));
   const tg = topGoal(1); if (tg) return top + goalCapHtml(1, tg);   // their #1 goal, in place of the headline (v1.92.0)
   const text = (h && h.text) || (c.vision_lake || '').trim();
   return top + lkCard({ pos: 1, act: 'hl-edit', edit: 'Edit your headline', words: text, invite: true });
@@ -1227,21 +1231,25 @@ const GRIP = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor
 const ctaLabel = pos => named(pos) || goalsOf(pos).length ? 'Update' : 'What do you want here?';
 const goalInvite = pos => `<button class="g-inv" type="button" data-act="goals" data-pos="${pos}" style="--c:${COL[pos]}">${ctaLabel(pos)}<b aria-hidden="true">›</b></button>`;
 /* v1.93.2: the lake’s words sit in one card (the v1.85 look Mystic prefers): left-aligned serif, a round pencil in its top right corner.
-   Mystica’s small icon goes in the card’s one .mya-slot (assist.js), at the start of the line that matters: “My #1 goal”, or the invitation */
-const lkCard = ({ pos, act, rank, edit, label, words, sub, was, invite, empty, row }) => `<div class="hl v2 lk-card${was ? ' was' : ''}${empty ? ' empty' : ''}${act ? '' : ' no-pen'}" style="--c:${COL[pos]}">${act ? `<button class="ed-pen" type="button" data-act="${act}" data-pos="${pos}"${rank ? ' data-rank="1"' : ''} aria-label="${edit}">${PEN}</button>` : ''}${label ? `<small class="g1-k"><i class="mya-slot"></i><span>${label}</span></small>` : ''}${act ? `<button class="hl-t${hlLen(words)}" type="button" data-act="${act}" data-pos="${pos}"${rank ? ' data-rank="1"' : ''}>${wordWrap(esc(words))}</button>` : `<span class="hl-t${hlLen(words)}">${wordWrap(esc(words))}</span>`}${sub ? `<span class="feel">${wordWrap(esc(sub))}</span>` : ''}${invite || row ? `<div class="g-row"><i class="mya-slot"></i>${row || goalInvite(pos)}</div>` : ''}</div>`;
+   Mystica’s button goes in the card’s foot (.lk-ask, assist.js) in every state; “My #1 goal” stays a plain label */
+/* v1.93.4: Mystica is a clear call to action in the same place in every state of the card (its foot, on the left), and the
+   quiet action (“Update ›”, “Add it ›”) sits on the right. assist.js puts her button in .lk-ask; view says what she’s about */
+const lkFoot = (pos, view, right, id) => `<div class="lk-foot"><span class="lk-ask" data-view="${view}" data-pos="${pos}"${id ? ` data-id="${id}"` : ''}></span>${right || ''}</div>`;
+const lkCard = ({ pos, act, rank, edit, label, words, sub, was, invite, empty, row, view, id }) => `<div class="hl v2 lk-card${was ? ' was' : ''}${empty ? ' empty' : ''}${act ? '' : ' no-pen'}" style="--c:${COL[pos]}">${act ? `<button class="ed-pen" type="button" data-act="${act}" data-pos="${pos}"${rank ? ' data-rank="1"' : ''} aria-label="${edit}">${PEN}</button>` : ''}${label ? `<small class="g1-k"><span>${label}</span></small>` : ''}${act ? `<button class="hl-t${hlLen(words)}" type="button" data-act="${act}" data-pos="${pos}"${rank ? ' data-rank="1"' : ''}>${wordWrap(esc(words))}</button>` : `<span class="hl-t${hlLen(words)}">${wordWrap(esc(words))}</span>`}${sub ? `<span class="feel">${wordWrap(esc(sub))}</span>` : ''}${lkFoot(pos, (view || (was ? 'was' : 'am')) + (empty ? '-empty' : ''), invite || row ? (row || goalInvite(pos)) : '', id)}</div>`;
 /* v1.93.3: Who I am / Who I was is always there; an empty side invites them to name it (drafts for Mystic) */
 const WAS_EMPTY = 'Who were you before this journey? Name it, so you can see how far you’ve come.';
 const AM_EMPTY = 'Who are you becoming? Say it as if it’s already true.';
 const addIt = (pos, act) => `<button class="g-inv" type="button" data-act="${act}" data-pos="${pos}" style="--c:${COL[pos]}">Add it<b aria-hidden="true">›</b></button>`;
 const selfTog = (sel, showOld) => `<span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[sel]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I am</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I was</button></span>`;
-const goalCapHtml = (pos, g) => lkCard({ pos, act: 'goals', rank: true, edit: 'See and reorder your goals', label: 'My #1 goal', words: g.title });
+const goalCapHtml = (pos, g) => lkCard({ pos, act: 'goals', rank: true, edit: 'See and reorder your goals', label: 'My #1 goal', words: g.title, invite: true, view: 'goal', id: g.id });
 /* beneath the circles (v1.93.2): Your circles. Each one opens to its top five goals (its Level 5), each a tap from its own page;
    any number can be open, remembered on this device; on a first visit Circle 1 is open. No Mystica icon here: she’s on the lake’s card */
 const G5_KEY = 'mm-g5-open';
 const g5Open = () => { try { const v = JSON.parse(localStorage.getItem(G5_KEY)); return Array.isArray(v) ? v : [1]; } catch (e) { return [1]; } };
 /* v1.93.3: the top five can be put in order right here (a grip to drag by, and up and down buttons; forms on phones, rule 15); each saves at once */
 const g5Head = p => { const g = topGoal(p), all = goalsOf(p);
-  return g ? `<b>${esc(g.title)}</b>` : p === 1 && !all.length ? '<b>Start here</b>' : all.length ? `<span>${all.length === 1 ? 'One goal' : `${all.length} goals`}, not in order yet</span>` : '<span>No goals here yet</span>'; };
+  /* open, the list beneath shows the #1 goal, so the row says how many instead of repeating it (v1.93.4) */
+  return g ? `<b class="g5-top">${esc(g.title)}</b><span class="g5-onl">${all.length === 1 ? 'Your #1 goal' : `Your top ${Math.min(5, all.length)}`}</span>` : p === 1 && !all.length ? '<b>Start here</b>' : all.length ? `<span>${all.length === 1 ? 'One goal' : `${all.length} goals`}, not in order yet</span>` : '<span>No goals here yet</span>'; };
 function g5Panel(p) {
   const all = goalsOf(p), top5 = all.slice(0, 5), many = top5.length > 1;
   if (!top5.length) return `<button class="g5-inv" type="button" data-act="goals" data-pos="${p}">${named(p) ? 'Update' : p === 1 ? 'What do you want for yourself?' : `What do you want ${CIRC_IN[p - 1]}?`}<b aria-hidden="true">›</b></button>`;
@@ -2047,8 +2055,32 @@ function onScroll() {
   clearTimeout(onScroll.rest); onScroll.rest = setTimeout(() => document.documentElement.classList.remove('bars-away'), 1300);
   hdr.classList.toggle('solid', y > 12);
   const hero = $('#hero'); document.documentElement.classList.toggle('on-lake-top', !!hero && !S.detail && window.scrollY < hero.offsetHeight - 260);
+  lakeSheet();
 }
 window.addEventListener('scroll', onScroll, { passive: true });
+/* v1.93.4: the lake stays where it is and Your circles rises over it like a sheet. The lake is sticky (lake.css); as the sheet
+   rises the lake dims and settles back a little, read from the scroll position once a frame (transform and opacity only).
+   Native scrolling throughout. Under the sheet the lake takes no taps; with reduced motion it only dims */
+let lsRaf = 0;
+function lakeSheet() { if (!lsRaf) lsRaf = requestAnimationFrame(lakeSheetNow); }
+function lakeSheetNow() {
+  lsRaf = 0;
+  const hero = document.querySelector('#app #hero'), sh = hero && document.querySelector('#app #lksheet'); if (!sh) return;
+  const vh = window.innerHeight, top = Math.min(0, vh - hero.offsetHeight);
+  if (hero._top !== top) { hero._top = top; hero.style.setProperty('--hero-top', top + 'px'); }
+  const st = sh.getBoundingClientRect().top, rest = st + window.scrollY, end = 70, p = Math.min(1, Math.max(0, (rest - st) / Math.max(1, rest - end)));
+  if (hero._p === p) return; hero._p = p;
+  const calm = CALM(), s = calm ? 1 : 1 - 0.04 * p;
+  hero.style.opacity = (1 - 0.65 * p).toFixed(3);
+  hero.style.transform = p && !calm ? `scale(${s.toFixed(4)})` : '';
+  hero.classList.toggle('lk-under', p > 0.85);
+  if (p > 0.97) hero.setAttribute('inert', ''); else hero.removeAttribute('inert');
+}
+addEventListener('resize', lakeSheet);
+/* long words on the lake’s card show three lines; the first tap on them opens the rest, the next does what it always did */
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('#lakecap .lk-card .hl-t');
+  if (!t || t.classList.contains('full') || t.scrollHeight <= t.clientHeight + 2) return;
+  e.preventDefault(); e.stopPropagation(); t.classList.add('full'); }, true);
 
 /* change a line of text without a jump: it fades out, changes, and fades back */
 /* nothing on screen jumps: when something changes size, everything around it glides to its new place */
@@ -2167,7 +2199,9 @@ const sugChips = (k, pos) => (SELF_SUG[pos] || SELF_SUG[1])[k].map(t => `<button
 /* the voice guide, coming January 2027: a button beside the words, and a page that tells them about it */
 const MYSTICA = (() => { const q = new URLSearchParams(location.search).get('mystica'); if (q != null) { try { localStorage.setItem('mm-mystica', q || '1'); } catch (e) {} } try { return localStorage.getItem('mm-mystica'); } catch (e) { return q; } })();
 const VG_BUY = 'https://buy.stripe.com/9B67sL5GVaLSaK7djb7ok0c';
-const vgBtn = () => `<button type="button" class="vg-btn" data-tour="vguide"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Or talk it through</span></button>`;
+/* v1.93.4: talk it through, once per screen. On a step with a field it’s attached to the field, with her face at its start
+   (the mic inside the field stays for speaking into it); the paper foot then shows Next alone (footFor) */
+const vgBtn = () => `<button type="button" class="vg-btn tk-row" data-tour="vguide" aria-label="Talk it through with Mystica"><img class="tk-ico" src="stage/app/img/mystica-icon-88.webp" alt="" width="28" height="28"><span>Or talk it through</span></button>`;
 const OFFER_END = new Date(2026, 11, 28);   // the founding price ends Sunday, December 27 (local time)
 function offerHtml() { const open = Date.now() < OFFER_END; return `<div class="qposter vgp offer" aria-hidden="true"><div class="qp-in"><button class="qp-x" type="button" data-tour="of-close" aria-label="Close">×</button><div class="vg-body">
   <small class="vg-k">${open ? 'Founding offer · ends December 27' : 'Founding offer'}</small><h2>Everyone needs someone <em>in their corner.</em></h2>
@@ -2605,6 +2639,7 @@ function footFor(ft) {
   const own = sl && ($('.btns .btn.primary', sl) || $('button[type=submit].primary', sl));
   /* steps without a bottom button (tapping a choice moves you on) have no foot at all */
   tour.classList.add('footed'); ft.classList.remove('gone'); ft.classList.toggle('solo', !own); fb.hidden = !own;
+  ft.classList.toggle('no-talk', !!(own && sl && $('.askbox .tk-row', sl)));   // talk it through is on the field here: once per screen
   if (own) { own.classList.add('infoot'); fb.dataset.tour = 'foot-next'; softText(fb, own.textContent.trim()); }
 }
 function closeTour() { clearInterval(tourCycle); if (window.MysticaIntro) MysticaIntro.close(); document.documentElement.classList.remove('locked'); if (store) render();

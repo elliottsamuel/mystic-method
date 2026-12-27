@@ -94,8 +94,15 @@
 .msay>p{font:400 17.5px/1.4 var(--sans)!important;color:#2a1645!important}
 .msay>p::after,.myr-her .myr-bub::after{left:-23px;top:12px;width:27px;height:32px;transform:rotate(-90deg) scaleX(-1)}
 .msay>p .t-circ{color:inherit}
-/* once per screen: on the welcome’s steps she’s already in her bubble, so “talk it through” keeps its words but not her face */
-#tour .tk-foot .tk-ico{display:none}
+/* v1.93.4: once per screen, and on the thing you tap: on the welcome’s steps her face is on “talk it through” (a clear button),
+   not beside her bubble. The bubble goes full width, its tail turned down toward that button, so it still reads as her speaking */
+#tour .msay{display:block;margin:16px 0 30px}
+#tour .msay-face{display:none}
+#tour .msay>p::after{left:30px;top:auto;bottom:-31px;transform:scaleY(-1)}
+#tour .tk-foot{gap:9px;padding:0 20px 0 9px;background:rgba(237,36,142,.08);border:1.5px solid rgba(237,36,142,.7);box-shadow:0 6px 16px -10px rgba(237,36,142,.7);color:#2a1d14}
+#tour .tk-foot .tk-ico{display:block;width:36px;height:36px;margin:0}
+#tour .tk-foot:hover{background:rgba(237,36,142,.14);border-color:#ed248e}
+#tour .tk-foot:active{transform:scale(.96);background:rgba(237,36,142,.2)}
 /* in her drawer the screen’s name isn’t needed (she meets them where they are), and it sat over her face */
 .mm-moment .mc-log p.sep,.mm-look .mc-log p.sep{display:none}
 /* Kumara as she sees it (the pop art), then, softly, as the story paints it: the same scene, drifting together */
@@ -106,3 +113,9 @@
 .myi-art.fades+.myi-dots{animation:myiDotsOut 2.5s 1.5s ease-in-out forwards}   /* the story’s painting has no print dots */
 @keyframes myiDotsOut{to{opacity:0}}
 @media (prefers-reduced-motion:reduce){.myi-art.fades+.myi-dots{animation:none;opacity:0}}
+
+/* v1.93.4: talk it through, once per screen. On a field it’s the field’s own row, her face at its start; then the paper foot shows Next alone */
+.askbox .vg-btn.tk-row{gap:10px;padding-left:10px}
+.askbox .tk-row .tk-ico{width:30px;height:30px;margin:-4px 0}
+#tour .tour-foot.no-talk{grid-template-columns:1fr}
+#tour .tour-foot.no-talk .tk-foot{display:none}
