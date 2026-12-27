@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.141';
+const VERSION = '0.142';
 /* Mystica herself (the conversation engine, the shared balance of minutes, her clock, paying and the mic) lives in the
    shared core, /mystica-core/core.js, the same one the Mystic Method app uses. This page is her full builder flow and its look. */
 const MC = window.MysticaCore;
@@ -221,7 +221,7 @@ function intro() {
   app.innerHTML = `<section class="ix${p.play ? ' play' : ''}${pv ? ` fx-${ixDir < 0 ? 'back' : FX[i]}` : ''}" data-i="${i}">
     ${pv ? `<div class="ix-prev"><img src="/img/comic/${pv}.webp" alt="" draggable="false"></div>` : ''}<div class="ix-art"><img src="/img/comic/${p.img}.webp" alt="" draggable="false"></div><i class="ix-dots"></i>
     <div class="lake-top ix-top"><a class="brand" href="https://midlife-mystic.com/">${LOGO}</a></div>
-    ${p.play ? `<div class="ix-say play"><p class="ix-bub" data-mouth=".57"><b>Play my game to win free&nbsp;minutes.</b><small>Here are 3&nbsp;stars.</small><span class="ix-stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span></p>
+    ${p.play ? `<div class="ix-say play"><p class="ix-bub" data-mouth=".57"><b>Want to play my favorite&nbsp;game?</b><small>Win time with me. Here are 3&nbsp;stars.</small><span class="ix-stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span></p>
         <div class="ix-you"><button class="ix-back" type="button" data-a="ix-back">${BACK}Back</button><span class="ix-reps"><button class="ix-rep go" type="button" data-a="ix-play">Let’s play ${ARROW}</button></span></div></div>`
     : p.pitch ? `<div class="ix-say pitch"><div class="pitch-card bill">
         <h2 class="pc-h">Meet <em>Mystica.</em></h2>
