@@ -29,6 +29,10 @@ function spot() {
   if (S.tab === 'lake') {
     if (app.querySelector('.c-empty')) return null;   // an empty circle already has her, inviting them in (tour guide)
     /* tied to the one thing that matters most here: their #1 goal, small, at the start of its label line; else the circle’s words */
+    /* v1.93.2: the lake’s card keeps one place for her, at the start of “My #1 goal” or of the invitation beneath the words */
+    const slot = app.querySelector('#lakecap .mya-slot');
+    if (slot && S.circle) return { el: slot, host: slot, slot: true, ctx: { kind: 'circle', pos: S.circle } };
+    if (app.querySelector('#lakecap .lk-card, #lakecap .was5')) return null;   // looking back at who they were: nothing to act on here, so she stays in the top bar
     const host = app.querySelector('#lakecap'), g = host && app.querySelector('#lakecap .g1-k');
     if (g && S.circle) return { el: g, host, lead: true, ctx: { kind: 'circle', pos: S.circle } };
     const words = app.querySelector('#lakecap .hl, #lakecap .state'), el = words && app.querySelector('#lakecap .cap-k');
@@ -55,8 +59,9 @@ function place() {
   if (!sp) { old.forEach(b => b.remove()); here = null; return; }
   let b = old.find(x => x.parentElement === sp.host && x._for === sp.el);
   old.forEach(x => x !== b && x.remove());
-  if (!b) { sp.host.insertAdjacentHTML('beforeend', badgeHtml('Talk this through with Mystica')); b = sp.host.lastElementChild; b._for = sp.el; sp.host.classList.add('mya-host'); }
+  if (!b) { sp.host.insertAdjacentHTML('beforeend', badgeHtml('Talk this through with Mystica')); b = sp.host.lastElementChild; b._for = sp.el; if (!sp.slot) sp.host.classList.add('mya-host'); }
   here = sp.ctx; b._ctx = sp.ctx;
+  if (sp.slot) { b.classList.add('in'); b.style.top = b.style.left = ''; return; }   // in its slot, in the flow of the line
   /* the top right corner of the thing she’s about, a little over its edge */
   const hr = sp.host.getBoundingClientRect(), r = sp.el.getBoundingClientRect();
   if (!r.width) return;

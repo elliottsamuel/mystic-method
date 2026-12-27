@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.93.1';
+const VERSION = 'v1.93.2';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -460,7 +460,7 @@ function capHtml() {
   const tg = !showOld && topGoal(sel);
   if (tg) return `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>${tog}${goalCapHtml(sel, tg)}`;
   return `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>${tog}${main
-    ? `<button class="state${showOld ? ' was' : ''}${main.length > 150 ? ' longer' : main.length > 80 ? ' long' : ''}" data-act="vision">${stateInner(main, sub)}</button>${showOld ? '' : goalInvite(sel)}`
+    ? lkCard({ pos: sel, act: 'vision', edit: 'Edit these words', words: main, sub, was: showOld, invite: !showOld })
     : emptyCirc(sel)}`;
 }
 /* an empty circle: Mystica offers to help put it into words, and they can always do it on their own (the invitations are drafts for Mystic to rewrite) */
@@ -1019,12 +1019,11 @@ function oneCap(showOld) {
   const five = fiveOf(), h = hlOf(), c = circle(1) || {};
   const top = `<small class="cap-k" style="--c:${COL[1]}"><i></i>${esc(cname(1))}</small><span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[1]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I am</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I was</button></span>`;
   const hw = ((c.deep || {}).headline_was || {}).text;
-  if (showOld && hw) return top + `<div class="hl was"><span class="hl-t${hlLen(hw)}">${wordWrap(esc(hw))}</span></div>`;
+  if (showOld && hw) return top + lkCard({ pos: 1, words: hw, was: true });
   if (showOld) return top + `<ul class="was5">${five.map(x => `<li>${esc(x.was)}</li>`).join('')}</ul>`;
   const tg = topGoal(1); if (tg) return top + goalCapHtml(1, tg);   // their #1 goal, in place of the headline (v1.92.0)
   const text = (h && h.text) || (c.vision_lake || '').trim();
-  return top + `<div class="hl ${HL_LOOK[hlOpen % HL_LOOK.length]}"><button class="ed-pen" type="button" data-act="hl-edit" aria-label="Edit your headline">${PEN}</button>
-    <button class="hl-t${hlLen(text)}" type="button" data-act="hl-edit">${wordWrap(esc(text))}</button></div>`;
+  return top + lkCard({ pos: 1, act: 'hl-edit', edit: 'Edit your headline', words: text, invite: true });
 }
 /* Mystica writes the headline (supabase/functions/mystica-headline): their five in, one present-tense line out.
    With a previous headline she writes a different take. If she can’t answer, the headline is made from their own
@@ -1219,13 +1218,30 @@ const GRIP = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor
 /* the lake’s words for a circle with a #1 goal: the goal itself, in their words */
 /* a circle with words but no goals yet: a small invitation beneath its words */
 const goalInvite = pos => `<button class="g-inv" type="button" data-act="goals" data-pos="${pos}" style="--c:${COL[pos]}">What do you want here?<b aria-hidden="true">›</b></button>`;
-const goalCapHtml = (pos, g) => `<small class="g1-k">My #1 goal</small><button class="state g1${g.title.length > 80 ? ' long' : ''}" data-act="goals" data-pos="${pos}" data-rank="1">${wordWrap(esc(g.title))}${ICON.pen}</button>`;
-/* beneath the circles: each circle’s #1 goal, or a gentle invitation; Circle 1 always first */
+/* v1.93.2: the lake’s words sit in one card (the v1.85 look Mystic prefers): left-aligned serif, a round pencil in its top right corner.
+   Mystica’s small icon goes in the card’s one .mya-slot (assist.js), at the start of the line that matters: “My #1 goal”, or the invitation */
+const lkCard = ({ pos, act, rank, edit, label, words, sub, was, invite }) => `<div class="hl v2 lk-card${was ? ' was' : ''}${act ? '' : ' no-pen'}" style="--c:${COL[pos]}">${act ? `<button class="ed-pen" type="button" data-act="${act}" data-pos="${pos}"${rank ? ' data-rank="1"' : ''} aria-label="${edit}">${PEN}</button>` : ''}${label ? `<small class="g1-k"><i class="mya-slot"></i><span>${label}</span></small>` : ''}${act ? `<button class="hl-t${hlLen(words)}" type="button" data-act="${act}" data-pos="${pos}"${rank ? ' data-rank="1"' : ''}>${wordWrap(esc(words))}</button>` : `<span class="hl-t${hlLen(words)}">${wordWrap(esc(words))}</span>`}${sub ? `<span class="feel">${wordWrap(esc(sub))}</span>` : ''}${invite ? `<div class="g-row"><i class="mya-slot"></i>${goalInvite(pos)}</div>` : ''}</div>`;
+const goalCapHtml = (pos, g) => lkCard({ pos, act: 'goals', rank: true, edit: 'See and reorder your goals', label: 'My #1 goal', words: g.title });
+/* beneath the circles (v1.93.2): Your circles. Each one opens to its top five goals (its Level 5), each a tap from its own page;
+   any number can be open, remembered on this device; on a first visit Circle 1 is open. No Mystica icon here: she’s on the lake’s card */
+const G5_KEY = 'mm-g5-open';
+const g5Open = () => { try { const v = JSON.parse(localStorage.getItem(G5_KEY)); return Array.isArray(v) ? v : [1]; } catch (e) { return [1]; } };
 function goalsHtml(sel) {
-  const g1 = topGoal(1);
-  return `<div class="g5"><h2 class="h2">Your #1 goals</h2><p class="sec-sub">${g1 ? 'One for each circle. Tap one to see them all, add more, or change the order.' : 'One for each circle, starting with you. Take your time: you can skip anything and come back.'}</p>
-    <div class="g5-list">${[1, 2, 3, 4, 5].map(p => { const g = topGoal(p), first = p === 1 && !g;
-      return `<button class="g5-r${p === sel ? ' sel' : ''}${g ? '' : ' empty'}${first ? ' first' : ''}" type="button" data-act="goals" data-pos="${p}"${g ? ' data-rank="1"' : ''} style="--c:${COL[p]}"><span class="g5-n">${p}</span><span class="g5-t"><small>${esc(cname(p))}</small>${g ? `<b>${esc(g.title)}</b>` : first ? '<b>Start here: what do you want for yourself?</b>' : `<span>What do you want ${CIRC_IN[p - 1]}?</span>`}</span><span class="chev" aria-hidden="true">›</span></button>`; }).join('')}</div></div>`;
+  const open = g5Open();
+  return `<div class="g5"><h2 class="h2">Your circles</h2><p class="sec-sub">Open a circle to see your top five goals in it, then tap a goal to go into it.</p>
+    <div class="g5-list">${[1, 2, 3, 4, 5].map(p => { const g = topGoal(p), all = goalsOf(p), top5 = all.slice(0, 5), on = open.includes(p), first = p === 1 && !all.length;
+      const inner = top5.length
+        ? `<ol class="g5-gs">${top5.map((x, i) => `<li><button class="g5-g" type="button" data-act="open" data-id="${x.id}"><span class="g5-gn">${i + 1}</span><span class="g5-gt">${esc(x.title)}</span><span class="chev" aria-hidden="true">›</span></button></li>`).join('')}</ol>
+          <div class="g5-acts"><button class="g5-a" type="button" data-act="goals" data-pos="${p}" data-rank="1">See all &amp; reorder</button>${all.length < 5 ? `<button class="g5-a add" type="button" data-act="goals" data-pos="${p}">+ Add a goal</button>` : ''}</div>`
+        : `<button class="g5-inv" type="button" data-act="goals" data-pos="${p}">${p === 1 ? 'What do you want for yourself?' : `What do you want ${CIRC_IN[p - 1]}?`}<b aria-hidden="true">›</b></button>`;
+      return `<div class="g5-c${on ? ' on' : ''}${p === sel ? ' sel' : ''}${first ? ' first' : ''}" style="--c:${COL[p]}"><button class="g5-r" type="button" data-act="g5-tog" data-pos="${p}" aria-expanded="${on}" aria-controls="g5p-${p}"><span class="g5-n">${p}</span><span class="g5-t"><small>${esc(cname(p))}</small>${g ? `<b>${esc(g.title)}</b>` : first ? '<b>Start here</b>' : all.length ? `<span>${all.length === 1 ? 'One goal' : `${all.length} goals`}, not in order yet</span>` : `<span>No goals here yet</span>`}</span><span class="g5-chev" aria-hidden="true"></span></button>
+        <div class="g5-p" id="g5p-${p}" role="region" aria-label="${esc(cname(p))}: top goals"${on ? '' : ' inert'}><div class="g5-pi">${inner}</div></div></div>`; }).join('')}</div></div>`;
+}
+function g5Toggle(btn) {
+  const box = btn.closest('.g5-c'), on = !box.classList.contains('on'), p = +btn.dataset.pos, panel = box.querySelector('.g5-p');
+  box.classList.toggle('on', on); btn.setAttribute('aria-expanded', on); panel.toggleAttribute('inert', !on);
+  const open = g5Open().filter(x => x !== p); if (on) open.push(p);
+  try { localStorage.setItem(G5_KEY, JSON.stringify(open)); } catch (e) {}
 }
 function goalsFlow(pos, { rank = false } = {}) {
   if (!pos || $('.cflow')) return;
@@ -1857,6 +1873,7 @@ document.addEventListener('click', async e => {
     case 'five': closeSheet(true); return fiveFlow({ talk: el.dataset.talk === '1' });
     case 'hl-edit': return headlineSheet();
     case 'cflow': return circleFlow(+el.dataset.pos || S.circle);
+    case 'g5-tog': return g5Toggle(el);
     case 'goals': closeSheet(true); return goalsFlow(+el.dataset.pos || S.circle || 1, { rank: el.dataset.rank === '1' });
     case 'talk': return openTalk();
     case 'journey': return journeySheet();
