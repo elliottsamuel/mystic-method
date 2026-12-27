@@ -203,8 +203,12 @@
       : opts.mode === 'old' ? 'Who we’ve been can be tender. Want to talk it through? Two minutes.'
       : 'Want to dream it out loud with me? Two minutes.';
     const soft = heavy.length ? ' We’ll go gently.' : '';
-    el = document.createElement('div'); el.className = 'mm-moment' + (opts.mode === 'talk' ? ' drawer' : ''); el.dataset.s = opts.intro ? 'hello' : 'talk';   // straight into the conversation unless the place asks for her intro
-    el.innerHTML = `<div class="mc-bg"></div>
+    el = document.createElement('div'); el.className = 'mm-moment' + (opts.mode === 'talk' ? ' drawer mm-look' : ''); el.dataset.s = opts.intro ? 'hello' : 'talk';   // straight into the conversation unless the place asks for her intro
+    /* in the companion drawer she’s there in person, as on the Mystica page: her face, moving (a still of her if they’d rather less motion) */
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches, img = opts.img || 'img/';
+    const her = opts.mode === 'talk' ? (still ? `<img class="mm-her" src="${img}mystica-call.webp" alt="" aria-hidden="true">`
+      : `<video class="mm-her" src="${img}mystica-call.mp4" poster="${img}mystica-call.webp" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>`) : '';
+    el.innerHTML = `<div class="mc-bg">${her}</div>
       <div class="mc-top">${opts.mode === 'talk' ? '<i class="mc-grip" aria-hidden="true"></i>' : ''}<button class="mc-back" type="button" data-mm="close">${opts.mode === 'talk' ? 'Close' : 'Back'}</button></div>
       <section class="mm-hello">
         <div class="mc-orb"><i class="mc-ring r3"></i><i class="mc-ring r2"></i><i class="mc-ring"></i><i class="mc-core"></i></div>
@@ -274,7 +278,9 @@
     if (a === 'talk' || a === 'type') { el.dataset.s = 'talk'; begin(a === 'talk'); return; }
     if (a === 'mic') return rec ? stopMic() : startMic();
     if (a === 'use') { const t = el.querySelector('.mm-d').textContent.trim(); if (!t) return;
-      st.onUse && st.onUse(t); st.used = true; markMet(); track('mystica_moment_use', { mode: st.mode, turns: st.userTurns, ai: st.ai });
+      const kept = st.onUse ? st.onUse(t) : null; st.used = true; markMet(); track('mystica_moment_use', { mode: st.mode, turns: st.userTurns, ai: st.ai });
+      /* a place can keep her open after using her words (the app’s five pairs): she says what happened and asks the next question */
+      if (st.th && kept && kept.keep) { el.querySelector('.mm-draft').hidden = true; if (kept.say) say(kept.say); opts3(kept.opts); return; }
       if (st.th) return close(); el.dataset.s = 'done'; stopMic(); return; }
     if (a === 'notquite') { el.querySelector('.mm-draft').hidden = true; say(st.ai ? 'Tell me what’s missing, in a few words.' : 'Tell me a little more, in your own words.'); el.querySelector('textarea').placeholder = 'What’s missing?'; return; }
     if (a === 'pick') { b.classList.toggle('on'); const on = [...el.querySelectorAll('.mm-picks .on')].map(x => x.dataset.t); el.querySelector('.mm-d').textContent = on.join(' '); return; }
