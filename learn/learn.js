@@ -132,7 +132,8 @@ let store = DEMO ? (() => {
         { ...z, user_id: 'demo2', joined: day(4), confirmed: true, last_active: day(2), days_seen: 2, source: 'instagram', from_kum: true, align_intro: true, align_days: 1, align_want: true, goals: 1, voice_seconds: 436, vip_goals: true, vip_shared: true, notes_sent: 1 },
         { ...z, user_id: 'demo3', joined: day(1), confirmed: false, last_active: day(1), days_seen: 0, source: 'tiktok' }]; },
     async giveMinutes(uid, minutes) { const d = get(), l = await this.mystica(), r = l.find(x => x.user_id === uid);
-      r.build_rows = r.build_rows || 1; r.build_left = Math.max(0, r.build_left || 0) + minutes * 60; r.build_cap = (r.build_cap || 0) + minutes * 60; d.mys = l; put(d); },
+      const free = r.app_free_left > 0 ? r.app_free_left : 0; if (free) r.app_free_left = 0;   // as the database does: the app’s free minutes left fold into the gift
+      r.build_rows = r.build_rows || 1; r.build_left = Math.max(0, r.build_left || 0) + minutes * 60 + free; r.build_cap = (r.build_cap || 0) + minutes * 60; d.mys = l; put(d); },
     async deleteUser(uid) { if (uid === 'demo') throw new Error('You can’t delete your own account here.'); const d = get(); d.gone = [...(d.gone || []), uid]; put(d); },
     async grant(uid, p, on) { const d = get(), k = uid === 'demo' ? 'owns' : 'friend'; const s = new Set(d[k] || (k === 'owns' ? ['mystic-method'] : [])); on ? s.add(p) : s.delete(p); d[k] = [...s]; put(d); },
     async setRole() {},
@@ -1223,31 +1224,32 @@ function mysPanel(p, m) {
   if (step === 'give') { const n = S.mysStep.n;
     body = `<div class="pm-ask"><div class="pm-picks" role="group" aria-label="How many minutes">${[15, 30, 60].map(v => `<button class="pm-pick ${n === v && !S.mysStep.own ? 'on' : ''}" data-act="mys-n" data-n="${v}" aria-pressed="${n === v && !S.mysStep.own}">${v} min</button>`).join('')}
         <label class="pm-own ${S.mysStep.own ? 'on' : ''}"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="Other" aria-label="Other number of minutes" value="${S.mysStep.own ? n || '' : ''}" data-own><span>min</span></label></div>
-      <p class="pm-q" data-q>${giveQ(n)}</p><p class="pm-err" data-err hidden></p>
-      <div class="pm-acts">${back}<button class="solid pinkbtn" data-act="mys-give" data-uid="${p.user_id}" ${n >= 1 && n <= 600 ? '' : 'disabled'}>Give</button></div></div>`; }
+      <p class="pm-q" data-q>${giveQ(n)}</p><p class="pm-note pm-after" data-after data-left="${mysLeft(m)}">${giveAfter(mysLeft(m), n)}</p><p class="pm-err" data-err hidden></p>
+      <div class="pm-acts">${back}<button class="solid pinkbtn" data-act="mys-give" data-uid="${p.user_id}" ${n >= 1 && n <= 600 ? '' : 'disabled'}>Add</button></div></div>`; }
   else if (step === 'trial') body = `<div class="pm-ask"><p class="pm-q">Let them try Mystica for free again?</p>
       ${m.app_free_left != null ? '<p class="pm-note">If they already used the free minutes in the app on their phone, that phone still counts them as used.</p>' : ''}
       <div class="pm-acts">${back}<button class="solid pinkbtn" data-act="mys-trial" data-uid="${p.user_id}">Yes, let them</button></div></div>`;
   else if (step === 'zero') body = `<div class="pm-ask"><p class="pm-q">Set their minutes to 0? They can still see their plan.</p>
       <div class="pm-acts">${back}<button class="solid pinkbtn" data-act="mys-zero" data-uid="${p.user_id}">Set to 0</button></div></div>`;
   else body = `<div class="pm-do">
-      <button class="pm-btn" data-act="mys-step" data-k="give" data-uid="${p.user_id}">Give minutes</button>
+      <button class="pm-btn" data-act="mys-step" data-k="give" data-uid="${p.user_id}">Add minutes</button>
       <button class="pm-btn" data-act="mys-step" data-k="trial" data-uid="${p.user_id}">Give the free trial again</button>
       ${mysLeft(m) > 0 ? `<button class="pm-btn" data-act="mys-step" data-k="zero" data-uid="${p.user_id}">Take away their minutes</button>` : ''}</div>`;
   return `<div class="pm pm-mys" data-uid="${p.user_id}"><h4>Mystica</h4><p class="pm-status">${mysStatus(m)}</p>${m.has_strategy ? '<p class="pm-sub">Mystica has written their plan.</p>' : ''}${body}</div>`;
 }
-const giveQ = n => n >= 1 && n <= 600 ? `Give them ${n} minutes with Mystica?` : n > 600 ? 'Up to 600 minutes at a time.' : 'How many minutes?';
+const giveQ = n => n >= 1 && n <= 600 ? `Add ${n} minutes to their time with Mystica?` : n > 600 ? 'Up to 600 minutes at a time.' : 'How many minutes?';
+const giveAfter = (left, n) => `They have ${mins(left)} now.${n >= 1 && n <= 600 ? ` After: ${mins(left + n * 60)}.` : ''}`;
 
 /* delete: a quiet button at the foot of the card, then a sheet that says what goes, and asks them to type DELETE */
 const canDelete = p => p.user_id !== S.user.id && p.role !== 'admin' && !S.as;
 function deleteSheet(p) {
   const m = (S.mys || {})[p.user_id], mysRows = m?.build_rows > 0;
-  sheet(`<h2 class="del-h">Delete this account?</h2>
+  sheet(`<h2 class="del-h">Delete this account and all its data?</h2>
     <p class="del-who">${esc(p.email || 'This person')}</p>
     <p>This removes, for good:</p>
     <ul class="del-list"><li>Their account and sign-in</li><li>Their programs and course progress</li><li>Their goals, steps and everything in the Mystic Method app</li>
       <li>Their conversation with Mystica in the app, and her voice minutes</li><li>Any feedback they’ve sent you</li></ul>
-    ${mysRows ? `<button type="button" class="del-opt" role="checkbox" aria-checked="false"><i aria-hidden="true"></i><span><b>Also remove what they saved with Mystica</b><small>Their plan and minutes there. Payments stay on record. Left alone, it waits for that email.</small></span></button>` : ''}
+    ${mysRows ? `<button type="button" class="del-opt" role="checkbox" aria-checked="false"><i aria-hidden="true"></i><span><b>Also delete their saved plan and minutes on Mystica’s page</b><small>Kept under their email, separate from the account. Payments stay on record.</small></span></button>` : ''}
     <p class="del-warn">This can’t be undone.</p>
     <label class="field del-field"><span>Type DELETE to confirm</span><input type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="del-err"></label>
     <p class="pm-err" id="del-err" hidden></p>
@@ -1499,7 +1501,7 @@ document.addEventListener('click', async e => {
   if (act === 'mys-give' || act === 'mys-trial' || act === 'mys-zero') { const u = el.dataset.uid, n = S.mysStep?.n, label = el.textContent; el.disabled = true; el.textContent = 'One moment…';
     try { if (act === 'mys-give') await store.giveMinutes(u, n); else await store.mysticaReset(u, act === 'mys-trial', act === 'mys-zero');
       await loadMystica(); S.mysStep = null; render();
-      flashAdmin(u, act === 'mys-give' ? `Done. ${n} minutes are waiting for them with Mystica.` : act === 'mys-trial' ? 'Done. They can try Mystica for free again.' : 'Done. Their minutes are at 0.'); }
+      flashAdmin(u, act === 'mys-give' ? `Done. Added ${n} minutes. They now have ${mins(mysLeft((S.mys || {})[u]))} with Mystica.` : act === 'mys-trial' ? 'Done. They can try Mystica for free again.' : 'Done. Their minutes are at 0.'); }
     catch (x) { const er = el.closest('.pm-ask')?.querySelector('[data-err]'); el.disabled = false; el.textContent = label;
       if (er) { er.textContent = 'That didn’t work: ' + (x.message || x); er.hidden = false; } else alert('That didn’t work: ' + (x.message || x)); }
     return; }
@@ -1520,7 +1522,7 @@ app.addEventListener('input', e => { const f = e.target.closest('[data-own]'); i
   f.value = f.value.replace(/\D/g, ''); const n = parseInt(f.value, 10) || 0, box = f.closest('.pm-ask');
   S.mysStep = { ...S.mysStep, n, own: true }; f.closest('.pm-own').classList.add('on');
   box.querySelectorAll('.pm-pick').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); });
-  box.querySelector('[data-q]').textContent = giveQ(n); box.querySelector('[data-act="mys-give"]').disabled = !(n >= 1 && n <= 600); box.querySelector('[data-err]').hidden = true; });
+  box.querySelector('[data-q]').textContent = giveQ(n); const af = box.querySelector('[data-after]'); af.textContent = giveAfter(+af.dataset.left || 0, n); box.querySelector('[data-act="mys-give"]').disabled = !(n >= 1 && n <= 600); box.querySelector('[data-err]').hidden = true; });
 app.addEventListener('mousedown', e => { if (e.target.closest('.pm-ask button') && document.activeElement?.matches('[data-own]')) e.preventDefault(); });   // tapping Give or Back while typing keeps the keyboard (forms on phones, rule 2)
 function render2(msg, sent) { cancelAnimationFrame(meadowRaf); app.innerHTML = auth(msg, sent); meadowLife(); }
 

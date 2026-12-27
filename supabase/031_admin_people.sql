@@ -100,7 +100,7 @@ begin
   order by p.created_at;
 end $$;
 
--- give someone minutes with Mystica (1 to 600 at a time).
+-- add minutes to someone’s time with Mystica (1 to 600 at a time).
 -- Where they go: her page’s saved session for their email (public.mystica_strategies.session: left / cap in seconds, paidId),
 -- because that’s the one place today’s clients pick up a change made on the server, with no deploy:
 --   · the Meadow shows “Continue with Mystica · N min left” for any row with left > 0 and a paidId, linking to /build/?resume=1
@@ -110,16 +110,20 @@ end $$;
 -- The row they get: their latest saved session from her page (not the VIP welcome’s row), with the minutes added on top.
 -- A gift on a never-paid row gets paidId ‘gift-…’ so the clients treat it as minutes to spend (it matches no Stripe checkout).
 -- No saved session yet: a new row (visit ‘gift-…’) that opens straight onto her conversation, as a checkout on a new phone does.
+-- Any of the app’s free minutes they still have are folded in (and set to 0 on the account), because once paid minutes exist the
+-- clients show those instead of the free ones: this way “they have 3 min, after adding 30 they have 33” stays true.
 create or replace function public.admin_give_minutes(target uuid, minutes int)
 returns int   -- the seconds they now have on that row
 language plpgsql volatile security definer set search_path = public, auth
 as $$
-declare em text; rid uuid; sec int; tag text; out_left int;
+declare em text; rid uuid; sec int; tag text; out_left int; free_left int;
 begin
   if not public.is_admin() then raise exception 'admins only' using errcode = '42501'; end if;
-  if minutes is null or minutes < 1 or minutes > 600 then raise exception 'Give between 1 and 600 minutes at a time.'; end if;
+  if minutes is null or minutes < 1 or minutes > 600 then raise exception 'Add between 1 and 600 minutes at a time.'; end if;
   select coalesce(u.email, p.email) into em from public.profiles p left join auth.users u on u.id = p.user_id where p.user_id = target;
   if em is null then raise exception 'no such person'; end if;
+  select case when (u.raw_user_meta_data ->> 'mm_talk_left') ~ '^[0-9]+$' then (u.raw_user_meta_data ->> 'mm_talk_left')::int else 0 end
+    into free_left from auth.users u where u.id = target;
   sec := minutes * 60; tag := 'gift-' || to_char(now(), 'YYYYMMDDHH24MISS');
   select s.id into rid from public.mystica_strategies s
     where lower(s.email) = lower(em) and s.session is not null and s.visit not like 'vip-%'
@@ -128,7 +132,7 @@ begin
     insert into public.mystica_strategies (email, visit, session, updated_at)
     values (lower(em), tag, jsonb_build_object('won', true, 'seen', true, 'intro', true, 'rvDone', true, 'snap', jsonb_build_object('title', ''),
             'at', 14, 'left', sec, 'cap', sec, 'paidId', tag, 'paid', true, 'qtyDone', true, 'gift', sec), now())
-    returning (session ->> 'left')::int into out_left;
+    returning id, (session ->> 'left')::int into rid, out_left;
   else
     update public.mystica_strategies s set session = s.session || jsonb_build_object(
         'left', greatest(coalesce((s.session ->> 'left')::int, 0), 0) + sec,
@@ -139,6 +143,12 @@ begin
       updated_at = now()
     where s.id = rid
     returning (s.session ->> 'left')::int into out_left;
+  end if;
+  if coalesce(free_left, 0) > 0 then
+    update public.mystica_strategies set session = session || jsonb_build_object('left', (session ->> 'left')::int + free_left, 'cap', (session ->> 'cap')::int + free_left)
+      where id = rid;
+    update auth.users set raw_user_meta_data = raw_user_meta_data || '{"mm_talk_left": 0}'::jsonb where id = target;
+    out_left := out_left + free_left;
   end if;
   return out_left;
 end $$;
