@@ -44,3 +44,48 @@ html.myr-open,html.myr-open body{overflow:hidden}
 .myr-her .myr-bub{font:500 22px/1.25 var(--serif)}
 .myr-her.sm .myr-bub{font-size:24px}
 .myr-bub small{font-size:16px}
+
+/* ---------- v1.93.2: the lake’s words in one card, centred; Your circles open to their top five ---------- */
+#lakecap,#lakecap.mya-host{position:absolute;left:18px;right:18px}
+.lk-card{box-sizing:border-box;width:100%;max-width:380px;margin:0 auto;padding:18px 56px 18px 20px;border-radius:28px;text-align:left;
+  background:rgba(10,16,30,.5);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 18px 40px -20px rgba(0,0,0,.6)}
+.lk-card.no-pen{padding-right:20px}
+.lk-card .ed-pen{top:12px;right:12px}
+.lk-card .hl-t{display:block;width:100%;margin:0;padding:0;text-align:left;font:400 26px/1.2 var(--serif);color:#fff;text-shadow:none;text-wrap:balance}
+.lk-card .hl-t.long{font-size:22px!important;line-height:1.24}
+.lk-card .hl-t.longer{font-size:18.5px!important;line-height:1.28}
+.lk-card.was .hl-t{font-style:italic;color:#f3dfb0}
+.lk-card .feel{text-align:left;text-wrap:pretty}
+.lakecap .lk-card small.g1-k{display:flex;align-items:center;gap:9px;min-height:28px;margin:0 0 10px;text-align:left}
+.g-row{display:flex;align-items:center;gap:10px;margin-top:16px}
+.g-row .g-inv{margin:0;white-space:nowrap}
+.lk-card:not(.no-pen) .g-row{margin-right:-36px}
+@media (max-width:360px){.g-row{gap:8px}.g-row .g-inv{padding:9px 13px;font-size:14px}}
+.mya-slot{position:relative;flex:none;display:inline-block;width:28px;height:28px}
+.mya-slot>.mya.in{position:absolute;left:0;top:0;width:28px;height:28px}
+.mya-slot>.mya.in::after{inset:-8px}
+.g5-c{border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);transition:background .25s,border-color .25s}
+.g5-c.sel{border-color:color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 9%,transparent)}
+.g5-c.first{border-color:color-mix(in srgb,var(--pink) 70%,transparent);background:rgba(255,79,160,.1);box-shadow:0 0 24px -12px var(--pink)}
+.g5-list .g5-r{min-height:56px;background:none;border:0;border-radius:18px}
+.g5-list .g5-r.sel,.g5-list .g5-r.first{background:none;border:0;box-shadow:none}
+.g5-c.first .g5-t b{color:#ffc2de;font-family:var(--sans);font-weight:500;font-size:15.5px}
+.g5-chev{flex:none;width:28px;height:28px;display:grid;place-items:center;color:var(--faint);transition:transform .35s var(--ease)}
+.g5-chev::before{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.g5-c.on .g5-chev{transform:rotate(180deg);color:var(--pink)}
+.g5-p{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s var(--ease)}
+.g5-c.on .g5-p{grid-template-rows:1fr}
+.g5-pi{min-height:0;overflow:hidden}
+.g5-gs{list-style:none;margin:0;padding:0 12px}
+.g5-g{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 4px;text-align:left;border-top:1px solid rgba(255,255,255,.08)}
+.g5-g:active{background:rgba(255,255,255,.05)}
+.g5-gn{flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;font:500 12px/1 var(--sans);color:var(--c);border:1px solid color-mix(in srgb,var(--c) 60%,transparent)}
+.g5-gt{flex:1;min-width:0;font:400 16px/1.3 var(--serif);color:var(--ink);text-wrap:pretty}
+.g5-g .chev{color:var(--faint);font-size:20px}
+.g5-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 12px 14px;border-top:1px solid rgba(255,255,255,.08);margin:0 12px;padding-left:0;padding-right:0}
+.g5-a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--pink);background:rgba(255,79,160,.08);color:#ffc2de;font:500 14px/1 var(--sans)}
+.g5-a.add{border-color:transparent;background:none;color:var(--pink);padding:0 8px}
+.g5-a:active,.g5-inv:active{transform:scale(.97)}
+.g5-inv{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:2px 12px 14px;padding:0 16px;border-radius:99px;border:1px solid color-mix(in srgb,var(--pink) 70%,transparent);background:rgba(255,79,160,.1);color:#ffc2de;font:500 14.5px/1.2 var(--sans);text-align:left;text-wrap:pretty}
+.g5-inv b{color:var(--pink);font-size:18px;line-height:1}
+@media (prefers-reduced-motion:reduce){.g5-p,.g5-chev{transition:none}}
