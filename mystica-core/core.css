@@ -164,3 +164,101 @@ html.mys-open body::after{content:'';position:fixed;inset:0;z-index:149;backgrou
 .tg-self{display:block;margin:12px auto 0;padding:8px 12px;background:none;border:0;color:rgba(244,241,234,.8);font:500 15px var(--sans);text-decoration:underline;text-underline-offset:4px}
 .tk-clock{margin-left:auto;padding:5px 11px;border-radius:999px;background:rgba(244,236,75,.14);color:#f4ec4b;font:600 13px/1 var(--sans);font-variant-numeric:tabular-nums}
 .tk-clock.low{background:rgba(237,36,142,.18);color:#ff8fc4}
+
+/* ── Her look: talking with Mystica in the app looks like talking with her on the Mystica page ──
+   Comic-book print: her face up top, her words in cream paper balloons with black ink and a hard shadow,
+   your answers in printed pink, the easy answers in deep purple, a yellow caption with her name.
+   Scoped to the companion drawer (.mm-look), the free-minutes card (.tk-gate) and her clock (.tk-clock),
+   none of which the Mystica page uses, so that page is unchanged. */
+.mm-look,.tk-gate{--ml-ink:#0b0820;--ml-paper:#fef1f8;--ml-text:#1a1033;--ml-gold:#f4ec4b;--ml-pink:#ed248e;--ml-night:#120f2b;--ml-purple:#2b1d4f;
+  --ml-dots:radial-gradient(rgba(18,15,43,.07) 1px,transparent 1.5px) 0 0/4px 4px;--ml-pinkdots:radial-gradient(rgba(170,0,80,.22) 1px,transparent 1.6px) 0 0/4px 4px;--ml-darkdots:radial-gradient(rgba(0,0,0,.3) 1px,transparent 1.6px) 0 0/4px 4px}
+.mm-look{background:var(--ml-night);box-shadow:0 -3px 0 var(--ml-ink),0 -20px 60px -10px rgba(0,0,0,.6)}
+.mm-look .mc-bg{overflow:hidden;background:var(--ml-night)}
+.mm-look .mm-her{position:absolute;left:0;top:0;width:100%;height:80%;object-fit:cover;object-position:50% 16%}
+.mm-look .mc-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(rgba(0,0,0,.28) 1px,transparent 1.4px) 0 0/5px 5px,linear-gradient(180deg,rgba(18,15,43,.55) 0,rgba(18,15,43,0) 16%,rgba(18,15,43,0) 34%,rgba(18,15,43,.84) 62%,var(--ml-night) 80%)}
+.mm-look .mc-grip{z-index:1;background:rgba(254,241,248,.55);box-shadow:0 1px 0 var(--ml-ink)}
+.mm-look .mc-top{z-index:2}
+/* the way back: pink */
+.mm-look .mc-back,.tg-x{height:38px;padding:0 16px 0 32px;border-radius:99px;border:2px solid var(--ml-pink);color:var(--ml-paper);font:600 14.5px/1 var(--sans);box-shadow:3px 3px 0 var(--ml-ink);
+  background:rgba(18,15,43,.78) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff6fb5' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E") 10px center/15px no-repeat;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.mm-look .mc-back:active,.tg-x:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ml-ink)}
+/* her name: the yellow caption box from the Mystica page */
+.mm-look .mc-head{position:relative;padding:14px 20px 2px}
+.mm-look .mc-head .mc-orb{display:none}
+.mm-look .mc-head b{display:inline-block;padding:8px 14px 7px;background:var(--ml-dots),var(--ml-gold);color:var(--ml-text);font:700 15px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;border:2.5px solid var(--ml-ink);box-shadow:3px 3px 0 var(--ml-ink);transform:rotate(-1.5deg)}
+.mm-look.thinking .mc-head b{animation:mlTalk .45s ease-in-out infinite alternate}
+@keyframes mlTalk{to{transform:rotate(1deg) translateY(-2px)}}
+/* the conversation sits low, so her face stays in view until it fills */
+.mm-look .mc-log{gap:14px;padding:14px 18px 18px;-webkit-mask-image:linear-gradient(transparent 0,#000 30px);mask-image:linear-gradient(transparent 0,#000 30px)}
+.mm-look .mc-log::before{content:"";flex:1 0 0}
+.mm-look .mc-log .m{position:relative;max-width:88%;padding:14px 18px 15px;border:3px solid var(--ml-ink);border-radius:14px;background:var(--ml-dots),var(--ml-paper);color:var(--ml-text);font:500 19px/1.3 var(--serif);box-shadow:4px 4px 0 var(--ml-ink),0 0 30px rgba(237,36,142,.22)}
+/* a tail up to her, on the first balloon of each turn */
+.mm-look .mc-log .m:not(.m + .m){margin-top:16px}
+.mm-look .mc-log .m:not(.m + .m)::before{content:"";position:absolute;left:26px;top:-30px;width:30px;height:33px;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2040%22%3E%3Cpath%20d%3D%22M3%2040%20L14%202%20L33%2040%20Z%22%20fill%3D%22%23fef1f8%22/%3E%3Cpath%20d%3D%22M3%2034%20L14%202%20L33%2034%22%20fill%3D%22none%22%20stroke%3D%22%230b0820%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") no-repeat 0 0/100% 100%}
+.mm-look .mc-log .m.note{background:rgba(18,15,43,.82);color:rgba(254,241,248,.86);font:400 16px/1.45 var(--sans)}
+.mm-look .mc-log .m.note::before{display:none}
+.mm-look .mc-log .m.dots{padding:18px 20px}
+.mm-look .mc-log .dots i{background:var(--ml-pink)}
+.mm-look .mc-log .u{max-width:84%;padding:13px 18px 14px;border:3px solid var(--ml-ink);border-radius:14px 14px 3px 14px;background:var(--ml-pinkdots),var(--ml-pink);color:#fff;font:600 16.5px/1.35 var(--sans);box-shadow:4px 4px 0 var(--ml-ink)}
+.mm-look .mc-log p.sep{margin:10px 0 2px;padding:7px 12px 6px;background:var(--ml-gold)!important;border:2.5px solid var(--ml-ink)!important;box-shadow:3px 3px 0 var(--ml-ink);color:var(--ml-text);font:700 11.5px/1 var(--sans);letter-spacing:.12em;text-wrap:balance}
+/* the three easy answers: deep purple print, like the replies on the Mystica page */
+.mm-look .mm-opts{gap:10px;padding:2px 18px 14px}
+.mm-look .mm-opts .qchip{max-width:88%;padding:12px 17px 13px;border:3px solid var(--ml-ink);border-radius:14px 14px 3px 14px;background:var(--ml-darkdots),var(--ml-purple);color:var(--ml-paper);font:600 16px/1.25 var(--sans);text-align:left;text-wrap:pretty;box-shadow:4px 4px 0 var(--ml-ink)}
+.mm-look .mm-opts .qchip:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ml-ink);background:var(--ml-pinkdots),var(--ml-pink)}
+/* speaking or typing */
+.mm-look .mc-compose{gap:10px;padding:8px 16px calc(14px + env(safe-area-inset-bottom))}
+.mm-look .mc-field{min-height:52px;border-radius:20px;border:1.5px solid rgba(254,241,248,.24);background:rgba(18,15,43,.78)}
+.mm-look .mc-field:focus-within,.mm-look.listening .mc-field{border-color:var(--ml-pink);box-shadow:0 0 0 1px rgba(237,36,142,.5),0 10px 40px -8px rgba(237,36,142,.75)}
+.mm-look .mc-field textarea{min-height:50px;padding:14px 4px 13px 18px;color:var(--ml-paper);font:400 17px/1.35 var(--sans)}
+.mm-look .mc-field textarea::placeholder{color:rgba(254,241,248,.5)}
+.mm-look .mc-send,.mm-look .mm-mic{width:52px;height:52px;border:3px solid var(--ml-ink);box-shadow:3px 3px 0 var(--ml-ink)}
+.mm-look .mc-send{background:var(--ml-pinkdots),var(--ml-pink);box-shadow:3px 3px 0 var(--ml-ink),0 0 24px rgba(237,36,142,.55)}
+.mm-look .mm-mic{background:var(--ml-darkdots),var(--ml-purple);color:#ff6fb5}
+.mm-look .mc-send:active,.mm-look .mm-mic:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ml-ink)}
+.mm-look.listening .mm-mic{background:var(--ml-pink);color:#fff;border-color:var(--ml-ink)}
+.mm-look:not(.spoke):not(.listening) .mm-mic{animation:mlInvite 2.4s ease-in-out 2s infinite}
+@keyframes mlInvite{0%,100%{box-shadow:3px 3px 0 var(--ml-ink),0 0 0 0 rgba(237,36,142,.5)}50%{box-shadow:3px 3px 0 var(--ml-ink),0 0 0 10px rgba(237,36,142,0)}}
+/* her main buttons: printed pink with ink */
+.mm-look .btn.primary,.tg-yes{min-height:52px;height:auto;border:3px solid var(--ml-ink);border-radius:999px;background:var(--ml-pinkdots),var(--ml-pink);color:#fff;font:600 17px/1.2 var(--sans);box-shadow:4px 4px 0 var(--ml-ink),0 0 26px rgba(237,36,142,.45)}
+.mm-look .btn.primary:active,.tg-yes:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ml-ink)}
+/* the words she offers back, on paper */
+.mm-look .mm-draft{margin:0 16px 12px;padding:16px 18px 12px;border:3px solid var(--ml-ink);border-radius:16px;background:var(--ml-dots),var(--ml-paper);color:var(--ml-text);box-shadow:5px 5px 0 var(--ml-ink)}
+.mm-look .mm-draft small,.mm-look .mm-save b{text-wrap:balance}
+.mm-look .mm-draft small{display:inline-block;margin:0 0 12px;padding:6px 10px 5px;background:var(--ml-gold);color:var(--ml-text);border:2.5px solid var(--ml-ink);box-shadow:2px 2px 0 var(--ml-ink);font:700 11.5px/1 var(--sans);letter-spacing:.12em;transform:rotate(-1.5deg)}
+.mm-look .mm-d{color:var(--ml-text);font:500 20px/1.35 var(--serif)}
+.mm-look .mm-draft .mm-alt,.mm-look .mm-save .mm-alt{color:#4a3466;font-weight:500}
+.mm-look .mm-picks .qchip{border:2px solid var(--ml-ink);background:#fff;color:var(--ml-text);font:500 15px/1.3 var(--sans);box-shadow:2px 2px 0 var(--ml-ink)}
+.mm-look .mm-picks .qchip.on{background:var(--ml-pink);color:#fff}
+/* keep our conversation: a paper card in the conversation */
+.mm-look .mm-save{position:relative;margin:12px 0 4px;padding:16px 16px 12px;border:3px solid var(--ml-ink);border-radius:16px;background:var(--ml-dots),var(--ml-paper);color:var(--ml-text);box-shadow:5px 5px 0 var(--ml-ink)}
+.mm-look .mm-save b{font:500 20px/1.25 var(--serif);color:var(--ml-text)}
+.mm-look .mc-log .mm-save p{color:var(--ml-text);opacity:1}
+.mm-look .mm-save .mc-field{min-height:0;border:0;border-radius:12px;background:none;box-shadow:none;overflow:hidden}
+.mm-look .mm-save input{height:48px;border-radius:12px;border:2px solid var(--ml-ink);background:#fff;color:var(--ml-text);font-size:16px}
+.mm-look .mm-save input::placeholder{color:rgba(26,16,51,.45)}
+.mm-look .mm-save input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #fff inset;-webkit-text-fill-color:var(--ml-text);transition:background-color 99999s}
+.mm-look .mm-save .btn.primary{height:48px;min-height:48px;padding:0 18px;font-size:16px;box-shadow:3px 3px 0 var(--ml-ink)}
+.mm-look .mm-save .mc-field.nudge input{border-color:var(--ml-pink)}
+.mm-look .mm-save-n{color:#c2186f!important}
+
+/* her clock: the comic timer from the Mystica page */
+.tk-clock{padding:7px 13px 6px;border-radius:999px;background:#2a1458;color:var(--ml-paper,#fef1f8);border:2.5px solid #f4ec4b;font:400 19px/1 "Bangers","Impact",sans-serif;letter-spacing:.05em;-webkit-text-stroke:.5px #0b0820;
+  box-shadow:0 0 0 2.5px #0b0820,3px 3px 0 2.5px #0b0820,0 0 22px rgba(244,236,75,.35)}
+.tk-clock.low{background:#7a1648;color:#fff;border-color:#ed248e;animation:mlLow 1s ease-in-out infinite}
+@keyframes mlLow{50%{box-shadow:0 0 0 2.5px #0b0820,3px 3px 0 2.5px #0b0820,0 0 26px rgba(237,36,142,.8)}}
+
+/* the free-minutes card (and the $5 card): her panel */
+.tk-gate.on{background:rgba(11,8,32,.7)}
+.tg-card{padding:28px 24px 18px;border:3px solid var(--ml-ink);border-radius:22px;background:radial-gradient(rgba(0,0,0,.26) 1px,transparent 1.5px) 0 0/5px 5px,linear-gradient(170deg,#2a1458,#45196c 55%,var(--ml-night));
+  box-shadow:6px 6px 0 var(--ml-ink),0 0 50px rgba(237,36,142,.35),0 24px 60px rgba(0,0,0,.55)}
+.tg-x{position:absolute;top:14px;left:14px;padding:0 14px 0 30px;height:36px;font-size:14px}
+.tg-face{width:112px;height:112px;margin:8px auto 0;border:4px solid var(--ml-gold);box-shadow:0 0 0 3px var(--ml-ink),4px 4px 0 3px var(--ml-ink),0 0 30px rgba(244,236,75,.35);animation:mlHi .9s .25s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes mlHi{from{transform:scale(.6) rotate(-10deg);opacity:0}}
+.tg-card small{display:inline-block;margin:14px 0 14px;padding:7px 12px 6px;background:var(--ml-dots),var(--ml-gold);color:var(--ml-text);border:2.5px solid var(--ml-ink);box-shadow:3px 3px 0 var(--ml-ink);font:700 13px/1 var(--sans);letter-spacing:.12em;transform:rotate(-1.5deg)}
+.tg-card h2{font:500 26px/1.2 var(--serif);color:var(--ml-paper)}
+.tg-card h2 em{color:var(--ml-gold)}
+.tg-card p{color:rgba(254,241,248,.88);text-wrap:balance}
+.tg-yes{display:flex;width:100%}
+.tg-self{color:rgba(254,241,248,.82)}
+@media (prefers-reduced-motion:reduce){.tg-face,.mm-look.thinking .mc-head b,.tk-clock.low{animation:none}}
