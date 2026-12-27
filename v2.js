@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.93.5';
+const VERSION = 'v1.93.6';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -329,7 +329,7 @@ function render() {
     render.last = null; render();
     const nw = app.firstElementChild; if (nw) { nw.classList.remove('view'); nw.classList.add('page-in', dir); }
     requestAnimationFrame(() => requestAnimationFrame(() => { old.classList.add('go'); if (nw) nw.classList.add('go'); }));
-    setTimeout(() => { if (old.parentNode) old.parentNode.removeChild(old); if (nw) nw.classList.remove('page-in', 'go', 'left', 'right'); }, 720);
+    setTimeout(() => { if (old.parentNode) old.parentNode.removeChild(old); if (nw) nw.classList.remove('page-in', 'go', 'left', 'right'); }, 230);   // v1.93.6: snappy, 200ms (lake.css)
     return;
   }
   if (!same && render.last && document.startViewTransition && !render.inVT && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -345,7 +345,7 @@ function render() {
   if (same) window.scrollTo(0, y); else if (render.back && render.ys[render.last] != null) { const by = render.ys[render.last]; window.scrollTo(0, by); requestAnimationFrame(() => window.scrollTo(0, by)); } else { window.scrollTo(0, 0); if (!render.inVT && app.firstElementChild) app.firstElementChild.classList.add('view'); }
   nav.hidden = false;
   /* one highlight that slides to the tab you tap (it has its own view-transition name, so it glides between the two pages) */
-  paintNav();
+  paintNav(); navH();
   fab.hidden = S.tab === 'lake' && !S.detail; onScroll();   // the lake is for looking; adding lives on the River, Today and Drops
   if (!hdr.firstChild) hdr.innerHTML = HDR(); hdr.hidden = false;
 }
@@ -443,7 +443,7 @@ function lakeView() {
     <div class="lakecap" id="lakecap"><div class="cap-l">${capHtml()}</div></div>
     <div class="rings">${[1, 2, 3, 4, 5].map(p => { const n = active().filter(c => (c.circles || []).includes(p)).length;
       return `<button class="ring${sel === p ? ' sel' : ''}" data-act="circle" data-pos="${p}" style="--c:${COL[p]}" aria-pressed="${sel === p}" aria-label="Circle ${p}, ${esc(cname(p))}: ${n} current${n === 1 ? '' : 's'}"><span class="o">${p}</span><b>${esc(cname(p))}</b></button>`; }).join('')}</div>
-  </section><div class="lk-sheet" id="lksheet"><i class="lk-grab" aria-hidden="true"></i>${keepAll().length ? `<div class="keep-go"><button class="pill keep-pill" data-act="keep-all">★ Keep close</button></div>` : ''}<div id="below">${belowHtml()}</div></div></div>`;
+    <i class="lk-ref" aria-hidden="true"></i></section><div class="lk-sheet" id="lksheet"><button class="lk-peek" type="button" data-act="sheet-up" aria-expanded="false" aria-label="Your circles"><i class="lk-grab" aria-hidden="true"></i><span>Your circles</span><b class="lk-up" aria-hidden="true"></b></button>${keepAll().length ? `<div class="keep-go"><button class="pill keep-pill" data-act="keep-all">★ Keep close</button></div>` : ''}<div id="below">${belowHtml()}</div></div></div>`;
 }
 function capHtml() {
   const sel = S.circle;
@@ -862,7 +862,7 @@ function currentView(c) {
       <button class="pt b" data-act="ab" data-id="${c.id}"><i>B</i><div><small>Where I’m going</small><p class="${b ? '' : 'empty'}">${b ? esc(b) : 'Tap to write where you’re going'}</p></div></button>
       <div class="mid"><span></span><em>the current between</em></div>
       <button class="pt a" data-act="ab" data-id="${c.id}"><i>A</i><div><small>Where I am</small><p class="${a ? '' : 'empty'}">${a ? esc(a) : 'Tap to write where you are'}</p></div></button>
-    </div>${(c.them || '').trim() ? `<div class="cur-them"><small>Who it’s for</small><p>${esc(c.them)}</p></div>` : ''}${facts ? `<div class="facts">${facts}</div>` : ''}
+    </div>${isTop(c) && (c.circles || []).length ? rlTiles(c) : ''}${(c.them || '').trim() ? `<div class="cur-them"><small>Who it’s for</small><p>${esc(c.them)}</p></div>` : ''}${facts ? `<div class="facts">${facts}</div>` : ''}
     ${attachHtml(c)}
     ${keepOf(c.id).length ? '' : `<button class="dash" data-act="keep-new" data-id="${c.id}" style="margin-top:8px">★ Keep something close, like allergies or a doctor’s number</button>`}
     <h2 class="h2">In motion<button class="act" data-act="new-drop" data-current="${c.id}">+ Drop</button></h2>
@@ -874,6 +874,11 @@ function currentView(c) {
     ${rips.length ? `<h2 class="h2">Trees</h2><div class="list">${rips.map(r => `<button class="rip" data-act="ripple" data-id="${r.id}"><span class="gico">${GICON[r.growth] || GICON.seed}</span><span class="t">${esc(r.text)}<small>${GROWTH[r.growth] || 'Seed'}</small></span></button>`).join('')}</div>` : ''}
     </section></div>`;
 }
+
+/* v1.93.6: every goal holds its River (how I’m seen, already having it) and its Lake (how it feels), the same two the lake’s card shows
+   when it’s a circle’s #1; each a tap to edit (drafts for Mystic) */
+const rlTiles = c => `<div class="rl-tiles">${['river', 'lake'].map(k => { const w = String(c[RL_FIELD[k]] || '').trim();
+  return `<button class="rl-tile ${k}" type="button" data-act="rl-edit" data-k="${k}" data-id="${c.id}"><small>${k === 'river' ? 'River · How I’m seen' : 'Lake · How it feels'}</small><p class="${w ? '' : 'empty'}">${wordWrap(esc(w || RL_ASK[k]))}</p>${PEN}</button>`; }).join('')}</div>`;
 
 /* ---------- one circle’s own journey, shaped by Neville Goddard’s teaching: know what you want, feel why,
    step into the scene where it’s already true, become the one who has it, meet what’s in the way, and take one step from the end ---------- */
@@ -1247,6 +1252,8 @@ const lkCard = ({ pos, edit, label, words, sub, was, empty, view, id, body }) =>
 function quickEdit(el) {
   const pos = +el.dataset.pos || S.circle || 1, v = el.dataset.v || 'am', c = circle(pos); if (!c) return;
   const nm = esc(cname(pos)), more = `<button class="qe-flow" type="button" data-act="goals" data-pos="${pos}">${TK_STAR}<span>Rethink all my goals, step by step</span><b aria-hidden="true">›</b></button>`;
+  if (RL_FIELD[v]) { const g = byId(el.dataset.id) || topGoal(pos); if (!g) return goalsFlow(pos);
+    return rlSheet(g, v, `${nm} · ${v === 'river' ? 'how I’m seen' : 'how it feels'}`, more); }
   if (v === 'goal') { const g = byId(el.dataset.id) || topGoal(pos); if (!g) return goalsFlow(pos);
     return openSheet(`<p class="eyebrow">${nm} · my #1 goal</p><h2>Your #1 goal</h2>${field({ name: 'g', label: 'In your words', value: g.title, ph: 'I…', tone: 'lk', mic: false })}${btns()}${more}`,
       async () => { const t = one(val('g')); if (!t) return false; await patch('currents', g, { title: t }); }); }
@@ -1261,12 +1268,50 @@ function quickEdit(el) {
     ${field({ name: 'am', label: 'Who I am', value: nw || rv, ph: 'I’m someone who…', tone: 'lk', mic: false })}${btns()}${more}`,
     async () => { const t = one(val('am')); await patch('circles', c, onRiver ? { vision_river: t, vision: t, updated_at: nowIso() } : { vision_lake: t, updated_at: nowIso() }); });
 }
+/* a goal’s River (how I’m seen, already having it) or Lake (how it feels to already have it): one field, Save in pink, Cancel.
+   Used from the lake’s card and from the goal’s own page (drafts for Mystic) */
+function rlSheet(g, k, eyebrow, more = '') {
+  const f = RL_FIELD[k], river = k === 'river';
+  return openSheet(`<p class="eyebrow">${eyebrow}</p><h2>${RL_ASK[k]}</h2><p class="lede">${esc(g.title)}</p>
+    ${field({ name: 'rl', label: river ? 'River · How I’m seen' : 'Lake · How it feels', value: g[f] || '', ph: river ? 'I’m seen as someone who…' : 'It feels…', tone: river ? 'b' : 'lk', mic: false })}${btns()}${more}`,
+    async () => { await patch('currents', g, { [f]: one(val('rl')) }); S.cardTab = k; });
+}
 /* v1.93.3: Who I am / Who I was is always there; an empty side invites them to name it (drafts for Mystic) */
 const WAS_EMPTY = 'Who were you before this journey? Name it, so you can see how far you’ve come.';
 const AM_EMPTY = 'Who are you becoming? Say it as if it’s already true.';
 const addIt = (pos, act) => `<button class="g-inv" type="button" data-act="${act}" data-pos="${pos}" style="--c:${COL[pos]}">Add it<b aria-hidden="true">›</b></button>`;
 const selfTog = (sel, showOld) => `<span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[sel]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I am</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I was</button></span>`;
-const goalCapHtml = (pos, g) => lkCard({ pos, edit: 'Edit your #1 goal', label: 'My #1 goal', words: g.title, view: 'goal', id: g.id });
+/* v1.93.6: under Who I am, the #1 goal’s card has three tabs: Goal (pink), River (teal, how I’m seen, already having it) and
+   Lake (gold, how it feels to already have it). The card holds still and only its words change, with a soft crossfade. Every goal
+   holds all three (any goal can become #1): River and Lake are the goal’s own b_river and b_lake (supabase/002_a_to_b.sql).
+   An empty River or Lake invites them in, and a tap opens the quick edit. Her “Update” stays in the foot on every tab; the pencil
+   edits whichever tab is showing. The invitations are drafts for Mystic to rewrite */
+const GTABS = [['goal', 'Goal', 'My #1 goal'], ['river', 'River', 'How I’m seen'], ['lake', 'Lake', 'How it feels']];
+const RL_FIELD = { river: 'b_river', lake: 'b_lake' };
+const RL_ASK = { river: 'How are you seen, already having this?', lake: 'How does it feel to already have it?' };
+const gtTab = () => (GTABS.some(t => t[0] === S.cardTab) ? S.cardTab : 'goal');
+const gtWords = (g, t) => t === 'goal' ? (g.title || '') : String(g[RL_FIELD[t]] || '').trim();
+const gtEdit = t => ({ goal: 'Edit your #1 goal', river: 'Edit how you’re seen', lake: 'Edit how it feels' })[t];
+const gtBody = (pos, g, t) => { const w = gtWords(g, t), lab = GTABS.find(x => x[0] === t)[2];
+  return `<small class="g1-k"><span>${lab}</span></small><button class="hl-t${w ? hlLen(w) : ' ask'}${t === 'goal' ? '' : ' it'}" type="button" data-act="qedit" data-pos="${pos}" data-v="${t}" data-id="${g.id}">${wordWrap(esc(w || RL_ASK[t]))}</button>`; };
+const goalCapHtml = (pos, g) => { const t = gtTab();
+  return `<div class="hl v2 lk-card lk-tabs" data-tab="${t}" data-id="${g.id}" style="--c:${COL[pos]}"><button class="ed-pen" type="button" data-act="qedit" data-pos="${pos}" data-v="${t}" data-id="${g.id}" aria-label="${gtEdit(t)}">${PEN}</button>`
+    + `<div class="gt-tabs" role="tablist" aria-label="My #1 goal"><i class="gt-th" aria-hidden="true"></i>${GTABS.map(([k, n]) => `<button class="gt-b" type="button" role="tab" data-act="gtab" data-t="${k}" aria-selected="${k === t}">${n}</button>`).join('')}</div>`
+    + `<div class="gt-body" role="tabpanel">${gtBody(pos, g, t)}</div><button class="lk-more" type="button" data-more>More<b aria-hidden="true">⌄</b></button>${lkFoot(pos, 'goal', '', g.id)}</div>`; };
+/* switching tabs: the thumb slides, the words cross over in place (nothing else on the card moves) */
+function goalTab(el) {
+  const t = el.dataset.t, cardEl = el.closest('.lk-tabs'); if (!cardEl || cardEl.dataset.tab === t) return;
+  S.cardTab = t; const g = byId(cardEl.dataset.id), pos = S.circle || 1; if (!g) return refreshLake();
+  cardEl.dataset.tab = t;
+  $$('.gt-b', cardEl).forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
+  const pen = $('.ed-pen', cardEl); pen.dataset.v = t; pen.setAttribute('aria-label', gtEdit(t));
+  const body = $('.gt-body', cardEl), html = gtBody(pos, g, t);
+  const clamp = () => $$('.hl-t', body).forEach(x => x.classList.toggle('clamped', x.scrollHeight > x.clientHeight + 2));
+  (body._a || []).forEach(a => a.cancel());
+  if (CALM()) { body.innerHTML = html; return clamp(); }
+  const out = body.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, easing: 'ease-in', fill: 'forwards' }); body._a = [out];
+  out.onfinish = () => { body.innerHTML = html; clamp(); out.cancel(); body._a = [body.animate([{ opacity: 0, filter: 'blur(3px)' }, { opacity: 1, filter: 'blur(0px)' }], { duration: 170, easing: 'cubic-bezier(.2,.7,.3,1)' })]; };
+}
 /* beneath the circles (v1.93.2): Your circles. Each one opens to its top five goals (its Level 5), each a tap from its own page;
    any number can be open, remembered on this device; on a first visit Circle 1 is open. No Mystica icon here: she’s on the lake’s card */
 const G5_KEY = 'mm-g5-open';
@@ -1434,7 +1479,7 @@ function goalsFlow(pos, { rank = false } = {}) {
 /* ---------- circle selection: one smooth change, nothing re-rendered above ---------- */
 let capTimer = 0;
 function selectCircle(pos) {
-  if (S.circle === pos) return; const from = S.circle || 0; S.circle = pos; S.selfView = 'new'; document.documentElement.classList.remove('self-was');
+  if (S.circle === pos) return; const from = S.circle || 0; S.circle = pos; S.selfView = 'new'; S.cardTab = 'goal'; document.documentElement.classList.remove('self-was');
   $$('#hero .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === S.circle); g.classList.toggle('under', !!S.circle && +g.dataset.ring < S.circle); }); moveBadge(S.circle);
   $$('#hero .ring').forEach(r => { const on = +r.dataset.pos === S.circle; r.classList.toggle('sel', on); r.setAttribute('aria-pressed', on); });
   const dir = pos > from ? 1 : -1;
@@ -1958,7 +2003,7 @@ document.addEventListener('click', async e => {
       el.classList.toggle('on'); return;
     }
     case 'growth': $$('.gopt', card).forEach(x => x.classList.toggle('on', x === el)); return;
-    case 'tab': { const ti = k => TABS.findIndex(t => t[0] === k), from = ti(S.tab), to = ti(el.dataset.tab); if (!S.detail && to !== from && window.lensRide && lensRide(to)) return; if (!S.detail && to !== from) navDir = to > from ? 'right' : 'left'; } S.tab = el.dataset.tab; S.detail = null; if (S.tab === 'lake') S.circle = null; history.replaceState({ tab: S.tab }, ''); return render();
+    case 'tab': { const ti = k => TABS.findIndex(t => t[0] === k), from = ti(S.tab), to = ti(el.dataset.tab); if (!S.detail && to !== from) navDir = to > from ? 'right' : 'left'; } S.tab = el.dataset.tab; S.detail = null; if (S.tab === 'lake') S.circle = null; history.replaceState({ tab: S.tab }, ''); return render();
     case 'circle': return selectCircle(+el.dataset.pos);
     case 'talk-circle': if (+el.dataset.pos === 1 && !named(1)) return fiveFlow({ talk: true }); return openTalk();
     case 'go-circle': S.tab = 'lake'; S.circle = +el.dataset.pos; S.detail = null; history.pushState({ tab: 'lake' }, ''); return render();
@@ -1971,6 +2016,9 @@ document.addEventListener('click', async e => {
     case 'five': closeSheet(true); return fiveFlow({ talk: el.dataset.talk === '1' });
     case 'hl-edit': return headlineSheet();
     case 'qedit': return quickEdit(el);
+    case 'gtab': return goalTab(el);
+    case 'rl-edit': { const g = byId(id); return g && rlSheet(g, el.dataset.k, esc(g.title)); }
+    case 'sheet-up': return sheetUp();
     case 'cflow': return circleFlow(+el.dataset.pos || S.circle);
     case 'g5-tog': return g5Toggle(el);
     case 'g5-mv': return g5Move(el);
@@ -2090,9 +2138,11 @@ window.addEventListener('scroll', onScroll, { passive: true });
 let lsRaf = 0;
 function lakeSheet() { if (!lsRaf) lsRaf = requestAnimationFrame(lakeSheetNow); }
 function lakeSheetNow() {
-  lsRaf = 0;
+  lsRaf = 0; navH();
   const hero = document.querySelector('#app #hero'), sh = hero && document.querySelector('#app #lksheet'); if (!sh) return;
-  if (!hero._ro && window.ResizeObserver) { hero._ro = new ResizeObserver(() => fitLake(hero)); hero._ro.observe(hero); const cap = hero.querySelector('#lakecap'); if (cap) hero._ro.observe(cap); fitLake(hero); }
+  if (!hero._ro && window.ResizeObserver) { hero._ro = new ResizeObserver(() => fitLake(hero)); hero._ro.observe(hero); const cap = hero.querySelector('#lakecap'); if (cap) hero._ro.observe(cap); fitLake(hero);
+    /* v1.93.6: the card keeps its size now, so new words don’t resize anything: look for words that need “More” whenever they change */
+    if (cap) new MutationObserver(() => fitLake(hero)).observe(cap, { childList: true, subtree: true }); }
   const vh = window.innerHeight, top = Math.min(0, vh - hero.offsetHeight);
   if (hero._top !== top) { hero._top = top; hero.style.setProperty('--hero-top', top + 'px'); }
   const st = sh.getBoundingClientRect().top, rest = st + window.scrollY, end = 70, p = Math.min(1, Math.max(0, (rest - st) / Math.max(1, rest - end)));
@@ -2101,17 +2151,30 @@ function lakeSheetNow() {
   hero.style.opacity = (1 - 0.65 * p).toFixed(3);
   hero.style.transform = p && !calm ? `scale(${s.toFixed(4)})` : '';
   hero.classList.toggle('lk-under', p > 0.85);
+  const up = p > 0.9; if (sh.classList.contains('up') !== up) { sh.classList.toggle('up', up); const pk = sh.querySelector('.lk-peek'); if (pk) pk.setAttribute('aria-expanded', up); }
   if (p > 0.97) hero.setAttribute('inert', ''); else hero.removeAttribute('inert');
 }
 addEventListener('resize', lakeSheet);
+/* v1.93.6: the peek (“Your circles”) is a real button too: a tap brings the sheet up, and from up there takes it back down */
+function sheetUp() {
+  const sh = $('#lksheet'); if (!sh) return;
+  const target = Math.max(0, sh.getBoundingClientRect().top + window.scrollY - 70), up = window.scrollY > target - 40;
+  window.scrollTo({ top: up ? 0 : target, behavior: CALM() ? 'auto' : 'smooth' });
+}
+/* the tab bar’s real height, so the sheet’s peek sits exactly above it on every phone */
+function navH() { const h = nav.offsetHeight; if (h && h !== navH.h) { navH.h = h; document.documentElement.style.setProperty('--nav-h', h + 'px'); } }
+addEventListener('resize', () => navH());
 /* v1.93.5: the painted rings always show below the card. The painting is drawn with “slice”, so where its rings land depends on
    the screen; when the card reaches them, the painting zooms in from its top edge (up to 1.45×) until they sit just below it.
    Long words: three lines, then a soft fade and “More” (marked here, so the fade only shows when something is hidden) */
 function fitLake(hero) {
   if (!hero.isConnected) return;
   const cap = hero.querySelector('#lakecap'), svg = hero.querySelector(':scope > svg.scene'); if (!cap || !svg) return;
+  /* v1.93.6: locked. The zoom is worked out from the room the card is given (.lk-ref, lake.css), never from the words in it, so the
+     painting sits in exactly the same place for every circle and every state (Who I am, Who I was, empty, five lines) */
   const W = hero.offsetWidth, H = hero.offsetHeight, s = Math.max(W / 1152, H / 2064), oy = (H - 2064 * s) / 2, ring0 = oy + 930 * s;
-  const want = cap.offsetTop + cap.offsetHeight + 14, k = Math.min(1.45, Math.max(1, want / Math.max(1, ring0)));
+  const ref = hero.querySelector(':scope > .lk-ref'), room = ref ? ref.offsetHeight : cap.offsetHeight;
+  const want = cap.offsetTop + room + 6, k = Math.min(1.45, Math.max(1, want / Math.max(1, ring0)));
   if (Math.abs((svg._k || 1) - k) > 0.004) { svg._k = k; svg.style.transform = k > 1 ? `scale(${k.toFixed(3)})` : ''; }
   clearTimeout(fitLake.t); fitLake.t = setTimeout(() => cap.querySelectorAll('.lk-card .hl-t:not(.was5-lead), .lk-card .was5').forEach(t => {   // after the words have risen into place
     if (!t.classList.contains('full')) t.classList.toggle('clamped', t.scrollHeight > t.clientHeight + 2); }), 900);

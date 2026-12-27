@@ -90,3 +90,108 @@ body{background:var(--bg);min-height:100dvh}
 #hdr .top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 #hdr .you{min-width:0;flex:none}
 @media (max-width:360px){#hdr .top{padding-left:12px;padding-right:12px}#hdr .you{gap:6px}#hdr .tk-hdr{margin-right:2px;padding-right:6px}#hdr .tk-hdr span{display:none}}
+
+/* ---------- v1.93.6: a lake that holds still, a card with three tabs, a peek you can see, a tab bar that keeps up ---------- */
+/* the room on the lake, in one place: where the words start, the room the card is given, and the sheet’s peek above the tab bar.
+   The painting’s zoom is worked out from --lk-ref (v2.js fitLake), never from the words, so it’s the same for every circle and state */
+:root{--nav-h:calc(89px + var(--safe-b));--peek-vis:44px;--lk-peek:calc(var(--nav-h) + var(--peek-vis));
+  --cap-top:calc(54px + env(safe-area-inset-top,0px) + clamp(8px,2svh,28px));--lk-card-h:212px;--lk-ref:calc(38px + 51px + var(--lk-card-h));--lk-band:96px;--rings-h:70px}
+@media (max-height:700px){:root{--lk-card-h:202px;--lk-band:90px;--peek-vis:40px}}
+@media (max-height:620px){:root{--lk-ref:calc(47px + var(--lk-card-h));--lk-card-h:182px;--lk-band:76px;--rings-h:64px;--cap-top:calc(54px + env(safe-area-inset-top,0px) + 6px)}
+  #app #hero .cap-k{display:none!important}}
+@media (max-width:699px){#app #hero.hero{min-height:0;height:max(100svh,calc(var(--cap-top) + var(--lk-ref) + var(--lk-band) + var(--rings-h) + 6px + var(--lk-peek)))}}
+#app #hero .lakecap{margin:var(--cap-top) 18px 0}
+#app #hero .rings{position:absolute;left:0;right:0;bottom:calc(var(--lk-peek) + 6px);margin:0;padding-top:0}
+.lk-ref{position:absolute;left:0;top:0;width:0;height:var(--lk-ref);visibility:hidden;pointer-events:none}
+#lakecap .cap-k{margin-bottom:8px!important}
+#lakecap .selftog{margin:0 auto 10px!important}
+@media (max-height:620px){#lakecap .gt-b{height:28px}#lakecap .selftog{margin-bottom:6px!important}#lakecap .selftog button{padding-top:8px!important;padding-bottom:8px!important}}
+/* the painting ends softly where the sheet begins, instead of being cut */
+#app #hero.hero::after{inset:0;z-index:1;background:linear-gradient(180deg,rgba(12,20,36,.55),rgba(12,20,36,0) 30%,rgba(12,20,36,0) calc(100% - var(--lk-peek) - 84px),
+  rgba(8,13,27,.5) calc(100% - var(--lk-peek) - 16px),rgba(8,13,27,.86) calc(100% - var(--lk-peek) + 24px))}
+#app #hero .rings{z-index:3}
+
+/* the peek: its own lighter surface, a clear handle and “Your circles”, a tap (or a pull) brings it up; the tab bar’s paper edge
+   and shadow sit below it, so the two never read as one */
+.lk-sheet{padding-top:0;border-radius:22px 22px 0 0;background:linear-gradient(180deg,#24304f 0,#1a2440 var(--peek-vis),var(--bg) calc(var(--peek-vis) + 90px));
+  box-shadow:0 -12px 30px -10px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.16)}
+.lk-peek{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;height:var(--peek-vis);margin:0;padding:7px 0 0;border:0;background:none;
+  color:#f3e9d8;font:500 12px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lk-peek .lk-grab{width:44px;height:5px;margin:0;border-radius:3px;background:rgba(255,255,255,.55);transition:background .2s}
+.lk-peek span{display:inline-flex;align-items:center;gap:7px}
+.lk-peek .lk-up{position:absolute;opacity:0}
+.lk-peek span::after{content:"";width:7px;height:7px;margin-top:4px;border-left:1.8px solid #ff8fc0;border-top:1.8px solid #ff8fc0;transform:rotate(45deg)}
+.lk-peek:active .lk-grab{background:#ff8fc0}
+.lk-sheet #below .g5>.h2:first-child{display:none}
+.lk-sheet #below .g5>.sec-sub{margin-top:6px}
+#nav{filter:drop-shadow(0 -4px 7px rgba(0,0,0,.42))}
+
+/* the header’s shadow follows its torn edge (it was a straight 8px strip with a hard top, which read as a bar under the paper) */
+#hdr::after{top:4px;bottom:2px;height:auto;background:rgba(8,6,4,.3);
+  -webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 14px) no-repeat,url(img/torn-b.svg) bottom/480px 16px repeat-x;
+  mask:linear-gradient(#000,#000) top/100% calc(100% - 14px) no-repeat,url(img/torn-b.svg) bottom/480px 16px repeat-x}
+
+/* the #1 goal’s card: three tabs, the card holds still, only the words cross over */
+#lakecap .hl.v2.lk-card.lk-tabs{display:flex;flex-direction:column;height:var(--lk-card-h);padding:10px 12px 8px 14px}
+#lakecap .hl.v2.lk-card.lk-tabs:has(.hl-t.full){height:auto;min-height:var(--lk-card-h)}
+#lakecap .lk-tabs .ed-pen{top:8px;right:8px}
+.gt-tabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);align-self:flex-start;flex:none;width:min(216px,calc(100% - 46px));margin:0 0 10px;padding:3px;
+  border-radius:99px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09)}
+.gt-b{position:relative;z-index:1;height:30px;padding:0;border:0;border-radius:99px;background:none;color:rgba(238,241,247,.74);font:500 14px/1 var(--sans);letter-spacing:.01em;cursor:pointer;transition:color .24s}
+.gt-b[aria-selected=true]{color:#fff}
+.lk-tabs[data-tab=lake] .gt-b[aria-selected=true]{color:#2b1d06}
+.gt-b::after{content:"";position:absolute;inset:-7px -1px}
+.gt-th{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:99px;background:#e0458f;box-shadow:0 4px 14px -5px rgba(224,69,143,.9);
+  transition:transform .28s cubic-bezier(.3,1.15,.45,1),background-color .28s,box-shadow .28s}
+.lk-tabs[data-tab=river] .gt-th{transform:translateX(100%);background:#4cb3c8;box-shadow:0 4px 14px -5px rgba(76,179,200,.9)}
+.lk-tabs[data-tab=lake] .gt-th{transform:translateX(200%);background:#e8c05c;box-shadow:0 4px 14px -5px rgba(232,192,92,.9)}
+.gt-body{flex:1 1 auto;min-height:0}
+#lakecap .lk-tabs small.g1-k{display:block;height:auto;min-height:0;padding:0;margin:0 0 8px;line-height:12px}
+.lk-tabs[data-tab=river] small.g1-k{color:#a9e3ef}
+.lk-tabs[data-tab=lake] small.g1-k{color:#f5dc9c}
+#lakecap .lk-tabs .hl-t{font-size:21px;line-height:1.22;max-height:3.66em}
+@media (max-height:700px){#lakecap .lk-tabs .hl-t{font-size:20px}}
+@media (max-height:620px){#lakecap .lk-tabs .hl-t{max-height:2.44em}#lakecap .lk-tabs .hl-t.long,#lakecap .lk-tabs .hl-t.longer{max-height:2.5em}}
+#lakecap .lk-tabs .hl-t.it{font-style:italic}
+#lakecap .lk-tabs .hl-t.ask{font-style:italic;font-size:19px!important;color:rgba(238,241,247,.62)}
+#lakecap .lk-tabs .lk-foot{flex:none;margin-top:auto}
+#lakecap .lk-tabs .lk-more{position:absolute;right:14px;bottom:20px;margin:0}
+@media (prefers-reduced-motion:reduce){.gt-th,.gt-b{transition:none}}
+
+/* Who I was in five lines: the italic first letters keep their room, the lines fit the card (two of the lead, three of the five) */
+#lakecap .lk-was5 .was5{padding:3px 0 0 6px;margin-left:-6px}
+#lakecap .lk-was5 .was5-lead{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding-left:4px;margin-left:-4px;line-height:1.24}
+#lakecap .lk-was5 .was5-lead.full{display:block}
+
+/* a goal’s own page: its River and Lake, under where it’s going */
+.rl-tiles{display:grid;gap:10px;margin:12px 0 0}
+.rl-tile{position:relative;display:block;width:100%;padding:13px 46px 14px 16px;border-radius:18px;text-align:left;background:rgba(10,16,30,.45);border:1px solid rgba(255,255,255,.12)}
+.rl-tile.river{border-color:rgba(76,179,200,.45)}
+.rl-tile.lake{border-color:rgba(232,192,92,.45)}
+.rl-tile small{display:block;margin:0 0 6px;font:500 11px/1.2 var(--sans);letter-spacing:.16em;text-transform:uppercase}
+.rl-tile.river small{color:#a9e3ef}.rl-tile.lake small{color:#f5dc9c}
+.rl-tile p{margin:0;font:italic 400 18px/1.3 var(--serif);color:var(--ink);text-wrap:pretty}
+.rl-tile p.empty{color:rgba(238,241,247,.55)}
+.rl-tile svg{position:absolute;top:13px;right:14px;color:#ff8fc0}
+.rl-tile:active{background:rgba(10,16,30,.6)}
+
+/* ---------- the tab bar: tap a tab and the new screen is there at once (about 200ms), while the lens travels, the label drops
+   and the icon grows as one motion: one duration, one easing, all starting together ---------- */
+:root{--nav-t:.42s;--nav-e:cubic-bezier(.3,1.12,.45,1)}
+.nav-pill{transition:transform var(--nav-t) var(--nav-e),opacity .25s}
+.nav-pill img{transition:transform var(--nav-t) var(--nav-e)}
+#nav button,#nav button.on{transition:transform var(--nav-t) var(--nav-e),color var(--nav-t) ease,text-shadow var(--nav-t) ease}
+#nav button img,#nav button.on img{transition:opacity var(--nav-t) ease,filter var(--nav-t) ease,transform var(--nav-t) var(--nav-e);transition-delay:0s}
+.nav-pill.drag,.nav-pill.drag img{transition:none}
+.page-old{transition:opacity .16s cubic-bezier(.4,0,1,1),transform .2s cubic-bezier(.4,0,.6,1)}
+.page-old.go.right{transform:translateX(-18px)}.page-old.go.left{transform:translateX(18px)}
+.page-in.right{transform:translateX(22px)}.page-in.left{transform:translateX(-22px)}
+.page-in.go{transition:opacity .2s cubic-bezier(.2,.7,.3,1),transform .2s cubic-bezier(.2,.7,.3,1)}
+@media (prefers-reduced-motion:reduce){.nav-pill,.nav-pill img,#nav button,#nav button.on,#nav button img,#nav button.on img{transition-duration:0s!important}}
+.gt-b{display:grid;place-items:center;text-align:center}
+#lakecap .hl.v2.lk-was5{max-height:var(--lk-card-h)}
+#lakecap .hl.v2.lk-was5:has(.full){max-height:none}
+#lakecap .lk-was5 .lk-more{position:absolute;right:16px;bottom:20px;margin:0}
+.lk-peek span::after{transition:transform .3s cubic-bezier(.3,1.1,.45,1),margin .3s}
+.lk-sheet.up .lk-peek span::after{transform:rotate(225deg);margin-top:-4px}
+@media (prefers-reduced-motion:reduce){.lk-peek span::after{transition:none}}
