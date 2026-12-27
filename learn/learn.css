@@ -1474,3 +1474,88 @@ html.on-love,html.on-love body{overflow:hidden;background:#000}
 .sg-big small{display:block;font-size:.76rem;letter-spacing:.06em;text-transform:uppercase;color:#FF7FB6}
 .sg-big p{margin:.35rem 0 0;font-size:1.1rem;color:var(--ink);text-wrap:pretty}
 .sg-or{margin:16px 0 0!important;font-size:.92rem}
+
+/* ---------- Start with these: Kūm and Mystica side by side, then the mini course across (mirrors Explore the Meadow) ---------- */
+.home .hero+.fcard.start3{margin-top:26px}
+.start3 .start-card{margin-top:12px}
+.start3+.hsec{margin-top:34px}
+/* Kūm, square: the whole card plays; the time runs along its foot */
+.kum.ksq{display:block;aspect-ratio:1/1;margin:0;padding:0;border-radius:18px;background:#120f1c;box-shadow:0 12px 26px -14px rgba(0,0,0,.9)}
+.kum.ksq:hover{transform:translateY(-2px)}
+.kum.ksq .ksq-img{position:absolute;inset:0;width:100%;height:100%;border-radius:0;object-fit:cover;object-position:50% 35%;z-index:-2;transition:transform .6s}
+.kum.ksq::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,7,14,0) 30%,rgba(10,7,14,.55) 58%,rgba(10,7,14,.95))}
+.ksq-hit{position:absolute;inset:0;z-index:1;display:block;width:100%;padding:0;border:0;background:none;border-radius:inherit;cursor:pointer}
+.ksq-play{position:absolute;left:50%;top:38%;width:58px;height:58px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(18,14,28,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 0 0 1.5px rgba(255,255,255,.35);transition:transform .3s}
+.ksq-hit:hover .ksq-play{transform:translate(-50%,-50%) scale(1.06)}
+.ksq .ksq-play .kp-ic{inset:6px;right:auto;bottom:auto;width:46px;height:46px;box-shadow:0 8px 22px -6px rgba(255,79,154,.8)}
+.ksq .ksq-play .kp-ic::after{border-width:8px 0 8px 13px;margin-left:4px}
+.ksq.kp-on .ksq-play .kp-ic::after{width:11px;height:14px;margin:0;border:0;border-left:4px solid #17121f;border-right:4px solid #17121f}
+.ksq.kp-on .ksq-play{animation:kpGlow 3.2s ease-in-out infinite}
+.ksq-tag{position:absolute;top:10px;left:10px;padding:3px 8px;border-radius:999px;font:600 .52rem/1.3 var(--body);letter-spacing:.16em;text-transform:uppercase;color:#FFE9C2;background:rgba(14,10,20,.55);border:1px solid rgba(255,233,194,.25)}
+.ksq-tx{position:absolute;left:12px;right:12px;bottom:10px;display:grid;gap:2px;text-align:left;text-shadow:0 1px 10px rgba(0,0,0,.7);pointer-events:none}
+.ksq .kw{font-size:1.5rem;line-height:1.05;text-shadow:none}
+.ksq-sub{font-size:.58rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#FFB36B;white-space:nowrap}
+/* playing: the line under the name becomes the time, and the bar can be dragged */
+.ksq-ctl{display:none;pointer-events:auto;position:relative;z-index:2}
+.ksq.kp-open .ksq-sub{display:none}
+.ksq.kp-open .ksq-ctl{display:block}
+.ksq .kp-bar{display:block;height:16px;margin-top:2px}
+.ksq .kp-bar::before,.ksq .kp-bar i{top:6px}
+.ksq .kp-row{padding:0;font-size:.66rem}
+.kum.ksq.kp-spot::before{content:"";background:linear-gradient(180deg,rgba(10,7,14,0) 30%,rgba(10,7,14,.55) 58%,rgba(10,7,14,.95));padding:0;border-radius:0;top:0;right:0;animation:none}
+/* Mystica, square: her picture, and a speech bubble where Kūm has its play button */
+a.fpk{text-decoration:none}
+.msq img{object-position:50% 22%}
+.msq-ic{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#FF7FB6,#FF4F9A 60%,#E8367F);box-shadow:0 6px 16px -4px rgba(255,79,154,.8),0 0 0 2px rgba(18,14,28,.6)}
+.msq-ic::after{content:"";position:absolute;inset:9px;background:#fff;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.6.5-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.6.5-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z'/%3E%3C/svg%3E") center/contain no-repeat}
+.msq small{color:#FF9CC6}
+.msq b,.ksq .kw{text-wrap:balance}
+.ksq-tag .t1,.ksq.kp-on .ksq-tag .t0{display:none}
+.ksq.kp-on .ksq-tag .t1{display:inline}
+.ksq.kp-on .ksq-tag{color:#1b1209;background:#FFB36B;border-color:#FFB36B}
+
+/* ---------- admin people: a compact card each, tap to open the rest ---------- */
+.people{gap:8px}
+.person{padding:0;overflow:hidden;transition:border-color .25s,background .25s}
+.person.open{border-color:color-mix(in srgb,var(--lav) 45%,transparent);background:color-mix(in srgb,var(--lav) 6%,var(--card))}
+.p-head{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px 12px 12px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.p-av{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;overflow:hidden;font:500 1rem var(--display);color:var(--ink);background:color-mix(in srgb,var(--lav) 28%,var(--card2));box-shadow:inset 0 0 0 1px var(--rule)}
+.p-av img{width:100%;height:100%;object-fit:cover}
+.p-id{flex:1;min-width:0;display:grid;gap:2px}
+.p-id b{font-weight:500;overflow-wrap:anywhere;line-height:1.3}
+.p-id b i{font-style:normal;color:var(--soft);font-weight:400}
+.p-id small{color:var(--soft);font-size:.78rem}
+.p-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.p-badges:empty{display:none}
+.pbadge{--pc:var(--soft);display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:.7rem;line-height:1.5;color:var(--ink);background:color-mix(in srgb,var(--pc) 16%,transparent);border:1px solid color-mix(in srgb,var(--pc) 45%,transparent);white-space:nowrap}
+.pbadge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--pc)}
+.pbadge.adm{--pc:var(--lav)}
+.pbadge.mys{--pc:#FF4F9A}
+.p-head .chev{margin-left:4px;transform:translateY(-2px) rotate(45deg)}
+.person.open .p-head .chev{transform:translateY(2px) rotate(-135deg)}
+.p-more{padding:0 16px 16px;animation:kfIn .35s ease both}
+.pm{margin-top:12px;padding-top:12px;border-top:1px solid var(--rule)}
+.pm h4{margin:0 0 8px;font:600 .62rem/1.2 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--soft);text-wrap:balance}
+.pm .toggles{margin:0;padding:0;border:0}
+.pm-r{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:7px 0;border-bottom:1px dashed var(--rule);font-size:.88rem}
+.pm-r:last-of-type{border-bottom:0}
+.pm-r span{color:var(--muted)}
+.pm-r b{font-weight:500;text-align:right}
+.pm-r small{grid-column:1/-1;color:var(--soft);font-size:.76rem;text-wrap:pretty}
+.pm-note{margin:10px 0 0;font-size:.78rem;line-height:1.45;color:var(--soft);text-wrap:pretty}
+.pm-reset{margin-top:12px}
+.pm-done{margin:8px 0 0;font-size:.82rem;color:#FF9CC6;animation:kfIn .35s ease both}
+.person .p-more>.row{margin-top:14px}
+/* the reset step: two choices, then Back or Reset */
+.pm-step h4{color:var(--ink);font-size:.66rem}
+.pm-opt{display:flex;align-items:flex-start;gap:12px;width:100%;margin-top:8px;padding:12px 14px;border-radius:14px;border:1px solid var(--rule);background:var(--card2);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:border-color .2s,background .2s}
+.pm-opt i{flex:none;width:20px;height:20px;margin-top:1px;border-radius:6px;border:1.5px solid var(--muted);display:grid;place-items:center}
+.pm-opt.on{border-color:color-mix(in srgb,#FF4F9A 60%,transparent);background:color-mix(in srgb,#FF4F9A 10%,var(--card2))}
+.pm-opt.on i{border-color:#FF4F9A;background:#FF4F9A}
+.pm-opt.on i::after{content:"";width:5px;height:9px;margin-top:-2px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.pm-opt span{display:grid;gap:2px}
+.pm-opt b{font-weight:500;font-size:.92rem}
+.pm-opt small{font-size:.78rem;line-height:1.4;color:var(--soft);text-wrap:pretty}
+.pm-acts{display:flex;gap:10px;margin-top:14px}
+.pm-acts>button{flex:1;min-height:48px;padding:0 1em;font-size:.92rem}
+.pm-acts .solid:disabled{opacity:.45;cursor:default;box-shadow:none}

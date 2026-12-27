@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.209';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.210';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
 const EMBED = (location.search.match(/[?&]embed=(feedback|avatar|story)\b/) || [])[1] || null;
@@ -127,6 +127,13 @@ let store = DEMO ? (() => {
               { user_id: 'demo2', email: 'friend@example.com', role: 'member', created_at: new Date().toISOString(), products: d.friend || [] }]; },
     async grant(uid, p, on) { const d = get(), k = uid === 'demo' ? 'owns' : 'friend'; const s = new Set(d[k] || (k === 'owns' ? ['mystic-method'] : [])); on ? s.add(p) : s.delete(p); d[k] = [...s]; put(d); },
     async setRole() {},
+    async mystica() { const d = get(); return d.mys || [   // sample: you have a strategy and took the app’s free minutes; a friend paid for a session
+      { user_id: 'demo', app_free_left: 172, build_rows: 1, build_won: true, build_left: 0, build_cap: 180, paid_checkouts: 0, paid_sessions: 0, year_paid: false, has_strategy: true, last_seen: new Date().toISOString() },
+      { user_id: 'demo2', app_free_left: null, build_rows: 1, build_won: true, build_left: 1064, build_cap: 1500, paid_checkouts: 1, paid_sessions: 1, year_paid: false, has_strategy: false, last_seen: new Date().toISOString() }]; },
+    async mysticaReset(uid, trial, minutes) { const d = get(), l = await this.mystica(), r = l.find(x => x.user_id === uid);
+      if (trial) { r.app_free_left = null; if (!r.paid_checkouts) { r.build_won = false; r.build_left = 0; r.build_cap = 0; } }
+      if (minutes) { if (r.app_free_left != null) r.app_free_left = 0; if (r.build_rows) r.build_left = 0; }
+      d.mys = l; put(d); },
     async avatar() { return get().avatar || null; },
     async setAvatar(a) { const d = get(); d.avatar = a; put(d); },
     async uploadPhoto(blob) { return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }); },
@@ -149,6 +156,9 @@ let store = DEMO ? (() => {
     const { error } = on ? await client.from('entitlements').insert({ user_id: uid, product: p, source: 'admin', granted_by: S.user.id })
                          : await client.from('entitlements').delete().eq('user_id', uid).eq('product', p);
     if (error) throw error; },
+  /* what each person has with Mystica, and a reset: admins only, checked in the database (supabase/030_admin_mystica.sql) */
+  async mystica() { const { data, error } = await client.rpc('admin_mystica'); if (error) throw error; return data || []; },
+  async mysticaReset(uid, trial, minutes) { const { error } = await client.rpc('admin_mystica_reset', { target: uid, trial, minutes }); if (error) throw error; },
   async setRole(uid, role) { const { error } = await client.from('profiles').update({ role }).eq('user_id', uid); if (error) throw error; },
   async avatar() { const { data } = await client.from('profiles').select('avatar').eq('user_id', S.user.id).maybeSingle(); return data?.avatar || null; },
   async setAvatar(a) { const { error } = await client.rpc('set_avatar', { a }); if (error) throw error; },
@@ -275,11 +285,10 @@ function home() {
   <div class="home fade">
     <div class="hero"><h1>Welcome to <em>Mystic Meadow.</em></h1>
     <p class="lede">A place to learn, stretch, and discover.</p></div>
-    <section class="hsec"><small class="ft-tag">Start with these</small>
-    <div class="hpair"><button class="start-card" data-act="product" data-p="kumara"><img src="img/kumara-path.webp" alt="">
-      <span class="sc-tx"><small>Free 5-day mini course</small><b>Align with your desire</b></span><i class="arr">→</i></button>
-    ${kumCard()}</div></section>
-    ${stratCard()}
+    <div class="fcard start3"><small class="ft-tag">Start with these</small>
+      <div class="duo">${kumCard('', 'ksq', true)}${mysticaCard()}</div>
+      <button class="start-card" data-act="product" data-p="kumara"><img src="img/kumara-path.webp" alt="">
+        <span class="sc-tx"><small>Free 5-day mini course</small><b>Align with your desire</b></span><i class="arr">→</i></button></div>
     <section class="hsec"><small class="ft-tag">Updates</small>
     <button class="upd-card" data-act="updates"><small>Latest update · ${fmtDay(UPDATES[0].d)}</small><b>${UPDATES[0].t}</b><span>${UPDATES[0].b.replace(/<[^>]+>/g, ' ').trim().split(/(?<=\.)\s/)[0]}</span><i class="arr">→</i></button></section>
     <div class="fcard"><small class="ft-tag">Explore the Meadow</small>
@@ -293,7 +302,16 @@ function home() {
   </div>`;
 }
 
-const kumCard = (sub = 'The first 3 steps of Kumara. A good way to begin each day.', cls = '') => `<div class="kum kplay ${cls}" id="kumCard"><button class="thumb kp-btn" data-act="kum-play" aria-label="Play Kūm"><img src="img/kum-tree.webp" alt=""><span class="kp-ic" aria-hidden="true"></span></button>
+/* Kūm, the player: one piece, two shapes. Wide (the default): picture, words and a bar that opens under them, as on Day 1.
+   Square (kumCard('', cls, true)): a card the size of the Explore the Meadow pictures, the whole card plays and pauses,
+   and the time runs along its foot. Both share the same sound and the same id, so only one is on a page at a time. */
+const kumCard = (sub = 'The first 3 steps of Kumara. A good way to begin each day.', cls = '', square = false) => square
+  ? `<div class="kum kplay ksq ${cls}" id="kumCard"><img class="ksq-img" src="img/kum-tree.webp" alt="">
+      <button class="kp-btn ksq-hit" data-act="kum-play" aria-label="Play Kūm"><span class="ksq-play" aria-hidden="true"><span class="kp-ic"></span></span></button>
+      <span class="ksq-tag" aria-hidden="true"><span class="t0">Meditation</span><span class="t1">Now playing</span></span>
+      <span class="ksq-tx"><b class="kw">Kūm</b><small class="ksq-sub">Guided · 5 min</small>
+        <span class="ksq-ctl"><span class="kp-bar" role="slider" aria-label="Kūm progress"><i></i></span><span class="kp-row"><span class="kp-t">0:00</span><span class="kp-d">-5:46</span></span></span></span></div>`
+  : `<div class="kum kplay ${cls}" id="kumCard"><button class="thumb kp-btn" data-act="kum-play" aria-label="Play Kūm"><img src="img/kum-tree.webp" alt=""><span class="kp-ic" aria-hidden="true"></span></button>
       <button class="kum-tx kp-tx" data-act="kum-play"><small>Guided meditation · 5 min</small><b class="kw">Kūm</b><span>${sub}</span></button>
       <div class="kp-ctl"><div><div class="kp-bar" role="slider" aria-label="Kūm progress"><i></i></div>
         <div class="kp-row"><span class="kp-t">0:00</span><a class="kp-full" href="${KUM}" target="_blank" rel="noopener">Open the full experience ↗</a><span class="kp-d">-5:46</span></div></div></div></div>`;
@@ -811,12 +829,15 @@ const MM_STEPS = ['Clarify your destination', 'Visualize the path', 'Feel the tr
 const MYSTICA = '../build/';
 const stratOf = () => (S.strats || []).find(r => r.strategy)?.strategy || null;
 const sessOpen = () => (S.strats || []).find(r => r.session && r.session.left > 0 && r.session.paidId) || null;
-function stratCard() {
-  const st = stratOf(), so = sessOpen(); if (!st && !so) return '';
-  const min = so ? Math.max(1, Math.round(so.session.left / 60)) : 0;
-  return `<section class="hsec"><small class="ft-tag">Yours</small>
-    ${st ? `<button class="start-card strat-card" data-act="product" data-p="strategy"><span class="sc-tx"><small>Your marketing strategy · Part 1</small><b>${esc(st.title || 'Clarify your destination')}</b></span><i class="arr">→</i></button>` : ''}
-    ${so ? `<a class="start-card strat-card go-on" href="${MYSTICA}?resume=1"><span class="sc-tx"><small>Paused · ${min} minute${min === 1 ? '' : 's'} left</small><b>Continue with Mystica</b></span><i class="arr">→</i></a>` : ''}</section>`;
+/* Mystica on the Meadow home, beside Kūm. Someone who has been with her picks up where they are: their strategy if she wrote
+   one (its page has the way back to her, with their minutes), or their paused minutes. Anyone else starts her from the very
+   beginning, with the intro story: /build/ opens on it for anyone who hasn’t played yet on that device. (Draft words.) */
+function mysticaCard() {
+  const st = stratOf(), so = sessOpen(), min = so ? Math.max(1, Math.round(so.session.left / 60)) : 0;
+  const sub = st ? 'Your strategy' : so ? `Paused · ${min} min left` : 'Talk it through';
+  const inner = `<img src="../img/mystica-call.webp" alt=""><i class="msq-ic" aria-hidden="true"></i><span><b>Mystica</b><small>${sub}</small></span>`;
+  return st ? `<button class="fpk msq" data-act="product" data-p="strategy" style="--pc:#FF4F9A">${inner}</button>`
+    : `<a class="fpk msq" href="${MYSTICA}${so ? '?resume=1' : '?utm_source=meadow'}" style="--pc:#FF4F9A">${inner}</a>`;
 }
 function strategyPage() {
   setTheme('#FF4F9A');
@@ -948,23 +969,67 @@ function story() {
   </form>`;
 }
 
-/* ---------- admin: who has what ---------- */
+/* ---------- admin: who has what ----------
+   Each person is a small card: who they are, when they joined, and badges for what they have. Tap it to open the rest:
+   their programs (switch on and off), what they have with Mystica (from their account), and a reset for Mystica. */
+const mmssOr = (s, none) => s == null ? none : s <= 0 ? 'None left' : mmss(s) + ' left';
+const joined = d => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+/* Mystica, in a few words, for the closed card */
+function mysBadge(m) { if (!m) return '';
+  const left = Math.max(m.build_left || 0, m.app_free_left || 0);
+  const t = m.paid_sessions || m.year_paid ? (m.year_paid ? 'Mystica · Year' : `Mystica · Paid${m.paid_sessions > 1 ? ' ×' + m.paid_sessions : ''}`)
+    : m.build_won || m.app_free_left != null ? 'Mystica · Trial used' : '';
+  return t ? `<span class="pbadge mys">${t}${left > 0 ? ` · ${Math.round(left / 60)} min` : ''}</span>` : ''; }
+function mysPanel(p, m) {
+  if (S.mysErr) return `<div class="pm"><h4>Mystica</h4><p class="pm-note">Couldn’t load this just now. ${esc(S.mysErr)}</p></div>`;
+  if (!m) return `<div class="pm"><h4>Mystica</h4><p class="pm-note">Loading…</p></div>`;
+  if (S.mysReset === p.user_id) return mysReset(p, m);
+  const row = (k, v, note) => `<div class="pm-r"><span>${k}</span><b>${v}</b>${note ? `<small>${note}</small>` : ''}</div>`;
+  const saved = m.build_rows > 0;
+  return `<div class="pm"><h4>Mystica</h4>
+    ${row('Free trial in the app', m.app_free_left == null ? 'Unused' : 'Used', m.app_free_left == null ? '3 free minutes, not taken on this account yet' : 'Free minutes ' + mmssOr(m.app_free_left))}
+    ${row('Free trial on her page', !saved ? 'Unknown' : m.build_won ? 'Used' : 'Unused', !saved ? 'Nothing saved to this account yet' : m.build_won ? 'Won the free minutes in the game' : 'Hasn’t won the free minutes yet')}
+    ${saved ? row('Minutes left with her', mmssOr(m.build_left, '—'), m.build_cap ? `Of ${Math.round(m.build_cap / 60)} min` : '') : ''}
+    ${row('Paid', m.year_paid ? 'A year' : m.paid_sessions ? `${m.paid_sessions} session${m.paid_sessions === 1 ? '' : 's'}` : 'Nothing yet', m.paid_sessions ? `25 minutes each${m.paid_checkouts > 1 ? ', over ' + m.paid_checkouts + ' checkouts' : ''}` : '')}
+    ${row('Strategy', m.has_strategy ? 'Written' : 'Not yet')}
+    <p class="pm-note">Only what’s saved to their account. Before someone gives Mystica their email, everything stays on their own device, so it can’t show here.</p>
+    <button class="viewas pm-reset" data-act="mys-reset" data-uid="${p.user_id}">Reset Mystica…</button></div>`;
+}
+/* the reset, as a step inside the card: choose what to reset, then confirm. Back returns to the card */
+function mysReset(p, m) {
+  const ch = S.mysPick || {};
+  const opt = (k, t, d) => `<button class="pm-opt ${ch[k] ? 'on' : ''}" data-act="mys-pick" data-k="${k}" role="checkbox" aria-checked="${!!ch[k]}"><i aria-hidden="true"></i><span><b>${t}</b><small>${d}</small></span></button>`;
+  return `<div class="pm pm-step"><h4>Reset Mystica for ${esc(p.email || 'this person')}</h4>
+    ${opt('trial', 'Free trial', 'Offer it again: the app’s 3 free minutes, and the game on her page (unless they’ve paid there)')}
+    ${opt('minutes', 'Minutes', 'Set what they have left to 0')}
+    <p class="pm-note">This changes their account only. A phone that has already used Mystica keeps its own copy: on that phone, her page starts over at /build/?reset. Their strategy and payments stay as they are.</p>
+    <div class="pm-acts"><button class="ghost" data-act="mys-back">Back</button><button class="solid pinkbtn" data-act="mys-go" data-uid="${p.user_id}" ${ch.trial || ch.minutes ? '' : 'disabled'}>Reset</button></div></div>`;
+}
 function admin() {
   setTheme('var(--lav)');
   if (!S.people) { loadPeople(); return `<span class="eyebrow">Admin</span><h1>People</h1><p class="lede">Loading…</p>`; }
-  const sellable = Object.entries(PRODUCTS).filter(([, p]) => !p.free);
+  const sellable = Object.entries(PRODUCTS).filter(([, p]) => !p.free), open = S.openP || (S.openP = new Set());
   return `<span class="eyebrow">Admin</span><h1>People <em>and products</em></h1>
-    <p class="lede">Switch a product on or off for anyone, yourself included. Kumara Step 1 is free for everyone.</p>
+    <p class="lede">Tap anyone to switch their products on or off and see what they have with Mystica. Kumara Step 1 is free for everyone.</p>
     <div class="tcust"><div class="who"><b>Test customer</b><small>Only on this device. Nothing here touches real accounts.</small></div>
       <div class="toggles">${sellable.map(([k, pr]) => { const on = (tcGet().owns || []).includes(k); return `<button class="tog ${on ? 'on' : ''}" style="--pc:${pr.c}" data-act="tc-grant" data-p="${k}" aria-pressed="${on}">${pr.name}</button>`; }).join('')}</div>
       <div class="row"><button class="viewas" data-act="view-as">View as</button><button class="viewas" data-act="tc-reset">Start fresh</button></div></div>
-    <ul class="people">${S.people.map(p => { const me = p.user_id === S.user.id;
-      return `<li class="person"><div class="who"><b>${esc(p.email || 'No email')}${me ? ' (you)' : ''}</b><small>Joined ${new Date(p.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</small></div>
-        <div class="toggles">${sellable.map(([k, pr]) => `<button class="tog ${p.products.includes(k) ? 'on' : ''}" style="--pc:${pr.c}" data-act="grant" data-uid="${p.user_id}" data-p="${k}" aria-pressed="${p.products.includes(k)}">${pr.name}</button>`).join('')}
-          <button class="tog ${p.role === 'admin' ? 'on' : ''}" style="--pc:var(--lav)" data-act="role" data-uid="${p.user_id}" ${me ? 'disabled title="You can’t change your own role"' : ''} aria-pressed="${p.role === 'admin'}">Admin</button></div>
-        <div class="row">${me ? (S.as ? '<button class="viewas" data-act="view-exit">View as</button>' : '') + '<button class="viewas" data-act="me-reset">Start fresh</button>' : `<button class="viewas" data-act="view-as" data-uid="${p.user_id}">View as</button>`}</div></li>`; }).join('')}</ul>`;
+    <ul class="people">${S.people.map(p => { const me = p.user_id === S.user.id, isOpen = open.has(p.user_id), m = (S.mys || {})[p.user_id];
+      const owned = sellable.filter(([k]) => p.products.includes(k));
+      return `<li class="person ${isOpen ? 'open' : ''}">
+        <button class="p-head" data-act="p-open" data-uid="${p.user_id}" aria-expanded="${isOpen}">
+          <span class="p-av" aria-hidden="true">${p.avatar?.photo ? `<img src="${esc(p.avatar.photo)}" alt="">` : esc(((p.email || '?')[0]).toUpperCase())}</span>
+          <span class="p-id"><b>${esc(p.email || 'No email')}${me ? ' <i>(you)</i>' : ''}</b><small>Joined ${joined(p.created_at)}</small>
+            <span class="p-badges">${p.role === 'admin' ? '<span class="pbadge adm">Admin</span>' : ''}${owned.map(([, pr]) => `<span class="pbadge" style="--pc:${pr.c}">${pr.name}</span>`).join('')}${mysBadge(m)}</span></span>
+          <i class="chev" aria-hidden="true"></i></button>
+        ${isOpen ? `<div class="p-more">
+          <div class="pm"><h4>Programs</h4><div class="toggles">${sellable.map(([k, pr]) => `<button class="tog ${p.products.includes(k) ? 'on' : ''}" style="--pc:${pr.c}" data-act="grant" data-uid="${p.user_id}" data-p="${k}" aria-pressed="${p.products.includes(k)}">${pr.name}</button>`).join('')}
+            <button class="tog ${p.role === 'admin' ? 'on' : ''}" style="--pc:var(--lav)" data-act="role" data-uid="${p.user_id}" ${me ? 'disabled title="You can’t change your own role"' : ''} aria-pressed="${p.role === 'admin'}">Admin</button></div></div>
+          ${mysPanel(p, m)}
+          <div class="row">${me ? (S.as ? '<button class="viewas" data-act="view-exit">View as</button>' : '') + '<button class="viewas" data-act="me-reset">Start fresh</button>' : `<button class="viewas" data-act="view-as" data-uid="${p.user_id}">View as</button>`}</div></div>` : ''}</li>`; }).join('')}</ul>`;
 }
-async function loadPeople() { try { S.people = await store.people(); } catch (e) { console.error(e); S.people = []; } render(); }
+async function loadMystica() { try { S.mys = Object.fromEntries((await store.mystica()).map(r => [r.user_id, r])); S.mysErr = null; } catch (e) { console.error(e); S.mysErr = e.message || 'Please try again.'; } }
+async function loadPeople() { try { S.people = await store.people(); } catch (e) { console.error(e); S.people = []; } render(); await loadMystica(); if (S.product === 'admin') render(); }
 
 /* ---------- sign in ---------- */
 /* The sign-in page features what they came for. With no ?for= it’s the free 5-day course; a purchase
@@ -1173,6 +1238,14 @@ document.addEventListener('click', async e => {
     flash('The test customer is starting fresh.'); });
   if (act === 'view-as') return viewAs(true, el.dataset.uid ? S.people.find(x => x.user_id === el.dataset.uid) : null);
   if (act === 'view-exit') return viewAs(false);
+  if (act === 'p-open') { const u = el.dataset.uid, o = S.openP || (S.openP = new Set()); o.has(u) ? o.delete(u) : o.add(u); if (S.mysReset === u) S.mysReset = null; return render(); }
+  if (act === 'mys-reset') { S.mysReset = el.dataset.uid; S.mysPick = {}; return render(); }
+  if (act === 'mys-back') { S.mysReset = null; return render(); }
+  if (act === 'mys-pick') { S.mysPick = { ...S.mysPick, [el.dataset.k]: !S.mysPick?.[el.dataset.k] }; return render(); }
+  if (act === 'mys-go') { const u = el.dataset.uid, { trial, minutes } = S.mysPick || {}; el.disabled = true; el.textContent = 'Resetting…';
+    try { await store.mysticaReset(u, !!trial, !!minutes); await loadMystica(); S.mysReset = null; render(); flashAdmin(u, 'Done. Mystica is reset on their account.'); }
+    catch (x) { alert('That didn’t reset: ' + (x.message || x)); el.disabled = false; el.textContent = 'Reset'; }
+    return; }
   if (act === 'grant') {
     const uid = el.dataset.uid, p = el.dataset.p, on = !el.classList.contains('on'); el.disabled = true;
     try { await store.grant(uid, p, on); const person = S.people.find(x => x.user_id === uid); person.products = on ? [...person.products, p] : person.products.filter(x => x !== p);
@@ -1183,6 +1256,7 @@ document.addEventListener('click', async e => {
     ask(role === 'admin' ? 'Make an admin?' : 'Remove admin?', role === 'admin' ? `${esc(person.email)} will be able to switch products on and off for everyone.` : `${esc(person.email)} will go back to being a member.`, 'Yes', async () => {
       try { await store.setRole(uid, role); person.role = role; } catch (x) { alert('That didn’t save: ' + (x.message || x)); } render(); }); }
 });
+function flashAdmin(uid, msg) { const b = app.querySelector(`.pm-reset[data-uid="${uid}"]`); if (!b) return; const n = document.createElement('p'); n.className = 'pm-done'; n.textContent = msg; b.after(n); setTimeout(() => n.remove(), 4000); }
 function render2(msg, sent) { cancelAnimationFrame(meadowRaf); app.innerHTML = auth(msg, sent); meadowLife(); }
 
 app.addEventListener('submit', async e => {
@@ -1275,6 +1349,8 @@ async function enter(user) {
   if (!app.querySelector('.boot')) app.innerHTML = BOOT;  // the dusk loading screen from index.html, kept until the Meadow draws
   try { await store.claim?.().catch(e => console.error(e));
     [S.role, S.owns, S.mm, S.km, S.avatar] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara'), store.avatar().catch(() => null)]);
+    if (DEMO) { const m = (location.search.match(/[?&]mystica=(strat|paused)/) || [])[1];   // ?demo&mystica=strat or =paused: her card as someone who has been with her
+      S.strats = m === 'strat' ? [{ strategy: { title: 'Your Next Big Step', line: 'A sample strategy, for the demo.' } }] : m === 'paused' ? [{ session: { left: 720, paidId: 'demo' } }] : []; }
     if (!DEMO && client) S.strats = (await client.from('mystica_strategies').select('visit,strategy,session,updated_at').order('updated_at', { ascending: false }).limit(10).then(r => r.data, () => null)) || []; }
   catch (e) { console.error(e); app.innerHTML = '<p class="loading">Couldn’t open your library. Please refresh.</p>'; return; }
   try { let w = null; try { w = localStorage.getItem('mm-want-pending'); } catch (e) {} w = w || S.user?.user_metadata?.want_2027 || null; if (w) { if (!S.km.want) { S.km.want = w;
