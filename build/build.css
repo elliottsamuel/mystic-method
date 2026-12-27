@@ -1363,3 +1363,7 @@ body.has-mini .yo-foot,body.has-mini .sv-foot{padding-bottom:calc(var(--safe-b) 
 .ix-say.door .ix-doors{gap:12px}
 .ix-say.door .ix-doors .ix-rep{padding:15px 22px 16px;min-height:48px}
 .ix-say.door .ix-you{margin-top:12px;margin-bottom:0}
+/* Meet Mystica: more air in the bottom half of the card */
+.pitch-card.bill{padding-bottom:24px}
+.pitch-card.bill .pc-bio{margin-top:20px;padding-top:18px;line-height:1.6}
+.pitch-card.bill .pc-bio .pc-by{margin-bottom:10px}
