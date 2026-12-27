@@ -820,15 +820,17 @@ function stratCard() {
 }
 function strategyPage() {
   setTheme('#FF4F9A');
-  const st = stratOf(), so = sessOpen(), min = so ? Math.max(1, Math.round(so.session.left / 60)) : 0;
+  const vipRow = r => /^vip-/.test(r.visit || ''), g = (S.strats || []).find(r => r.strategy && vipRow(r))?.strategy || null;   // their goals for the year, from the VIP welcome
+  const st = (S.strats || []).find(r => r.strategy && !vipRow(r))?.strategy || null, so = sessOpen(), min = so ? Math.max(1, Math.round(so.session.left / 60)) : 0;
   const back = `<button class="ghost strat-back" data-act="product" data-p="home">← Back to the Meadow</button>`;
+  if (!st && g) return `<div class="strat fade">${back}${goalsBlock(g)}${so ? `<div class="sg-more"><a class="solid pinkbtn" href="${MYSTICA}?resume=1">Continue with Mystica · ${min} min left</a></div>` : ''}</div>`;
   if (!st) return `<div class="strat fade">${back}<div class="sg-head"><span class="tag">Your marketing strategy</span><h1>Nothing here <em>yet.</em></h1>
     <p>When you talk with Mystica, she’ll write up what you got clear on together, and it will wait for you here.</p>
     <a class="solid pinkbtn" href="${MYSTICA}${so ? '?resume=1' : ''}">${so ? `Continue with Mystica · ${min} min left` : 'Talk with Mystica'}</a></div></div>`;
   const f = (k, v) => v ? `<div class="sg-f"><small>${k}</small><p>${esc(v)}</p></div>` : '';
   const y = st.you || {}, t = st.them || {}, who = t.name || 'The person you serve';
   const lockd = i => `<div class="sg-step lock"><span class="sg-n">${i + 1}</span><div><b>${MM_STEPS[i]}</b><p>Mystica can take you through this next.</p></div></div>`;
-  return `<div class="strat fade">${back}
+  return `<div class="strat fade">${back}${g ? goalsBlock(g) : ''}
     <div class="sg-head"><span class="tag">Your marketing strategy · Part 1</span>
       <h1>${esc(st.title || 'Where you’re going')}</h1>${st.line ? `<p class="sg-line">${esc(st.line)}</p>` : ''}
       <p class="fine sg-by">Written by Mystica from what you shared${st.made ? ', ' + new Date(st.made).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : ''}.</p></div>
@@ -843,14 +845,26 @@ function strategyPage() {
       <div class="sg-ways">${st.ways.map(w => `<span>${esc(w)}</span>`).join('')}</div>${st.next ? `<p class="sg-next">${esc(st.next)}</p>` : ''}</div></div>`
       : `<div class="sg-step lock"><span class="sg-n">2</span><div><b>${MM_STEPS[1]}</b><p>${esc(st.next || 'Mystica can take you through this next.')}</p></div></div>`}
     ${[2, 3, 4].map(lockd).join('')}
-    <div class="sg-more">${so ? `<a class="solid pinkbtn" href="${MYSTICA}?resume=1">Continue with Mystica · ${min} min left</a>` : ''}
+    <div class="sg-more">${so ? `<a class="solid pinkbtn" href="${MYSTICA}?resume=1">Continue with Mystica · ${min} min left</a>` : ''}${g ? '' : `
       <h2>Keep going with <em>Mystica.</em></h2>
       <p>From January, Mystica will be $500 a month. In the beta, until December 31, you can get a whole year for $500: 5 hours with her every month, a live call with Mystic every month to ask questions, workshop ideas and work through challenges in your business, and the Mystic Method. Voice is coming soon, so you’ll be able to talk with her live.</p>
       <a class="solid ${so ? 'ghosty' : 'pinkbtn'}" href="https://buy.stripe.com/bJe5kD6KZcU0cSf2Ex7ok0f" target="_blank" rel="noopener">Get my year · $500</a>
       <p class="sg-or">Not ready yet?</p>
       ${S.yearSpot ? '<p class="sg-ok">Thank you. Mystic will send you more about it.</p>' : '<button class="solid ghosty" data-act="year-spot">Send me more info</button>'}
-      <a class="ghost sg-sub2" href="https://midlifemystic.substack.com/" target="_blank" rel="noopener">Not yet? Follow along free on Substack ↗</a></div>
+      <a class="ghost sg-sub2" href="https://midlifemystic.substack.com/" target="_blank" rel="noopener">Not yet? Follow along free on Substack ↗</a>`}</div>
   </div>`;
+}
+/* their goals for the year: written by Mystica at the end of their VIP welcome on her page (a mystica_strategies row whose visit starts “vip-”). Draft words for Mystic to change. */
+function goalsBlock(g) {
+  const f = (k, v) => v ? `<div class="sg-f"><small>${k}</small><p>${esc(v)}</p></div>` : '';
+  const y = g.you || {}, t = g.them || {}, goals = Array.isArray(g.goals) ? g.goals.filter(Boolean) : [];
+  return `<div class="sg-goals"><div class="sg-head"><span class="tag">Your year with Mystica · Your goals</span>
+      <h1>${esc(g.title || 'Your year')}</h1>${g.line ? `<p class="sg-line">${esc(g.line)}</p>` : ''}
+      <p class="fine sg-by">Written by Mystica from your welcome conversation${g.made ? ', ' + new Date(g.made).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : ''}.</p></div>
+    <div class="sg-step open sg-gcard"><div>${goals.length ? `<b>Your goals for the year</b><ol class="sg-gl">${goals.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
+      <div class="sg-side"><h3>You</h3>${f('Where you are', y.now)}${f('Where you’re going', y.want)}${f('Why it matters', y.why)}${f('How it will feel', y.feel)}</div>
+      ${t.name || t.now || t.want ? `<div class="sg-side"><h3>${esc(t.name || 'Who it’s for')}</h3>${f('Where they are', t.now)}${f('Where they want to be', t.want)}</div>` : ''}
+      ${g.remember ? `<blockquote class="sg-rem">${esc(g.remember)}</blockquote>` : ''}</div></div></div>`;
 }
 function locked(k) {
   if (k === 'mystic-method') { setTheme('var(--clay)');
