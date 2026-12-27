@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.89.0';
+const VERSION = 'v1.91.0';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -1362,27 +1362,18 @@ function need(name, msg) {
 const val = n => { const el = $(`[name="${n}"]`, card); return el ? el.value : ''; };
 const btns = (label = 'Save') => `<div class="btns"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="save">${label}</button></div>`;
 
-/* ---------- speaking into a field: a new listener per tap, started inside the tap ---------- */
-let mic = null, micSession = 0;
-function stopMic(abort = true) { if (!mic) return; const m = mic; mic = null; micSession++; m.btn.classList.remove('on'); try { abort ? m.rec.abort() : m.rec.stop(); } catch (e) {} m.ta.value = smart(m.ta.value); }
+/* ---------- speaking into a field: the mic opens the full-frame voice capture (voice.js), the same listening as Mystica’s,
+   and the words come back into the field when they tap Done ---------- */
+function stopMic() { if (window.VoiceCapture && VoiceCapture.isOpen()) VoiceCapture.close(true); }
 function micTap(btn) {
-  const ta = btn.closest('.fbox').querySelector('textarea,input');
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) return micNote(btn, 'Speaking isn’t available in this browser. Your phone’s keyboard mic works too.');
-  if (mic && mic.ta === ta) { const m = mic; mic = null; m.btn.classList.remove('on'); try { m.rec.stop(); } catch (e) {} setTimeout(() => (ta.value = smart(ta.value)), 300); return; }
-  stopMic();
-  ta.focus({ preventScroll: true });
-  const rec = new SR(), s = ++micSession, base = ta.value.replace(/\s+$/, '');
-  rec.lang = navigator.language || 'en-US'; rec.continuous = true; rec.interimResults = true;
-  rec.onresult = e => { if (s !== micSession) return; let t = ''; for (const r of e.results) t += r[0].transcript;
-    ta.value = (base ? base + ' ' : '') + t.trim(); if (ta.tagName === 'TEXTAREA') grow(ta); };
-  rec.onerror = e => { if (s !== micSession) return; if (e.error === 'not-allowed' || e.error === 'service-not-allowed') micNote(btn, 'The mic is blocked. You can allow it in your browser’s settings.'); };
-  rec.onend = () => { if (s !== micSession) return; if (mic && mic.rec === rec) { mic = null; btn.classList.remove('on'); } ta.value = smart(ta.value); };
-  mic = { rec, ta, btn }; btn.classList.add('on');
-  try { rec.start(); } catch (e) { mic = null; btn.classList.remove('on'); }
+  const ta = btn.closest('.fbox').querySelector('textarea,input'), lab = btn.closest('.field') && btn.closest('.field').querySelector(':scope > span');
+  if (!ta || !window.VoiceCapture) return;
+  VoiceCapture.open({ title: lab ? lab.textContent : '', initial: ta.value,
+    onDone: t => { if (!ta.isConnected || t === ta.value.trim()) return;
+      ta.value = smart(t); if (ta.tagName === 'TEXTAREA') grow(ta);
+      ta.dispatchEvent(new Event('input', { bubbles: true }));   // anything listening to the field (saving a caption, clearing a note) hears it
+      const box = ta.closest('.fbox'); box.classList.remove('vc-landed'); void box.offsetWidth; box.classList.add('vc-landed'); } });
 }
-function micNote(btn, msg) { const f = btn.closest('.field'); if (!f.querySelector('.micnote')) f.insertAdjacentHTML('beforeend', `<p class="micnote">${msg}</p>`); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) stopMic(); });
 
 /* ---------- sheets ---------- */
 function visionSheet(pos) {
