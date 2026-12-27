@@ -1,7 +1,7 @@
 // Love coach, inside Mystic Meadow: a FaceTime-style call with an AI love coach. Tap a reply or say it your way.
 // Only for a signed-in account with the love coach switched on (the server checks too).
 // Words stay on the phone: nothing they say is stored; tracking counts actions only.
-const VERSION = 'l0.5';
+const VERSION = 'l0.6';
 const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const $ = s => document.querySelector(s), app = $('#app'), her = $('#her');
 const IN_MEADOW = window.parent !== window, sb = window.supabase.createClient(SB, SB_KEY);
@@ -9,7 +9,8 @@ const token = async () => { try { const { data } = await sb.auth.getSession(); r
 const toMeadow = () => { if (IN_MEADOW) parent.postMessage({ mm: true, love: 'close' }, location.origin); else location.href = '../#home'; };
 if (!IN_MEADOW) token().then(t => { if (!t) location.replace('../#love'); });   // opened on its own and signed out: the Meadow asks them to sign in
 const cap = $('.cap'), say = $('.say'), opts = $('.opts'), you = $('.you'), form = $('.type'), input = form.querySelector('input'), think = $('.thinking');
-const ev = (name, props = {}) => { try { fetch(`${SB}/rest/v1/app_events`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ event: 'love_' + name, props, version: VERSION, device: /Mobi/.test(navigator.userAgent) ? 'phone' : 'desktop' }) }).catch(() => {}); } catch (e) {} };
+const me = () => { try { return localStorage.getItem('mm-me') === '1'; } catch (e) { return false; } };   // Mystic’s own browser (set by ?me or an admin sign-in): his visits are marked as his
+const ev = (name, props = {}) => { try { fetch(`${SB}/rest/v1/app_events`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ event: 'love_' + name, props: me() ? { ...props, me: true } : props, version: VERSION, device: /Mobi/.test(navigator.userAgent) ? 'phone' : 'desktop' }) }).catch(() => {}); } catch (e) {} };
 const curly = s => String(s || '').replace(/(^|[\s(\[“])'/g, '$1‘').replace(/'/g, '’').replace(/(^|[\s(\[])"/g, '$1“').replace(/"/g, '”');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const EASE = 'cubic-bezier(.22,.8,.24,1)';

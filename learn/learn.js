@@ -7,8 +7,10 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.214';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.215';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
+/* “this is me”: ?me marks this browser as Mystic’s own (mm-me=1, so his visits are left out of the reports), ?me=0 clears it */
+try { const m = new URLSearchParams(location.search).get('me'); if (m === '0') localStorage.removeItem('mm-me'); else if (m !== null) localStorage.setItem('mm-me', '1'); } catch (e) {}
 /* the Mystic Method app opens the Meadow’s feedback sheet and avatar maker inside itself: ?embed=feedback or ?embed=avatar */
 const EMBED = (location.search.match(/[?&]embed=(feedback|avatar|story)\b/) || [])[1] || null;
 if (EMBED) document.documentElement.classList.add('embed');
@@ -1816,6 +1818,7 @@ async function enter(user) {
   if (!app.querySelector('.boot')) app.innerHTML = BOOT;  // the dusk loading screen from index.html, kept until the Meadow draws
   try { await store.claim?.().catch(e => console.error(e));
     [S.role, S.owns, S.mm, S.km, S.avatar] = await Promise.all([store.role(), store.owns(), store.progress('mystic-method'), store.progress('kumara'), store.avatar().catch(() => null), loadGoals()]);
+    if (S.role === 'admin' && !DEMO) try { localStorage.setItem('mm-me', '1'); } catch (e) {}   // Mystic’s own browser: his visits are marked as his (me:true) in the app and Mystica’s page
     if (DEMO) { const m = (location.search.match(/[?&]mystica=(strat|paused|both|expired|free|new)/) || [])[1];   // ?demo&mystica=…: Mystica as someone at each place with her
       /* strat: a strategy, minutes used up (the trial is over) · paused: paid minutes left, no strategy · both: a strategy and paid minutes left
          expired: played and used the free minutes, no strategy · free: free minutes left on this phone · new (or nothing): never met her */

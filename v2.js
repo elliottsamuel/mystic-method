@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.91.1';
+const VERSION = 'v1.91.2';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -16,11 +16,16 @@ const FEELS = ['Peaceful', 'Connected', 'Joyful', 'Loved', 'Free', 'Trusting', '
 /* ---------- helpers ---------- */
 /* what people do, for reporting: taps, steps and preset choices. Never what they type, never who they are:
    no email, no user id, no text from any field. A random id on the device ties a visit together. */
+/* “this is me”: Mystic’s own phones and browsers carry mm-me=1, so his test visits are marked me:true and reports leave them out.
+   ?me on any page sets it, ?me=0 clears it, and signing in here or in the Meadow as an admin sets it on that browser */
+const isMe = (() => { try { const m = new URLSearchParams(location.search).get('me'); if (m === '0') localStorage.removeItem('mm-me'); else if (m !== null) localStorage.setItem('mm-me', '1'); } catch (e) {}
+  return () => { try { return localStorage.getItem('mm-me') === '1'; } catch (e) { return false; } }; })();
+const markMe = () => { try { localStorage.setItem('mm-me', '1'); } catch (e) {} };
 const track = (() => {
   const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
   let device = ''; try { device = localStorage.getItem('mm_dev') || ''; if (!device) { device = rid(); localStorage.setItem('mm_dev', device); } } catch (e) { device = rid(); }
   const visit = rid(), q = []; let timer = 0;
-  const flush = () => { timer = 0; if (!q.length) return; const rows = q.splice(0);
+  const flush = () => { timer = 0; if (!q.length) return; const me = isMe(), rows = q.splice(0).map(r => me ? { ...r, props: { ...r.props, me: true } } : r);
     fetch(SB_URL + '/rest/v1/app_events', { method: 'POST', keepalive: true, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(rows) }).catch(() => {}); };
   addEventListener('pagehide', flush);
   return (event, props = {}) => { if ((location.hostname === 'localhost' && !/[?&]track/.test(location.search)) || /[?&]demo/.test(location.search)) return;
@@ -1567,7 +1572,7 @@ function meFace() {
 }
 async function loadAvatar() {
   if (!client || !S.user) return;
-  try { const { data } = await client.from('profiles').select('avatar, role').eq('user_id', S.user.id).maybeSingle(); S.avatar = (data && data.avatar) || null; S.role = (data && data.role) || null; } catch (e) { S.avatar = null; }
+  try { const { data } = await client.from('profiles').select('avatar, role').eq('user_id', S.user.id).maybeSingle(); S.avatar = (data && data.avatar) || null; S.role = (data && data.role) || null; if (S.role === 'admin') markMe(); } catch (e) { S.avatar = null; }
   await paintMe();
 }
 async function paintMe() {
