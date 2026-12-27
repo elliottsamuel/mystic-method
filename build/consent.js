@@ -144,7 +144,7 @@
         '<button class="mmc-x" type="button" data-mmc="close" aria-label="Close" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
         '<div class="mmc-main">' +
           '<h2 class="mmc-t" id="mmc-t">A little light, if you’ll allow&nbsp;it&nbsp;✨</h2>' +
-          '<p class="mmc-b" id="mmc-b">With your okay, we use cookies to see how people move through these pages, so we can make them kinder and clearer. We never see what you type or what you share with&nbsp;Mystica.</p>' +
+          '<p class="mmc-b" id="mmc-b">With your okay, we use cookies to help improve your experience. We never see what you type or what you share with&nbsp;Mystica.</p>' +
           '<button class="mmc-more" type="button" data-mmc="more">What this means</button>' +
         '</div>' +
         '<div class="mmc-note" hidden>' +
