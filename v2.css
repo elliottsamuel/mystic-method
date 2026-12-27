@@ -1849,3 +1849,12 @@ html .tk-gate{z-index:140}
 .hl .hl-t.long{font-size:22px!important;line-height:1.24}
 .hl .hl-t.longer{font-size:18.5px!important;line-height:1.28}
 .hl.was .hl-t{font-style:italic;color:#f3dfb0}
+
+/* switching circles (v1.87): the leaving words sink into the lake as a layer of their own, the lake ripples in the new colour, the chosen circle gets a halo */
+#lakecap .cap-l{position:relative}
+.cx-old{position:absolute;left:0;right:0;top:0;pointer-events:none;will-change:opacity,transform,filter}
+.cx-rip{pointer-events:none}
+.cx-rip ellipse{transform-box:fill-box;transform-origin:center;opacity:0}
+.cx-rip ellipse:first-child{mix-blend-mode:screen}
+.rings .ring{position:relative}
+.cx-halo{position:absolute;top:0;left:50%;width:48px;height:48px;margin-left:-24px;border-radius:50%;border:1.5px solid var(--c);box-shadow:0 0 18px -2px var(--c);pointer-events:none;opacity:0}
