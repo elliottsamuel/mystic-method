@@ -1027,8 +1027,8 @@ body.oncall .q-panel .q-h,body.oncall .q-panel .q-sub{text-shadow:0 1px 12px rgb
 .top{background:linear-gradient(rgba(18,15,43,.98) 72%,rgba(18,15,43,0))}
 .save.lite .btn{height:52px;width:100%}
 /* talking: the whole screen listens, their words big as they speak */
-.talk{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;gap:14px;padding:calc(var(--safe-t) + 16px) 22px calc(var(--safe-b) + 22px);background:radial-gradient(120% 70% at 50% 100%,rgba(237,36,142,.28),transparent 60%),var(--night);opacity:0;transform:translateY(16px);transition:opacity .28s,transform .28s}
-.talk.on{opacity:1;transform:none}
+.talk:not(.rv){position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;gap:14px;padding:calc(var(--safe-t) + 16px) 22px calc(var(--safe-b) + 22px);background:radial-gradient(120% 70% at 50% 100%,rgba(237,36,142,.28),transparent 60%),var(--night);opacity:0;transform:translateY(16px);transition:opacity .28s,transform .28s}
+.talk:not(.rv).on{opacity:1;transform:none}
 .talk-top{display:flex;align-items:center;justify-content:space-between}
 .talk-top .q-back{margin:0}
 .talk-dot{display:inline-flex;align-items:center;gap:8px;font:500 15px/1 var(--sans);color:var(--soft)}
