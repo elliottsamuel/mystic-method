@@ -473,17 +473,20 @@ const emptyCirc = sel => sel === 1 ? oneEmpty() : `<div class="c-empty" style="-
   <button class="ce-talk tk-color" type="button" data-act="talk-circle" data-pos="${sel}">${TK_STAR}<span>Let’s talk it through</span></button>
   <button class="ce-self" type="button" data-act="cflow" data-pos="${sel}">I’ll do it on my own</button></div>`;
 const stateInner = (main, sub) => `${wordWrap(esc(main))}${ICON.pen}${sub ? `<span class="feel">${wordWrap(esc(sub))}</span>` : ''}`;
-/* switching between who they’ve been and who they’re becoming: the thumb slides, and the words swap one by one.
-   Who they’ve been sinks away beneath; who they’re becoming rises into place */
+/* switching between who they’ve been and who they’re becoming: the thumb slides, and only what’s beneath the switch
+   changes, with the same sink and rise as the circles (toward Who I was from the right, back to Who I am from the left) */
 function swapSelf(v) {
-  const cap = $('#lakecap'), tog = cap && $('.selftog', cap), st = cap && $('.state', cap), c = circle(S.circle) || {};
-  if (!tog || !st || (S.circle === 1 && fiveOf().length)) return crossfade($('#lakecap .cap-l') || $('#lakecap'), capHtml());
-  const old = (c.old_self || '').trim(), nw = (c.vision_lake || '').trim(), vr = (c.vision_river || c.vision || '').trim(), showOld = v === 'old' && !!old;
-  tog.dataset.v = showOld ? 'old' : 'new';
+  const cap = $('#lakecap'), capL = cap && $(':scope > .cap-l', cap), tog = capL && $(':scope > .selftog', capL);
+  const t = document.createElement('template'); t.innerHTML = capHtml(); const nt = [...t.content.children].find(n => n.classList.contains('selftog'));
+  if (!tog || !nt) return circleSwap(cap, `<div class="cap-l">${capHtml()}</div>`, v === 'old' ? 1 : -1);
+  const showOld = nt.dataset.v === 'old', dir = showOld ? 1 : -1;
+  tog.dataset.v = nt.dataset.v;
   $$('button', tog).forEach(b => { const on = b.dataset.v === tog.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   document.documentElement.classList.toggle('self-was', showOld);
-  /* the words change style only once the old ones have faded, so the switch reads as one movement */
-  wordSwap(st, stateInner(showOld ? old : (nw || vr), showOld ? '' : (nw && vr ? vr : '')), showOld ? -1 : 1, '', () => st.classList.toggle('was', showOld));
+  const after = n => { const out = []; for (let x = n.nextSibling; x; x = x.nextSibling) out.push(x); return out; };
+  const gone = after(tog).filter(n => !(n.classList && n.classList.contains('cx-old'))), first = gone.find(n => n.nodeType === 1), fresh = after(nt);
+  const top = first ? first.offsetTop - (parseFloat(getComputedStyle(first).marginTop) || 0) : tog.offsetTop + tog.offsetHeight;
+  sinkOut(gone, capL, dir, top); capL.append(...fresh); riseIn(fresh.filter(n => n.nodeType === 1), dir);
 }
 const named = p => { const c = circle(p) || {}; return !!((c.vision_lake || '').trim() || (c.old_self || '').trim() || (c.vision_river || c.vision || '').trim()); };
 function nudgeHtml() {
@@ -999,10 +1002,72 @@ function fiveFlow({ talk = false } = {}) {
 /* ---------- circle selection: one smooth change, nothing re-rendered above ---------- */
 let capTimer = 0;
 function selectCircle(pos) {
-  if (S.circle === pos) return; S.circle = pos; S.selfView = 'new'; document.documentElement.classList.remove('self-was');
+  if (S.circle === pos) return; const from = S.circle || 0; S.circle = pos; S.selfView = 'new'; document.documentElement.classList.remove('self-was');
   $$('#hero .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === S.circle); g.classList.toggle('under', !!S.circle && +g.dataset.ring < S.circle); }); moveBadge(S.circle);
   $$('#hero .ring').forEach(r => { const on = +r.dataset.pos === S.circle; r.classList.toggle('sel', on); r.setAttribute('aria-pressed', on); });
-  crossfade($('#lakecap'), `<div class="cap-l">${capHtml()}</div>`); crossfade($('#below'), belowHtml());
+  const dir = pos > from ? 1 : -1;
+  circleSwap($('#lakecap'), `<div class="cap-l">${capHtml()}</div>`, dir); lakeRipple(pos); ringSettle($(`#hero .ring[data-pos="${pos}"]`));
+  crossfade($('#below'), belowHtml());
+}
+/* switching circles: the words on the lake sink back into the water while the next circle’s words rise out of it,
+   drifting in from the side the circle moved toward (up the numbers from the right, back down from the left), one
+   after another. The lake ripples in the new circle’s colour and the chosen circle settles into place.
+   Every step can be interrupted: words still leaving fade out quickly, so fast taps never leave two cards */
+const CX_OUT = 'cubic-bezier(.16,1,.3,1)', CX_IN = 'cubic-bezier(.3,.1,.6,.9)';
+const cxDrop = n => n && n.parentNode && n.parentNode.removeChild(n);
+function sinkOut(nodes, host, dir, top = 0) {
+  $$(':scope > .cx-old', host).forEach(l => { const o = +getComputedStyle(l).opacity; (l._a || []).forEach(a => a.pause());
+    l.animate([{ opacity: o }, { opacity: 0 }], { duration: 120, fill: 'forwards' }).onfinish = () => cxDrop(l); setTimeout(() => cxDrop(l), 400); });
+  if (!nodes.some(n => n.nodeType === 1)) return nodes.forEach(cxDrop);
+  const l = document.createElement('div'); l.className = 'cx-old'; l.setAttribute('aria-hidden', 'true'); l.style.top = top + 'px';
+  l.append(...nodes); host.insertBefore(l, host.firstChild);
+  const a = l.animate(CALM() ? [{ opacity: 1 }, { opacity: 0 }] : [
+    { opacity: 1, transform: 'none', filter: 'blur(0px)' },
+    { opacity: 0, transform: `translate(${-dir * 18}px,16px) scale(.965)`, filter: 'blur(7px)' }],
+    { duration: CALM() ? 200 : 340, easing: CX_IN, fill: 'forwards' });
+  l._a = [a]; a.onfinish = () => cxDrop(l); setTimeout(() => cxDrop(l), 1000);
+}
+function riseIn(nodes, dir) {
+  const calm = CALM();
+  nodes.forEach(n => { [n, ...n.querySelectorAll('.hl,.c-empty')].forEach(x => (x.style.animation = 'none'));   // this movement replaces their own entrance
+    n.animate(calm ? [{ opacity: 0 }, { opacity: 1 }] : [
+      { opacity: 0, transform: `translate(${dir * 22}px,18px)`, filter: 'blur(8px)' },
+      { opacity: 1, transform: 'none', filter: 'none', offset: .6 }, { opacity: 1, transform: 'none', filter: 'none' }],
+      { duration: calm ? 260 : 600, delay: calm ? 60 : 80, easing: CX_OUT, fill: 'backwards' }); });
+  if (calm) return;
+  /* the name, then the words one by one, then what can be tapped */
+  nodes.flatMap(n => $$('.cap-k,.selftog,.w,.pen,.ce-say,.ce-talk,.ce-self,.was5 li,.hl-foot,.nudge', n)).forEach((p, i) =>
+    p.animate([{ opacity: 0, transform: 'translateY(.5em)' }, { opacity: 1, transform: 'none' }],
+      { duration: 400, delay: 120 + Math.min(i, 12) * 16, easing: CX_OUT, fill: 'backwards' }));
+}
+function circleSwap(box, html, dir) {
+  if (!box) return; $$('.xf-old', box).forEach(cxDrop); clearTimeout(box._xf); box.style.height = '';
+  sinkOut([...box.childNodes].filter(n => !(n.classList && n.classList.contains('cx-old'))), box, dir);
+  const t = document.createElement('template'); t.innerHTML = html; const fresh = [...t.content.children];
+  box.append(t.content); riseIn(fresh, dir);
+}
+/* a ring of light spreads across the lake in the chosen circle’s colour, and the water glows with it for a moment */
+function lakeRipple(pos) {
+  const svg = $('#hero svg.scene'), r = LV.r[pos - 1]; if (!svg || !r || CALM()) return;
+  const [rx, ry, cy] = r, c = COL[pos], badge = $('.ring-n', svg);
+  $$('.cx-rip', svg).slice(0, -1).forEach(cxDrop);
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'cx-rip');
+  g.innerHTML = `<ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${c}"/><ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="${c}" stroke-width="16"/><ellipse cx="${LV.cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#fff6e4" stroke-width="3"/>`;
+  svg.insertBefore(g, badge || null);
+  const [gl, st, ln] = g.children;
+  gl.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: .32, transform: 'scale(1)', offset: .3 }, { opacity: 0, transform: 'scale(1.05)' }], { duration: 950, easing: 'ease-out', fill: 'both' });
+  st.animate([{ opacity: .75, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.22)' }], { duration: 900, easing: CX_OUT, fill: 'both' });
+  const a = ln.animate([{ opacity: 0, transform: 'scale(1)' }, { opacity: .9, transform: 'scale(1.04)', offset: .2 }, { opacity: 0, transform: 'scale(1.32)' }], { duration: 1000, delay: 80, easing: CX_OUT, fill: 'both' });
+  a.onfinish = () => cxDrop(g); setTimeout(() => cxDrop(g), 1400);
+}
+/* the chosen circle dips, swells and settles, and a soft halo leaves it */
+function ringSettle(btn) {
+  if (!btn || CALM()) return; const o = $('.o', btn); if (!o) return;
+  if (o._cx) o._cx.cancel();
+  o._cx = o.animate([{ transform: 'scale(.92)' }, { transform: 'scale(1.2)', offset: .4 }, { transform: 'scale(1.09)', offset: .72 }, { transform: 'scale(1.12)' }], { duration: 620, easing: 'cubic-bezier(.33,0,.2,1)' });
+  const h = document.createElement('i'); h.className = 'cx-halo'; h.setAttribute('aria-hidden', 'true'); btn.appendChild(h);
+  h.animate([{ opacity: .85, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.8)' }], { duration: 700, easing: CX_OUT, fill: 'both' }).onfinish = () => cxDrop(h);
+  setTimeout(() => cxDrop(h), 1000);
 }
 /* on the Lake, swiping across the circles steps between them with the same transition as a tap:
    right moves toward 5, left toward 1; with none chosen, right starts at 1 and left at 5 */

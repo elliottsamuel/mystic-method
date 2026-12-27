@@ -1856,3 +1856,12 @@ html .tk-gate{z-index:140}
 #hdr::before{z-index:-1}
 #hdr::after{content:"";position:absolute;inset:5px 0 -5px;z-index:-2;pointer-events:none;opacity:.32;filter:blur(3.5px);
   background:linear-gradient(#000,#000) top/100% calc(100% - 14px) no-repeat,url(img/torn-b.svg) bottom/480px 16px repeat-x}
+
+/* switching circles (v1.87): the leaving words sink into the lake as a layer of their own, the lake ripples in the new colour, the chosen circle gets a halo */
+#lakecap .cap-l{position:relative}
+.cx-old{position:absolute;left:0;right:0;top:0;pointer-events:none;will-change:opacity,transform,filter}
+.cx-rip{pointer-events:none}
+.cx-rip ellipse{transform-box:fill-box;transform-origin:center;opacity:0}
+.cx-rip ellipse:first-child{mix-blend-mode:screen}
+.rings .ring{position:relative}
+.cx-halo{position:absolute;top:0;left:50%;width:48px;height:48px;margin-left:-24px;border-radius:50%;border:1.5px solid var(--c);box-shadow:0 0 18px -2px var(--c);pointer-events:none;opacity:0}
