@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.138';
+const VERSION = '0.139';
 /* Mystica herself (the conversation engine, the shared balance of minutes, her clock, paying and the mic) lives in the
    shared core, /mystica-core/core.js, the same one the Mystic Method app uses. This page is her full builder flow and its look. */
 const MC = window.MysticaCore;
@@ -153,12 +153,13 @@ function tail1(el) { const r = el.getBoundingClientRect(); if (!r.width) return;
 function tails() { app.querySelectorAll('.ix-bub[data-mouth]').forEach(el => { tail1(el); if (tailRO && !el._ro) { el._ro = 1; tailRO.observe(el); } }); }
 function render() {
   syncQ(); keep(); requestAnimationFrame(() => { const st = app.querySelector('.step'); if (st) document.documentElement.style.setProperty('--step-top', Math.round(st.getBoundingClientRect().top + scrollY) + 'px'); }); window.scrollTo(0, 0);
-  const onCall = S.won && S.seen && (S.paid ? S.meet !== 'ask' : S.at <= STEPS || !S.rvDone); document.body.classList.toggle('oncall', onCall);
+  const onCall = S.won && S.seen && (vipOn() ? vipTalk() : S.paid ? S.meet !== 'ask' : S.at <= STEPS || !S.rvDone); document.body.classList.toggle('oncall', onCall);
   const v = CALL.querySelector('video'); if (onCall) v.play().catch(() => {}); else v.pause();
   if (!S.won && !S.intro) intro();
   else if (!S.won) game();
   else if (!S.seen) prize();
   else if (S.eo) snapshot();   // came from the email: the offer page first, whatever state they’re in
+  else if (vipOn()) vip();   // just joined for the year: Mystica’s VIP welcome first
   else if (S.paid && S.meet === 'ask') meet();
   else if (S.paid) paid();
   else if (S.at <= STEPS) { question(S.at - 1); if (S.left <= 0) app.insertAdjacentHTML('beforeend', timeUp()); }
@@ -167,8 +168,9 @@ function render() {
   else if (!S.rvDone) { S.rvDone = true; ev('reveal_done'); keep(); snapshot(); }
   else snapshot();
   const key = S.paid && S.meet !== 'ask' ? 'paid' : onCall ? 'call' : null;
-  if (key && S.tb !== key && S.left > 0) { S.tb = key; keep(); timeBadge(); }
+  if (key && S.tb !== key && S.left > 0 && !thxDue() && !vipOn()) { S.tb = key; keep(); timeBadge(); }
   typeOn(); runClock(); fitInk(); song.duck(); requestAnimationFrame(() => song.paint());
+  if (thxDue()) thanksVideo();   // just paid $5: Mystic’s thank-you first, once
 }
 /* the time you have, called out as a badge in the middle; you start it yourself, then it settles into the timer */
 function timeBadge() {
@@ -948,6 +950,8 @@ function paid() {
     else { bub = S.stage === 'ways' ? 'Look at you, dreaming up ways. Keep that muscle strong. Want to keep going with me this year?' : 'Your strategy is saved and waiting for you. Want to keep going with me this year?';
       reps = rep('data-a="sheet-open"', 'Tell me about a year with you'); }
     if (end !== 'share' && end !== 'commit') extra = S.fbEnd ? '<p class="fb-ok">Thank you. That helps Mystic make me better.</p>' : `<div class="fb"><p>How helpful were these 25 minutes?</p><div class="fb-b"><button type="button" data-fb="end:very">Very</button><button type="button" data-fb="end:somewhat">Somewhat</button><button type="button" data-fb="end:not">Not really</button></div></div>`;
+  } else if (S.welc && !busy) {   // her welcome, right after Mystic’s thank-you
+    bub = S.thxHow === 'skip' ? WELC.skip : WELC.saw; reps = rep('data-a="welc-go"', 'Yes, let’s begin');
   } else if (last && !busy) {
     bub = last.text; if (S.bonusNote) cap = 'Thank you · 5 bonus minutes, on me'; reps = (S.topts || []).slice(0, 3).map(o => rep(`data-opt="${esc(curly(o))}"`, o, true)).join('');
     if (S.stage === 'ways' && (S.nWays || 0) >= 3) reps += rep('data-a="sheet-open"', 'Keep going with me all year');
@@ -959,24 +963,168 @@ function paid() {
       ${reps ? `<div class="tk-reps">${reps}</div>` : ''}
       ${!out ? `<div class="ask-row"><label class="field"><textarea rows="1" maxlength="800" placeholder="Or tell me in your own words" aria-label="Talk to Mystica"></textarea></label><button class="send" type="button" data-a="send" aria-label="Send">${ARROW}</button></div>` : ''}
       ${extra}
-      <div class="ix-you"><button class="ix-back" type="button" data-a="tosnap">${BACK}My snapshot</button>${out ? '' : '<button class="ix-back" type="button" data-a="pause-open">Pause and save</button>'}<span class="ver">${VERSION}</span></div>
+      <div class="ix-you"><button class="ix-back" type="button" data-a="tosnap">${BACK}My snapshot</button>${S.vip && !S.vip.done && S.vip.later ? '<button class="ix-back vb" type="button" data-a="vip-resume">My welcome</button>' : ''}${out ? '' : '<button class="ix-back" type="button" data-a="pause-open">Pause and save</button>'}<span class="ver">${VERSION}</span></div>
     </div></section>` + offerSheet() + keepSheet('report') + (out ? '' : keepSheet('pause'));
   app.querySelectorAll('.send,.ix-rep').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
-  if (!out && !last && !busy) send('I’m back. Let’s keep getting clear.', true);
+  if (!out && !last && !busy && !S.welc && !thxDue()) send('I’m back. Let’s keep getting clear.', true);
 }
 /* the minutes run while they’re answering or talking with Mystica (never while she’s writing their snapshot) */
 /* the minutes count while they’re here and engaged (or Mystica is answering); they rest when the page is away or idle (the clock is the core’s) */
-function runClock() { if (S.won && S.seen && S.left > 0 && (S.paid || S.at <= STEPS || !S.rvDone) && S.tb && S.tbGo === S.tb) MC.clock.run('build', { idleMs: 45000, busy: () => busy,
+function runClock() { if (S.won && S.seen && S.left > 0 && !vipOn() && !thxDue() && (S.paid || S.at <= STEPS || !S.rvDone) && S.tb && S.tbGo === S.tb) MC.clock.run('build', { idleMs: 45000, busy: () => busy,
     paint: left => document.querySelectorAll('.mins').forEach(el => { el.textContent = left > 0 ? mmss(left) : 'Time’s up'; el.classList.toggle('low', left < 60); }),
     out: () => { ev('minutes_out', { paid: !!S.paidId }); if (S.paid || S.at <= STEPS || (S.snap && !S.rvDone)) render(); } });
   else MC.clock.stop('build'); }
 async function send(text, quiet) {
   if (!text || busy || S.left <= 0) return;
-  busy = true; S.chat.push({ role: 'user', text }); S.topts = []; if (!quiet) render(); else setTimeout(render);
+  busy = true; S.welc = 0; S.chat.push({ role: 'user', text }); S.topts = []; if (!quiet) render(); else setTimeout(render);
   try { S.bonusNote = false; const j = await MC.turn('coach', { a: theirs(), snapshot: S.snap, messages: S.chat, left: S.left }); S.chat.push({ role: 'assistant', text: j.say }); S.topts = j.options || [];
     if (j.stage === 'ways') { if (S.stage !== 'ways') ev('stage_ways', { min: Math.round((S.cap - S.left) / 60) }); S.stage = 'ways'; S.nWays = (S.nWays || 0) + 1; } }
   catch (e) { S.chat.pop(); S.chat.push({ role: 'assistant', text: 'I lost the thread for a second. Try again?' }); }
   busy = false; render();
+}
+
+/* ---------- after the $5: a thank-you from Mystic, then Mystica welcomes them (draft words for Mystic to change) ----------
+   Shown once, right after a confirmed $5 checkout (remembered per checkout session). Full screen, plays on mute if the phone
+   won’t autoplay with sound, with a tap for sound, a Skip, and a pink Continue at the end. Then her welcome line in the talk view. */
+const THX = { src: 'mystic-thanks.mp4', poster: 'mystic-thanks.jpg' };
+const thxDue = () => !!(S.thx && S.thxSeen !== S.thx && S.paid);
+/* her welcome: a playful nod to the human who built her, that works whether or not they saw the story at the start (or the video) */
+const WELC = {
+  saw: 'Transmission received. That was Mystic, the human who built me. He says he gave me a heart before a brain, and I think he got the order right. You’re my mission now. Shall we start with where you’re going?',
+  skip: 'Welcome aboard. Mystic, the human who built me, asked me to say thank you. He says he gave me a heart before a brain, and I think he got the order right. You’re my mission now. Shall we start with where you’re going?' };
+const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.6 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
+const AGAIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg>';
+function thanksVideo() {
+  if (document.querySelector('.thx')) return; song.hush(); ev('thx_show');
+  const d = document.createElement('div'); d.className = 'thx'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'A thank-you from Mystic');
+  d.innerHTML = `<video src="${THX.src}" poster="${THX.poster}" playsinline preload="auto"></video><i class="thx-shade"></i>
+    <div class="thx-top"><span class="thx-k">A thank-you from <b>Mystic</b></span><button class="thx-skip" type="button">Skip</button></div>
+    <i class="thx-bar" aria-hidden="true"><b></b></i>
+    <button class="thx-snd" type="button" hidden>${SPK}Tap for sound</button>
+    <div class="thx-end" hidden><p class="thx-h">Thank you for <em>being here.</em></p>
+      <div class="thx-b"><button class="btn back thx-again" type="button">${AGAIN}Watch again</button><button class="btn go thx-go" type="button">Continue ${ARROW}</button></div></div>`;
+  document.body.append(d);
+  const v = d.querySelector('video'), snd = d.querySelector('.thx-snd'), end = d.querySelector('.thx-end'), bar = d.querySelector('.thx-bar b');
+  const play = () => { v.muted = false; v.play().then(() => { snd.hidden = true; }).catch(() => { v.muted = true; v.play().catch(() => {}); snd.hidden = false; }); };
+  const unmute = () => { d.classList.remove('ended'); if (v.currentTime < 10) v.currentTime = 0; v.muted = false; snd.hidden = true; end.hidden = true; v.play().catch(() => {}); ev('thx_sound'); };
+  const close = how => { S.thxSeen = S.thx; S.thxHow = how; S.welc = 1; keep(); ev('thx_' + how, { at: Math.round(v.currentTime) }); v.pause();
+    d.classList.add('out'); setTimeout(() => { d.remove(); song.unhush(); render(); }, 450); };
+  v.addEventListener('timeupdate', () => { if (v.duration) bar.style.width = (v.currentTime / v.duration * 100) + '%'; });
+  v.addEventListener('ended', () => { d.classList.add('ended'); end.hidden = false; snd.hidden = true; ev('thx_ended'); });
+  v.addEventListener('click', () => { if (v.muted) return unmute(); if (v.paused) { end.hidden = true; d.classList.remove('ended'); v.play().catch(() => {}); } else v.pause(); });
+  snd.onclick = unmute;
+  d.querySelector('.thx-skip').onclick = () => close('skip');
+  d.querySelector('.thx-go').onclick = () => close('saw');
+  d.querySelector('.thx-again').onclick = () => { d.classList.remove('ended'); v.currentTime = 0; end.hidden = true; v.muted = false; v.play().catch(() => {}); };
+  requestAnimationFrame(() => d.classList.add('on')); play();
+}
+
+/* ---------- the $500 year: a VIP welcome with Mystica (a draft, to refine over time; words for Mystic to change) ----------
+   Back from the year checkout (?year=<checkout session>): a slot for Mystic’s welcome video (coming soon), then Mystica gets to
+   know them in five questions (her minutes rest meanwhile), writes up their goals for the year, which live in their Meadow
+   account, and asks whether they’d like to share it with Mystic, along with what they most want from the year. */
+const VIP_VIDEO = '';   // Mystic’s welcome for year members: put the file’s path here (e.g. 'mystic-welcome-year.mp4') and the slot plays it
+const VQ = [   // her questions (drafts)
+  { say: 'First, I’d love to know you. Who are you, and what’s your world like right now?', opts: ['I run my own business', 'I’m in the middle of a big change', 'I’m a creative with a lot to share'] },
+  { say: 'What are you building, or planning to build, this year?', opts: ['Something I’ve already started', 'A brand-new idea', 'A bigger version of what I do now'] },
+  { say: 'Who is it for? Picture one person it will help.', opts: ['Someone a lot like me, a few years ago', 'People going through a big change', 'People who need what I know'] },
+  { say: 'Imagine it’s a year from now, and this was your year. What happened?', opts: ['I launched it, and people love it', 'It’s growing, and it feels like me', 'I finally believe in what I’m building'] },
+  { say: 'And why does this matter so much to you, right now?', opts: ['I’ve waited long enough', 'I want my work to mean more', 'The people I love are watching'] },
+];
+const TOP = (...x) => top(...x);
+const vipOn = () => !!(S.vip && !S.vip.done && !S.vip.later);   // their welcome is showing (not finished, and not set aside for later)
+const vipTalk = () => vipOn() && S.vip.at >= 1 && S.vip.at <= VQ.length;
+let vipBusy = false;
+function vip() {
+  const V = S.vip, at = V.at || 0, top = () => TOP().replace(/<span class="mins[^>]*>[^<]*<\/span>/, '');   // no clock here: the welcome doesn’t count toward their hours
+  const vback = (act, t = 'Back') => `<button class="btn back vb" type="button" data-a="${act}">${BACK}${t}</button>`;
+  if (at === 0) {   // Mystic’s welcome (a slot for now) and what comes next
+    app.innerHTML = top() + `<section class="step vip">
+      <span class="kick">A year with Mystica</span>
+      <h1>You’re <em>in.</em> Welcome.</h1>
+      <div class="vip-vid">${VIP_VIDEO ? `<video src="${VIP_VIDEO}" poster="/img/mystic.jpg" playsinline controls preload="metadata"></video>`
+        : `<img src="/img/mystic.jpg" alt="" width="443" height="614"><span class="vv-play" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M6 4l11 6-11 6z"/></svg></span><span class="vv-cap"><b>A welcome from Mystic</b>Coming soon</span>`}</div>
+      <p class="lede">You’re one of the first people to spend a whole year with Mystica. Before anything else, she’d love to get to know you: who you are, what you’re building, and what you want from this year.</p>
+      <p class="vip-fine">About five minutes. Your welcome doesn’t count toward your hours.</p></section>
+      <nav class="foot">${vback('vip-later', 'Later')}<button class="btn go" type="button" data-a="vip-go">Meet Mystica ${ARROW}</button></nav>`;
+    return; }
+  if (at <= VQ.length) {   // her five questions, in the talk view
+    const q = VQ[at - 1], ans = (V.ans || [])[at - 1] || '', refl = (V.refl || [])[at - 1];
+    const rep = t => `<button class="ix-rep soft" type="button" data-vopt="${esc(curly(t))}">${esc(curly(t))}</button>`;
+    app.innerHTML = top() + `<section class="rv talk"><div class="ix-say ask">
+      <p class="ix-cap">Getting to know you · ${at} of ${VQ.length}</p>
+      <p class="ix-bub" data-mouth=".52">${vipBusy ? '<span class="thinking"><i></i><i></i><i></i></span>' : esc(curly((refl ? refl.replace(/\s*$/, ' ') : '') + q.say))}</p>
+      ${vipBusy ? '' : `<div class="tk-reps">${q.opts.map(rep).join('')}</div>`}
+      <div class="ask-row"><label class="field"><textarea rows="1" maxlength="800" placeholder="Or tell me in your own words" aria-label="Your answer">${esc(ans)}</textarea></label><button class="send" type="button" data-a="vip-send" aria-label="Send">${ARROW}</button></div>
+      <p class="note vip-note"></p>
+      <div class="ix-you"><button class="ix-back vb" type="button" data-a="vip-back">${BACK}Back</button><span class="ver">${VERSION}</span></div>
+    </div></section>`;
+    app.querySelectorAll('.send,.ix-rep').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+    return; }
+  if (at === VQ.length + 1) {   // where to keep it: their email, unless they’re signed in
+    app.innerHTML = top() + `<section class="step vip">
+      <span class="kick">Your goals for the year</span>
+      <h1>Where should I <em>keep it?</em></h1>
+      <p class="lede">I’ll write up your goals for the year from what you just told me. They’ll live in your own private space in the Mystic Meadow, so you and I can come back to them all year.</p>
+      <label class="field"><input type="email" inputmode="email" autocomplete="email" enterkeyhint="go" placeholder="Your email" aria-label="Your email" value="${esc(S.email || '')}"></label><p class="note"></p></section>
+      <nav class="foot">${vback('vip-back')}<button class="btn go" type="button" data-a="vip-write">Write my goals ${ARROW}</button></nav>`;
+    return; }
+  /* their goals report, or Mystica writing it */
+  const R = V.rep;
+  if (!R) { app.innerHTML = top() + `<section class="step vip"><div class="making"><div><div class="bigorb" aria-hidden="true"><b></b></div>
+      <p>${V.err ? 'That didn’t go through. Shall we try again?' : 'Mystica is writing up your goals for the year…'}</p></div></div></section>
+      ${V.err ? `<nav class="foot">${vback('vip-back')}<button class="btn go" type="button" data-a="vip-write">Try again ${ARROW}</button></nav>` : ''}`; return; }
+  const y = R.you || {}, t = R.them || {}, f = (k, x) => x ? `<div class="vr-f"><small>${k}</small><p>${esc(x)}</p></div>` : '';
+  const goals = Array.isArray(R.goals) ? R.goals.filter(Boolean) : [];
+  app.innerHTML = top() + `<section class="step vip vrep">
+    <span class="kick">Your year with Mystica</span>
+    <h1>${esc(R.title || 'Your year')}</h1>${R.line ? `<p class="lede">${esc(R.line)}</p>` : ''}
+    ${goals.length ? `<div class="vr-goals"><small>Your goals for the year</small><ol>${goals.map(g => `<li>${esc(g)}</li>`).join('')}</ol></div>` : ''}
+    <div class="vr-card"><h3>You</h3>${f('Where you are', y.now)}${f('Where you’re going', y.want)}${f('Why it matters', y.why)}${f('How it will feel', y.feel)}</div>
+    ${t.name || t.now || t.want ? `<div class="vr-card"><h3>${esc(t.name || 'Who it’s for')}</h3>${f('Where they are', t.now)}${f('Where they want to be', t.want)}</div>` : ''}
+    ${R.remember ? `<blockquote class="vr-rem">${esc(R.remember)}</blockquote>` : ''}
+    <div class="vr-meadow"><b>This lives in your Meadow account.</b>
+      <p>${V.res === 'sent' ? `I’ve sent a sign-in link to ${esc(S.email || 'your email')}. Open it and your goals will be waiting for you in the Mystic Meadow, all year.` : 'Your goals are waiting for you in the Mystic Meadow, whenever you want to come back to them.'}</p>
+      <a class="vr-link" href="../learn/#strategy" target="_blank" rel="noopener">Open it in the Meadow ${ARROW}</a></div>
+    <div class="vr-share">${V.shared ? `<p class="int-ok">${V.shared === 'share' ? 'Sent to Mystic. He reads every one himself, and he’ll be glad to meet you.' : 'Kept just for you. You can share it with Mystic any time.'}</p>`
+      : `<h2>Would you like Mystic <em>to see it?</em></h2>
+      <p>Mystic reads every one himself. It helps him get to know you before your first live call.</p>
+      <label class="vr-q" for="vr-want">What do you most want to get out of this year?</label>
+      <label class="field"><textarea id="vr-want" rows="3" maxlength="1200" placeholder="In your own words">${esc(V.want || '')}</textarea></label><p class="note"></p>
+      <div class="vr-b"><button class="btn go" type="button" data-a="vip-share">Share it with Mystic ${ARROW}</button><button class="vr-priv" type="button" data-a="vip-private">Keep it just for me</button></div>`}</div>
+  </section>
+  <nav class="foot">${vback('vip-back', 'My answers')}<button class="btn go" type="button" data-a="vip-done">Talk with Mystica ${ARROW}</button></nav>`;
+  app.querySelectorAll('.vr-b button').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+}
+/* the welcome conversation as she and they said it, for writing up their goals */
+app.addEventListener('input', e => { if (!e.target.closest('.vip,.rv')) return; const n = app.querySelector('.vip .note.on,.vip-note.on'); if (n) n.classList.remove('on'); app.querySelector('.field.bad')?.classList.remove('bad'); });
+const vipMsgs = () => [{ role: 'user', text: 'Hi Mystica. I just joined for a whole year with you.' }].concat(VQ.flatMap((q, i) => [{ role: 'assistant', text: ((S.vip.refl || [])[i] ? S.vip.refl[i] + ' ' : '') + q.say }, { role: 'user', text: (S.vip.ans || [])[i] || '' }]).filter(m => m.text))
+  .concat([{ role: 'user', text: 'Please write this up as my goals for the year.' }]);
+function vipAnswer(text) {
+  const V = S.vip, i = V.at - 1; text = String(text || '').trim();
+  if (!text) { const n = app.querySelector('.vip-note'), f = app.querySelector('.ask-row .field'); if (n) { n.textContent = 'A few words is plenty, or tap one above.'; n.classList.add('on'); } if (f) { f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); } return; }
+  V.ans = V.ans || []; V.ans[i] = text; V.refl = V.refl || []; ev('vip_answer', { q: i + 1 }); react();
+  V.at = i + 2; keep();
+  if (V.at > VQ.length) { if (S.acct) return vipWrite(S.acct); return render(); }
+  vipBusy = true; render();   // a short reflection on what they said leads into her next question
+  Promise.race([ask('nudge', { q: VQ[i].say, last: text, reflect: true }), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 9000))])
+    .then(j => { V.refl[i + 1] = j && j.reflect ? curly(j.reflect) : ''; }, () => { V.refl[i + 1] = ''; })
+    .then(() => { vipBusy = false; keep(); if (vipTalk()) render(); });
+}
+async function vipWrite(email) {
+  const V = S.vip; S.email = email; S.vid = S.vid || Math.random().toString(36).slice(2, 12); V.at = VQ.length + 2; V.err = false; V.rep = null; keep(); render();
+  const body = { email, visit: 'vip-' + S.vid, a: theirs(), snapshot: S.snap, messages: vipMsgs(), commit: '', session: { vip: true, year: S.year || null } };
+  try {
+    /* a dedicated “goals” write-up once the server has it; until then her strategy write-up, which saves the same way */
+    let j = await MC.ask('goals', body).catch(() => null);
+    if (!j || !j.title) j = await MC.ask('strategy', body);
+    if (!j || !j.title) throw new Error('empty');
+    V.rep = j; V.res = 'in';
+    if (!(S.acct && S.acct.toLowerCase() === email.toLowerCase()) && sbc) {
+      const { error } = await sbc.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + '/learn/?for=strategy' } }); V.res = error ? 'later' : 'sent'; }
+    ev('vip_report', { res: V.res });
+  } catch (e) { V.err = true; ev('vip_report_fail'); }
+  keep(); if (vipOn() && V.at === VQ.length + 2) render();
 }
 
 /* ---------- taps ---------- */
@@ -995,10 +1143,25 @@ app.addEventListener('click', e => {
     if (v === 'not' || v === 'somewhat') { box.innerHTML = `<p>${v === 'not' ? 'What would help more?' : 'What would make it more helpful?'}</p><label class="field"><textarea rows="2" maxlength="1000" aria-label="Your feedback" placeholder="Anything at all"></textarea></label><div class="fb-b"><button type="button" data-a="fb-skip">Skip</button><button type="button" class="on" data-a="fb-send" data-k="${k}" data-v="${v}">Send</button></div>`; box.querySelector('textarea').focus(); }
     else { S[k === 'end' ? 'fbEnd' : 'fbMid'] = v; keep(); box.outerHTML = '<p class="fb-ok">Thank you.</p>'; }
     return; }
+  const vo = e.target.closest('[data-vopt]'); if (vo) { if (!vipBusy) vipAnswer(vo.dataset.vopt); return; }
   const opt = e.target.closest('[data-opt]'); if (opt) return send(opt.dataset.opt);
   const st = e.target.closest('[data-ask]'); if (st) return send(`Help me start “${st.dataset.ask}”.`);
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
   if (a === 'start') { S.at = 1; ev('start'); return render(); }
+  if (a === 'welc-go') { ev('welc_go'); return send('I’m ready. Let’s begin.', true); }
+  if (a === 'vip-go') { S.vip.at = 1; S.vip.later = false; ev('vip_start'); return render(); }
+  if (a === 'vip-later') { S.vip.later = true; ev('vip_later'); keep(); return render(); }
+  if (a === 'vip-resume') { S.vip.later = false; keep(); return render(); }
+  if (a === 'vip-send') { if (vipBusy) return; return vipAnswer(app.querySelector('.ask-row textarea')?.value); }
+  if (a === 'vip-back') { vipBusy = false; const V = S.vip, ta = app.querySelector('.ask-row textarea'); if (ta && V.at >= 1 && V.at <= VQ.length) { V.ans = V.ans || []; V.ans[V.at - 1] = ta.value.trim(); }
+    V.at = V.at > VQ.length + 1 ? (S.acct ? VQ.length : VQ.length + 1) : Math.max(0, V.at - 1); if (V.at <= VQ.length + 1) { V.err = false; } keep(); return render(); }
+  if (a === 'vip-write') { const inp = app.querySelector('.vip input[type=email]'), v = (inp ? inp.value : S.acct || S.email || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { const f = app.querySelector('.vip .field'), n = app.querySelector('.vip .note'); if (f) { f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); } if (n) { n.textContent = 'That email doesn’t look quite right.'; n.classList.add('on'); } return; }
+    document.activeElement?.blur(); return vipWrite(v); }
+  if (a === 'vip-share' || a === 'vip-private') { const V = S.vip, want = (app.querySelector('#vr-want')?.value || '').trim(); V.want = want; V.shared = a === 'vip-share' ? 'share' : 'private';
+    if (V.shared === 'share') fbSave('vip_share', 'share', [`What I most want from this year: ${want || '(not said)'}`, `Goals: ${V.rep?.title || ''}${V.rep?.line ? ' · ' + V.rep.line : ''}`, `Email: ${S.email || S.acct || ''}`, `Year checkout: ${S.year || V.sid || ''}`, `Report: mystica_strategies, visit vip-${S.vid}`].join('\n').slice(0, 1990));
+    ev('vip_' + V.shared, { want: !!want }); keep(); return render(); }
+  if (a === 'vip-done') { S.vip.done = true; ev('vip_done'); keep(); render(); runClock(); return; }
   if (a === 'back' && S.at <= 1 && !S.paid) { S.seen = false; return render(); }
   if (a === 'back') { if (S.at > 0 && S.at <= STEPS) readQ(S.at - 1); if (rec) rec.stop(); S.own = null; S.noOwn = null; S.at = Math.max(1, S.at - 1); if (S.at <= STEPS) S.snap = S.snap; return render(); }
   if (a === 'rv-next') { react(); return rvGo(1); }
@@ -1106,22 +1269,22 @@ if (sbc) sbc.auth.getSession().then(async ({ data }) => { const u = data?.sessio
   if (r?.session?.left > 0 && r.session.paidId && (want || !S.paidId)) { Object.assign(S, r.session, { paid: true, acct: u.email, savedAt: Date.parse(r.updated_at) }); S.vid = r.visit; ev('resumed'); }
   keep(); render(); runClock(); }).catch(() => {});
 setTimeout(() => checkQty(), 1500);
-/* back from the $500 checkout: a year with Mystica. Their first 5 hours start now; Mystic follows up himself (Stripe tags them in Kit) */
-function yearThanks() { const d = document.createElement('div'); d.className = 'tk-sheet'; d.innerHTML = `<div class="tk-in year-offer"><span class="kick">A year with Mystica</span><h2>You’re <em>in.</em></h2>
-  <p class="yo-was">Thank you. Your first 5 hours with me start now, and Mystic will be in touch personally about your monthly live&nbsp;calls.</p>
-  <button class="btn go" type="button">${S.snap ? 'Talk with Mystica' : 'Start with Mystica'} ${ARROW}</button></div>`; document.body.appendChild(d);
-  d.querySelector('button').onclick = () => { d.remove(); render(); runClock(); }; }
+/* back from the $500 checkout (the year’s Stripe link returns to /build/?year={CHECKOUT_SESSION_ID}): a year with Mystica.
+   Their first 5 hours start now, then Mystica’s VIP welcome; Mystic follows up himself (Stripe tags them in Kit) */
+const vipStart = sid => { if (!S.vip || S.vip.sid !== sid) S.vip = { sid, at: 0 }; };
 if (qs.get('year')) { const y = qs.get('year'); if (S.year !== y) { S.year = y; ev('year_paid', { sid: y.slice(0, 80), live: y.startsWith('cs_live_') });
     if (!S.snap) { S.won = S.seen = S.intro = true; S.snap = { title: '' }; S.rvDone = true; S.at = STEPS + 1; }
-    if (S.snap) { MC.balance.add(300 * 60); S.paid = true; S.paidId = S.paidId || y; S.qtyDone = true; S.endStep = null; S.tb = S.tbGo = 'paid'; } }
+    if (S.snap) { MC.balance.add(300 * 60); S.paid = true; S.paidId = S.paidId || y; S.qtyDone = true; S.endStep = null; S.tb = S.tbGo = 'paid'; }
+    vipStart(y); }
   history.replaceState(null, '', location.pathname); keep();
-  if (window.opener) { try { window.close(); } catch (_) {} }
-  setTimeout(yearThanks, 600); }
+  if (window.opener) { try { window.close(); } catch (_) {} } }
+/* a preview of the VIP welcome on staging and localhost: /build/?vip=preview (no minutes added) */
+if (qs.get('vip') === 'preview' && (/\/stage\//.test(location.pathname) || location.hostname === 'localhost')) { if (!S.snap) { S.won = S.seen = S.intro = true; S.snap = { title: '' }; S.rvDone = true; S.at = STEPS + 1; } S.paid = true; vipStart('preview'); history.replaceState(null, '', location.pathname); keep(); }
 if (qs.get('paid') && !S.snap) { S.won = S.seen = true; S.intro = true; S.snap = { title: '' }; S.rvDone = true; S.at = STEPS + 1; ev('paid_fresh'); }   // paid on a device without their vision (from the email): unlock all the same
-if (qs.get('paid') && S.snap) { if (MC.balance.credit(qs.get('paid'))) { S.tb = null; ev('paid', { sid: S.paidId.slice(0, 80), live: S.paidId.startsWith('cs_live_') }); } S.paid = true; history.replaceState(null, '', location.pathname); keep(); if (window.opener) { try { window.close(); } catch (_) {} } }
+if (qs.get('paid') && S.snap) { if (MC.balance.credit(qs.get('paid'))) { S.tb = null; S.thx = S.paidId; ev('paid', { sid: S.paidId.slice(0, 80), live: S.paidId.startsWith('cs_live_') }); } S.paid = true; history.replaceState(null, '', location.pathname); keep(); if (window.opener) { try { window.close(); } catch (_) {} } }
 /* paid in the other tab: this tab picks it up and carries on with her, song and all; the checkout tab closes itself */
 addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; let n; try { n = JSON.parse(e.newValue); } catch (_) { return; }
-  if ((n.paidId && n.paidId !== S.paidId) || (n.year && n.year !== S.year)) { const yr = n.year && n.year !== S.year; Object.assign(S, n); render(); window.focus(); checkQty(); if (yr) yearThanks(); } });
+  if ((n.paidId && n.paidId !== S.paidId) || (n.year && n.year !== S.year)) { Object.assign(S, n); render(); window.focus(); checkQty(); } });
 
 if (qs.get('see') === 'offer') { S.eo = true; if (!S.won) { S.won = S.seen = S.intro = true; } if (!S.paidId) { S.offer = true; if (!S.snap) S.at = STEPS + 1; } ev('pay_offer', { at: 'email' }); keep();   // from the email: always the page that shows what she can do, even for someone who has paid before
   S.openK = qs.get('open') || null; history.replaceState(null, '', location.pathname);

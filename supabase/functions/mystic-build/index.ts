@@ -7,6 +7,7 @@
 //   path     -> { steps: [{ name, why, do }] }   (5–7 steps)
 //   coach    -> { say, options }
 //   strategy -> Part 1 of their Mystic Method marketing strategy, saved to mystica_strategies under their email (their Meadow account reads it once signed in)
+//   goals    -> their goals for the year, from the VIP welcome after the $500 year (saved like strategy; visit “vip-…”)
 //   save     -> { ok }: their 25 minutes saved under their email, to pick up later from any device (no model call)
 // Otherwise nothing they say is stored here. Limits keep cost bounded (shared daily counters with Mystica moments).
 // Needs the ANTHROPIC_API_KEY secret.
@@ -70,6 +71,14 @@ Reply with JSON only:
  "remember": "one principle that came alive for them, in a sentence (for example that they don’t need to know how yet)",
  "ways": ["only if you reached step 2: each possibility they dreamed up or lit up at, a few words each, at most 6; else empty"],
  "next": "one sentence on what step 2, Visualize the path, could open up for them, from what they shared"}`,
+  goals: `They just joined for a whole year with you (the $500 year with Mystica), and in your welcome conversation you got to know them: who they are, what they’re building, who it’s for, what this year would look like if it all came together, and why it matters now. Write up their goals for the year from that conversation, so they and Mystic can come back to it all year. Use only what they actually shared: their words, their images, their reasons. Never invent details; leave a field "" when they didn’t touch it. Write to them in the second person (“you”), warm and vivid, honouring them as someone with real experience. Refer to the person they serve by name or as they/them. No tasks, tactics or plans.
+Reply with JSON only:
+{"title": "a short name for their year, 3 to 7 words, specific to what they’re building",
+ "line": "one sentence that captures what this year is about for them",
+ "goals": ["3 to 5 goals for the year, in their own words where possible, each under 12 words, concrete and true to what they said"],
+ "you": {"now": "who they are and where they are right now", "want": "where they want to be a year from now, what a day looks like there", "why": "why it matters to them now, the deeper reason", "feel": "how it will feel when it’s real"},
+ "them": {"name": "the person it’s for, if they named or described one", "now": "where that person is now", "want": "where that person wants to be"},
+ "remember": "one sentence for them to carry through the year, from what came alive in the conversation"}`,
   coach: `They’ve chosen 25 minutes with you. You’re guiding them through step 1 of SCALE, getting clear on the destination, and then, once it’s truly clear, into the very start of step 2 as a creative exercise.
 
 Step 1: help them get clear, one thing at a time, on where they are right now; where they want to be; and where the person they serve is and wants to be. Go deep, not wide. For each, get both the practical picture (what a day actually looks like there) and how it feels. When they say what they want, ask why, and keep gently asking until they reach the deeper reason underneath, what it would truly mean to them. Do the same for the person they serve. Give them room to open up: this should feel honest, moving and exciting, like being truly heard. Reflect back what you hear in their own words, then ask one question.
@@ -135,7 +144,7 @@ Deno.serve(async req => {
   }
   const keepEmail = clip(body.email, 200).toLowerCase(), keepVisit = clip(body.visit, 40);
   const session = body.session && typeof body.session === "object" ? JSON.parse(clip(JSON.stringify(body.session), 60000) || "null") : null;
-  if (body.mode === "save" || body.mode === "strategy") {
+  if (body.mode === "save" || body.mode === "strategy" || body.mode === "goals") {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(keepEmail) || !keepVisit) return out({ error: "email" }, 400);
   }
   /* how many 25-minute sessions a checkout bought (recorded by the Stripe webhook) */
@@ -172,18 +181,18 @@ Deno.serve(async req => {
     body.path ? `Their build path: ${clip(JSON.stringify(body.path), 2000)}` : "",
   ].filter(Boolean).join("\n");
   const system = `${BASE}\n\n${have ? HAVE + "\n\n" : ""}${TASK[mode]}${have && mode === "snapshot" ? "\nFor this person the \"message\" field is required: include it in the JSON." : ""}\n\nWhat they’ve shared:\n${known || "(nothing yet)"}${extra ? "\n" + extra : ""}`;
-  let msgs = (Array.isArray(body.messages) ? body.messages : []).slice(body.mode === "strategy" ? -60 : -20)
+  let msgs = (Array.isArray(body.messages) ? body.messages : []).slice(body.mode === "strategy" || body.mode === "goals" ? -60 : -20)
     .map((m: { role: string; text: string }) => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.role === "assistant" && clip(m.text, 800) ? JSON.stringify({ say: clip(m.text, 800) }) : clip(m.text, 800) })).filter((m: { content: string }) => m.content);
   while (msgs.length && msgs[0].role !== "user") msgs.shift();
-  if (mode === "strategy" && msgs.length) msgs = [{ role: "user", content: "Our conversation:\n" + msgs.map(m => (m.role === "assistant" ? "Mystica: " : "Me: ") + m.content.replace(/^\{"say":"|"\}$/g, "")).join("\n") + "\n\nNow write my strategy." }];
-  if ((mode !== "coach" && mode !== "strategy") || !msgs.length) msgs = [{ role: "user", content: mode === "coach" ? "Where should I start?" : "Go ahead." }];
+  if ((mode === "strategy" || mode === "goals") && msgs.length) msgs = [{ role: "user", content: "Our conversation:\n" + msgs.map(m => (m.role === "assistant" ? "Mystica: " : "Me: ") + m.content.replace(/^\{"say":"|"\}$/g, "")).join("\n") + (mode === "goals" ? "\n\nNow write my goals for the year." : "\n\nNow write my strategy.") }];
+  if ((mode !== "coach" && mode !== "strategy" && mode !== "goals") || !msgs.length) msgs = [{ role: "user", content: mode === "coach" ? "Where should I start?" : "Go ahead." }];
 
   try {
-    const r = await new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") }).messages.create({ model: MODEL, max_tokens: mode === "path" || mode === "strategy" ? 1600 : 900, thinking: { type: "disabled" }, system, messages: msgs });
+    const r = await new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") }).messages.create({ model: MODEL, max_tokens: mode === "path" || mode === "strategy" || mode === "goals" ? 1600 : 900, thinking: { type: "disabled" }, system, messages: msgs });
     const text = r.content.map(c => (c.type === "text" ? c.text : "")).join("").trim();
     let j; try { j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch (_) { if (mode === "coach" && text) j = { say: text.replace(/^[{\s"]+|[}\s"]+$/g, ""), options: [] }; else throw _; }
-    if (mode === "strategy") {
-      j.made = new Date().toISOString();
+    if (mode === "strategy" || mode === "goals") {   // goals: their year, from the VIP welcome (the client saves it under a visit starting “vip-”, which the Meadow shows as “Your goals”)
+      j.made = new Date().toISOString(); if (mode === "goals") j.kind = "goals";
       const { error } = await admin.from("mystica_strategies").upsert({ email: keepEmail, visit: keepVisit, strategy: j, session, updated_at: j.made }, { onConflict: "email,visit" });
       if (error) { console.error(error); return out({ error: "save" }, 502); }
     }
