@@ -1842,3 +1842,9 @@ html .tk-gate{z-index:140}
 .fiveflow.mixing .slide .ff-mixing{height:30px}
 .fiveflow.mixing .ff-hl-t{opacity:0}
 .slide.on>.ff-mix,.slide.on>.ff-mixing{opacity:1;transform:none}
+
+/* long statements shrink so they never run into the circle buttons */
+#lakecap .state.long{font-size:23px!important;line-height:1.22!important}
+#lakecap .state.longer{font-size:19px!important;line-height:1.25!important}
+.hl .hl-t.long{font-size:22px!important;line-height:1.24}
+.hl .hl-t.longer{font-size:18.5px!important;line-height:1.28}

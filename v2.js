@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.86';
+const VERSION = 'v1.86.1';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -451,7 +451,7 @@ function capHtml() {
   if (sel === 1 && fiveOf().length) return oneCap(S.selfView === 'old');
   const tog = old ? `<span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[sel]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I am</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I was</button></span>` : '';
   return `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>${tog}${main
-    ? `<button class="state${showOld ? ' was' : ''}" data-act="vision">${stateInner(main, sub)}</button>`
+    ? `<button class="state${showOld ? ' was' : ''}${main.length > 150 ? ' longer' : main.length > 80 ? ' long' : ''}" data-act="vision">${stateInner(main, sub)}</button>`
     : emptyCirc(sel)}`;
 }
 /* an empty circle: Mystica offers to help put it into words, and they can always do it on their own (the invitations are drafts for Mystic to rewrite) */
@@ -836,13 +836,14 @@ const hlOpen = (() => { let n = 0; try { n = (+localStorage.getItem('mm-hl-open'
 const hlBy = h => h && h.by === 'me' ? 'Your words, from Mystica’s draft' : h && h.ai === false ? 'Made from your own words' : 'Written by Mystica · AI';   // ai false: Mystica couldn’t answer, so it was mixed from their lines
 const PEN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
 const CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const hlLen = t => { const n = String(t || '').length; return n > 150 ? ' longer' : n > 90 ? ' long' : ''; };
 function oneCap(showOld) {
   const five = fiveOf(), h = hlOf(), c = circle(1) || {};
   const top = `<small class="cap-k" style="--c:${COL[1]}"><i></i>${esc(cname(1))}</small><span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[1]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I am</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I was</button></span>`;
   if (showOld) return top + `<ul class="was5">${five.map(x => `<li>${esc(x.was)}</li>`).join('')}</ul>`;
   const text = (h && h.text) || (c.vision_lake || '').trim();
   return top + `<div class="hl ${HL_LOOK[hlOpen % HL_LOOK.length]}"><button class="ed-pen" type="button" data-act="hl-edit" aria-label="Edit your headline">${PEN}</button>
-    <button class="hl-t" type="button" data-act="hl-edit">${wordWrap(esc(text))}</button></div>`;
+    <button class="hl-t${hlLen(text)}" type="button" data-act="hl-edit">${wordWrap(esc(text))}</button></div>`;
 }
 /* Mystica writes the headline (supabase/functions/mystica-headline): their five in, one present-tense line out.
    With a previous headline she writes a different take. If she can’t answer, the headline is made from their own
