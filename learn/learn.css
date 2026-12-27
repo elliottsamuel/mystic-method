@@ -1542,26 +1542,67 @@ a.fpk{text-decoration:none}
 .pm .toggles{margin:0;padding:0;border:0}
 .pm-r{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:7px 0;border-bottom:1px dashed var(--rule);font-size:.88rem}
 .pm-r:last-of-type{border-bottom:0}
-.pm-r span{color:var(--muted)}
-.pm-r b{font-weight:500;text-align:right}
+.pm-r span{color:var(--muted);white-space:nowrap}
+.pm-r b{font-weight:500;text-align:right;text-wrap:pretty}
 .pm-r small{grid-column:1/-1;color:var(--soft);font-size:.76rem;text-wrap:pretty}
 .pm-note{margin:10px 0 0;font-size:.78rem;line-height:1.45;color:var(--soft);text-wrap:pretty}
-.pm-reset{margin-top:12px}
 .pm-done{margin:8px 0 0;font-size:.82rem;color:#FF9CC6;animation:kfIn .35s ease both}
 .person .p-more>.row{margin-top:14px}
-/* the reset step: two choices, then Back or Reset */
-.pm-step h4{color:var(--ink);font-size:.66rem}
-.pm-opt{display:flex;align-items:flex-start;gap:12px;width:100%;margin-top:8px;padding:12px 14px;border-radius:14px;border:1px solid var(--rule);background:var(--card2);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:border-color .2s,background .2s}
-.pm-opt i{flex:none;width:20px;height:20px;margin-top:1px;border-radius:6px;border:1.5px solid var(--muted);display:grid;place-items:center}
-.pm-opt.on{border-color:color-mix(in srgb,#FF4F9A 60%,transparent);background:color-mix(in srgb,#FF4F9A 10%,var(--card2))}
-.pm-opt.on i{border-color:#FF4F9A;background:#FF4F9A}
-.pm-opt.on i::after{content:"";width:5px;height:9px;margin-top:-2px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
-.pm-opt span{display:grid;gap:2px}
-.pm-opt b{font-weight:500;font-size:.92rem}
-.pm-opt small{font-size:.78rem;line-height:1.4;color:var(--soft);text-wrap:pretty}
+/* Mystica in plain words: one status line, three actions, each opens a one-line question with Back */
+.pm-status{margin:0;font-size:.95rem;line-height:1.45;color:var(--ink);text-wrap:pretty}
+.pm-sub{margin:4px 0 0;font-size:.8rem;color:var(--soft);text-wrap:pretty}
+.pm-do{display:grid;gap:8px;margin-top:12px}
+.pm-btn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0 16px;border-radius:14px;border:1px solid var(--rule);background:var(--card2);color:var(--ink);font:500 .92rem var(--body);text-align:left;cursor:pointer;transition:border-color .2s,background .2s}
+.pm-btn::after{content:"";width:7px;height:7px;border:solid var(--soft);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+.pm-btn:hover{border-color:color-mix(in srgb,#FF4F9A 45%,transparent)}
+.pm-ask{margin-top:12px;padding:14px;border-radius:16px;background:var(--card2);border:1px solid color-mix(in srgb,#FF4F9A 30%,var(--rule));animation:kfIn .3s ease both}
+.pm-q{margin:0;font:400 1.02rem/1.4 var(--body);color:var(--ink);text-wrap:balance}
+.pm-picks+.pm-q{margin-top:14px}
+.pm-ask .pm-note{margin-top:8px}
+.pm-err{margin:8px 0 0;font-size:.82rem;color:#FF9CC6;text-wrap:pretty}
+.pm-picks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pm-pick,.pm-own{height:48px;border-radius:14px;border:1px solid var(--rule);background:none;color:var(--ink);font:500 .9rem var(--body);cursor:pointer;transition:border-color .2s,background .2s}
+.pm-pick.on,.pm-own.on{border-color:#FF4F9A;background:color-mix(in srgb,#FF4F9A 14%,transparent)}
+.pm-own{display:flex;align-items:center;gap:2px;padding:0 10px;overflow:hidden;cursor:text}
+.pm-own input{width:100%;min-width:0;border:0;background:none;outline:none;color:var(--ink);font:500 16px var(--body);text-align:right;border-radius:inherit}
+.pm-own input::placeholder{color:var(--soft);font-weight:400;text-align:center}
+.pm-own span{font-size:.8rem;color:var(--soft)}
+.pm-own input:placeholder-shown+span{display:none}
+.pm-own:focus-within{border-color:#FF4F9A;box-shadow:0 0 0 3px color-mix(in srgb,#FF4F9A 18%,transparent)}
 .pm-acts{display:flex;gap:10px;margin-top:14px}
 .pm-acts>button{flex:1;min-height:48px;padding:0 1em;font-size:.92rem}
 .pm-acts .solid:disabled{opacity:.45;cursor:default;box-shadow:none}
+/* the way back: pink, outlined, beside the main button */
+.pinkline{border-radius:999px;border:1.5px solid #FF4F9A;background:none;color:#FF9CC6;font:500 .92rem var(--body);cursor:pointer}
+.pinkline:hover{background:color-mix(in srgb,#FF4F9A 12%,transparent)}
+/* the engagement line on the closed card */
+.p-id small.p-eng{text-wrap:pretty;line-height:1.4}
+.p-eng span{white-space:nowrap}
+/* delete: quiet at the foot of the card, red only in the sheet */
+.p-danger{margin-top:16px;padding-top:12px;border-top:1px solid var(--rule)}
+.delbtn{padding:6px 0;border:0;background:none;color:#E58C8C;font:400 .84rem var(--body);cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,#E58C8C 40%,transparent);text-underline-offset:3px}
+.delbtn:hover{color:#F2A3A3}
+.del-in{margin-top:-8px}
+dialog.sheet .del-h{font-size:1.7rem;text-wrap:balance}
+dialog.sheet .del-who{margin:0 0 1rem;color:var(--ink);font-weight:500;overflow-wrap:anywhere}
+.del-list{margin:-.6rem 0 1rem;padding-left:1.2em;color:var(--muted);font-size:.92rem;line-height:1.6}
+.del-list li{text-wrap:pretty}
+.del-opt{display:flex;align-items:flex-start;gap:12px;width:100%;margin:0 0 1rem;padding:12px 14px;border-radius:14px;border:1px solid var(--rule);background:var(--card2);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.del-opt i{flex:none;width:20px;height:20px;margin-top:1px;border-radius:6px;border:1.5px solid var(--muted);display:grid;place-items:center}
+.del-opt[aria-checked="true"]{border-color:color-mix(in srgb,#E5484D 55%,transparent)}
+.del-opt[aria-checked="true"] i{border-color:#E5484D;background:#E5484D}
+.del-opt[aria-checked="true"] i::after{content:"";width:5px;height:9px;margin-top:-2px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.del-opt span{display:grid;gap:2px}
+.del-opt b{font-weight:500;font-size:.92rem;text-wrap:balance}
+.del-opt small{font-size:.78rem;line-height:1.4;color:var(--soft);text-wrap:pretty}
+dialog.sheet .del-warn{margin:0 0 1rem;color:#F2A3A3;font-weight:500}
+.del-field{--c:#E5484D}
+.del-field input{height:48px;padding:0 1em;font-size:16px;letter-spacing:.06em;overflow:hidden}
+.del-field input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px var(--card2) inset;-webkit-text-fill-color:var(--ink);transition:background-color 99999s}
+.redbtn{background:#C93A3F;color:#fff}
+.redbtn:hover{background:#D9464B}
+.del-acts{margin-top:18px}
+.del-done{margin:0 0 10px}
 
 /* ---------- your goals (v1.212): the card on home, the goals sheet, and the links from Day 1 and the VIP goals report ---------- */
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
