@@ -1,10 +1,10 @@
 /* v1.93.4: the Lake stays where it is, and Your circles rises over it like a sheet (v2.js lakeSheet).
    The lake’s words, switch and rings sit in the flow of the hero, so the card can never cover the rings. */
-:root{--lk-peek:calc(104px + var(--safe-b))}
+:root{--lk-peek:calc(94px + var(--safe-b))}
 
 /* the lake: sticky behind the sheet; when it’s taller than the screen it scrolls until its foot shows, then holds */
 #app #hero.hero{position:sticky;top:var(--hero-top,0px);z-index:0;display:flex;flex-direction:column;height:auto;min-height:min(100svh,900px);
-  transform-origin:50% 35%;will-change:opacity,transform}
+  transform-origin:50% 35%}
 #app #hero.lk-under{pointer-events:none}
 #app #hero .lakecap{position:relative;top:auto;left:auto;right:auto;margin:calc(58px + env(safe-area-inset-top,0px) + clamp(4px,5svh,64px)) 18px 0}
 #app #hero .rings{position:relative;bottom:auto;margin-top:auto;padding-top:16px;margin-bottom:calc(var(--lk-peek) + 10px)}
@@ -19,19 +19,29 @@
 .strip .lk-sheet{box-shadow:none}
 
 /* the card: compact, three lines of words at most (a tap opens the rest), its foot always the same */
-#lakecap .hl.v2.lk-card{padding:14px 44px 12px 16px}
-#lakecap .lk-card .ed-pen{top:8px;right:8px;width:32px;height:32px}
+#lakecap .hl.v2.lk-card{padding:14px 52px 10px 16px}
+#lakecap .lk-card .ed-pen{top:9px;right:9px;width:36px;height:36px}
+#lakecap .lk-card .ed-pen::after{content:"";position:absolute;inset:-5px}
 #lakecap .lakecap small.g1-k,#lakecap small.g1-k{margin:0 0 6px}
-#lakecap .lk-card .hl-t{font-size:22px;line-height:1.22;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
-#lakecap .lk-card .hl-t.long{font-size:19.5px!important;line-height:1.24}
-#lakecap .lk-card .hl-t.longer{font-size:17.5px!important;line-height:1.28}
-#lakecap .lk-card .hl-t.full{display:block;-webkit-line-clamp:unset;overflow:visible}
+/* three lines, cut by height (no clamp ellipsis to collide with their own “…”); when more is hidden, the last line fades into “More ⌄” */
+#lakecap .lk-card .hl-t{position:relative;font-size:22px;line-height:1.22;max-height:3.66em;overflow:hidden}
+#lakecap .lk-card .hl-t.long{font-size:19.5px!important;line-height:1.24;max-height:3.72em}
+#lakecap .lk-card .hl-t.longer{font-size:17.5px!important;line-height:1.28;max-height:3.84em}
+#lakecap .lk-card .hl-t.clamped{-webkit-mask:linear-gradient(180deg,#000 calc(100% - 1.25em),rgba(0,0,0,.18) 100%);mask:linear-gradient(180deg,#000 calc(100% - 1.25em),rgba(0,0,0,.18) 100%)}
+#lakecap .lk-card .hl-t.full{max-height:none}
+.lk-more{display:none}
+#lakecap .lk-was5 .was5{max-height:4.3em;overflow:hidden;padding-left:3px;margin-left:-3px}
+#lakecap .lk-was5 .was5.full{max-height:none}
+#lakecap .lk-was5 .was5.clamped{-webkit-mask:linear-gradient(180deg,#000 calc(100% - 1.4em),rgba(0,0,0,.18) 100%);mask:linear-gradient(180deg,#000 calc(100% - 1.4em),rgba(0,0,0,.18) 100%)}
+#lakecap .lk-card:has(.clamped) .lk-more{display:inline-flex;align-items:center;gap:4px;margin:2px 0 0;padding:4px 0;font:500 13px/1 var(--sans);letter-spacing:.04em;color:rgba(255,226,240,.85)}
+#lakecap .lk-card .was5-lead{margin:0 0 8px;font-style:italic;color:#f3dfb0;max-height:none!important;font-size:19px!important}
+#hero svg.scene{transform-origin:50% 0;transition:transform .7s cubic-bezier(.16,1,.3,1)}
 #lakecap .lk-card .feel{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #lakecap .lk-was5{padding-right:16px}
 #lakecap .lk-was5 .was5{padding:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;max-width:none;gap:6px}
 #lakecap .lk-was5 .was5 li{font-size:16px;text-shadow:none}
 
-.lk-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px -30px 0 -4px;min-height:44px}
+.lk-foot{display:flex;align-items:center;gap:10px;margin:10px 0 0 -4px;min-height:44px}
 .lk-foot .g-inv{margin:0 0 0 auto;padding:8px 4px 8px 10px;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;font:500 14px/1.2 var(--sans);color:rgba(255,226,240,.78);white-space:nowrap}
 .lk-foot .g-inv b{font-size:17px}
 .lk-ask{display:flex;min-width:0}
@@ -46,9 +56,37 @@
 .mya.mya-cta:active .mya-face{transform:none}
 .lk-card.was .mya.mya-cta{background:rgba(237,36,142,.16)}
 @media (max-width:340px){.mya.mya-cta{font-size:14px;padding-right:12px}.lk-foot .g-inv{font-size:13.5px}}
-@media (prefers-reduced-motion:reduce){#app #hero.hero{will-change:opacity}.mya.mya-cta{transition:none}}
+@media (prefers-reduced-motion:reduce){.mya.mya-cta{transition:none}}
 
 /* Your circles: an open circle’s row says how many goals, since its #1 is right beneath it */
 .g5-t .g5-onl{display:none}
 .g5-c.on .g5-t .g5-top{display:none}
 .g5-c.on .g5-t .g5-onl{display:block}
+
+/* ---------- v1.93.5: the header, rebuilt so it can’t shrink away from the edges ----------
+   Before, the paper band could be drawn narrower than the screen on iPhone Safari, with dark strips beside it. Causes: a blurred
+   shadow layer spilling outside the header (so its snapshot during a view change was wider than its box and got squeezed back
+   in, centred), and the dark page showing above it on an overscroll. Now: one fixed band, full bleed, nothing drawn outside its
+   own box (overflow and paint clipped, no filters), its shadow a plain torn shape inside the box, its view-change snapshot
+   drawn at exactly its box, and the page’s canvas is cream so pulling down shows paper, never dark. */
+html{background:#f1e9d8}
+body{background:var(--bg);min-height:100dvh}
+#hdr,#hdr.solid{position:fixed;top:0;left:0;right:0;width:100%;max-width:none;margin:0;padding-bottom:6px;filter:none;clip-path:none;box-shadow:none;
+  overflow:clip;contain:paint;isolation:isolate;view-transition-name:hdr}
+#hdr::before,#hdr.solid::before{inset:0 0 6px 0;z-index:-1}
+#hdr::after{content:"";position:absolute;left:0;right:0;bottom:0;top:auto;height:8px;z-index:-2;pointer-events:none;filter:none;opacity:1;
+  background:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,0));-webkit-mask:none;mask:none}
+#hdr .top{padding-bottom:16px}
+::view-transition-group(hdr){animation:none}
+::view-transition-old(hdr){display:none}
+::view-transition-new(hdr){animation:none;position:absolute;inset:0;left:0;width:100%;height:100%;transform:none;object-fit:fill}
+
+/* the quick edit (v1.93.5): beneath Save, the quieter way into the goals flow for the whole circle */
+.qe-flow{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:14px 0 0;padding:8px 14px 8px 10px;border-radius:16px;border:1px solid rgba(255,143,192,.35);background:rgba(224,69,143,.08);color:#ffc2dc;font:500 14.5px/1.25 var(--sans);text-align:left}
+.qe-flow span{flex:1;text-wrap:balance}.qe-flow b{color:var(--pink);font-size:18px}
+.qe-flow .tk-ico{width:28px;height:28px;margin:0}
+.qe-flow:active{background:rgba(224,69,143,.18)}
+/* on the narrowest phones the header’s row must fit: Talk keeps her face, its word goes, and the gaps tighten (nothing past the edge) */
+#hdr .top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#hdr .you{min-width:0;flex:none}
+@media (max-width:360px){#hdr .top{padding-left:12px;padding-right:12px}#hdr .you{gap:6px}#hdr .tk-hdr{margin-right:2px;padding-right:6px}#hdr .tk-hdr span{display:none}}

@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.93.4';
+const VERSION = 'v1.93.5';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -463,9 +463,9 @@ function capHtml() {
   /* a circle with a #1 goal shows the goal itself (v1.92.0); Who I was still shows who they were */
   const tg = !showOld && topGoal(sel);
   if (tg) return `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>${tog}${goalCapHtml(sel, tg)}`;
-  const body = main ? lkCard({ pos: sel, act: 'vision', edit: 'Edit these words', words: main, sub, was: showOld, invite: !showOld })
-    : showOld ? lkCard({ pos: sel, words: WAS_EMPTY, empty: true, view: 'was', row: addIt(sel, 'old-edit') })
-    : started ? lkCard({ pos: sel, words: AM_EMPTY, empty: true, row: addIt(sel, 'vision') }) : emptyCirc(sel);
+  const body = main ? lkCard({ pos: sel, edit: showOld ? 'Edit who you were' : 'Edit these words', words: main, sub, was: showOld })
+    : showOld ? lkCard({ pos: sel, edit: 'Add who you were', words: WAS_EMPTY, empty: true, view: 'was' })
+    : started ? lkCard({ pos: sel, edit: 'Add who you are', words: AM_EMPTY, empty: true }) : emptyCirc(sel);
   return `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>${tog}${body}`;
 }
 /* an empty circle: Mystica offers to help put it into words, and they can always do it on their own (the invitations are drafts for Mystic to rewrite) */
@@ -1028,12 +1028,14 @@ function oneCap(showOld) {
   const five = fiveOf(), h = hlOf(), c = circle(1) || {};
   const top = `<small class="cap-k" style="--c:${COL[1]}"><i></i>${esc(cname(1))}</small><span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[1]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I am</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I was</button></span>`;
   const hw = ((c.deep || {}).headline_was || {}).text;
-  if (showOld && hw) return top + lkCard({ pos: 1, words: hw, was: true });
-  if (showOld && five.some(x => (x.was || '').trim())) return top + `<div class="hl v2 lk-card was no-pen lk-was5" style="--c:${COL[1]}"><ul class="was5">${five.filter(x => (x.was || '').trim()).map(x => `<li>${esc(x.was)}</li>`).join('')}</ul>${lkFoot(1, 'was')}</div>`;
-  if (showOld) return top + ((c.old_self || '').trim() ? lkCard({ pos: 1, act: 'old-edit', edit: 'Edit who you were', words: c.old_self.trim(), was: true }) : lkCard({ pos: 1, words: WAS_EMPTY, empty: true, view: 'was', row: addIt(1, 'old-edit') }));
+  if (showOld && hw) return top + lkCard({ pos: 1, edit: 'Edit who you were', words: hw, was: true });
+  /* the five lines of who they were; words added with Mystica (old_self) lead above them (v1.93.5) */
+  if (showOld && five.some(x => (x.was || '').trim())) { const lead = (c.old_self || '').trim();
+    return top + lkCard({ pos: 1, edit: 'Edit who you were', was: true, body: `${lead ? `<button class="hl-t was5-lead${hlLen(lead)}" type="button" data-act="qedit" data-v="was" data-pos="1">${wordWrap(esc(lead))}</button>` : ''}<ul class="was5">${five.filter(x => (x.was || '').trim()).map(x => `<li>${esc(x.was)}</li>`).join('')}</ul>` }); }
+  if (showOld) return top + ((c.old_self || '').trim() ? lkCard({ pos: 1, edit: 'Edit who you were', words: c.old_self.trim(), was: true }) : lkCard({ pos: 1, edit: 'Add who you were', words: WAS_EMPTY, empty: true, view: 'was' }));
   const tg = topGoal(1); if (tg) return top + goalCapHtml(1, tg);   // their #1 goal, in place of the headline (v1.92.0)
   const text = (h && h.text) || (c.vision_lake || '').trim();
-  return top + lkCard({ pos: 1, act: 'hl-edit', edit: 'Edit your headline', words: text, invite: true });
+  return top + lkCard({ pos: 1, edit: 'Edit your headline', words: text });
 }
 /* Mystica writes the headline (supabase/functions/mystica-headline): their five in, one present-tense line out.
    With a previous headline she writes a different take. If she can’t answer, the headline is made from their own
@@ -1235,13 +1237,36 @@ const goalInvite = pos => `<button class="g-inv" type="button" data-act="goals" 
 /* v1.93.4: Mystica is a clear call to action in the same place in every state of the card (its foot, on the left), and the
    quiet action (“Update ›”, “Add it ›”) sits on the right. assist.js puts her button in .lk-ask; view says what she’s about */
 const lkFoot = (pos, view, right, id) => `<div class="lk-foot"><span class="lk-ask" data-view="${view}" data-pos="${pos}"${id ? ` data-id="${id}"` : ''}></span>${right || ''}</div>`;
-const lkCard = ({ pos, act, rank, edit, label, words, sub, was, invite, empty, row, view, id }) => `<div class="hl v2 lk-card${was ? ' was' : ''}${empty ? ' empty' : ''}${act ? '' : ' no-pen'}" style="--c:${COL[pos]}">${act ? `<button class="ed-pen" type="button" data-act="${act}" data-pos="${pos}"${rank ? ' data-rank="1"' : ''} aria-label="${edit}">${PEN}</button>` : ''}${label ? `<small class="g1-k"><span>${label}</span></small>` : ''}${act ? `<button class="hl-t${hlLen(words)}" type="button" data-act="${act}" data-pos="${pos}"${rank ? ' data-rank="1"' : ''}>${wordWrap(esc(words))}</button>` : `<span class="hl-t${hlLen(words)}">${wordWrap(esc(words))}</span>`}${sub ? `<span class="feel">${wordWrap(esc(sub))}</span>` : ''}${lkFoot(pos, (view || (was ? 'was' : 'am')) + (empty ? '-empty' : ''), invite || row ? (row || goalInvite(pos)) : '', id)}</div>`;
+/* v1.93.5: the pencil in the card’s top right corner, in every state, opens a quick window to edit that one thing (with the way
+   into the goals flow for the whole circle); the foot holds Mystica’s “Update”, to rethink the circle with her. The words are a
+   tap away too; long words show three lines and a quiet “More” */
+const lkCard = ({ pos, edit, label, words, sub, was, empty, view, id, body }) => { const v = (view || (was ? 'was' : 'am')) + (empty ? '-empty' : '');
+  return `<div class="hl v2 lk-card${was ? ' was' : ''}${empty ? ' empty' : ''}${body ? ' lk-was5' : ''}" style="--c:${COL[pos]}"><button class="ed-pen" type="button" data-act="qedit" data-pos="${pos}" data-v="${v}"${id ? ` data-id="${id}"` : ''} aria-label="${edit || 'Edit'}">${PEN}</button>${label ? `<small class="g1-k"><span>${label}</span></small>` : ''}${body || `<button class="hl-t${hlLen(words)}" type="button" data-act="qedit" data-pos="${pos}" data-v="${v}"${id ? ` data-id="${id}"` : ''}>${wordWrap(esc(words))}</button>`}<button class="lk-more" type="button" data-more>More<b aria-hidden="true">⌄</b></button>${sub ? `<span class="feel">${wordWrap(esc(sub))}</span>` : ''}${lkFoot(pos, v, '', id)}</div>`; };
+/* the quick edit: one field for the one thing on the card, Save in pink, Cancel; and, quieter, the goals flow for the whole circle.
+   Circle 1’s five lines of who they were keep their own editor (the five) */
+function quickEdit(el) {
+  const pos = +el.dataset.pos || S.circle || 1, v = el.dataset.v || 'am', c = circle(pos); if (!c) return;
+  const nm = esc(cname(pos)), more = `<button class="qe-flow" type="button" data-act="goals" data-pos="${pos}">${TK_STAR}<span>Rethink all my goals, step by step</span><b aria-hidden="true">›</b></button>`;
+  if (v === 'goal') { const g = byId(el.dataset.id) || topGoal(pos); if (!g) return goalsFlow(pos);
+    return openSheet(`<p class="eyebrow">${nm} · my #1 goal</p><h2>Your #1 goal</h2>${field({ name: 'g', label: 'In your words', value: g.title, ph: 'I…', tone: 'lk', mic: false })}${btns()}${more}`,
+      async () => { const t = one(val('g')); if (!t) return false; await patch('currents', g, { title: t }); }); }
+  if (v.startsWith('was')) { const hw = ((c.deep || {}).headline_was || {}).text;
+    if (pos === 1 && hw && !(c.old_self || '').trim()) { closeSheet(true); return fiveFlow({}); }
+    return openSheet(`<p class="eyebrow">${nm} · who I was</p><h2>Who were you before this journey?</h2><p class="lede">Name it, so you can see how far you’ve come.</p>
+      ${field({ name: 'old', label: 'Who I was', value: c.old_self || '', ph: 'I was someone who…', tone: 'a', mic: false })}${btns()}${more}`,
+      async () => { await patch('circles', c, { old_self: one(val('old')), updated_at: nowIso() }); S.selfView = 'old'; }); }
+  if (pos === 1 && fiveOf().length) return headlineSheet();
+  const nw = (c.vision_lake || '').trim(), rv = (c.vision_river || c.vision || '').trim(), onRiver = !nw && rv;
+  return openSheet(`<p class="eyebrow">${nm} · who I am</p><h2>Who are you becoming?</h2><p class="lede">Say it as if it’s already true.</p>
+    ${field({ name: 'am', label: 'Who I am', value: nw || rv, ph: 'I’m someone who…', tone: 'lk', mic: false })}${btns()}${more}`,
+    async () => { const t = one(val('am')); await patch('circles', c, onRiver ? { vision_river: t, vision: t, updated_at: nowIso() } : { vision_lake: t, updated_at: nowIso() }); });
+}
 /* v1.93.3: Who I am / Who I was is always there; an empty side invites them to name it (drafts for Mystic) */
 const WAS_EMPTY = 'Who were you before this journey? Name it, so you can see how far you’ve come.';
 const AM_EMPTY = 'Who are you becoming? Say it as if it’s already true.';
 const addIt = (pos, act) => `<button class="g-inv" type="button" data-act="${act}" data-pos="${pos}" style="--c:${COL[pos]}">Add it<b aria-hidden="true">›</b></button>`;
 const selfTog = (sel, showOld) => `<span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[sel]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I am</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I was</button></span>`;
-const goalCapHtml = (pos, g) => lkCard({ pos, act: 'goals', rank: true, edit: 'See and reorder your goals', label: 'My #1 goal', words: g.title, invite: true, view: 'goal', id: g.id });
+const goalCapHtml = (pos, g) => lkCard({ pos, edit: 'Edit your #1 goal', label: 'My #1 goal', words: g.title, view: 'goal', id: g.id });
 /* beneath the circles (v1.93.2): Your circles. Each one opens to its top five goals (its Level 5), each a tap from its own page;
    any number can be open, remembered on this device; on a first visit Circle 1 is open. No Mystica icon here: she’s on the lake’s card */
 const G5_KEY = 'mm-g5-open';
@@ -1945,6 +1970,7 @@ document.addEventListener('click', async e => {
     case 'nudge': { const pos = +el.dataset.pos; selectCircle(pos); return setTimeout(() => pos === 1 ? fiveFlow() : circleFlow(pos), 450); }
     case 'five': closeSheet(true); return fiveFlow({ talk: el.dataset.talk === '1' });
     case 'hl-edit': return headlineSheet();
+    case 'qedit': return quickEdit(el);
     case 'cflow': return circleFlow(+el.dataset.pos || S.circle);
     case 'g5-tog': return g5Toggle(el);
     case 'g5-mv': return g5Move(el);
@@ -2066,6 +2092,7 @@ function lakeSheet() { if (!lsRaf) lsRaf = requestAnimationFrame(lakeSheetNow); 
 function lakeSheetNow() {
   lsRaf = 0;
   const hero = document.querySelector('#app #hero'), sh = hero && document.querySelector('#app #lksheet'); if (!sh) return;
+  if (!hero._ro && window.ResizeObserver) { hero._ro = new ResizeObserver(() => fitLake(hero)); hero._ro.observe(hero); const cap = hero.querySelector('#lakecap'); if (cap) hero._ro.observe(cap); fitLake(hero); }
   const vh = window.innerHeight, top = Math.min(0, vh - hero.offsetHeight);
   if (hero._top !== top) { hero._top = top; hero.style.setProperty('--hero-top', top + 'px'); }
   const st = sh.getBoundingClientRect().top, rest = st + window.scrollY, end = 70, p = Math.min(1, Math.max(0, (rest - st) / Math.max(1, rest - end)));
@@ -2077,10 +2104,24 @@ function lakeSheetNow() {
   if (p > 0.97) hero.setAttribute('inert', ''); else hero.removeAttribute('inert');
 }
 addEventListener('resize', lakeSheet);
+/* v1.93.5: the painted rings always show below the card. The painting is drawn with “slice”, so where its rings land depends on
+   the screen; when the card reaches them, the painting zooms in from its top edge (up to 1.45×) until they sit just below it.
+   Long words: three lines, then a soft fade and “More” (marked here, so the fade only shows when something is hidden) */
+function fitLake(hero) {
+  if (!hero.isConnected) return;
+  const cap = hero.querySelector('#lakecap'), svg = hero.querySelector(':scope > svg.scene'); if (!cap || !svg) return;
+  const W = hero.offsetWidth, H = hero.offsetHeight, s = Math.max(W / 1152, H / 2064), oy = (H - 2064 * s) / 2, ring0 = oy + 930 * s;
+  const want = cap.offsetTop + cap.offsetHeight + 14, k = Math.min(1.45, Math.max(1, want / Math.max(1, ring0)));
+  if (Math.abs((svg._k || 1) - k) > 0.004) { svg._k = k; svg.style.transform = k > 1 ? `scale(${k.toFixed(3)})` : ''; }
+  clearTimeout(fitLake.t); fitLake.t = setTimeout(() => cap.querySelectorAll('.lk-card .hl-t:not(.was5-lead), .lk-card .was5').forEach(t => {   // after the words have risen into place
+    if (!t.classList.contains('full')) t.classList.toggle('clamped', t.scrollHeight > t.clientHeight + 2); }), 900);
+}
 /* long words on the lake’s card show three lines; the first tap on them opens the rest, the next does what it always did */
+document.addEventListener('click', e => { const m = e.target.closest && e.target.closest('#lakecap .lk-more'); if (!m) return; const t = m.closest('.lk-card').querySelector('.clamped');
+  if (t) { t.classList.add('full'); t.classList.remove('clamped'); } e.stopPropagation(); }, true);
 document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('#lakecap .lk-card .hl-t');
   if (!t || t.classList.contains('full') || t.scrollHeight <= t.clientHeight + 2) return;
-  e.preventDefault(); e.stopPropagation(); t.classList.add('full'); }, true);
+  e.preventDefault(); e.stopPropagation(); t.classList.add('full'); t.classList.remove('clamped'); }, true);
 
 /* change a line of text without a jump: it fades out, changes, and fades back */
 /* nothing on screen jumps: when something changes size, everything around it glides to its new place */
@@ -2584,6 +2625,7 @@ function openTour(signed) {
     <p class="micnote" style="min-height:24px"></p><div class="btns" style="margin-top:6px"><button class="btn" type="button" data-tour="signback">Back</button><button class="btn primary" type="submit">Send my link</button></div></form></section>`}`;
   $$('textarea', tour).forEach(grow);
   tour.hidden = false; nav.hidden = true; fab.hidden = true; hdr.hidden = true; document.documentElement.classList.add('locked');
+  if (signed) tourLeaveable();
   buildSheet();   // laid out once the welcome is showing, so on a computer the paintings are cut to its narrow column, not the whole window
   tourGo(0);
   introOpen(0);   // Mystica tells them where they’ve landed, then hands over to the first question
@@ -2642,7 +2684,26 @@ function footFor(ft) {
   ft.classList.toggle('no-talk', !!(own && sl && $('.askbox .tk-row', sl)));   // talk it through is on the field here: once per screen
   if (own) { own.classList.add('infoot'); fb.dataset.tour = 'foot-next'; softText(fb, own.textContent.trim()); }
 }
-function closeTour() { clearInterval(tourCycle); if (window.MysticaIntro) MysticaIntro.close(); document.documentElement.classList.remove('locked'); if (store) render();
+/* v1.93.5: the welcome opened again from the menu can always be left: a Close in the corner over every panel and step (her
+   intro included), Escape, and the phone’s back gesture. It goes back to exactly the screen and place they came from, and
+   nothing is saved or changed. A first visit has no Close: a brand-new person shouldn’t land on an empty app by accident */
+let tourPop = null, tourY = 0;
+let tourMet = null;
+function tourLeaveable() {
+  tourY = window.scrollY; try { tourMet = localStorage.getItem('mm-met-mystica'); } catch (e) {}
+  let x = document.getElementById('tourX');
+  if (!x) { x = document.createElement('button'); x.id = 'tourX'; x.type = 'button'; x.className = 'tour-x'; x.setAttribute('aria-label', 'Close the welcome'); x.innerHTML = '<span aria-hidden="true">×</span>';
+    x.addEventListener('click', () => leaveTour()); document.body.appendChild(x); }
+  x.hidden = false;
+  tourPop = ovOpen(() => leaveTour(true));
+}
+function leaveTour(fromHistory) {
+  if (!fromHistory && tourPop) tourPop(); tourPop = null;
+  track('welcome_replay_close', { at: tourAt });
+  try { if (tourMet == null) localStorage.removeItem('mm-met-mystica'); } catch (e) {}   // left early: as if it never opened
+  const y = tourY; closeTour(); requestAnimationFrame(() => window.scrollTo(0, y)); setTimeout(() => window.scrollTo(0, y), 80);
+}
+function closeTour() { const tx = document.getElementById('tourX'); if (tx) tx.hidden = true; if (tourPop) { const p = tourPop; tourPop = null; p(); } clearInterval(tourCycle); if (window.MysticaIntro) MysticaIntro.close(); document.documentElement.classList.remove('locked'); if (store) render();
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { tour.hidden = true; return; }
   tour.classList.add('leaving'); setTimeout(() => { tour.hidden = true; tour.classList.remove('leaving'); }, 560); }
 /* while they type, the paper foot steps aside and the step’s own button comes back beside the field */
@@ -3017,7 +3078,7 @@ function openTalkNow() {
    the app’s own helpers, so her changes are the same saves the app makes (and the same rows, under the same rules) */
 if (qs.has('demo') && qs.has('admin')) S.role = 'admin';
 window.MMApp = { S, VERSION, byId, head, snap, ranked, active, dropsOf, circle, cname, named, fiveOf, hlOf, patch, setHead, insert, render,
-  toast, track, talkKnown, one, nowIso, ymd, addDays, fmtDate, esc, STEPS, CIRC_SHORT, COL, VG_BUY,
+  toast, track, talkKnown, one, nowIso, ymd, addDays, fmtDate, esc, STEPS, CIRC_SHORT, COL, VG_BUY, goalsFlow, topGoal,
   client: () => client, isAdmin: () => S.role === 'admin', timed: () => (!!S.user && tour.hidden && S.role !== 'admin') || qs.has('gate'),
   demo: () => qs.has('demo'), busy: () => !tour.hidden || !!$('.cflow') || !!$('.fiveflow') || !ov.hidden };
 /* signed in: bring their conversation with Mystica from their account */
