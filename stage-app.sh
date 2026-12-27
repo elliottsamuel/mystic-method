@@ -20,7 +20,7 @@ sed -E -e 's#<head>#<head>\n<base href="/learn/">\n<meta name="robots" content="
 sed -E -e 's#<head>#<head>\n<base href="/">\n<meta name="robots" content="noindex">#' -e 's#<title>#<title>[STAGING] #' \
   -e "s#href=\"(assist|lake|mystica-intro|mystica-rank)\.css\?v=[0-9]+\"#href=\"stage/app/\1.css?v=$V\"#g" \
   -e "s#src=\"(v2|assist|mystica-intro|mystica-rank|mystica-message)\.js\?v=[0-9]+\"#src=\"stage/app/\1.js?v=$V\"#g" -e "s#src=\"mystica-core/core\.js\?v=[0-9]+\"#src=\"stage/app/mystica-core/core.js?v=$V\"#" "$SRC/index.html" > "$D/index.html"
-cd "$W" && git add -- stage/app && git commit -q -m "Stage: the app from the lake-sheet branch ($SHA): $(git -C "$SRC" log -1 --format=%s)
+cd "$W" && git add -- stage/app && git commit -q -m "Stage: the app from the lake-sheet branch ($SHA): $(git -C "$SRC" log -1 --format=%s -- v2.js)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_017GycLXCLEVsxPfzX4LxE8G" -- stage/app && git push -q origin HEAD:main && echo "staged $(git rev-parse HEAD): https://app.mysticmethod.com/stage/app/"
