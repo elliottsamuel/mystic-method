@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.91.2';
+const VERSION = 'v1.92.0';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -456,8 +456,11 @@ function capHtml() {
   /* the circle’s name on top, the words in the middle, and beneath them one switch with a sliding thumb */
   if (sel === 1 && fiveOf().length) return oneCap(S.selfView === 'old');
   const tog = old ? `<span class="selftog" data-v="${showOld ? 'old' : 'new'}" style="--c:${COL[sel]}"><i class="st-th" aria-hidden="true"></i><button data-act="selfview" data-v="new" class="${showOld ? '' : 'on'}" aria-pressed="${!showOld}">Who I am</button><button data-act="selfview" data-v="old" class="${showOld ? 'on' : ''}" aria-pressed="${showOld}">Who I was</button></span>` : '';
+  /* a circle with a #1 goal shows the goal itself (v1.92.0); Who I was still shows who they were */
+  const tg = !showOld && topGoal(sel);
+  if (tg) return `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>${tog}${goalCapHtml(sel, tg)}`;
   return `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>${tog}${main
-    ? `<button class="state${showOld ? ' was' : ''}${main.length > 150 ? ' longer' : main.length > 80 ? ' long' : ''}" data-act="vision">${stateInner(main, sub)}</button>`
+    ? `<button class="state${showOld ? ' was' : ''}${main.length > 150 ? ' longer' : main.length > 80 ? ' long' : ''}" data-act="vision">${stateInner(main, sub)}</button>${showOld ? '' : goalInvite(sel)}`
     : emptyCirc(sel)}`;
 }
 /* an empty circle: Mystica offers to help put it into words, and they can always do it on their own (the invitations are drafts for Mystic to rewrite) */
@@ -512,8 +515,8 @@ function belowHtml() {
       ${rest.length ? `<h2 class="h2">Also flowing</h2><div class="list">${rest.map(c => row(c)).join('')}</div>` : ''}
       <p class="ver">${VERSION}</p></section>`;
   }
-  const c = circle(sel), feels = (c && c.feelings) || [], mine = active().filter(x => (x.circles || []).includes(sel)).sort((a, b) => (a.priority ?? 999) - (b.priority ?? 999));
-  return `<section class="sec" style="--c:${COL[sel]}"><h2 class="sec-h">${esc(cname(sel))}</h2>
+  const c = circle(sel), feels = (c && c.feelings) || [], mine = active().filter(x => (x.circles || []).includes(sel)).sort(byGoal);
+  return `<section class="sec" style="--c:${COL[sel]}">${goalsHtml(sel)}<h2 class="sec-h">${esc(cname(sel))}</h2>
     <h2 class="h2">What I want to feel<button class="act" data-act="feelings">${feels.length ? 'Change' : ''}</button></h2>
     <div class="chips feelchips">${feels.map(f => `<button class="chip" data-act="feelings">${esc(f)}</button>`).join('')}<button class="chip add" data-act="feelings">+ ${feels.length ? 'Add' : 'Add a feeling'}</button></div>
     <h2 class="h2">Flowing in ${esc(cname(sel))}<button class="act" data-act="new-current" data-circle="${sel}">+ Add</button></h2>
@@ -534,7 +537,7 @@ function riverView() {
       /* the circle’s statement, the same one the Lake shows: its headline (who I am), else who I am, else the river scene */
       const c = circle(pos) || {}, hl = ((c.deep || {}).headline || {}).text, v = (hl || c.vision_lake || c.vision_river || c.vision || '').trim();
       const head = v ? (hl || c.vision_lake ? v : (v.split(/(?<=[.!?])\s/)[0] || v)).slice(0, 240) : '';
-      const mine = tops.filter(x => (x.circles || [])[0] === pos).sort(byBest);
+      const mine = tops.filter(x => (x.circles || [])[0] === pos).sort((a, b) => byGoal(a, b) && (a.goal_rank != null || b.goal_rank != null) ? byGoal(a, b) : byBest(a, b));   // ranked goals first, in their order
       return `<div class="rc" style="--c:${COL[pos]}"><div class="rc-h"><span class="rc-n">${pos}</span><b>${esc(cname(pos))}</b><button class="act" data-act="new-current" data-circle="${pos}">+ Add</button></div>
         ${head ? `<button class="rc-v" data-act="vision" data-pos="${pos}">${esc(head)}</button>`
           : `<button class="rc-v empty" data-act="vision" data-pos="${pos}"><span class="plus">+</span>Write your ${esc(cname(pos))} vision</button>`}
@@ -1018,6 +1021,7 @@ function oneCap(showOld) {
   const hw = ((c.deep || {}).headline_was || {}).text;
   if (showOld && hw) return top + `<div class="hl was"><span class="hl-t${hlLen(hw)}">${wordWrap(esc(hw))}</span></div>`;
   if (showOld) return top + `<ul class="was5">${five.map(x => `<li>${esc(x.was)}</li>`).join('')}</ul>`;
+  const tg = topGoal(1); if (tg) return top + goalCapHtml(1, tg);   // their #1 goal, in place of the headline (v1.92.0)
   const text = (h && h.text) || (c.vision_lake || '').trim();
   return top + `<div class="hl ${HL_LOOK[hlOpen % HL_LOOK.length]}"><button class="ed-pen" type="button" data-act="hl-edit" aria-label="Edit your headline">${PEN}</button>
     <button class="hl-t${hlLen(text)}" type="button" data-act="hl-edit">${wordWrap(esc(text))}</button></div>`;
@@ -1166,6 +1170,162 @@ function fiveFlow({ talk = false } = {}) {
     ed.hidden = true; p.hidden = false; eb.innerHTML = PEN; eb.setAttribute('aria-label', 'Edit your headline'); eb.classList.remove('on'); paintHl(); }
   if (prev.length >= 5) go(REVIEW);
   if (talk) setTimeout(() => openTalk(), 650);
+}
+
+/* ---------- goals, circle by circle (v1.92.0) ----------
+   A goal is a top-level current in a circle (its first circle); currents.goal_rank is its place there, 1 being the circle’s
+   #1 goal, which the lake shows. Separate from priority, which ranks every current across all circles.
+   Five gentle prompts, one for each step of the Mystic Method, each one skippable; then they drag their goals into order.
+   The first five are the circle’s Level 5 goals; any after them sit on the next level down (Level 25).
+   Every word here is a draft for Mystic to change. */
+const byGoal = (a, b) => (a.goal_rank == null) - (b.goal_rank == null) || (a.goal_rank ?? 0) - (b.goal_rank ?? 0)
+  || (a.priority == null) - (b.priority == null) || (a.priority ?? 0) - (b.priority ?? 0) || String(a.created_at).localeCompare(String(b.created_at));
+const goalsOf = pos => active().filter(c => isTop(c) && (c.circles || [])[0] === pos).sort(byGoal);
+const topGoal = pos => { const g = goalsOf(pos)[0]; return g && g.goal_rank != null ? g : null; };
+/* what each circle holds, in a line (circle 2 tries on how people see you, alongside the people you love) */
+const GOAL_AREA = ['You: your body, your mind, your heart, and how you treat yourself.',
+  'The people closest to you, and how the people around you see you.',
+  'Your work, and what it creates in the world.',
+  'What you’ll leave behind, and who it lives on in.',
+  'Why you’re here, and how you live it.'];
+/* one prompt for each step (Clarify, Visualize, Feel, Follow, Enjoy): a question, and a line to make it easy */
+const GOAL_Q = [
+  [['What do you want most <em>for yourself?</em>', 'Say it as if it’s already true. Big or small, both count.'],
+   ['Picture yourself a year from now. <em>What do you see?</em>', 'How you look, how you spend your days, how you carry yourself.'],
+   ['How do you want to <em>feel, day to day?</em>', 'A goal can be a feeling, like “I’m at peace with myself.”'],
+   ['What do you want to <em>keep doing for yourself?</em>', 'A practice, a habit, a promise you make to you.'],
+   ['What would you love <em>to enjoy more?</em>', 'Rest, play, adventure. Whatever lights you up.']],
+  [['What do you want with <em>the people closest to you?</em>', 'A partner, your family, your friends. Say it as if it’s already true.'],
+   ['How do you want the people around you <em>to see you?</em>', 'When they think of you, what do you hope comes to mind?'],
+   ['How do you want to feel <em>when you’re together?</em>', 'Close, trusted, at ease, full of laughter.'],
+   ['What do you want to <em>keep showing up for?</em>', 'The way you love, listen and keep your word.'],
+   ['What would you love <em>to share with them?</em>', 'Moments, trips, traditions, a table full of people.']],
+  [['What do you want your work <em>to create?</em>', 'Say it as if it’s already true.'],
+   ['Picture your work reaching the people it’s for. <em>What’s happening?</em>', 'Who it reaches, what changes for them, what it brings you.'],
+   ['How do you want to <em>feel about your work?</em>', 'Proud, free, lit up, at ease.'],
+   ['What do you want to <em>build or practise?</em>', 'A skill, a rhythm, a way of working.'],
+   ['What part of your work would you love <em>to do more of?</em>', 'The part you’d do even if no one paid you.']],
+  [['What would you love <em>to leave behind?</em>', 'Say it as if it’s already true.'],
+   ['Picture the people living better because of you. <em>Who are they?</em>', 'Family, friends, people you’ll never meet.'],
+   ['What do you want people to feel <em>when they remember you?</em>', 'Loved, believed in, braver.'],
+   ['What do you want <em>to give, again and again?</em>', 'Your time, your care, your gifts.'],
+   ['What would you love <em>to pass on?</em>', 'A lesson, a tradition, something you made.']],
+  [['What do you feel <em>you’re here to do?</em>', 'It doesn’t have to be certain. A hunch is enough.'],
+   ['When you’re living your purpose, <em>what does a day look like?</em>', 'Where you are, who you’re with, what you’re doing.'],
+   ['How do you want to feel <em>about your path?</em>', 'Guided, sure, at peace with where it leads.'],
+   ['What would help you live it <em>every day?</em>', 'A practice, a choice, a way of starting the day.'],
+   ['What brings you <em>the deepest joy?</em>', 'The moments you feel most like you.']]];
+const GRIP = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+/* the lake’s words for a circle with a #1 goal: the goal itself, in their words */
+/* a circle with words but no goals yet: a small invitation beneath its words */
+const goalInvite = pos => `<button class="g-inv" type="button" data-act="goals" data-pos="${pos}" style="--c:${COL[pos]}">What do you want here?<b aria-hidden="true">›</b></button>`;
+const goalCapHtml = (pos, g) => `<small class="g1-k">My #1 goal</small><button class="state g1${g.title.length > 80 ? ' long' : ''}" data-act="goals" data-pos="${pos}" data-rank="1">${wordWrap(esc(g.title))}${ICON.pen}</button>`;
+/* beneath the circles: each circle’s #1 goal, or a gentle invitation; Circle 1 always first */
+function goalsHtml(sel) {
+  const g1 = topGoal(1);
+  return `<div class="g5"><h2 class="h2">Your #1 goals</h2><p class="sec-sub">${g1 ? 'One for each circle. Tap one to see them all, add more, or change the order.' : 'One for each circle, starting with you. Take your time: you can skip anything and come back.'}</p>
+    <div class="g5-list">${[1, 2, 3, 4, 5].map(p => { const g = topGoal(p), first = p === 1 && !g;
+      return `<button class="g5-r${p === sel ? ' sel' : ''}${g ? '' : ' empty'}${first ? ' first' : ''}" type="button" data-act="goals" data-pos="${p}"${g ? ' data-rank="1"' : ''} style="--c:${COL[p]}"><span class="g5-n">${p}</span><span class="g5-t"><small>${esc(cname(p))}</small>${g ? `<b>${esc(g.title)}</b>` : first ? '<b>Start here: what do you want for yourself?</b>' : `<span>What do you want ${CIRC_IN[p - 1]}?</span>`}</span><span class="chev" aria-hidden="true">›</span></button>`; }).join('')}</div></div>`;
+}
+function goalsFlow(pos, { rank = false } = {}) {
+  if (!pos || $('.cflow')) return;
+  const nm = esc(cname(pos)), have = goalsOf(pos), PICS = ['w-today', 'w-ease', 'w-trees', 'w-ease', 'w-today'], YS = [-70, -40, -150, -40, -70];
+  const back = '<button class="btn gf-back" type="button" data-gf="back">Back</button>';
+  const dots = i => `<span class="ff-dots" aria-hidden="true">${[1, 2, 3, 4, 5].map(k => `<i class="${k < i ? 'done' : k === i ? 'on' : ''}"></i>`).join('')}</span>`;
+  const gField = (s, k) => field({ name: `g${s}_${k}`, ph: 'In a few words…', tone: 'lk' });
+  const RANK = 6;
+  const slides = [
+    `<div class="bg">${lakeSvg(pos, { view: TOUR_VIEW2 })}</div><small class="cf-k"><i></i>Circle ${pos} · ${nm}</small><h1>What do you want <em>${CIRC_ASK[pos - 1]}?</em></h1>
+      <p>${GOAL_AREA[pos - 1]}</p>
+      <p>${have.length ? `You’ve named ${have.length === 1 ? 'one goal' : have.length + ' goals'} here. Five short questions can help you find more, or go straight to putting them in order.` : 'Five short questions, one for each step of the Mystic Method. Write down anything that comes to you, and skip whatever doesn’t. There are no wrong answers.'}</p>
+      ${have.length ? `<button class="ce-self gf-skipto" type="button" data-gf="to-rank">See my goals</button>` : ''}
+      <div class="btns">${back}<button class="btn primary" type="button" data-gf="next">Let’s begin</button></div>`,
+    ...GOAL_Q[pos - 1].map(([q, help], s) => `<div class="bg"><div class="pic-bg" style="background-image:url(img/${PICS[s]}.webp);--y:${YS[s]}px"></div></div>
+      <small class="cf-k"><i></i>${nm} · ${STEPS[s]} ${dots(s + 1)}</small><h1>${q}</h1><p>${help}</p>
+      <div class="gf-fields" data-s="${s}">${gField(s, 0)}</div><button class="gf-more" type="button" data-gf="more" data-s="${s}">+ Another one</button>
+      <div class="btns">${back}<button class="btn primary" type="button" data-gf="next" data-s="${s}">Skip for now</button></div>`),
+    `<div class="bg">${lakeSvg(pos, { view: TOUR_VIEW })}</div><small class="cf-k"><i></i>${nm} · your goals</small><h1>Which matter <em>most?</em></h1>
+      <p>If you could only have five here, which would they be? Drag them into order. Your top one shows on your lake.</p>
+      <ol class="gr-list"></ol>
+      <div class="gr-add">${field({ name: 'gadd', ph: 'Add another goal…', tone: 'lk' })}<button class="btn small gr-addb" type="button" data-gf="add">Add</button></div>
+      <div class="btns">${back}<button class="btn primary" type="button" data-gf="save">Save my goals</button></div>`];
+  const box = document.createElement('div'); box.className = 'tour cflow goalflow'; box.style.setProperty('--cc', COL[pos]);
+  box.innerHTML = slides.map((x, i) => `<section class="slide${i ? '' : ' on'}" data-i="${i}">${x}</section>`).join('');
+  document.body.appendChild(box); document.documentElement.classList.add('locked'); nav.hidden = true; fab.hidden = true;
+  $$('textarea', box).forEach(grow); track('goals_open', { circle: pos, have: have.length, rank });
+  /* buttons keep the keyboard up while they type (forms on phones, rule 2) */
+  box.addEventListener('mousedown', e => { if (e.target.closest('.btns button, .gf-more, .gr-addb, .gr-ud button, .gr-x')) e.preventDefault(); });
+  let at = 0, order = [], nAdd = 0; const added = {};
+  const v = n => one((($(`[name="${n}"]`, box) || {}).value || ''));
+  /* everything named so far: their goals already here, what they wrote on each step, and what they added while ranking */
+  const items = () => { const m = new Map();
+    have.forEach(c => m.set(c.id, { k: c.id, t: c.title, c }));
+    $$('.gf-fields textarea', box).forEach(ta => { const t = one(ta.value); if (t) m.set('f:' + ta.name, { k: 'f:' + ta.name, t, field: ta.name }); });
+    Object.entries(added).forEach(([k, t]) => m.set(k, { k, t, added: true }));
+    return m; };
+  const sync = () => { const m = items(); order = order.filter(k => m.has(k)); m.forEach((_, k) => { if (!order.includes(k)) order.push(k); }); return m; };
+  const paintRank = () => { const m = sync(), ol = $('.gr-list', box);
+    ol.innerHTML = order.length ? order.map((k, i) => { const it = m.get(k);
+      return `${i === 0 ? '<li class="gr-lv">Level 5 · your top five</li>' : i === 5 ? '<li class="gr-lv">Level 25 · the next level down</li>' : ''}<li class="gr-i${i === 0 ? ' gr-top' : ''}" data-k="${esc(k)}">
+        <span class="gr-h" aria-hidden="true">${GRIP}</span><span class="gr-n">${i + 1}</span><span class="gr-t">${esc(it.t)}</span>
+        <span class="gr-ud"><button type="button" data-gf="up" aria-label="Move up"${i ? '' : ' disabled'}>↑</button><button type="button" data-gf="down" aria-label="Move down"${i < order.length - 1 ? '' : ' disabled'}>↓</button></span>
+        ${it.c ? '' : `<button type="button" class="gr-x" data-gf="x" aria-label="Remove">×</button>`}</li>`; }).join('')
+      : '<li class="gr-none">Nothing here yet, and that’s okay. Add one below, or come back any time.</li>'; };
+  const label = s => { const b = $(`[data-gf="next"][data-s="${s}"]`, box); if (b) b.textContent = $$(`.gf-fields[data-s="${s}"] textarea`, box).some(t => t.value.trim()) ? 'Next' : 'Skip for now'; };
+  const go = i => { at = Math.max(0, Math.min(RANK, i));
+    $$('.slide', box).forEach(sl => { const n = +sl.dataset.i; sl.classList.toggle('on', n === at); sl.classList.toggle('past', n < at); });
+    const cur = $(`.slide[data-i="${at}"]`, box); if (cur) cur.scrollTop = 0; box.scrollLeft = 0;
+    if (at === RANK) paintRank();
+    track('goals_step', { circle: pos, step: at }); };
+  const close = () => { box.classList.add('out'); document.documentElement.classList.remove('locked'); nav.hidden = false; fab.hidden = S.tab === 'lake' && !S.detail; if (box._off) box._off(); setTimeout(() => box.remove(), 600); };
+  box.addEventListener('input', e => { if (e.target.tagName !== 'TEXTAREA') return; grow(e.target); const f = e.target.closest('.gf-fields'); if (f) label(f.dataset.s); });
+  const move = (k, d) => { const i = order.indexOf(k), j = i + d; if (i < 0 || j < 0 || j >= order.length) return; [order[i], order[j]] = [order[j], order[i]]; paintRank();
+    const b = $(`.gr-i[data-k="${CSS.escape(k)}"] [data-gf="${d < 0 ? 'up' : 'down'}"]`, box); if (b && !b.disabled) b.focus({ preventScroll: true }); };
+  const addOne = () => { const ta = $('[name="gadd"]', box), t = one(ta.value); if (!t) return; added['a:' + (++nAdd)] = t; ta.value = ''; grow(ta); paintRank(); track('goals_add', { circle: pos }); };
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && e.target.name === 'gadd') { e.preventDefault(); addOne(); } });
+  requestAnimationFrame(() => box.classList.add('in'));
+  box.addEventListener('click', async e => {
+    const b = e.target.closest('[data-gf]'); if (!b) return; const t = b.dataset.gf;
+    if (t === 'back') return at ? go(at - 1) : (track('goals_close', { circle: pos }), close());
+    if (t === 'next') return go(at + 1);
+    if (t === 'to-rank') return go(RANK);
+    if (t === 'more') { const wrap = $(`.gf-fields[data-s="${b.dataset.s}"]`, box), typing = document.activeElement && wrap.contains(document.activeElement);
+      wrap.insertAdjacentHTML('beforeend', gField(b.dataset.s, wrap.children.length)); const ta = wrap.lastElementChild.querySelector('textarea'); grow(ta);
+      if (typing) ta.focus();   // the keyboard is already up: carry the cursor into the new line (rule 1’s exception)
+      return; }
+    if (t === 'up' || t === 'down') return move(b.closest('.gr-i').dataset.k, t === 'up' ? -1 : 1);
+    if (t === 'x') { const k = b.closest('.gr-i').dataset.k;
+      if (k.startsWith('a:')) delete added[k]; else if (k.startsWith('f:')) { const ta = $(`[name="${k.slice(2)}"]`, box); if (ta) { ta.value = ''; grow(ta); label(ta.closest('.gf-fields').dataset.s); } }
+      return paintRank(); }
+    if (t === 'add') return addOne();
+    if (t === 'save') { addOne(); const m = sync(); b.disabled = true;
+      try { for (const [i, k] of order.entries()) { const it = m.get(k), r = i + 1;
+          if (it.c) { if (it.c.goal_rank !== r) await patch('currents', it.c, { goal_rank: r }); }
+          else await insert('currents', { title: it.t, circles: [pos], parent_id: null, status: 'active', priority: null, goal_rank: r, shifts: [], a_text: '', b_text: '', a_history: [], b_history: [] }); } }
+      catch (er) { b.disabled = false; return; }
+      track('goals_saved', { circle: pos, n: order.length }); close();
+      if (S.tab !== 'lake' || S.detail) { S.tab = 'lake'; S.detail = null; S.circle = pos; render(); } else { S.circle = null; selectCircle(pos); }
+      if (order.length) toast('Your goals are saved.');
+      return; }
+  });
+  /* drag to reorder: the grip follows the finger (touch or mouse), and the others make room as it passes them */
+  let drag = null;
+  const list = $('.gr-list', box);
+  list.addEventListener('pointerdown', e => { const h = e.target.closest('.gr-h'); if (!h || drag) return; const li = h.closest('.gr-i'); e.preventDefault();
+    drag = { li, id: e.pointerId, y0: e.clientY, top0: li.offsetTop }; li.classList.add('drag'); h.setPointerCapture && h.setPointerCapture(e.pointerId); });
+  const onMove = e => { if (!drag || e.pointerId !== drag.id) return; e.preventDefault();
+    const { li } = drag, want = drag.top0 + (e.clientY - drag.y0), sib = (n, d) => { let x = n[d]; while (x && !x.classList.contains('gr-i')) x = x[d]; return x; };
+    const prev = sib(li, 'previousElementSibling'), next = sib(li, 'nextElementSibling');
+    /* the neighbour moves, not the one being dragged, so the finger keeps hold of it */
+    if (prev && want < prev.offsetTop + prev.offsetHeight / 2) list.insertBefore(prev, li.nextSibling);
+    else if (next && want + li.offsetHeight > next.offsetTop + next.offsetHeight / 2) list.insertBefore(next, li);
+    li.style.transform = `translateY(${want - li.offsetTop}px)`; };
+  document.addEventListener('pointermove', onMove, { passive: false });
+  const drop = e => { if (!drag || (e && e.pointerId !== drag.id)) return; const { li } = drag; drag = null; li.classList.remove('drag'); li.style.transform = '';
+    const ks = $$('.gr-i', list).map(x => x.dataset.k); if (ks.join() !== order.join()) { order = ks; track('goals_drag', { circle: pos }); } paintRank(); };
+  document.addEventListener('pointerup', drop); document.addEventListener('pointercancel', drop);
+  box._off = () => { document.removeEventListener('pointermove', onMove); document.removeEventListener('pointerup', drop); document.removeEventListener('pointercancel', drop); };
+  if (rank) go(RANK);
 }
 
 /* ---------- circle selection: one smooth change, nothing re-rendered above ---------- */
@@ -1689,6 +1849,7 @@ document.addEventListener('click', async e => {
     case 'five': closeSheet(true); return fiveFlow({ talk: el.dataset.talk === '1' });
     case 'hl-edit': return headlineSheet();
     case 'cflow': return circleFlow(+el.dataset.pos || S.circle);
+    case 'goals': closeSheet(true); return goalsFlow(+el.dataset.pos || S.circle || 1, { rank: el.dataset.rank === '1' });
     case 'talk': return openTalk();
     case 'journey': return journeySheet();
     case 'feelings': return feelingsSheet(S.circle);

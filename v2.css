@@ -1905,3 +1905,56 @@ html.mv-open,html.mv-open body{overflow:hidden}
 .mv-wait{grid-area:1/1;color:rgba(255,255,255,.6);font-size:14px;text-align:center;padding:0 30px}
 .mv-wait[hidden]{display:none}
 .choice small,.att-pct{text-wrap:pretty}
+
+/* ---------- goals, circle by circle (v1.92.0) ---------- */
+/* the lake: the circle’s #1 goal in place of the headline */
+.lakecap small.g1-k{margin:-4px 0 8px;font:500 11px/1 var(--sans);letter-spacing:.22em;color:color-mix(in srgb,var(--c,#ff8fc4) 40%,#fff)}
+.lakecap .state.g1{font-size:30px;line-height:1.16;text-wrap:balance}
+.lakecap .state.g1.long{font-size:24px}
+.g-inv{display:inline-flex;align-items:center;gap:8px;margin:14px auto 0;padding:9px 16px;border-radius:99px;background:rgba(10,16,30,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid color-mix(in srgb,var(--pink) 60%,transparent);font:500 14.5px/1.2 var(--sans);color:#ffc2de}
+.g-inv b{color:var(--pink);font-size:18px;line-height:1}
+/* beneath the circles: each circle’s #1 goal */
+.g5{margin:4px 0 22px}
+.g5 .h2{margin-top:18px;text-wrap:balance}
+.g5 .sec-sub{text-wrap:pretty}
+.g5-list{display:grid;gap:8px}
+.g5-r{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:18px;text-align:left;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);transition:background .25s,border-color .25s}
+.g5-r:active{transform:scale(.99)}
+.g5-r.sel{border-color:color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 9%,transparent)}
+.g5-n{flex:0 0 30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--c);color:var(--c);font:400 15px/1 var(--serif);box-shadow:0 0 12px -4px var(--c)}
+.g5-t{flex:1;min-width:0;display:block}
+.g5-t small{display:block;font:500 10.5px/1.2 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin-bottom:3px}
+.g5-t b{display:block;font:400 17px/1.28 var(--serif);color:var(--ink);text-wrap:pretty}
+.g5-t span{display:block;font:400 15px/1.3 var(--sans);color:var(--soft);text-wrap:pretty}
+.g5-r .chev{color:var(--faint);font-size:20px}
+.g5-r.first{border-color:color-mix(in srgb,var(--pink) 70%,transparent);background:rgba(255,79,160,.1);box-shadow:0 0 24px -12px var(--pink)}
+.g5-r.first .g5-t b{color:#ffc2de;font-family:var(--sans);font-weight:500;font-size:15.5px}
+.g5-r.first .chev{color:var(--pink)}
+/* the flow: five prompts and the ranking */
+.goalflow h1{text-wrap:balance}
+.goalflow .slide p{text-wrap:pretty}
+.goalflow .btn.gf-back{border-color:color-mix(in srgb,var(--pink) 70%,transparent);color:#ffb3d6}
+.goalflow .gf-fields{display:grid;gap:10px}
+.goalflow .gf-fields .field{margin:0}
+.goalflow .gf-more{align-self:flex-start;margin-top:10px;padding:8px 4px;font:500 15px/1.2 var(--sans);color:#ffc2de}
+.goalflow .gf-skipto{align-self:center;margin-top:4px}
+.goalflow .gr-list{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:8px;position:relative}
+.gr-lv{font:500 11px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.6);margin:6px 4px 0}
+.gr-lv:not(:first-child){margin-top:14px}
+.gr-i{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 4px;border-radius:16px;background:rgba(12,20,36,.72);border:1px solid rgba(255,255,255,.12);touch-action:pan-y;transition:box-shadow .25s,background .25s}
+.gr-i.gr-top{border-color:color-mix(in srgb,var(--cc) 60%,transparent)}
+.gr-i.drag{z-index:2;position:relative;background:rgba(24,32,52,.96);box-shadow:0 14px 30px -10px rgba(0,0,0,.7),0 0 0 2px var(--pink);transition:box-shadow .25s}
+.gr-h{flex:0 0 40px;height:44px;display:grid;place-items:center;color:rgba(255,255,255,.55);touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.gr-i.drag .gr-h{color:var(--pink);cursor:grabbing}
+.gr-n{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;font:500 13px/1 var(--sans);background:rgba(255,255,255,.1);color:#fff}
+.gr-i.gr-top .gr-n{background:var(--pink)}
+.gr-t{flex:1;min-width:0;font:400 16px/1.3 var(--serif);color:#fff;text-wrap:pretty;-webkit-user-select:none;user-select:none}
+.gr-ud{display:flex;gap:2px}
+.gr-ud button,.gr-x{width:32px;height:40px;border-radius:12px;display:grid;place-items:center;color:rgba(255,255,255,.75);font-size:16px}
+.gr-ud button:disabled{opacity:.25}
+.gr-ud button:active,.gr-x:active{background:rgba(255,255,255,.1)}
+.gr-x{width:30px;color:rgba(255,255,255,.5);font-size:20px}
+.gr-none{padding:14px 16px;border-radius:16px;background:rgba(12,20,36,.6);color:rgba(255,255,255,.75);font:400 15px/1.4 var(--sans);text-wrap:pretty}
+.goalflow .gr-add{display:flex;gap:8px;align-items:flex-end;margin-top:12px}
+.goalflow .gr-add .field{flex:1;margin:0}
+.goalflow .gr-addb{height:48px;padding:0 20px}
