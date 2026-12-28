@@ -58,7 +58,6 @@ function place() {
   const sp = spot(), old = [...document.querySelectorAll('#app .mya')];
   /* once per screen: when she’s tied to the focal element, the top bar’s Talk keeps its word but not her face */
   document.documentElement.classList.toggle('mya-focal', !!sp || !!app.querySelector('.ce-talk'));
-  const kx = sp && sp.ctx; document.documentElement.classList.toggle('mya-kum', !!(kx && kx.kind === 'circle' && kx.view === 'goal' && !kx.empty && kx.id));
   if (!sp) { old.forEach(b => b.remove()); here = null; return; }
   let b = old.find(x => x.parentElement === sp.host && x._for === sp.el);
   old.forEach(x => x !== b && x.remove());
