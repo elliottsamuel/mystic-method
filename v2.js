@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.94.0';
+const VERSION = 'v1.94.1';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -319,6 +319,7 @@ const MAG_ROT = [30, 60, 90, 120, 150];
 const TABS = [['lake', 'Lake'], ['river', 'River'], ['today', 'Today'], ['drops', 'Drops'], ['ripples', 'Seeds']];
 function render() {
   document.documentElement.classList.toggle('on-lake', S.tab === 'lake' && !S.detail);
+  if (S.tab !== 'lake' || S.detail) document.documentElement.classList.remove('on-lake-top');   // v1.94.1: it hid the + on other tabs
   clearTimeout(render.vp); render.vp = setTimeout(() => vpPrefetch(app), 700);   // v1.93.13: a page’s own voice fields, if it has any
   if (document.querySelector('body > .gp-menu')) gpClose();   // the #1 ⌄ list lives in the body now: it goes with the screen it was opened on
   const y = window.scrollY, same = render.last === viewKey();
@@ -2422,7 +2423,7 @@ function onScroll() {
   }
   clearTimeout(onScroll.rest); onScroll.rest = setTimeout(() => document.documentElement.classList.remove('bars-away'), 1300);
   hdr.classList.toggle('solid', y > 12);
-  const hero = $('#hero'); document.documentElement.classList.toggle('on-lake-top', !!hero && !S.detail && window.scrollY < hero.offsetHeight - 260);
+  const hero = $('#hero'); document.documentElement.classList.toggle('on-lake-top', !!hero && S.tab === 'lake' && !S.detail && window.scrollY < hero.offsetHeight - 260);
   lakeSheet();
 }
 window.addEventListener('scroll', onScroll, { passive: true });
@@ -3466,8 +3467,11 @@ function freshAsk(g) {
 function kumGo(id, pos, rank) {
   kumFresh = null;
   const g = id ? byId(id) : null; pos = +pos || (g && (g.circles || [])[0]) || S.circle || 1;
-  if (!g && rank) { try { sessionStorage.setItem(KUM_IN, JSON.stringify({ v: 2, circle: pos, rank })); } catch (e) {}   // a new goal for that place (#rank)
-    track('kum_open', { circle: pos, has_goal: false, rank }); return kumOpen(); }
+  /* no goal (an empty circle’s Update, an empty place in the #1 ⌄ list, “Or find it with Kūm”): Kūm from its beginning, to define the
+     goal for that place (#rank, or the first free one); saving creates it there (v1.94.1) */
+  if (!g) { if (!(+rank > 0)) { rank = 1; while (goalsOf(pos).some(c => c.goal_rank === rank)) rank++; }
+    try { sessionStorage.setItem(KUM_IN, JSON.stringify({ v: 2, circle: pos, rank: +rank, fresh: true })); } catch (e) {}
+    track('kum_open', { circle: pos, has_goal: false, rank: +rank }); return kumOpen(); }
   const w = g ? wasView(g, pos) : {};
   const d = { v: 2, current: g ? g.id : '', circle: pos, goal: cut240(g && g.title), river: cut240(g && g.b_river), was: cut240(g && (g.a_river || wasText(w))),
     lake: cut240(g && g.b_lake), aramuk: cut240(g && g.a_lake), next: cut240(g && (dropsOf(g.id)[0] || {}).title) };
