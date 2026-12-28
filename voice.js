@@ -1,5 +1,7 @@
 /* Speaking into a field, full frame: the one way the app captures voice.
-   VoiceCapture.open({ title, initial, placeholder, onDone(text), onBack() })
+   VoiceCapture.open({ title, prompt, fallback, ask, starters, initial, placeholder, onDone(text), onBack() })
+   v1.93.12: a short prompt (what to talk about, in the serif, at the top): prompt if known, else ask() → Promise<string> with a
+   soft shimmer for up to 1.2s, then fallback; starters: 2–3 chips, a tap starts the words with it
    It opens over everything, starts listening inside the tap, shows the words as they come (what was already
    in the field stays, a little softer), and hands the text back on Done. Back leaves the field as it was.
    It listens the way Mystica does (MysticaCore.mic.listen: the browser’s own dictation), which works on iPhone Safari.
@@ -11,6 +13,72 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const track = (e, p) => { if (window.mmTrack) try { window.mmTrack(e, p); } catch (_) {} };
   const join = (a, b) => (a && b ? a.replace(/\s+$/, '') + ' ' + b : a || b || '');
+  const seg = (a, b) => { if (!a || !b) return a + (b || '');   // one recognition segment after another: a space between, and
+    if (!/[.!?]\s*$/.test(a)) b = b.replace(/^(\s*)([A-Z])([a-z’]*)/, (m, sp, B, r) => sp + (/^(I|I’m|I’ll|I’ve|I’d)$/.test(B + r) ? B : B.toLowerCase()) + r);   // the phone’s capital for a new segment, mid-sentence, goes
+    return !/\s$/.test(a) && !/^[\s,.;:!?’]/.test(b) ? a + ' ' + b : a + b; };
+
+  /* ---------- v1.93.12: a passive tidy of dictated words, wherever they land ----------
+     clean(text): instantly, no network: split joined segments (“contentWithin” → “content within”), collapse spaces, “i” → “I”,
+     a capital to begin and a full stop to end; a short list of single words (“FrustratedAngry annoyed”) becomes
+     “Frustrated, angry, annoyed.” (no sentence invented).
+     polish(field, raw, words, ctx): then, quietly, light punctuation and obvious mis-hearings only (the same tidy Mystica’s builder
+     uses: their exact words and voice), at least 3 words, at most ~800 characters, 4s at most; it replaces the words in the field
+     only if nothing was typed since, with a soft shimmer, and offers “Undo tidy” for 6s to put back exactly what was said. */
+  const SMALL = /^(i|i’m|i’ll|i’ve|i’d|im|me|my|myself|am|is|are|was|were|be|been|the|a|an|to|of|in|on|at|for|with|and|or|but|so|it|its|it’s|this|that|feel|feels|feeling|have|has|do|does|when|what|who|how|we|our|you|your|they|their|he|she|his|her|not|no|more|less|very|really|just|like|about|from|by|as|into|than|then|there|here|will|can|would|could|should|want|need|get|got)$/i;
+  function clean(text) {
+    let t = String(text || '').replace(/[ \t]+/g, ' ').replace(/ *\n+ */g, '\n').trim(); if (!t) return '';
+    t = t.replace(/([a-z’]{2})([A-Z])([a-z’]+)/g, (m, a, B, rest) => a + ' ' + (/^(I|I’m|I’ll|I’ve|I’d)$/.test(B + rest) ? B : B.toLowerCase()) + rest);   // a join between two segments (not “iPhone” or “McDonald”): the sentence keeps going
+    t = t.replace(/\bi\b(?=[ ’']|$)/g, 'I').replace(/\bim\b/gi, 'I’m').replace(/'/g, '’');
+    const w = t.split(/\s+/);
+    if (w.length >= 2 && w.length <= 6 && !/[,.;:!?\n]/.test(t) && !w.some(x => SMALL.test(x))) t = w.map((x, i) => (i ? (x === 'I' ? x : x.toLowerCase()) : x)).join(', ');   // a list of feelings
+    t = t.charAt(0).toUpperCase() + t.slice(1);
+    if (!/[.!?…”)]$/.test(t)) t += '.';
+    return t;
+  }
+  const TIDY = 'https://gnxytgyakfpplgbwnbij.supabase.co/functions/v1/mystic-build';   // the builder’s tidy (mystica-core’s “tidy” once that is deployed)
+  const words = t => String(t || '').split(/\s+/).filter(Boolean).length;
+  function ask(text, ctx) {
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, cut = setTimeout(() => ctl && ctl.abort(), 4000);
+    return Promise.race([
+      fetch(TIDY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl ? ctl.signal : undefined,
+        body: JSON.stringify({ mode: 'tidy', text: text.slice(0, 800), ctx: { goal: String(ctx && ctx.goal || '').slice(0, 200), question: String(ctx && ctx.question || '').slice(0, 300) } }) })
+        .then(r => r.ok ? r.json() : null).then(j => (j && j.text ? String(j.text) : '')),
+      new Promise(r => setTimeout(() => r(''), 4000))
+    ]).catch(() => '').finally(() => clearTimeout(cut));
+  }
+  const near = (a, b) => { const x = words(a), y = words(b); return y >= x * .75 && y <= x * 1.3 + 1; };   // the same words, give or take a filler
+  let css = false;
+  function style() { if (css) return; css = true; const st = document.createElement('style'); st.textContent =
+    '.vt-tidy{animation:vtTidy .3s ease}@keyframes vtTidy{0%{background-image:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);background-size:200% 100%;background-position:100% 0}100%{background-image:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);background-size:200% 100%;background-position:-100% 0}}' +
+    '.vt-undo{position:fixed;z-index:2147483000;min-height:36px;padding:0 14px;border-radius:99px;border:1.5px solid #ff4fa3;background:rgba(14,18,34,.94);color:#ff7cbc;font:500 14px/1 system-ui,-apple-system,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.35);animation:vtIn .2s ease both}' +
+    '@keyframes vtIn{from{opacity:0;transform:translateY(4px)}}@media (prefers-reduced-motion:reduce){.vt-tidy,.vt-undo{animation:none}}';
+    document.head.appendChild(st); }
+  let undoEl = null;
+  function undo(field, raw, after) {
+    if (undoEl) undoEl.remove(); style();
+    const b = undoEl = document.createElement('button'); b.type = 'button'; b.className = 'vt-undo'; b.textContent = 'Undo tidy';   // draft copy for Mystic
+    const r = field.getBoundingClientRect(), bw = 110; b.style.top = Math.min(innerHeight - 52, r.bottom - 18) + 'px'; b.style.left = Math.max(8, Math.min(innerWidth - bw - 8, r.right - bw)) + 'px';
+    const gone = () => { if (undoEl === b) undoEl = null; b.remove(); clearTimeout(tm); };
+    const tm = setTimeout(gone, 6000);
+    b.addEventListener('click', () => { if (field.value === after) { field.value = raw; field.dispatchEvent(new Event('input', { bubbles: true })); } gone(); });
+    field.addEventListener('input', function f() { field.removeEventListener('input', f); setTimeout(() => { if (field.value !== raw) gone(); }); });
+    document.body.appendChild(b);
+  }
+  /* field: the textarea/input the words went into; raw: exactly what was said (its whole value before any tidy);
+     said: the dictated part as it stands in the field now (already clean()ed) */
+  function polish(field, raw, said, ctx) {
+    if (!field || !said) return Promise.resolve();
+    const v0 = field.value; if (v0.indexOf(said) < 0) return Promise.resolve();
+    const go = words(said) >= 3 && said.length <= 800;
+    return (go ? ask(said, ctx) : Promise.resolve('')).then(t => {
+      let after = v0;
+      t = t ? clean(t) : '';
+      if (t && t !== said && near(said, t) && field.value === v0) { after = v0.replace(said, t); field.value = after; field.dispatchEvent(new Event('input', { bubbles: true }));
+        style(); field.classList.remove('vt-tidy'); void field.offsetWidth; field.classList.add('vt-tidy'); setTimeout(() => field.classList.remove('vt-tidy'), 320); }
+      if (field.value === after && after !== raw) undo(field, raw, after);
+    });
+  }
+  window.MMVoice = { clean, polish };
 
   /* the same listener as Mystica’s; a copy only for pages without mystica-core */
   function listen(o) {
@@ -34,6 +102,7 @@
     box.innerHTML = was || now ? `${was ? `<span class="vc-was">${esc(was)}</span>` : ''}${was && now ? ' ' : ''}${now ? `<span class="vc-new">${esc(now)}</span>` : ''}`
       : `<span class="vc-ph">${esc(o.placeholder || 'Start talking. Your words show up here.')}</span>`;
     box.scrollTop = box.scrollHeight;
+    el.classList.toggle('vc-has', !!(was || now));   // starters step back once there are words
   }
   function state(s, note) {
     if (!el) return; el.dataset.s = s;
@@ -53,7 +122,7 @@
     const end = () => { ended.add(me); h = null; commit(); paint(); if (finishing) finishing(); };
     try {
       h = listen({ lang: navigator.language || 'en-US',
-        onResult: e => { if (!mine()) return; let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; live = t.trim(); paint(); },
+        onResult: e => { if (!mine()) return; let t = ''; for (let i = 0; i < e.results.length; i++) t = seg(t, e.results[i][0].transcript); live = t.trim(); paint(); },
         /* the iPhone ends a listening session at a pause; pick it straight back up, unless it ended at once (then wait for a tap) */
         onEnd: () => { if (!mine()) return; end(); if (!el) return;
           if (want && Date.now() - began > 1500) { start(); if (h) return; }
@@ -73,10 +142,17 @@
     o = opts || {}; said = (o.initial || '').trim(); kept = said.length; live = ''; firstSess = sess + 1; finishing = null;
     el = document.createElement('div'); el.className = 'vc'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', o.title || 'Speak');
     el.innerHTML = `<div class="vc-top"><button class="vc-back" type="button" data-vc="back">Back</button></div>
-      <div class="vc-mid">${o.title ? `<small class="vc-title">${esc(o.title)}</small>` : ''}<div class="vc-words" aria-live="polite"></div></div>
+      <div class="vc-mid"><div class="vc-ask">${o.title ? `<small class="vc-title">${esc(o.title)}</small>` : ''}${o.prompt || o.fallback || o.ask ? `<h2 class="vc-q${o.prompt ? '' : ' vc-wait'}" aria-live="polite">${o.prompt ? esc(o.prompt) : '<i class="vc-shim" aria-hidden="true"></i>'}</h2>` : ''}
+        ${(o.starters || []).length ? `<div class="vc-st">${o.starters.slice(0, 3).map(t => `<button type="button" class="vc-chip" data-vc="st" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}</div>
+        <div class="vc-words" aria-live="polite"></div></div>
       <div class="vc-foot"><button class="vc-orb" type="button" data-vc="mic"><i class="vc-ring r2"></i><i class="vc-ring"></i><span class="vc-core">${MIC}</span></button>
         <p class="vc-hint"></p><button class="btn primary vc-done" type="button" data-vc="done">Done</button></div>`;
     document.body.appendChild(el);
+    if (!o.prompt && (o.ask || o.fallback)) {   // her short prompt, or the simple line if she’s slow (1.2s) or can’t
+      const me = el, q = el.querySelector('.vc-q'), show = t => { if (el !== me || !q.classList.contains('vc-wait')) return; q.classList.remove('vc-wait'); q.textContent = t; };
+      const tm = setTimeout(() => show(o.fallback || ''), o.ask ? 1200 : 0);
+      if (o.ask) Promise.resolve(o.ask()).then(t => { if (t) { clearTimeout(tm); show(t); } }, () => {});
+    }
     el.addEventListener('click', onClick);
     el.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
     document.addEventListener('keydown', onKey);
@@ -99,7 +175,10 @@
   function back() { const f = o.onBack; close(); track('voice_capture_back', {}); f && f(); }
   /* Done waits a moment for the last words the phone is still sending, then hands everything back */
   function done() {
-    if (!el || finishing) return; const f = o.onDone, fin = () => { if (!finishing) return; finishing = null; clearTimeout(t); commit(); const text = said.trim(); close(); track('voice_capture_done', { chars: text.length }); f && f(text); };
+    if (!el || finishing) return; const f = o.onDone, oo = o, init = (o.initial || '').trim(), fin = () => { if (!finishing) return; finishing = null; clearTimeout(t); commit(); const raw = said.trim(); close(); track('voice_capture_done', { chars: raw.length });
+      const head = init && raw.indexOf(init) === 0 ? init : '', fresh = raw.slice(head.length).trim(), neat = clean(fresh), text = head && neat ? join(head, neat) : head || neat;   // only the new words are tidied
+      f && f(text);
+      if (neat) setTimeout(() => { const fld = oo.field || [...document.querySelectorAll('textarea, input[type=text], input:not([type])')].find(x => x.value.indexOf(neat) >= 0); if (fld) polish(fld, head ? join(head, fresh) : fresh, neat, oo.context || { goal: oo.goal, question: oo.question }); }, 60); };
     let t; finishing = fin;
     if (!h) return fin();
     stop(); t = setTimeout(fin, 700);
@@ -108,6 +187,7 @@
     const b = e.target.closest('[data-vc]'); if (!b) return; const a = b.dataset.vc;
     if (a === 'back') return back();
     if (a === 'done') return done();
+    if (a === 'st') { const t = b.dataset.t.replace(/…$/, '').trim(); commit(); said = said.trim() ? join(said, t) : t; paint(); return; }   // their words begin with it; listening carries on
     if (a === 'mic') { if (el.dataset.s === 'on') return stop(); if (h) { want = true; began = 0; return state('on'); } return start(); }   // tapped again while the last session is still closing: carry straight on
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden && el && h) stop(); });
