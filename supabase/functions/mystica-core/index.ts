@@ -179,10 +179,13 @@ async function build(req: Request, body: any, out: (b: unknown, s?: number) => R
   if (body.mode === "tidy") {
     const text = clip(body.text, 3000);
     if (!text) return out({ text: "" });
+    /* v1.93.12: what they were answering, only to recognise mis-heard words (“my cell” → “myself”); never added to the text */
+    const cx = body.ctx && typeof body.ctx === "object" ? body.ctx : {}, ctxNote = clip(cx.goal, 200) || clip(cx.question, 300)
+      ? `(Context, only for recognising mis-heard words; do not include it in your reply. Their goal: “${clip(cx.goal, 200)}”. The question they answered: “${clip(cx.question, 300)}”.)\n\nText to tidy:\n` : "";
     try {
       const r = await new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") }).messages.create({ model: MODEL, max_tokens: 1200, thinking: { type: "disabled" },
         system: "You tidy up text someone dictated by voice. Fix grammar, punctuation, capitalization and obvious mis-hearings, and remove filler words like um, uh, like and you know when they are only filler. Keep their words, voice, meaning and first person exactly; never add, summarize, soften or explain. Reply with only the tidied text.",
-        messages: [{ role: "user", content: text }] });
+        messages: [{ role: "user", content: ctxNote + text }] });
       const t = r.content.filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("").trim();
       return out({ text: t || text });
     } catch (_) { return out({ text }); }

@@ -190,7 +190,7 @@ body{background:var(--bg);min-height:100dvh}
 .gs-b[data-s=one][aria-pressed=true]{color:var(--s1)}
 .gs-b[data-s=two][aria-pressed=true]{color:var(--s2)}
 .gs-th{position:absolute;z-index:0;bottom:9px;left:0;width:calc(50% - 11px);height:2px;border-radius:2px;background:var(--s1);
-  transition:transform .26s cubic-bezier(.3,1.1,.45,1),background-color .26s}
+  transition:transform .24s cubic-bezier(.25,.8,.3,1),background-color .24s}
 .gt-sides[data-s=two] .gs-th{transform:translateX(calc(100% + 22px));background:var(--s2)}
 /* a side’s words: the same serif as the goal, a little smaller; Who I was and Aramuk read softer */
 .gt-side{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px}
@@ -366,3 +366,26 @@ html.boot-in #lakecap{animation-name:bootFade}
 .tt-ta.nudge{border-bottom-color:#ff8fc0;animation:mmNudge .35s}
 .tt-btns{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
 .tt-btns .btn{min-height:44px;padding:0 20px}
+
+/* v1.93.12: the side’s colour crosses over on the switch words too */
+.gs-b{transition:color .24s,opacity .24s}
+@media (prefers-reduced-motion:reduce){.gs-th{transition:transform .12s linear,background-color .12s}}
+/* v1.93.12: while the card’s height tweens (a tab or a side), the action row holds to the card’s bottom and the words above it are
+   clipped to the room left, so nothing jumps: the row rides the height, the words cross over in place */
+#lakecap .lk-tabs{--ft-gap:20px}
+#lakecap .lk-tabs:has(.gt-side .clamped){--ft-gap:30px}
+@media (max-height:620px){#lakecap .lk-tabs{--ft-gap:12px}#lakecap .lk-tabs:has(.gt-side .clamped){--ft-gap:24px}}
+#lakecap .hl.v2.lk-card.lk-tabs.tw:not([data-tab=goal]){padding-bottom:calc(8px + 44px + var(--ft-gap))}
+#lakecap .lk-tabs.tw:not([data-tab=goal]) .lk-foot{position:absolute;left:10px;right:12px;bottom:8px;margin:0}
+#lakecap .lk-tabs.tw:not([data-tab=goal]) .gt-body{overflow:hidden;min-height:0;flex:0 1 auto}
+#lakecap .lk-tabs.tw .gt-ban{flex-shrink:0}
+/* v1.93.12: the toast can be read, held and closed: the words, then a × with a 44px tap area */
+#toast{display:flex;align-items:center;gap:2px;width:max-content;max-width:min(90vw,440px);padding:4px 4px 4px 18px;min-height:44px;text-align:left;cursor:pointer;white-space:normal}
+#toast[hidden]{display:none}
+#toast .tt-m{flex:1;padding:7px 0;text-wrap:pretty}
+#toast .tt-x{flex:none;width:44px;height:44px;margin:-4px -4px -4px 0;border:0;background:none;color:rgba(238,241,247,.7);font:300 22px/1 var(--sans,system-ui);border-radius:99px}
+.locked #toast{white-space:normal}
+/* the save sheet after Kūm: the line under her words */
+.kum-say p small{display:block;margin-top:4px;font-size:14px;opacity:.72;text-wrap:pretty}
+/* v1.93.12: “Start fresh in this slot”, quiet, at the foot of a goal’s Edit sheet */
+.g-fresh{display:block;margin:14px auto 2px;min-height:44px;padding:0 14px;border:0;background:none;color:rgba(238,241,247,.62);font:500 14px/1 var(--sans);text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(238,241,247,.28)}
