@@ -3330,13 +3330,12 @@ function kumOpen() {
   if (kumEl) return;
   const el = kumEl = document.createElement('div'); el.className = 'mm-moment drawer kum-pres'; el._from = document.activeElement;
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Kūm with Mystica');
-  el.innerHTML = `<div class="kp-top"><i class="mc-grip" aria-hidden="true"></i><button class="kp-x" type="button" data-kp="close">Close</button></div>
+  el.innerHTML = `<div class="kp-top" aria-hidden="true"><i class="mc-grip"></i></div>
     <iframe src="${esc(kumUrl())}" allow="autoplay; microphone" title="Kūm"></iframe>`;
   document.body.appendChild(el);
   const html = document.documentElement; html.classList.add('kum-open'); html.classList.remove('kum-closing');
   const fit = () => { const h = vv ? vv.height : innerHeight, d = Math.round(Math.min(56, h * .07)); el.style.top = ((vv ? vv.offsetTop : 0) + d) + 'px'; el.style.height = (h - d) + 'px'; };
   fit(); el._fit = fit; vv && vv.addEventListener('resize', fit);
-  el.addEventListener('click', e => { if (e.target.closest('[data-kp=close]')) kumClose(); });
   /* pull it down by its top to put it away; let go early and it settles back */
   let y0 = null, dy = 0; const top = el.querySelector('.kp-top');
   top.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
