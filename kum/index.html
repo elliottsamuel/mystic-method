@@ -1199,7 +1199,7 @@ html.mg-typing .mg{overflow:hidden}
       <p class="kt" id="kTitle">What is K<span class="mu">u</span>m?</p>
       <ol class="kdots" aria-hidden="true"><li class="in">1</li><li class="in">2</li><li class="in">3</li><li>4</li><li>5</li></ol>
       <p><b>K<span class="mu">u</span>m is the first 3 steps of Kumara,</b> a simple 5-step process for attracting more of what you want into your life.</p>
-      <p class="kver" id="kver">Kūm in the app v0.4.1</p>   <!-- v1.N: raise N by one with every update pushed -->
+      <p class="kver" id="kver">Kūm in the app v0.5</p>   <!-- v1.N: raise N by one with every update pushed -->
       <div class="kmini" data-mini-course>
         <button class="kmtog" type="button" id="kmTog" aria-expanded="false" aria-controls="kmBody">What do you want in 2027? <i aria-hidden="true"></i></button>
         <div class="kmbody" id="kmBody" inert><div class="kmin">
@@ -1431,6 +1431,19 @@ html.mg-typing .mg{overflow:hidden}
 <div class="kum-leave" id="kumLeave" role="dialog" aria-modal="true" aria-labelledby="klSay" hidden><div class="kl-card">
   <div class="kl-head"><img class="mg-face" src="../img/mystica-icon-288.webp" alt="Mystica" width="288" height="288"><p class="mg-bub" id="klSay">Leave Kūm? <span class="mg-aside">Your words so far are saved for next time.</span></p></div>
   <div class="kl-row"><button class="kl-out" type="button" id="klOut">Leave</button><button class="kl-go" type="button" id="klGo">Keep going</button></div></div></div>
+<script>
+/* the mic and the speaker: on an iPhone, listening switches the sound to “play and record”, which sends it to the earpiece like a phone call,
+   and it stays there while any listener is still open. Every listener is kept track of here, so Kūm can close them all the moment
+   “Or talk it through” ends, and put the sound back to “playback” (the speaker) */
+(function () {
+  const mics = window.__kumMics = new Set();
+  ['SpeechRecognition', 'webkitSpeechRecognition'].forEach(n => { const R = window[n]; if (!R || R.__kum) return;
+    const W = function () { const r = new R(); mics.add(r); if (r.addEventListener) { r.addEventListener('end', () => mics.delete(r)); r.addEventListener('error', () => mics.delete(r)); } return r; };
+    W.prototype = R.prototype; W.__kum = true; try { window[n] = W; } catch (e) {} });
+  window.__kumMicsOff = () => { mics.forEach(r => { try { r.abort(); } catch (e) {} }); mics.clear(); };
+  window.__kumSession = type => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} };
+})();
+</script>
 <script src="../voice.js?v=2"></script>
 <script>
 /* Keep the player pinned to the top. A reload used to put the page back where it was scrolled
@@ -1890,6 +1903,7 @@ html.mg-typing .mg{overflow:hidden}
     if (atSongs && !song && on && (!full || full.paused)) return pickSong('upbeat');   // play before choosing: start with the first song
     if (atSongs && song) { if (on) song.play().catch(() => {}); else song.pause(); playing = on; uiPlaying(on); return; }
     if (atSongs && full && (full.ended || t >= TOTAL - .2)) return;
+    if (on) try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') { navigator.audioSession.type = 'playback'; wasAway = true; } } catch (e) {}   /* music, on the speaker (never the earpiece the mic leaves it on) */
     if (on && ctx && (ctx.state !== 'running' || wasAway)) { wasAway = false; ctx.suspend().catch(() => {}); }   // back from another app: a full stop and start unsticks a phone's sound engine
     if (on && ctx) ctx.resume();   // wake the sound path in the same tap, before the recording starts
     const masked = on && ROUTE && masterG && !duck && full && !atSongs && full.currentTime > 0;   // resuming on a phone: start silent, then fade in, so the sliver it replays from before the pause isn’t heard
@@ -1944,7 +1958,15 @@ html.mg-typing .mg{overflow:hidden}
      from her last tap. These hooks let her reach the player. */
   $('play').addEventListener('click', () => setPlaying(!playing));
   let GATE = null;
-  window.__kum = { setPlaying, ensureAudio, seedWant: x => seedWant(x), gate: (at, cb) => { GATE = at == null ? null : { at, cb }; }, startOf: i => startOf(i), jumpTo: i => jump(i), get t() { return t; }, get step() { return step; }, get ctx() { return ctx; }, get bus() { return bus; }, get playing() { return playing; }, get atSongs() { return atSongs; } };
+  /* for checking the sound on a real phone (type __kumAudio() in the console, or ?sync): the whole path, from the recording to the speaker */
+  window.__kumAudio = () => ({ route: ROUTE ? 'web audio' : 'direct', ctx: ctx ? ctx.state : 'none', master: masterG ? +masterG.gain.value.toFixed(2) : null,
+    music: bus.music ? +bus.music.gain.value.toFixed(2) : null, voice: bus.voice ? +bus.voice.gain.value.toFixed(2) : null, duck, holds: [...holds],
+    full: full ? { paused: full.paused, t: +full.currentTime.toFixed(2), muted: full.muted, vol: full.volume, ready: full.readyState, routed: !!full.__routed, seekTo: full.seekable.length ? +full.seekable.end(0).toFixed(0) : 0, mem: blobbed } : null,
+    voiceEl: voiceEl ? { paused: voiceEl.paused, t: +voiceEl.currentTime.toFixed(2), muted: voiceEl.muted } : null, playing, step, gate: GATE ? +GATE.at.toFixed(1) : null,
+    session: navigator.audioSession ? navigator.audioSession.type : 'n/a', mics: (window.__kumMics || new Set()).size });
+  /* after the mic: wake the sound path afresh (a stop and start puts an iPhone back on the speaker); the next tap does it again if this one can’t */
+  const reroute = () => { wasAway = true; if (ctx && ctx.state === 'running') ctx.suspend().then(() => ctx.resume()).then(() => { wasAway = false; }).catch(() => {}); };
+  window.__kum = { setPlaying, reroute, ensureAudio, seedWant: x => seedWant(x), gate: (at, cb) => { GATE = at == null ? null : { at, cb }; }, startOf: i => startOf(i), jumpTo: i => jump(i), get t() { return t; }, get step() { return step; }, get ctx() { return ctx; }, get bus() { return bus; }, get playing() { return playing; }, get atSongs() { return atSongs; } };
   /* “Give feedback” stays on this page: the three buttons become the three answers, and an answer opens the note */
   const onList = () => { try { return localStorage.getItem('mm-mini-course') === '1' || localStorage.getItem('mm-breathe') === '1'; } catch (e) { return false; } };
   let wrapped = false;   // they've given feedback or skipped it
@@ -2688,13 +2710,22 @@ html.mg-typing .mg{overflow:hidden}
   if (APP && APP.fresh) { Object.assign(S, { goal: APP.goal, headline: APP.goal, idea: '', circle: APP.circle || 0, river: APP.river, was: APP.was, lake: APP.lake, aramuk: APP.aramuk, next: APP.next,
       feels: [], afeels: [], lakeAuto: !APP.lake, aAuto: !APP.aramuk, nextSeen: false }); delete APP.fresh; keep();
     try { sessionStorage.setItem('mm-kum-app', JSON.stringify(APP)); } catch (e) {} }
-  /* × and Leave keep their words on this device for next time; opening Kūm again for the same goal (or slot) offers to pick up */
-  const PKEY = 'mm-kum-saved';
-  const pkey = () => APP && APP.current != null ? 'g:' + APP.current : APP && APP.circle ? 'c:' + APP.circle + ':' + (APP.rank || '') : 'new';
-  let SAVED = (() => { try { const x = JSON.parse(localStorage.getItem(PKEY) || 'null'); return x && x.key === pkey() && x.S && x.S.goal && Date.now() - x.at < 14 * 864e5 ? x : null; } catch (e) { return null; } })();
-  const unsave = () => { SAVED = null; try { localStorage.removeItem(PKEY); } catch (e) {} };
+    /* every opening is a fresh session (Mystic): no “pick up where you left off”; an older saved one is cleared */
+  try { localStorage.removeItem('mm-kum-saved'); } catch (e) {}
   /* leaving without saving (Back on her first screen): nothing is kept, the app is as it was */
-  const leave = () => { try { sessionStorage.removeItem(SKEY); sessionStorage.removeItem('mm-kum-app'); } catch (e) {} location.href = '../'; };
+  /* inside the app, Kūm runs in a full-screen frame over it: the app gives parent.MMKum.done(handoff) and parent.MMKum.close().
+     Opened on its own, it goes back to the app at ../ as before */
+  const FRAMED = (() => { try { return window.parent !== window && !!window.parent.MMKum; } catch (e) { return false; } })();
+  let ownEntry = false, exiting = null;   /* the one history entry this page adds (for the phone’s Back); taken back before handing over, so the app’s own history stays as it was */
+  function exitKum(handoff) {
+    if (K && K.playing) K.setPlaying(false);
+    try { sessionStorage.removeItem(SKEY); sessionStorage.removeItem('mm-kum-app'); } catch (e) {}
+    if (!FRAMED) { location.href = '../'; return; }
+    const tell = () => { if (!exiting) return; exiting = null; try { handoff ? window.parent.MMKum.done(handoff) : window.parent.MMKum.close(); } catch (e) {} };
+    exiting = tell;
+    if (ownEntry) { ownEntry = false; history.back(); setTimeout(tell, 450); } else tell();
+  }
+  const leave = () => exitKum(null);
   const CIRCLE = { 1: 'Self', 2: 'Ohana', 3: 'Collective', 4: 'Afterglow', 5: 'Kumara' };
 
   /* ---------- her lines (DRAFTS for Mystic) ---------- */
@@ -2759,9 +2790,6 @@ html.mg-typing .mg{overflow:hidden}
     const c = S.circle || 1;
     /* a new goal for a known circle (and slot): one short line (draft for Mystic) */
     /* coming back to a Kūm they left: pick up, or start over (drafts for Mystic) */
-    if (k === 'intro' && SAVED) return `${face()}<div class="mg-says">
-        <p class="mg-bub tail">Welcome back. Want to <b>pick up where you left off?</b></p></div>
-      <div class="mg-foot"><button class="mg-back" type="button" data-a="back">Back</button><button class="mg-skip" type="button" data-a="over">Start over</button><button class="mg-next" type="button" data-a="pickup">Pick up</button></div>`;
     if (k === 'intro' && !HAS && APP && APP.circle) return `${face()}<div class="mg-says">
         <p class="mg-bub tail">Let’s find your <b>${APP.rank ? '#' + APP.rank + ' goal' : 'next goal'}</b> for ${CIRCLE[APP.circle]}.</p></div>
       ${foot('Begin')}`;
@@ -2843,8 +2871,6 @@ html.mg-typing .mg{overflow:hidden}
     if (a === 'back') return back();
     if (a === 'skip') return skip();
     if (a === 'replay') { track('mystica_replay', { step: +b.dataset.n }); return breathe(+b.dataset.n - 1); }
-    if (a === 'over') { unsave(); track('mystica_start_over'); return go('intro'); }
-    if (a === 'pickup') return pickup();
     if (a === 'talk') return talk();
     if (a === 'reword') { rewording = true; track('mystica_reword'); const h = $('mgEcho').textContent; stepEl.querySelector('#mgEcho').hidden = true; b.parentElement.hidden = true; $('mgReword').hidden = false; text().value = h; stepEl.querySelector('.mg-next').textContent = editing ? 'Save' : 'That’s it'; glow(); return; }
     if (b.dataset.idea != null) { const [, full, ci] = IDEAS[+b.dataset.idea]; stepEl.querySelectorAll('[data-idea]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
@@ -2912,8 +2938,10 @@ html.mg-typing .mg{overflow:hidden}
   function talk() {
     if (!window.VoiceCapture) return; const t = text(); if (!t) return; const k = cur;
     track('mystica_talk', { step: k });
-    VoiceCapture.open({ title: { goal: 'What you want', clarify: 'As if it’s already true', river: 'Who you are', was: 'Who you were', lake: 'How it feels', aramuk: 'What stands in the way', next: 'Your next step' }[k] || '', initial: t.value, placeholder: voiceAsk(k),
-      onDone: words => { if (cur !== k || !text()) return; text().value = words; via[k] = 'voice'; if (k === 'lake') S.lakeAuto = false; if (k === 'aramuk') S.aAuto = false; glow(); } });
+    window.__kumSession('play-and-record');
+    const after = () => { window.__kumMicsOff(); window.__kumSession('playback'); K && K.reroute(); };
+    VoiceCapture.open({ onBack: after, title: { goal: 'What you want', clarify: 'As if it’s already true', river: 'Who you are', was: 'Who you were', lake: 'How it feels', aramuk: 'What stands in the way', next: 'Your next step' }[k] || '', initial: t.value, placeholder: voiceAsk(k),
+      onDone: words => { after(); if (cur !== k || !text()) return; text().value = words; via[k] = 'voice'; if (k === 'lake') S.lakeAuto = false; if (k === 'aramuk') S.aAuto = false; glow(); } });
   }
 
   /* ---------- the keyboard: one mover, frame by frame (forms-on-phones rule 8, the #wantCard code adapted to her screen) ---------- */
@@ -2981,13 +3009,6 @@ html.mg-typing .mg{overflow:hidden}
     if (!force && K.t - K.startOf(k) > 3) { K.jumpTo(k); track('mystica_breath_replay', { step: k + 1 }); return; }
     K.gate(null); K.setPlaying(false); medK = -1; startPad(); track('mystica_breath_back', { step: k + 1 }); open(BEFORE[k]);
   }
-  /* picking up where they left off (the tap is the one phones need for the sound) */
-  function pickup() {
-    const x = SAVED; unsave(); if (!x) return go('intro'); Object.assign(S, x.S); keep(); track('mystica_pickup', { where: String(x.where).slice(0, 12) });
-    if (/^breath[0-2]$/.test(x.where)) return breathe(+x.where.slice(6));
-    if (x.where === 'card') { startPad(); return toCard(); }
-    startPad(); go(ORDER.includes(x.where) || x.where === 'next' ? x.where : 'clarify');
-  }
 
   /* ---------- the close: the three on one card, and the way to keep them ---------- */
   /* Goal is one state. River and Lake each have two sides (b: where they’re going, a: where they’ve been or what’s in the way),
@@ -3046,10 +3067,10 @@ html.mg-typing .mg{overflow:hidden}
   const cut = x => String(x || '').slice(0, 240);
   $('mcKeep').addEventListener('click', e => { e.preventDefault(); track('kum_save_to_goal', { circle: S.circle, with_goal: HAS, has_was: !!S.was, has_aramuk: !!S.aramuk, has_next: !!S.next });
     if (K && K.playing) K.setPlaying(false);
-    try { sessionStorage.setItem('mm-kum-handoff', JSON.stringify({ v: 2, src: 'kum-app', current: APP ? APP.current : null, rank: APP && APP.rank ? APP.rank : null, circle: S.circle || 1, goal: cut(S.headline || S.goal),
-      river: cut(S.river), was: cut(S.was), lake: cut(S.lake), aramuk: cut(S.aramuk), next: cut(S.next), at: new Date().toISOString() }));
-      sessionStorage.removeItem(SKEY); sessionStorage.removeItem('mm-kum-app'); } catch (x) {}
-    location.href = '../'; });
+    const h = { v: 2, src: 'kum-app', current: APP ? APP.current : null, rank: APP && APP.rank ? APP.rank : null, circle: S.circle || 1, goal: cut(S.headline || S.goal),
+      river: cut(S.river), was: cut(S.was), lake: cut(S.lake), aramuk: cut(S.aramuk), next: cut(S.next), at: new Date().toISOString() };
+    try { sessionStorage.setItem('mm-kum-handoff', JSON.stringify(h)); } catch (x) {}
+    exitKum(h); });
 
   /* ---------- always in control: × to leave (it asks first), the phone’s Back as Back, the player’s back and skip in her flow ---------- */
   let wasPlaying = false;
@@ -3058,30 +3079,31 @@ html.mg-typing .mg{overflow:hidden}
   function keepGoing() { $('kumLeave').hidden = true; if (wasPlaying && K) K.setPlaying(true); track('kum_leave_stay'); }
   function doLeave() {
     const where = medK >= 0 ? 'breath' + medK : cur || ($('mc').classList.contains('open') || S.nextSeen ? 'card' : 'intro');
-    if (S.goal) try { localStorage.setItem(PKEY, JSON.stringify({ key: pkey(), at: Date.now(), where, S })); } catch (e) {}
-    track('kum_leave', { where: where.slice(0, 12) }); if (K && K.playing) K.setPlaying(false);
-    try { sessionStorage.removeItem(SKEY); sessionStorage.removeItem('mm-kum-app'); } catch (e) {} location.href = '../';
+    track('kum_leave', { where: where.slice(0, 12) }); exitKum(null);
   }
-  $('kumX').addEventListener('click', e => { e.stopPropagation(); askLeave(); });
+  /* × leaves at once (Mystic: no asking) */
+  $('kumX').addEventListener('click', e => { e.stopPropagation(); doLeave(); });
   $('klGo').addEventListener('click', e => { e.stopPropagation(); keepGoing(); });
   $('klOut').addEventListener('click', e => { e.stopPropagation(); doLeave(); });
   $('kumLeave').addEventListener('click', e => { e.stopPropagation(); if (e.target === $('kumLeave')) keepGoing(); });
   /* the phone’s Back (and the iPhone’s back swipe) is Back: one history entry absorbs it each time, so it never drops them out mid-breath */
   addEventListener('popstate', () => {
+    if (exiting) return exiting();
+    ownEntry = false;
     if (leaveOpen()) keepGoing();
     else if ($('mc').classList.contains('open')) { /* the card has its own Back */ }
     else if (medK >= 0) backFromBreath(true);
     else if (cur === 'intro') return leave();
     else if (cur) back();
-    history.pushState({ kum: 1 }, '');
+    if (!exiting) { history.pushState({ kum: 1 }, ''); ownEntry = true; }
   });
   /* the player’s ◀◀ and ▶▶ in her flow: back to her question (or the step again), and on to her next question */
   $('prev').addEventListener('click', e => { if (medK < 0) return; e.stopImmediatePropagation(); backFromBreath(false); }, true);
   $('next').addEventListener('click', e => { if (medK < 0 || medK > 1) return; e.stopImmediatePropagation(); const k = medK; K.gate(null); K.setPlaying(false); atGate(k); }, true);
 
   /* ---------- go ---------- */
-  open('intro'); history.pushState({ kum: 1 }, '');
-  window.__mg = { S, APP, HAS, get medK() { return medK; }, go: k => go(k), open, presentTense, showCard };
+  open('intro'); history.pushState({ kum: 1 }, ''); ownEntry = true;
+  window.__mg = { S, APP, HAS, FRAMED, get medK() { return medK; }, go: k => go(k), open, presentTense, showCard };
 })();
 </script>
 </body>
