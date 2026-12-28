@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.93.12';
+const VERSION = 'v1.93.13';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -319,6 +319,7 @@ const MAG_ROT = [30, 60, 90, 120, 150];
 const TABS = [['lake', 'Lake'], ['river', 'River'], ['today', 'Today'], ['drops', 'Drops'], ['ripples', 'Trees']];
 function render() {
   document.documentElement.classList.toggle('on-lake', S.tab === 'lake' && !S.detail);
+  clearTimeout(render.vp); render.vp = setTimeout(() => vpPrefetch(app), 700);   // v1.93.13: a page’s own voice fields, if it has any
   if (document.querySelector('body > .gp-menu')) gpClose();   // the #1 ⌄ list lives in the body now: it goes with the screen it was opened on
   const y = window.scrollY, same = render.last === viewKey();
   /* each page remembers where it was scrolled, so coming back (the Back button, or the phone’s back) lands in the same place (v1.93.3) */
@@ -1802,6 +1803,7 @@ function openSheet(html, save, opts = {}) {
   stopMic();
   card.innerHTML = `<button class="x" data-act="close" aria-label="Close">×</button>${html}`;
   card.classList.toggle('roomy', !!opts.roomy);
+  setTimeout(() => vpPrefetch(card), 350);   // v1.93.13: her voice prompts, ready before the mic is tapped
   [...card.children].forEach((n, i) => n.style.setProperty('--d', Math.min(i, 8) * 45 + 'ms'));
   const from = lastTap && document.contains(lastTap) && !card.contains(lastTap) ? lastTap.getBoundingClientRect() : null;
   if (from) {
@@ -1881,13 +1883,25 @@ function vpClean(t) { t = String(t || '').replace(/[“”"‘’']/g, m => (m =
   t = (t.match(/^[^.?!]*[.?!]?/) || [''])[0].trim(); const n = t.split(' ').filter(Boolean).length;
   if (/Mystica|^I(’m| am)? (not|can|cannot|can’t)|voice recorder|full question/i.test(t)) return '';   // she declined or talked about the task: use the simple line
   return n >= 3 && n <= 12 ? t : ''; }
+/* v1.93.13: one request per field and goal at a time (a prefetch and the screen share it); one that failed isn’t asked again this visit */
+const vpBusy = {}, vpFailed = new Set();
 function vpAsk(key, { label, question, goal, circle }) {
-  const MC = window.MysticaCore; if (!MC || !MC.ask) return null;
-  return MC.ask('assist', { task: 'talk', ctx: { screen: 'The full-screen voice capture for one field', item: { kind: 'goal', title: goal || '' }, known: [], admin: false },
+  const MC = window.MysticaCore; if (!MC || !MC.ask || vpFailed.has(key)) return null;
+  if (vpBusy[key]) return vpBusy[key];
+  return (vpBusy[key] = MC.ask('assist', { task: 'talk', ctx: { screen: 'The full-screen voice capture for one field', item: { kind: 'goal', title: goal || '' }, known: [], admin: false },
     messages: [{ role: 'user', text: `I’m about to speak my answer for “${label || 'my words'}”${circle ? ` (my ${circle} circle)` : ''}${goal ? `, about my goal “${goal}”` : ''}. The full question is: “${question}”. Ask me one simple, plain question to get me talking, at most 12 words, that weaves in a few words of my goal (shortened, in your words: you, your) and this field’s angle. For example, for “My wife trusts me” and Who I am: How do you show up for her, now she trusts you? Reply with only that question, no quotation marks.` }] })
     .then(j => { const t = vpClean(MC.curly ? MC.curly(j && j.say) : j && j.say); if (t) { const c = vpCache(); c[key] = t; try { sessionStorage.setItem(VP_KEY, JSON.stringify(c)); } catch (e) {} } return t; })
-    .catch(() => '');
+    .catch(() => '').then(t => { delete vpBusy[key]; if (!t) vpFailed.add(key); return t; }));
 }
+/* v1.93.13: ask Mystica ahead, so her prompt is ready the first time the voice screen opens: when a sheet or page with voice
+   fields appears (the first few), and when a field is first touched */
+function vpPrefetch(root, max = 4) {
+  if (!root || !window.MysticaCore) return;
+  [...root.querySelectorAll('.field .mic')].slice(0, max).forEach(btn => { const box = btn.closest('.fbox'), f = btn.closest('.field'), ta = box && box.querySelector('textarea,input');
+    if (!ta || !f || f._vp) return; f._vp = 1; const a = voiceAsk(f, ta); if (a.ask) a.ask(); });
+}
+document.addEventListener('focusin', e => { const f = e.target.closest && e.target.closest('.field'); if (f && f.querySelector('.mic')) vpPrefetch(f, 1); });
+document.addEventListener('pointerdown', e => { const f = e.target.closest && e.target.closest('.field'); if (f && f.querySelector('.mic')) vpPrefetch(f, 1); }, { passive: true });
 /* the goal, turned to “you” and kept short, for the simple lines: “My wife trusts me” → “your wife trusts you”;
    “1,000 paying customers in 2026” → “you have 1,000 paying customers in 2026”. Too long: no fragment */
 function goalBit(goal) {
