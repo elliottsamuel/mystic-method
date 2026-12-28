@@ -1260,10 +1260,6 @@ body{background:var(--bg)}
 .look-pink .qp-foot .btn.primary{background:#fff;color:#e0458f}
 .look-pink .qp-ver,.look-dark .qp-ver{opacity:.5}
 
-/* the Lake: new self or old self */
-.selftog{display:inline-flex;gap:2px;padding:3px;margin:0 0 10px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14)}
-.selftog button{border:0;background:none;color:rgba(238,241,247,.7);font:500 12.5px/1 var(--sans);letter-spacing:.04em;padding:8px 14px;border-radius:99px;cursor:pointer;transition:background .3s,color .3s}
-.selftog button.on{background:#e0458f;color:#fff}
 .state.was{color:rgba(238,241,247,.62)}
 .nudge{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);color:#eef1f7;text-align:left;font:400 14.5px/1.35 var(--sans);cursor:pointer}
 .nudge i{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;background:color-mix(in srgb,var(--c) 30%,transparent);border:1.5px solid var(--c)}
@@ -1581,15 +1577,6 @@ button.brand:active{transform:scale(.96)}
 #lakecap .state{text-shadow:0 2px 20px rgba(6,10,22,.7),0 0 2px rgba(6,10,22,.5);perspective:500px}
 #lakecap .state .w{display:inline-block;transform-origin:50% 100%}
 .state.was{color:rgba(238,241,247,.72);font-style:italic}
-.selftog{position:relative;display:inline-grid!important;grid-template-columns:1fr 1fr;gap:0!important;margin:16px 0 0!important;padding:4px!important;background:rgba(10,16,30,.45)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.selftog button{position:relative;z-index:1;padding:9px 16px!important;white-space:nowrap;transition:color .4s!important}
-.selftog button.on{background:none!important;color:#fff!important}
-.st-th{position:absolute;z-index:0;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:99px;background:var(--pink,#e0458f);box-shadow:0 4px 18px -4px rgba(224,69,143,.8);transition:transform .55s cubic-bezier(.3,1.35,.5,1),background .5s}
-.selftog[data-v=old] .st-th{transform:translateX(100%);background:color-mix(in srgb,var(--pink,#e0458f) 55%,#3a3550)}
-/* looking back at who they’ve been, the lake’s light dims a little */
-#hero>svg{transition:filter .8s}
-html.self-was #hero>svg{filter:saturate(.55) brightness(.8)}
-#lakecap .selftog{display:grid!important;width:max-content;margin:0 auto 16px!important}
 #lakecap .cap-k{margin-bottom:12px!important}
 #hdr button.brand{color:#2f2c2a;background:none;padding:0}#hdr button.brand b{color:#e0458f}
 /* the logo window’s story row: the story card’s shading layer must stay inside the row, never over the window */
@@ -1619,8 +1606,6 @@ html.self-was #hero>svg{filter:saturate(.55) brightness(.8)}
 }
 .cf-known b{color:var(--cc);font-weight:500}
 /* who I’ve been is gold, as it is everywhere else in the app; who I’m becoming stays pink */
-.selftog[data-v=old] .st-th{background:linear-gradient(135deg,#ffd27a,#e0a84a)!important;box-shadow:0 4px 18px -4px rgba(255,190,90,.7)!important}
-.selftog[data-v=old] button.on{color:#2a1d08!important}
 .state.was{color:rgba(255,226,170,.86)}
 /* the circle journey: the why answers stack up as the picture widens; the reveal reads as one picture */
 .cf-echo{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}

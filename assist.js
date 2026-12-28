@@ -96,7 +96,7 @@ function ctxOf(x) {
       opts: x.empty ? [CHIP('Find the words', 'words'), TALK, ELSE] : [CHIP('Reword who I was', 'words'), CHIP('See how far I’ve come', 'talk'), RE] };
     if (x.view === 'goal') { const g = A.byId(x.id) || A.topGoal(x.pos); x.goal = g ? g.id : '';
       return { x, ci, key: 'as-lg-' + x.pos, label: A.cname(x.pos), prompt: 'Let’s look at this circle together. Is this still the goal that matters most, or is something else asking to come first?',
-        opts: [RE, CHIP('Reword this one', 'words'), TALK] }; }
+        opts: [CHIP('Take me through Kūm', 'kum'), RE, TALK] }; }   // v1.93.7: Kūm first (a draft for Mystic)
     return { x, ci, key: 'as-l-' + x.pos, label: A.cname(x.pos), prompt: x.empty ? 'Who are you becoming here? Want to find the words together?' : 'Let’s look at this circle together. Do these words still feel like you?',
       opts: x.empty ? [CHIP('Find the words', 'words'), TALK, RE] : [CHIP('Reword this', 'words'), RE, TALK] }; }
   if (x.kind === 'drop') { const d = S.drops.find(y => y.id === x.id); if (!d) return null;
@@ -162,6 +162,7 @@ async function act(a) {
   if (a === 'close') { setTimeout(() => MC.close(), 300); return reply('Okay. I’m here when you need me.'); }
   if (a === 'rethink') { const pos = T.x.pos; track('assist_rethink', { pos }); setTimeout(() => { MC.close(); setTimeout(() => A.goalsFlow(pos), 350); }, 500);
     return reply('Let’s look at all of them, one step at a time.'); }
+  if (a === 'kum') { const pos = T.x.pos, id = T.x.goal; setTimeout(() => A.kumGo(id, pos), 450); return reply('Let’s go to the water.'); }   // v1.93.7 (a draft for Mystic)
   if (a === 'method') { track('assist_method', {}); return askStop(0, 'One step at a time'); }
   if (a === 'keep') return askStop(r.i + 1, 'Kept');
   if (a === 'change') { const s = stops()[r.i]; r.sub = 'ask'; return reply(s.again, { opts: s.dates ? DATES : s.opts }); }

@@ -63,3 +63,6 @@ html.mya-focal #hdr .tk-hdr{display:none}
 #hdr .you .beta{position:relative;height:auto;padding:4px 6px 3px 7px;border-radius:6px;background:none;box-shadow:none;border:1px solid rgba(42,29,20,.22);
   color:rgba(42,29,20,.6);font:500 10px/1 var(--sans);letter-spacing:.16em}
 #hdr .you .beta::after{content:"";position:absolute;inset:-14px -8px}
+/* v1.93.7: “Take me through Kūm”, the first answer in her Update on the lake’s card: pink, because it’s the main way in
+   (no second face: she’s already there in the drawer, patterns/mystica-icon.md) */
+.mm-opts .qchip[data-a="kum"]{background:#e0458f;border-color:#e0458f;color:#fff;box-shadow:0 6px 18px -8px rgba(237,36,142,.9)}

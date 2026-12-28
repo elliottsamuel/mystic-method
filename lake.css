@@ -104,8 +104,7 @@ body{background:var(--bg);min-height:100dvh}
 #app #hero .rings{position:absolute;left:0;right:0;bottom:calc(var(--lk-peek) + 6px);margin:0;padding-top:0}
 .lk-ref{position:absolute;left:0;top:0;width:0;height:var(--lk-ref);visibility:hidden;pointer-events:none}
 #lakecap .cap-k{margin-bottom:8px!important}
-#lakecap .selftog{margin:0 auto 10px!important}
-@media (max-height:620px){#lakecap .gt-b{height:28px}#lakecap .selftog{margin-bottom:6px!important}#lakecap .selftog button{padding-top:8px!important;padding-bottom:8px!important}}
+@media (max-height:620px){#lakecap .gt-b{height:28px}}
 /* the painting ends softly where the sheet begins, instead of being cut */
 #app #hero.hero::after{inset:0;z-index:1;background:linear-gradient(180deg,rgba(12,20,36,.55),rgba(12,20,36,0) 30%,rgba(12,20,36,0) calc(100% - var(--lk-peek) - 84px),
   rgba(8,13,27,.5) calc(100% - var(--lk-peek) - 16px),rgba(8,13,27,.86) calc(100% - var(--lk-peek) + 24px))}
@@ -147,8 +146,6 @@ body{background:var(--bg);min-height:100dvh}
 .lk-tabs[data-tab=lake] .gt-th{transform:translateX(200%);background:#e8c05c;box-shadow:0 4px 14px -5px rgba(232,192,92,.9)}
 .gt-body{flex:1 1 auto;min-height:0}
 #lakecap .lk-tabs small.g1-k{display:block;height:auto;min-height:0;padding:0;margin:0 0 8px;line-height:12px}
-.lk-tabs[data-tab=river] small.g1-k{color:#a9e3ef}
-.lk-tabs[data-tab=lake] small.g1-k{color:#f5dc9c}
 #lakecap .lk-tabs .hl-t{font-size:21px;line-height:1.22;max-height:3.66em}
 @media (max-height:700px){#lakecap .lk-tabs .hl-t{font-size:20px}}
 @media (max-height:620px){#lakecap .lk-tabs .hl-t{max-height:2.44em}#lakecap .lk-tabs .hl-t.long,#lakecap .lk-tabs .hl-t.longer{max-height:2.5em}}
@@ -158,21 +155,63 @@ body{background:var(--bg);min-height:100dvh}
 #lakecap .lk-tabs .lk-more{position:absolute;right:14px;bottom:20px;margin:0}
 @media (prefers-reduced-motion:reduce){.gt-th,.gt-b{transition:none}}
 
+/* ---------- v1.93.7: Goal stays compact (one state); River and Lake open the card taller, each with a line that introduces it
+   and two sides in a small switch. The painting doesn’t move (its zoom comes from .lk-ref), and the open card stops short of the
+   rings: its height is the room between the circle’s name and the rings, up to 318px ---------- */
+:root{--capk-h:34px;--lk-card-x:min(318px,calc(100svh - var(--cap-top) - var(--capk-h) - var(--rings-h) - var(--lk-peek) - 24px))}
+@media (max-height:620px){:root{--capk-h:0px}}
+@media (min-width:700px){:root{--lk-card-x:318px}}
+#lakecap .hl.v2.lk-card.lk-tabs{overflow:hidden;transition:height .28s cubic-bezier(.3,.9,.35,1)}
+#lakecap .hl.v2.lk-card.lk-tabs:not([data-tab=goal]){height:max(var(--lk-card-h),var(--lk-card-x))}
+#lakecap .hl.v2.lk-card.lk-tabs:not([data-tab=goal]):has(.hl-t.full){height:auto;min-height:max(var(--lk-card-h),var(--lk-card-x))}
+.gt-body{display:flex;flex-direction:column}
+.gt-intro{flex:none;margin:0 0 10px;font:400 14px/1.38 var(--sans);color:rgba(238,241,247,.74);text-wrap:pretty;padding-right:6px}
+@media (max-height:620px){.gt-intro{font-size:13px;margin-bottom:8px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}}
+.gt-row{flex:none;display:flex;align-items:center;gap:12px;margin:-6px 0 2px;min-width:0}
+/* the two sides: a quiet, different element from the tabs above (Mystic, v1.93.7): small letter-spaced words on one line,
+   “WHO I AM · WHO I WAS”, the side showing in its own colour with a thin line beneath that slides across; the other at 55% */
+.gt-sides{--s1:#8fdcea;--s2:#bdb6f0;position:relative;display:inline-grid;grid-template-columns:1fr 1fr;column-gap:22px;flex:none}
+.lk-tabs[data-tab=lake] .gt-sides{--s1:#f3d27e;--s2:#b3aef0}
+.gt-sides::before{content:"·";position:absolute;left:50%;top:50%;transform:translate(-50%,-55%);color:rgba(238,241,247,.4);font:500 13px/1 var(--sans)}
+.gs-b{position:relative;z-index:1;height:44px;padding:0;border:0;background:none;color:rgba(238,241,247,.92);opacity:.55;
+  font:500 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;cursor:pointer;transition:color .24s,opacity .24s}
+.gs-b[aria-pressed=true]{opacity:1}
+.gs-b[data-s=one][aria-pressed=true]{color:var(--s1)}
+.gs-b[data-s=two][aria-pressed=true]{color:var(--s2)}
+.gs-th{position:absolute;z-index:0;bottom:9px;left:0;width:calc(50% - 11px);height:2px;border-radius:2px;background:var(--s1);
+  transition:transform .26s cubic-bezier(.3,1.1,.45,1),background-color .26s}
+.gt-sides[data-s=two] .gs-th{transform:translateX(calc(100% + 22px));background:var(--s2)}
+/* a side’s words: the same serif as the goal, a little smaller; Who I was and Aramuk read softer */
+.gt-side{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px}
+#lakecap .lk-tabs .gt-side .hl-t{font-size:20px}
+#lakecap .lk-tabs[data-tab=river][data-side=two] .gt-side .hl-t:not(.ask){color:#dedaf7}
+#lakecap .lk-tabs[data-tab=lake][data-side=two] .gt-side .hl-t:not(.ask){color:#d9d6fb}
+#lakecap .lk-tabs .gt-side .hl-t.ask{font-size:18px!important}
+.gt-was5{display:block;width:100%;padding:0;border:0;background:none;text-align:left;color:inherit;cursor:pointer}
+#lakecap .lk-tabs .gt-was5 .was5-lead{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-height:none;margin:0 0 6px;font-size:18px!important}
+#lakecap .lk-tabs .gt-was5 .was5{max-height:4.1em;overflow:hidden;padding:2px 0 0 6px;margin-left:-6px;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;gap:4px}
+#lakecap .lk-tabs .gt-was5 .was5 li{font-size:16px;text-shadow:none}
+@media (prefers-reduced-motion:reduce){#lakecap .hl.v2.lk-card.lk-tabs,.gs-th,.gs-b{transition:none}}
+
 /* Who I was in five lines: the italic first letters keep their room, the lines fit the card (two of the lead, three of the five) */
 #lakecap .lk-was5 .was5{padding:3px 0 0 6px;margin-left:-6px}
 #lakecap .lk-was5 .was5-lead{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding-left:4px;margin-left:-4px;line-height:1.24}
 #lakecap .lk-was5 .was5-lead.full{display:block}
 
-/* a goal’s own page: its River and Lake, under where it’s going */
-.rl-tiles{display:grid;gap:10px;margin:12px 0 0}
-.rl-tile{position:relative;display:block;width:100%;padding:13px 46px 14px 16px;border-radius:18px;text-align:left;background:rgba(10,16,30,.45);border:1px solid rgba(255,255,255,.12)}
+/* a goal’s own page: its River and Lake, under where it’s going (v1.93.7: each side its own tile) */
+.rl-tiles{display:grid;gap:8px;margin:14px 0 0}
+.rl-h{margin:8px 0 0;font:500 11px/1.2 var(--sans);letter-spacing:.18em;text-transform:uppercase}
+.rl-h.river{color:#a9e3ef}.rl-h.lake{color:#f5dc9c}
+.rl-tile{position:relative;display:block;width:100%;padding:12px 46px 13px 16px;border-radius:18px;text-align:left;background:rgba(10,16,30,.45);border:1px solid rgba(255,255,255,.12)}
 .rl-tile.river{border-color:rgba(76,179,200,.45)}
+.rl-tile.was{border-color:rgba(189,182,240,.4)}
 .rl-tile.lake{border-color:rgba(232,192,92,.45)}
-.rl-tile small{display:block;margin:0 0 6px;font:500 11px/1.2 var(--sans);letter-spacing:.16em;text-transform:uppercase}
-.rl-tile.river small{color:#a9e3ef}.rl-tile.lake small{color:#f5dc9c}
+.rl-tile.aramuk{border-color:rgba(140,134,230,.42)}
+.rl-tile small{display:block;margin:0 0 6px;font:500 11px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase}
+.rl-tile.river small{color:#a9e3ef}.rl-tile.was small{color:#cdc8f6}.rl-tile.lake small{color:#f5dc9c}.rl-tile.aramuk small{color:#c4c0f6}
 .rl-tile p{margin:0;font:italic 400 18px/1.3 var(--serif);color:var(--ink);text-wrap:pretty}
 .rl-tile p.empty{color:rgba(238,241,247,.55)}
-.rl-tile svg{position:absolute;top:13px;right:14px;color:#ff8fc0}
+.rl-tile svg{position:absolute;top:12px;right:14px;color:#ff8fc0}
 .rl-tile:active{background:rgba(10,16,30,.6)}
 
 /* ---------- the tab bar: tap a tab and the new screen is there at once (about 200ms), while the lens travels, the label drops
@@ -195,3 +234,18 @@ body{background:var(--bg);min-height:100dvh}
 .lk-peek span::after{transition:transform .3s cubic-bezier(.3,1.1,.45,1),margin .3s}
 .lk-sheet.up .lk-peek span::after{transform:rotate(225deg);margin-top:-4px}
 @media (prefers-reduced-motion:reduce){.lk-peek span::after{transition:none}}
+
+/* v1.93.7: what came back from Kūm with Mystica, before it’s saved to the goal */
+.kum-say{display:flex;align-items:center;gap:12px;margin:2px 0 12px}
+.kum-say img{flex:none;width:56px;height:56px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,143,192,.7)}
+.kum-say p{margin:0;font:400 19px/1.3 var(--serif);color:var(--ink);text-wrap:balance}
+.kum-goal{margin:0 0 10px;font:500 13px/1.3 var(--sans);color:rgba(238,241,247,.62);text-wrap:pretty}
+.kum-list{display:grid;gap:8px;margin:0 0 14px}
+.kum-list div{padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.kum-list dt{margin:0 0 4px;font:500 10.5px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#ffc2dc}
+.kum-list dd{margin:0;font:italic 400 17px/1.3 var(--serif);color:var(--ink);text-wrap:pretty}
+.kum-next{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,143,192,.45);background:rgba(224,69,143,.1);cursor:pointer}
+.kum-next input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:#e0458f}
+.kum-next span{font:italic 400 17px/1.3 var(--serif);color:var(--ink);text-wrap:pretty}
+.kum-next b{display:block;margin:0 0 4px;font:500 10.5px/1.2 var(--sans);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:#ffc2dc}
+.g5-a.g5-kum{display:flex;margin:-10px 12px 12px;padding:0 4px;border-color:transparent;background:none;color:#ffc2dc;font-size:14px}
