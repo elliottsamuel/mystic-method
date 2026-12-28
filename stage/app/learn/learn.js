@@ -1872,9 +1872,16 @@ function storyEmbed() {
     window.__story = m.openStory({ autoplay, music, gain: null, mixed: true,
       onBegin: () => toApp({ story: 'begin' }), onClose: () => toApp({ close: true }), onDone: () => note });
     const b = document.querySelector('.st-begin'); if (b) b.textContent = label;
+    /* when the frame may not play sound by itself (iPhones), the whole picture is one big play button that carries on from the card they tapped */
+    const st = document.querySelector('.st-start'), big = st && st.querySelector('.st-big');
+    if (st && big) { st.classList.add('st-tap'); const s = st.querySelector('small'); if (s) s.textContent = 'Tap to begin';
+      st.addEventListener('click', e => { if (!big.contains(e.target)) big.click(); }); }
     toApp({ ready: true }); }).catch(e => { console.error(e); toApp({ close: true }); });
-  /* it starts at once if this frame may play sound; otherwise it waits on its own play button */
-  const tryPlay = music.play(); if (tryPlay && tryPlay.then) tryPlay.then(() => go(true), () => go(false)); else go(true);
+  /* it starts at once if this frame may play sound; otherwise it waits on that one tap (also when the sound is slow to come, so they’re never left on a black frame) */
+  let opened = false; const open = ok => { if (!opened) { opened = true; go(ok); } };
+  const tryPlay = music.play();
+  if (!tryPlay || !tryPlay.then) open(true);
+  else { const slow = setTimeout(() => open(false), 2500); tryPlay.then(() => { clearTimeout(slow); open(true); }, () => { clearTimeout(slow); open(false); }); }
 }
 if (EMBED === 'story') storyEmbed();
 else if (DEMO) store.me().then(enter);

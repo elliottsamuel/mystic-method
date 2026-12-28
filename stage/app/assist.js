@@ -40,8 +40,10 @@ function spot() {
     const words = app.querySelector('#lakecap .hl, #lakecap .state'), el = words && app.querySelector('#lakecap .cap-k');
     return el && host && S.circle ? { el, host, beside: true, ctx: { kind: 'circle', pos: S.circle } } : null;
   }
-  /* screens that organize many things (River, Today, Drops, Trees): she lives in the top bar’s Talk only (patterns/mystica-icon.md) */
-  if (['river', 'today', 'drops', 'ripples'].includes(S.tab)) return null;
+  /* screens that organize many things (River, Today, Drops): she lives in the top bar’s Talk only (patterns/mystica-icon.md).
+     v1.94.1: on Seeds she sits beside the page’s title (outside its picture, which is one image to a screen reader) */
+  if (S.tab === 'ripples') { const h = app.querySelector('.sd-head .ttl h1'), host = h && h.closest('.sd-head').parentElement; return h ? { el: h, host, beside: true, text: true, ctx: { kind: 'trees' } } : null; }
+  if (['river', 'today', 'drops'].includes(S.tab)) return null;
   if (S.tab === 'river') {
     const top = A.ranked()[0], el = (top && app.querySelector(`.row[data-id="${top.id}"]`)) || app.querySelector('.row[data-act="open"]');
     return el ? { el, host: el.closest('.list') || el.parentElement, ctx: { kind: 'current', id: el.dataset.id, from: 'river' } } : null;
@@ -50,7 +52,6 @@ function spot() {
     const r = app.querySelector('.drow:not(.done)'), t = r && r.querySelector('.t[data-id]');
     return t ? { el: r, host: r.closest('.list') || r.parentElement, ctx: { kind: 'drop', id: t.dataset.id, from: S.tab } } : null;
   }
-  if (S.tab === 'ripples') { const el = app.querySelector('#catch'); return el ? { el, host: el, ctx: { kind: 'trees' } } : null; }
   return null;
 }
 let here = null;
@@ -70,6 +71,8 @@ function place() {
   b.classList.toggle('sm', !!sp.lead);
   if (sp.lead) { const rg = document.createRange(); rg.selectNodeContents(sp.el); const t = rg.getBoundingClientRect();
     b.style.top = Math.round(t.top - hr.top + t.height / 2 - 17) + 'px'; b.style.left = Math.round(t.left - hr.left - 44) + 'px'; return; }
+  if (sp.beside && sp.text) { const rg = document.createRange(); rg.selectNodeContents(sp.el); const t = rg.getBoundingClientRect();   // beside the words, not the block
+    b.style.top = Math.round(t.top - hr.top + t.height / 2 - 21) + 'px'; b.style.left = Math.round(Math.min(t.right + 10, innerWidth - 50) - hr.left) + 'px'; return; }
   if (sp.beside) { b.style.top = Math.round(r.top - hr.top + r.height / 2 - 21) + 'px'; b.style.left = Math.round(r.right - hr.left + 10) + 'px'; return; }
   b.style.top = Math.round(r.top - hr.top - 15) + 'px'; b.style.left = Math.round(r.right - hr.left - 38) + 'px';
 }
@@ -81,6 +84,7 @@ addEventListener('resize', soon); setInterval(() => { if (document.querySelector
 document.addEventListener('click', e => { const b = e.target.closest('[data-mya]'); if (!b) return; e.preventDefault(); e.stopPropagation();
   const x = b._ctx || here || {};
   if (x.kind === 'circle' && x.view === 'goal' && !x.empty && x.id && A.byId(x.id) && A.kumGo) return A.kumGo(x.id, x.pos);
+  if (x.kind === 'circle' && x.pos && A.kumGo && A.topGoal && !A.topGoal(x.pos)) return A.kumGo('', x.pos);   // v1.94.1: a circle with no goal yet: Kūm from the beginning, to define it
   openFor(b._ctx || here); }, true);
 
 /* ---------- what she can do, by where she was opened ---------- */

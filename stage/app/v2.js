@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.93.11 (staging)';
+const VERSION = 'v1.94.2 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -280,8 +280,8 @@ function dropRow(d, { showCurrent = true } = {}) {
   return `<div class="drow${done ? ' done' : ''}${isImp(d) ? ' imp' : ''}"><button class="tick${done ? ' on' : ''}" data-act="tick" data-id="${d.id}" aria-label="${done ? 'Not done yet' : 'Done'}"></button>
     <button class="t" data-act="drop" data-id="${d.id}"><span>${isImp(d) ? '<i class="impstar" aria-label="Important">★</i>' : ''}${esc(d.title)}</span>${bits ? `<small>${bits}</small>` : ''}</button>${dropLink(d)}</div>`;
 }
-function field({ name, label, value = '', ph = '', tone = '', input = false, type = 'text', mic = true, mode = '', tall = false }) {
-  return `<label class="field">${label ? `<span>${label}</span>` : ''}<div class="fbox ${tone}${tall ? ' tall' : ''}">${input
+function field({ name, label, value = '', ph = '', tone = '', input = false, type = 'text', mic = true, mode = '', tall = false, q = '', starters = null }) {
+  return `<label class="field"${q ? ` data-q="${esc(q)}"` : ''}${starters ? ` data-st="${esc(JSON.stringify(starters))}"` : ''}>${label ? `<span>${label}</span>` : ''}<div class="fbox ${tone}${tall ? ' tall' : ''}">${input
     ? `<input name="${name}" type="${type}" value="${esc(value)}" placeholder="${esc(ph)}" ${mode ? `inputmode="${mode}"` : ''} autocomplete="off" ${mic ? '' : 'style="padding-right:15px"'}>`
     : `<textarea name="${name}" rows="${tall ? 4 : 1}" placeholder="${esc(ph)}">${esc(value)}</textarea>`}
     ${mic ? `<button type="button" class="mic" data-act="mic" aria-label="Speak">${ICON.mic}</button>` : ''}</div></label>`;
@@ -316,9 +316,11 @@ const MAG = `<svg viewBox="0 0 96 96" width="84" height="84" overflow="visible">
   <circle cx="48" cy="34" r="20.6" fill="none" stroke="#c9a85e" stroke-opacity=".55" stroke-width=".7"/></svg>`;
 /* where the handle points for each tab: straight down on Today, leaning out toward the ends */
 const MAG_ROT = [30, 60, 90, 120, 150];
-const TABS = [['lake', 'Lake'], ['river', 'River'], ['today', 'Today'], ['drops', 'Drops'], ['ripples', 'Trees']];
+const TABS = [['lake', 'Lake'], ['river', 'River'], ['today', 'Today'], ['drops', 'Drops'], ['ripples', 'Seeds']];
 function render() {
   document.documentElement.classList.toggle('on-lake', S.tab === 'lake' && !S.detail);
+  if (S.tab !== 'lake' || S.detail) document.documentElement.classList.remove('on-lake-top');   // v1.94.1: it hid the + on other tabs
+  clearTimeout(render.vp); render.vp = setTimeout(() => vpPrefetch(app), 700);   // v1.93.13: a page’s own voice fields, if it has any
   if (document.querySelector('body > .gp-menu')) gpClose();   // the #1 ⌄ list lives in the body now: it goes with the screen it was opened on
   const y = window.scrollY, same = render.last === viewKey();
   /* each page remembers where it was scrolled, so coming back (the Back button, or the phone’s back) lands in the same place (v1.93.3) */
@@ -352,7 +354,7 @@ function render() {
   if (!hdr.firstChild) hdr.innerHTML = HDR(); hdr.hidden = false;
 }
 function paintNav() {
-  if (nav.children.length !== TABS.length + 1) nav.innerHTML = TABS.map(([k, n]) => `<button data-act="tab" data-tab="${k}"><img src="img/nav-${k === 'ripples' ? 'trees' : k}.png" alt="" width="26" height="26">${n}</button>`).join('') + `<i class="nav-pill" aria-hidden="true"><span class="lens-sh"><img src="img/lens.png" alt="" width="52" height="52"></span></i>`;
+  if (nav.children.length !== TABS.length + 1) nav.innerHTML = TABS.map(([k, n]) => `<button data-act="tab" data-tab="${k}"><img src="img/nav-${k === 'ripples' ? 'seeds' : k}.png" alt="" width="26" height="26">${n}</button>`).join('') + `<i class="nav-pill" aria-hidden="true"><span class="lens-sh"><img src="img/lens.png" alt="" width="52" height="52"></span></i>`;
   const i = Math.max(0, TABS.findIndex(t => t[0] === S.tab));
   $$('button', nav).forEach(b => b.classList.toggle('on', !S.detail && b.dataset.tab === S.tab));
   const pill = $('.nav-pill', nav); pill.classList.toggle('off', !!S.detail); pill.style.setProperty('--i', i); pill.style.setProperty('--rot', MAG_ROT[i] + 'deg'); pill.style.setProperty('--step', navStep() + 'px');
@@ -817,7 +819,9 @@ function dropsView() {
 const GROW_X = { seed: 13, sapling: 30, branch: 43, tree: 63, stump: 87 };
 /* the five stages, labelled where they stand in the Trees header painting */
 const growLabels = () => `<div class="grow-lab" aria-hidden="true">${Object.keys(GROWTH).map(g => `<span style="left:${GROW_X[g]}%">${GROWTH[g]}</span>`).join('')}</div>`;
+/* the Seeds page lives in seeds.js (v1.94.0); this is the old Trees list, kept only in case seeds.js hasn’t loaded */
 function ripplesView() {
+  if (window.MMSeeds) return MMSeeds.view();
   const list = S.ripples.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   return `<div><header class="phead trees-head" role="img" aria-label="A seed, a sapling, a young branching tree, a full tree and a cut log in a row on a hill">${growLabels()}<div class="ttl"><h1>Trees</h1><p>Every idea starts as a seed. Plant it here, tend it, and watch the ones that matter grow into trees.</p></div></header>
     <section class="sec"><div class="glass catch" id="catch">${field({ name: 'idea', ph: 'Plant an idea…' })}<div class="btns" style="margin-top:10px"><button class="btn primary" data-act="add-ripple">Plant it</button></div></div>
@@ -825,6 +829,9 @@ function ripplesView() {
       return `<button class="rip" data-act="ripple" data-id="${r.id}"><span class="gico">${GICON[r.growth] || GICON.seed}</span><span class="t">${esc(r.text)}<small>${GROWTH[r.growth] || 'Seed'}${cur ? ' · ' + esc(cur.title) : ''}</small></span></button>`; }).join('')}</div>`
       : `<p class="empty-note" style="margin-top:10px">Seed, sapling, branch, tree, timber. Each idea grows at its own pace, and timber is one you’ve cut down to build with later.</p>`}</section></div>`;
 }
+
+/* what seeds.js reads and saves through, so a seed’s saves are the app’s own */
+window.MMSeedsApi = () => ({ S, esc, one, fmtDate, ymd, nowIso, COL, GROWTH, GICON, cname, byId, active, field, openSheet, closeSheet, need, val, patch, insert, removeRow, toast, stopMic, track });
 
 function crumbsOf(c) {
   const up = id => S.currents.find(x => x.id === id);
@@ -856,7 +863,7 @@ function currentView(c) {
     ${ch.length ? `<div class="list">${ch.map(x => row(x)).join('')}</div>` : `<button class="dash" data-act="new-current" data-parent="${c.id}">+ A current within this one</button>`}
     <h2 class="h2">Related currents<button class="act" data-act="relate" data-id="${c.id}">+ Link</button></h2>
     ${rel.length ? `<div class="list">${rel.map(x => row(x, { sub: false })).join('')}</div>` : '<p class="empty-note">None linked yet.</p>'}
-    ${rips.length ? `<h2 class="h2">Trees</h2><div class="list">${rips.map(r => `<button class="rip" data-act="ripple" data-id="${r.id}"><span class="gico">${GICON[r.growth] || GICON.seed}</span><span class="t">${esc(r.text)}<small>${GROWTH[r.growth] || 'Seed'}</small></span></button>`).join('')}</div>` : ''}
+    ${rips.length ? `<h2 class="h2">Seeds</h2><div class="list">${rips.map(r => `<button class="rip" data-act="ripple" data-id="${r.id}"><span class="gico">${GICON[r.growth] || GICON.seed}</span><span class="t">${esc(r.title || r.text)}<small>${GROWTH[r.growth] || 'Seed'}</small></span></button>`).join('')}</div>` : ''}
     </section></div>`;
 }
 
@@ -1377,6 +1384,34 @@ document.addEventListener('click', e => { if ($('body > .gp-menu') && !e.target.
 window.addEventListener('scroll', () => { if ($('body > .gp-menu')) gpClose(); }, { passive: true });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('body > .gp-menu')) { e.preventDefault(); gpClose(); } });
 /* words that cross over in place: a quick fade out, the new words in with a soft focus */
+/* v1.93.12: changing sides (Who I am ⇄ Who I was, Kumara ⇄ Aramuk). The words being left drift ~16px toward the side they belong to
+   and fade (160ms, ease-in); the new words come from the other side and fade in (220ms, ease-out, ~60ms later), already in their
+   side’s colour, so the colour crosses over with them; the underline slides (240ms, no overshoot) and the card’s height tweens at
+   the same time. Reduced motion: a plain 120ms crossfade */
+const SIDE_OUT = 'cubic-bezier(.4,0,1,1)', SIDE_IN = 'cubic-bezier(0,0,.2,1)';
+function sideSlide(cardEl, side, html, dir) {
+  $$(':scope > .gt-sghost', cardEl).forEach(n => n.remove()); (side._a || []).forEach(a => a.cancel());
+  const cr = cardEl.getBoundingClientRect(), sr = side.getBoundingClientRect();
+  const ghost = side.cloneNode(true); ghost.classList.add('gt-sghost'); ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
+  Object.assign(ghost.style, { position: 'absolute', margin: '0', pointerEvents: 'none', zIndex: '0', top: (sr.top - cr.top - cardEl.clientTop) + 'px', left: (sr.left - cr.left - cardEl.clientLeft) + 'px', width: sr.width + 'px', height: sr.height + 'px' });
+  cardEl.appendChild(ghost); side.innerHTML = html;
+  const calm = CALM();
+  const out = ghost.animate(calm ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-dir * 16}px)` }],
+    { duration: calm ? 120 : 160, easing: SIDE_OUT, fill: 'forwards' });
+  out.onfinish = () => ghost.remove(); setTimeout(() => ghost.remove(), 500);
+  side._a = [side.animate(calm ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateX(${dir * 16}px)` }, { opacity: 1, transform: 'none' }],
+    { duration: calm ? 120 : 220, delay: calm ? 0 : 60, easing: SIDE_IN, fill: 'backwards' })];
+}
+/* the banner’s coloured sentence changes the same way, in place (it sits inside a line of text, so out, then in) */
+function saySlide(say, html, dir) {
+  (say._a || []).forEach(a => a.cancel()); const calm = CALM();
+  say.style.display = 'inline-block';
+  const out = say.animate(calm ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-dir * 16}px)` }], { duration: calm ? 60 : 160, easing: SIDE_OUT, fill: 'forwards' });
+  say._a = [out];
+  out.onfinish = () => { say.innerHTML = html; out.cancel();
+    say._a = [say.animate(calm ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateX(${dir * 16}px)` }, { opacity: 1, transform: 'none' }], { duration: calm ? 60 : 220, easing: SIDE_IN, fill: 'backwards' })];
+    say._a[0].onfinish = () => { say.style.display = ''; }; };
+}
 function gtSwap(box, html) {
   const clamp = () => $$('.hl-t', box).forEach(x => x.classList.toggle('clamped', x.scrollHeight > x.clientHeight + 2));
   (box._a || []).forEach(a => a.cancel());
@@ -1407,11 +1442,11 @@ function gtSlide(cardEl, html, dir) {
 }
 /* v1.93.11: on River and Lake the card is as tall as what’s in it (up to the room above the rings); its height glides from where it
    was to where the new content puts it, together with the slide */
-function cardHold(cardEl) { const h0 = cardEl.offsetHeight; clearTimeout(cardEl._ft); cardEl.style.height = h0 + 'px'; return h0; }
+function cardHold(cardEl) { const h0 = cardEl.offsetHeight; clearTimeout(cardEl._ft); cardEl.style.height = h0 + 'px'; cardEl.classList.add('tw'); return h0; }   // .tw: the action row holds to the card’s bottom while it tweens
 function cardFlip(cardEl, h0) {
   const clamp = () => $$('.gt-body .hl-t', cardEl).forEach(x => { if (!x.classList.contains('full')) x.classList.toggle('clamped', x.scrollHeight > x.clientHeight + 2); });
-  cardEl.style.height = ''; clamp(); const h1 = cardEl.offsetHeight;   // words that need “More” are found at the card’s new size, not mid-glide
-  const settle = () => { cardEl.style.height = ''; clamp(); };
+  cardEl.style.height = ''; cardEl.classList.remove('tw'); clamp(); const h1 = cardEl.offsetHeight; cardEl.classList.add('tw');   // words that need “More” are found at the card’s new size, not mid-glide
+  const settle = () => { cardEl.style.height = ''; cardEl.classList.remove('tw'); clamp(); };
   if (CALM() || Math.abs(h1 - h0) < 1) return settle();
   cardEl.style.height = h0 + 'px'; void cardEl.offsetHeight; cardEl.style.height = h1 + 'px';
   cardEl._ft = setTimeout(settle, 320);
@@ -1431,15 +1466,28 @@ function goalSide(el) {
   const g = byId(cardEl.dataset.id), pos = S.circle || 1; if (!g) return refreshLake();
   S.side = { ...(S.side || {}), [t]: s }; cardEl.dataset.side = s;
   const sw = $('.gt-sides', cardEl); sw.dataset.s = s; $$('.gs-b', sw).forEach(b => b.setAttribute('aria-pressed', b.dataset.s === s));
-  const h0 = cardHold(cardEl), side = $('.gt-side', cardEl);
-  gtPen(cardEl); side.innerHTML = gtSideHtml(pos, g, t); cardFlip(cardEl, h0);
-  if (!CALM()) side.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: GT_E });
-  const say = $('.gt-sayb', cardEl); if (say) gtSwap(say, gtSay(t, s));
+  const h0 = cardHold(cardEl), side = $('.gt-side', cardEl), dir = s === 'two' ? 1 : -1;
+  gtPen(cardEl); sideSlide(cardEl, side, gtSideHtml(pos, g, t), dir); cardFlip(cardEl, h0);
+  const say = $('.gt-sayb', cardEl); if (say) saySlide(say, gtSay(t, s), dir);
 }
 /* beneath the circles (v1.93.2): Your circles. Each one opens to its top five goals (its Level 5), each a tap from its own page;
-   one open at a time (v1.93.8), remembered on this device; on a first visit Circle 1 is open. No Mystica icon here: she’s on the lake’s card */
-const G5_KEY = 'mm-g5-open';
-const g5Open = () => { try { const v = JSON.parse(localStorage.getItem(G5_KEY)); return Array.isArray(v) ? v.slice(-1) : [1]; } catch (e) { return [1]; } };
+   one open at a time (v1.93.8). v1.93.12: the open one is the circle shown at the top, each time the sheet comes up; one they open
+   themselves while it’s up stays open until the sheet goes back down. No Mystica icon here: she’s on the lake’s card */
+let g5Man = null;   // [p] or [] chosen by hand while the sheet is up
+const g5Open = () => g5Man || [S.circle || 1];
+try { localStorage.removeItem('mm-g5-open'); } catch (e) {}   // the old remembered circle
+/* the sheet starting up: open the circle shown at the top (closing the others); once it’s up, bring that row into view if it’s low */
+function g5Follow(phase) {
+  if (phase === 'down') { g5Man = null; g5Follow.due = false; return; }
+  if (phase === 'rise') { g5Man = null; g5Follow.due = true; const p = S.circle || 1;
+    $$('#app .g5-c').forEach(b => { const on = +b.dataset.pos === p; if (b.classList.contains('on') === on) return; b.classList.toggle('on', on);
+      b.querySelector('.g5-r').setAttribute('aria-expanded', on); b.querySelector('.g5-p').toggleAttribute('inert', !on); });
+    return; }
+  if (phase === 'up' && g5Follow.due) { g5Follow.due = false; clearTimeout(g5Follow.t);
+    g5Follow.t = setTimeout(() => { if (g5Man) return; const row = $(`#app .g5-c[data-pos="${S.circle || 1}"]`); if (!row) return;
+      const r = row.getBoundingClientRect(), room = innerHeight - (navH.h || 80) - 16;
+      if (r.top > innerHeight * .5 || (r.bottom > room && r.top > 140)) window.scrollBy({ top: r.top - 120, behavior: CALM() ? 'auto' : 'smooth' }); }, 380); }
+}
 /* v1.93.3: the top five can be put in order right here (a grip to drag by, and up and down buttons; forms on phones, rule 15); each saves at once */
 const g5Head = p => { const g = topGoal(p), all = goalsOf(p);
   /* open, the list beneath shows the #1 goal, so the row says how many instead of repeating it (v1.93.4) */
@@ -1463,7 +1511,7 @@ function g5Toggle(btn) {
   /* v1.93.8: one circle open at a time; opening another closes the one that was open */
   if (on) $$('.g5-c.on').forEach(o => { if (o === box) return; o.classList.remove('on'); o.querySelector('.g5-r').setAttribute('aria-expanded', 'false'); o.querySelector('.g5-p').setAttribute('inert', ''); });
   box.classList.toggle('on', on); btn.setAttribute('aria-expanded', on); panel.toggleAttribute('inert', !on);
-  try { localStorage.setItem(G5_KEY, JSON.stringify(on ? [p] : [])); } catch (e) {}
+  g5Man = on ? [p] : [];
 }
 /* a new order for a circle’s top five: everything after them keeps its place; the ranks save at once, and the lake follows its #1 */
 async function g5Save(p, ids, focus) {
@@ -1761,6 +1809,7 @@ function openSheet(html, save, opts = {}) {
   stopMic();
   card.innerHTML = `<button class="x" data-act="close" aria-label="Close">×</button>${html}`;
   card.classList.toggle('roomy', !!opts.roomy);
+  setTimeout(() => vpPrefetch(card), 350);   // v1.93.13: her voice prompts, ready before the mic is tapped
   [...card.children].forEach((n, i) => n.style.setProperty('--d', Math.min(i, 8) * 45 + 'ms'));
   const from = lastTap && document.contains(lastTap) && !card.contains(lastTap) ? lastTap.getBoundingClientRect() : null;
   if (from) {
@@ -1813,10 +1862,92 @@ const btns = (label = 'Save') => `<div class="btns"><button class="btn" data-act
 /* ---------- speaking into a field: the mic opens the full-frame voice capture (voice.js), the same listening as Mystica’s,
    and the words come back into the field when they tap Done ---------- */
 function stopMic() { if (window.VoiceCapture && VoiceCapture.isOpen()) VoiceCapture.close(true); }
+/* v1.93.12: the voice screen always says what to talk about, in a few plain words. A field can carry its own question and starters
+   (field({ q, starters })); otherwise its label finds them here, and its placeholder, when it begins a sentence (“I’m someone who…”),
+   becomes a starter. The screen never shows the long question: Mystica turns it (with the goal and the circle) into one short, spoken
+   prompt, cached per field and goal; while she thinks a soft shimmer shows, and if she’s slow (1.2s) or can’t, the simple line below
+   shows instead. All questions, simple lines and starters here are DRAFT COPY for Mystic */
+const VQ = {   // label: [the full question (what Mystica works from), the simple line (draft fallback), starters]
+  'A · Where I am': ['Where are you with this right now? What’s true today?', 'Where are you with this today?', ['Right now I…', 'What’s true is…']],
+  'B · Where I’m going': ['Where are you going? Say it as if it’s already true.', 'Describe it as if it’s already true.', ['I am…', 'I have…', 'Every day I…']],
+  'River · What’s happening': ['When it’s true, what’s happening around you?', 'What’s happening around you now?', ['I see…', 'Around me…']],
+  'River · What’s happening when it’s true': ['When it’s true, what’s happening around you?', 'What’s happening around you now?', ['I see…', 'Around me…']],
+  'Lake · Who you’re being': ['Who are you, already having it? How does it feel?', 'Describe the you who already has this.', ['I’m someone who…', 'It feels…']],
+  'New self · Who I’m becoming': ['Who are you becoming here?', 'Describe who you’re becoming.', ['I’m becoming someone who…']],
+  'Old self · Who I’ve been': ['Who have you been until now?', 'Who have you been until now?', ['I’ve been someone who…']],
+  'Who I was': ['Who were you before this?', 'Who were you before this?', ['I was someone who…']],
+  'Who I am': ['Who are you, already having this?', 'Describe the you who already has this.', ['I’m someone who…']],
+  'Action': ['What’s the next step you can take?', 'What’s one small next step?', ['I’ll…', 'Today I…']],
+  'What to remember': ['What do you want to remember?', 'What do you want to remember?', []],
+  'Caption': ['What words go with it?', 'What words go with it?', []],
+  'Name': ['What would you call it?', 'Name it in a few words.', []]
+};
+const VP_KEY = 'mm-vprompt';
+const vpCache = () => { try { return JSON.parse(sessionStorage.getItem(VP_KEY) || '{}'); } catch (e) { return {}; } };
+/* one short spoken prompt from Mystica (the assist endpoint her drawer already uses): ≤10 words, second person, no quotes */
+function vpClean(t) { t = String(t || '').replace(/[“”"‘’']/g, m => (m === '’' || m === "'" ? '’' : '')).replace(/\s+/g, ' ').trim();
+  t = (t.match(/^[^.?!]*[.?!]?/) || [''])[0].trim(); const n = t.split(' ').filter(Boolean).length;
+  if (/Mystica|^I(’m| am)? (not|can|cannot|can’t)|voice recorder|full question/i.test(t)) return '';   // she declined or talked about the task: use the simple line
+  return n >= 3 && n <= 12 ? t : ''; }
+/* v1.93.13: one request per field and goal at a time (a prefetch and the screen share it); one that failed isn’t asked again this visit */
+const vpBusy = {}, vpFailed = new Set();
+function vpAsk(key, { label, question, goal, circle }) {
+  const MC = window.MysticaCore; if (!MC || !MC.ask || vpFailed.has(key)) return null;
+  if (vpBusy[key]) return vpBusy[key];
+  return (vpBusy[key] = MC.ask('assist', { task: 'talk', ctx: { screen: 'The full-screen voice capture for one field', item: { kind: 'goal', title: goal || '' }, known: [], admin: false },
+    messages: [{ role: 'user', text: `I’m about to speak my answer for “${label || 'my words'}”${circle ? ` (my ${circle} circle)` : ''}${goal ? `, about my goal “${goal}”` : ''}. The full question is: “${question}”. Ask me one simple, plain question to get me talking, at most 12 words, that weaves in a few words of my goal (shortened, in your words: you, your) and this field’s angle. For example, for “My wife trusts me” and Who I am: How do you show up for her, now she trusts you? Reply with only that question, no quotation marks.` }] })
+    .then(j => { const t = vpClean(MC.curly ? MC.curly(j && j.say) : j && j.say); if (t) { const c = vpCache(); c[key] = t; try { sessionStorage.setItem(VP_KEY, JSON.stringify(c)); } catch (e) {} } return t; })
+    .catch(() => '').then(t => { delete vpBusy[key]; if (!t) vpFailed.add(key); return t; }));
+}
+/* v1.93.13: ask Mystica ahead, so her prompt is ready the first time the voice screen opens: when a sheet or page with voice
+   fields appears (the first few), and when a field is first touched */
+function vpPrefetch(root, max = 4) {
+  if (!root || !window.MysticaCore) return;
+  [...root.querySelectorAll('.field .mic')].slice(0, max).forEach(btn => { const box = btn.closest('.fbox'), f = btn.closest('.field'), ta = box && box.querySelector('textarea,input');
+    if (!ta || !f || f._vp) return; f._vp = 1; const a = voiceAsk(f, ta); if (a.ask) a.ask(); });
+}
+document.addEventListener('focusin', e => { const f = e.target.closest && e.target.closest('.field'); if (f && f.querySelector('.mic')) vpPrefetch(f, 1); });
+document.addEventListener('pointerdown', e => { const f = e.target.closest && e.target.closest('.field'); if (f && f.querySelector('.mic')) vpPrefetch(f, 1); }, { passive: true });
+/* the goal, turned to “you” and kept short, for the simple lines: “My wife trusts me” → “your wife trusts you”;
+   “1,000 paying customers in 2026” → “you have 1,000 paying customers in 2026”. Too long: no fragment */
+function goalBit(goal) {
+  let g = String(goal || '').replace(/[.!?”“"]+/g, '').trim(); if (!g) return '';
+  if (g.split(/\s+/).length > 8) g = g.split(/,|;| – | — /)[0].trim();   // long: its first clause (“Our home is calm, warm…” → “Our home is calm”)
+  const sw = { i: 'you', 'i’m': 'you’re', "i'm": 'you’re', me: 'you', my: 'your', mine: 'yours', myself: 'yourself', am: 'are', we: 'you', our: 'your', us: 'you', 'we’re': 'you’re' };
+  const clause = /^(i|my|we|our)\b/i.test(g) || /\b(is|are|am|was|have|has|feel|feels|love|loves|trust|trusts|know|knows|live|lives|’s|'s)\b/i.test(g);
+  g = g.split(/\s+/).map((w, i) => { const k = w.toLowerCase(); return sw[k] ? sw[k] : i === 0 && !/^[A-Z]{2,}|^\d/.test(w) ? w.charAt(0).toLowerCase() + w.slice(1) : w; }).join(' ');
+  if (!clause) g = 'you have ' + g;
+  return g.split(' ').length <= 8 ? g : '';
+}
+/* simple lines by the field’s angle, with the goal woven in (DRAFT COPY for Mystic) */
+const VF = {
+  am: b => b ? `Who are you now that ${b}?` : 'Describe the you who already has this.',
+  was: b => b ? `Who were you before ${b}?` : 'Who were you before this?',
+  b: b => b ? `What does life look like now that ${b}?` : 'Describe it as if it’s already true.',
+  a: b => b ? `Where are you today, before ${b}?` : 'Where are you with this today?',
+  river: b => b ? `What’s happening around you now that ${b}?` : 'What’s happening around you now?',
+  feel: b => b ? `How does it feel now that ${b}?` : 'How does it feel, in a few words?',
+  step: b => b ? `What’s one small step so that ${b}?` : 'What’s one small next step?'
+};
+const VF_OF = { 'A · Where I am': 'a', 'B · Where I’m going': 'b', 'River · What’s happening': 'river', 'River · What’s happening when it’s true': 'river',
+  'Lake · Who you’re being': 'am', 'New self · Who I’m becoming': 'am', 'Who I am': 'am', 'Old self · Who I’ve been': 'was', 'Who I was': 'was', 'Action': 'step' };
+function voiceAsk(f, ta) {
+  const lab = f && f.querySelector(':scope > span'), label = lab ? lab.textContent.trim() : '', d = VQ[label] || [];
+  let st = null; try { st = f && f.dataset.st ? JSON.parse(f.dataset.st) : null; } catch (e) {}
+  const ph = (ta && ta.placeholder || '').trim(), phSt = /…$/.test(ph) && !/^Tap to|^Optional|already true…$|^What’s|^What /.test(ph) ? [ph] : [];   // a placeholder that begins a sentence
+  const isName = label === 'Name' && ph === 'It’s already true…';
+  const question = (f && f.dataset.q) || (isName ? 'What’s flowing? Name it as if it’s already true.' : d[0]) || (label ? `What would you like to say for “${label}”?` : 'What would you like to say?');
+  const starters = (st || [...phSt, ...(d[2] || [])]).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 3);
+  const cur = S.detail && byId(S.detail), h2 = $('#card h2'), goal = cur ? cur.title : h2 ? h2.textContent.trim() : '', circle = cur && (cur.circles || [])[0] ? cname(cur.circles[0]) : S.circle ? cname(S.circle) : '';
+  const vf = VF[VF_OF[label]], fallback = isName ? 'Name it as if it’s already true.' : vf ? vf(goalBit(goal)) : d[1] || 'Say it in your own words.';   // draft copy for Mystic
+  const key = [label, goal].join('|'), hit = vpCache()[key];
+  const short = label.replace(/^[A-Z] · |^(River|Lake|New self|Old self) · /, '');
+  return { title: short || label, prompt: hit || '', fallback, ask: hit ? null : () => vpAsk(key, { label, question, goal, circle }), starters, context: { goal, question } };   // context: for the tidy afterwards
+}
 function micTap(btn) {
-  const ta = btn.closest('.fbox').querySelector('textarea,input'), lab = btn.closest('.field') && btn.closest('.field').querySelector(':scope > span');
+  const ta = btn.closest('.fbox').querySelector('textarea,input'), f = btn.closest('.field');
   if (!ta || !window.VoiceCapture) return;
-  VoiceCapture.open({ title: lab ? lab.textContent : '', initial: ta.value,
+  VoiceCapture.open({ ...voiceAsk(f, ta), field: ta, initial: ta.value,
     onDone: t => { if (!ta.isConnected || t === ta.value.trim()) return;
       ta.value = smart(t); if (ta.tagName === 'TEXTAREA') grow(ta);
       ta.dispatchEvent(new Event('input', { bubbles: true }));   // anything listening to the field (saving a caption, clearing a note) hears it
@@ -1915,7 +2046,8 @@ function currentSheet(c, preset = {}) {
     <label class="field"><span>Place</span><div class="fbox"><select name="rank">${rankOpts}</select></div></label>
     <label class="field"><span>When do you want it to arrive?</span><div class="fbox"><input name="date" type="date" value="${cur.target_date || ''}" style="padding-right:15px"></div></label>
     ${btns(isNew ? 'Start this current' : 'Save')}
-    ${isNew ? '' : `<div class="btns" style="margin-top:10px"><button class="btn" data-act="complete" data-id="${cur.id}">${cur.status === 'complete' ? 'Back into the river' : 'It’s arrived'}</button></div>`}`,
+    ${isNew ? '' : `<div class="btns" style="margin-top:10px"><button class="btn" data-act="complete" data-id="${cur.id}">${cur.status === 'complete' ? 'Back into the river' : 'It’s arrived'}</button></div>`}
+    ${!isNew && cur.goal_rank != null && isTop(cur) ? `<button class="g-fresh" type="button" data-act="fresh" data-id="${cur.id}">Start fresh in this slot</button>` : ''}`,
   async () => {
     const title = one(val('title')); if (!title) return need('title', 'Give it a name first.');
     const changes = { title, circles: chipVals(card, 'circles'), parent_id: val('parent') || (S.life && cur.parent_id === S.life.id ? S.life.id : null), target_date: val('date') || null };
@@ -2035,7 +2167,7 @@ function addSheet() {
   openSheet(`<p class="eyebrow">Add</p><h2>What’s arriving?</h2><div class="choices">
     <button class="choice" data-act="new-current" ${c ? `data-parent="${c.id}"` : S.circle && S.tab === 'lake' ? `data-circle="${S.circle}"` : ''}><span class="ci">${ICON.river}</span><span><b>A current</b><small>${c ? 'Within ' + esc(c.title) : 'Something you’re moving toward'}</small></span></button>
     <button class="choice" data-act="new-drop" ${c ? `data-current="${c.id}"` : ''} ${S.tab === 'today' && !c ? `data-day="${today()}"` : ''}><span class="ci">${ICON.drops}</span><span><b>A drop</b><small>An action that moves a current</small></span></button>
-    <button class="choice" data-act="new-ripple"><span class="ci"><img src="img/nav-trees.png" alt="" width="24" height="24"></span><span><b>An idea</b><small>A seed, to grow into a tree at its own pace</small></span></button></div>`);
+    <button class="choice" data-act="new-ripple"><span class="ci"><img src="img/nav-seeds.png" alt="" width="24" height="24"></span><span><b>An idea</b><small>A seed, to come back to and grow at its own pace</small></span></button></div>`);
 }
 function placeTodaySheet() {
   const t = today(), open = S.drops.filter(d => isOpen(d) && !d.repeats && d.scheduled_on !== t);
@@ -2189,10 +2321,11 @@ document.addEventListener('click', async e => {
     case 'feelings': return feelingsSheet(S.circle);
     case 'ab': return abSheet(byId(id));
     case 'edit': return currentSheet(byId(id));
+    case 'fresh': return freshAsk(byId(id));
     case 'title-edit': return titleEdit(el);
     case 'new-current': return currentSheet(null, { circles: el.dataset.circle ? [+el.dataset.circle] : el.dataset.parent ? (byId(el.dataset.parent) || {}).circles : [], parent: el.dataset.parent || null });
     case 'new-drop': return dropSheet(null, { current: el.dataset.current || null, step: el.dataset.step ? +el.dataset.step : null, day: el.dataset.day || null });
-    case 'new-ripple': closeSheet(true); S.tab = 'ripples'; S.detail = null; render(); return;
+    case 'new-ripple': closeSheet(true); S.tab = 'ripples'; S.detail = null; render(); if (window.MMSeeds) setTimeout(MMSeeds.plant, 380); return;
     case 'drop': return dropSheet(S.drops.find(d => d.id === id));
     case 'new-link': return linkSheet(byId(id));
     case 'att-new': return attachSheet(byId(id));
@@ -2230,10 +2363,10 @@ document.addEventListener('click', async e => {
       const ta = $('#catch textarea'), text = one(ta.value); if (!text) { const b = ta.closest('.fbox'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
       stopMic(); await insert('ripples', { text, growth: 'seed', current_id: null }); ta.value = ''; ta.blur(); return render();
     }
-    case 'ripple': return rippleSheet(S.ripples.find(r => r.id === id));
+    case 'ripple': return window.MMSeeds ? MMSeeds.open(id) : rippleSheet(S.ripples.find(r => r.id === id));
     case 'ripple-current': {
       const r = S.ripples.find(x => x.id === id);
-      const made = await insert('currents', { title: r.text, circles: r.current_id ? (byId(r.current_id) || {}).circles || [] : [], parent_id: r.current_id || null, status: 'active', shifts: [], a_text: '', b_text: '', a_history: [], b_history: [] });
+      const made = await insert('currents', { title: r.title || r.text, circles: r.current_id ? (byId(r.current_id) || {}).circles || [] : [], parent_id: r.current_id || null, status: 'active', shifts: [], a_text: '', b_text: '', a_history: [], b_history: [] });
       await patch('ripples', r, { growth: 'tree', current_id: made.id }); closeSheet(true); return openCurrent(made.id);
     }
     case 'ripple-remove': { const r = S.ripples.find(x => x.id === id); await removeRow('ripples', r); closeSheet(); return render(); }
@@ -2290,7 +2423,7 @@ function onScroll() {
   }
   clearTimeout(onScroll.rest); onScroll.rest = setTimeout(() => document.documentElement.classList.remove('bars-away'), 1300);
   hdr.classList.toggle('solid', y > 12);
-  const hero = $('#hero'); document.documentElement.classList.toggle('on-lake-top', !!hero && !S.detail && window.scrollY < hero.offsetHeight - 260);
+  const hero = $('#hero'); document.documentElement.classList.toggle('on-lake-top', !!hero && S.tab === 'lake' && !S.detail && window.scrollY < hero.offsetHeight - 260);
   lakeSheet();
 }
 window.addEventListener('scroll', onScroll, { passive: true });
@@ -2308,12 +2441,14 @@ function lakeSheetNow() {
   const vh = window.innerHeight, top = Math.min(0, vh - hero.offsetHeight);
   if (hero._top !== top) { hero._top = top; hero.style.setProperty('--hero-top', top + 'px'); }
   const st = sh.getBoundingClientRect().top, rest = st + window.scrollY, end = 70, p = Math.min(1, Math.max(0, (rest - st) / Math.max(1, rest - end)));
-  if (hero._p === p) return; hero._p = p;
+  const p0 = lakeSheetNow.p || 0; lakeSheetNow.p = p;   // kept across renders, so a re-render with the sheet up isn’t a new rise
+  if (p0 === 0 && p > 0) g5Follow('rise'); else if (p === 0 && p0 > 0) g5Follow('down');
+  if (hero._p === p) return; hero._p = p;   // v1.93.12: Your circles opens on the circle at the top
   const calm = CALM(), s = calm ? 1 : 1 - 0.04 * p;
   hero.style.opacity = (1 - 0.65 * p).toFixed(3);
   hero.style.transform = p && !calm ? `scale(${s.toFixed(4)})` : '';
   hero.classList.toggle('lk-under', p > 0.85);
-  const up = p > 0.9; if (sh.classList.contains('up') !== up) { sh.classList.toggle('up', up); const pk = sh.querySelector('.lk-peek'); if (pk) pk.setAttribute('aria-expanded', up); }
+  const up = p > 0.9; if (sh.classList.contains('up') !== up) { sh.classList.toggle('up', up); const pk = sh.querySelector('.lk-peek'); if (pk) pk.setAttribute('aria-expanded', up); if (up) g5Follow('up'); }
   if (p > 0.97) hero.setAttribute('inert', ''); else hero.removeAttribute('inert');
 }
 addEventListener('resize', lakeSheet);
@@ -2403,9 +2538,16 @@ function wordSwap(el, h, dir, col, onSwap) {
       { duration: 560, delay: i * 38, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }));
   }, old.length ? 220 + old.length * 14 : 0);
 }
-function toast(msg, ms = 2800) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); clearTimeout(toast.h);
+/* v1.93.12: a toast stays long enough to read (6s at least, ~60ms a character, up to 10s), waits while it’s touched or hovered,
+   and goes with a tap on it or its × */
+function toast(msg, ms = 0) { const t = $('#toast'); clearTimeout(toast.t); clearTimeout(toast.h);
+  t.innerHTML = `<span class="tt-m">${esc(msg)}</span><button class="tt-x" type="button" aria-label="Close">×</button>`; t.hidden = false;
+  if (!t._wired) { t._wired = true;
+    const hold = () => { clearTimeout(toast.t); }, go = () => { if (!t.hidden && t.classList.contains('in')) toast.t = setTimeout(toastOff, 2500); };
+    t.addEventListener('pointerenter', hold); t.addEventListener('pointerdown', hold); t.addEventListener('pointerleave', go);
+    t.addEventListener('click', () => toastOff()); }
   requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('in')));
-  toast.t = setTimeout(toastOff, ms); }
+  toast.t = setTimeout(toastOff, Math.max(ms, 6000, Math.min(10000, String(msg).length * 60))); }
 function circToast(k) {
   $$('.ctoast').forEach(fadeToast);
   const t = document.createElement('div'); t.className = 'toast ctoast'; t.setAttribute('role', 'status'); t.style.setProperty('--c', COL[k]);
@@ -3149,7 +3291,7 @@ let tourSwiped = false;   /* a swipe that starts on the story card moves the fra
 /* ---------- start ---------- */
 const qs = new URLSearchParams(location.search);
 /* the first arrival: hold the wordmark until fonts and pictures are in, then lift it away and let the lake rise in, in order */
-const BOOT_IMGS = ['img/lake.webp','img/w-ease.webp','img/w-trees.webp','img/w-today.webp', 'img/grain-paper.svg', 'img/torn-b.svg', 'img/torn-t.svg', 'img/lens.png', ...['lake', 'river', 'today', 'drops', 'trees'].map(n => `img/nav-${n}.png`)];
+const BOOT_IMGS = ['img/lake.webp','img/w-ease.webp','img/w-trees.webp','img/w-today.webp', 'img/grain-paper.svg', 'img/torn-b.svg', 'img/torn-t.svg', 'img/lens.png', ...['lake', 'river', 'today', 'drops', 'seeds'].map(n => `img/nav-${n}.png`)];
 const pics = () => Promise.all(BOOT_IMGS.map(src => new Promise(ok => { const i = new Image(); i.onload = i.onerror = () => (i.decode ? i.decode().catch(() => {}).then(ok) : ok()); i.src = src; })));
 const settle = (p, ms) => Promise.race([p, new Promise(ok => setTimeout(ok, ms))]);
 const assets = settle(Promise.all([document.fonts ? document.fonts.ready : null, pics()]), 3500);
@@ -3310,10 +3452,26 @@ function openTalkNow() {
    The words on the sheet are drafts for Mystic */
 const KUM_IN = 'mm-kum-in', KUM_BACK = 'mm-kum-handoff';
 const cut240 = t => one(String(t || '')).slice(0, 240);
+/* v1.93.12: “Start fresh in this slot”: Kūm from its very beginning, with nothing filled in; nothing changes here until they save
+   what came through, and then this same goal (its id, circle and place) becomes the new one. Closing Kūm or “Not now” leaves it as it was */
+let kumFresh = null;
+function freshAsk(g) {
+  if (!g) return; const pos = (g.circles || [])[0] || S.circle || 1;
+  openSheet(`<p class="eyebrow">${esc(cname(pos))} · #${g.goal_rank || 1}</p><h2>Start over with a new goal here?</h2>
+    <p class="lede">When you save in Kūm, this goal is replaced.</p>${btns('Start fresh')}`.replace('data-act="close">Cancel', 'data-act="close">Keep it'), () => {   // drafts for Mystic
+    kumFresh = { id: g.id, pos, rank: g.goal_rank || 1 };
+    try { sessionStorage.setItem(KUM_IN, JSON.stringify({ v: 2, circle: pos, rank: kumFresh.rank, fresh: true, currentId: g.id })); } catch (e) {}
+    track('kum_open', { circle: pos, fresh: true });
+    setTimeout(kumOpen, 0); return true; });
+}
 function kumGo(id, pos, rank) {
+  kumFresh = null;
   const g = id ? byId(id) : null; pos = +pos || (g && (g.circles || [])[0]) || S.circle || 1;
-  if (!g && rank) { try { sessionStorage.setItem(KUM_IN, JSON.stringify({ v: 2, circle: pos, rank })); } catch (e) {}   // a new goal for that place (#rank)
-    track('kum_open', { circle: pos, has_goal: false, rank }); return kumOpen(); }
+  /* no goal (an empty circle’s Update, an empty place in the #1 ⌄ list, “Or find it with Kūm”): Kūm from its beginning, to define the
+     goal for that place (#rank, or the first free one); saving creates it there (v1.94.1) */
+  if (!g) { if (!(+rank > 0)) { rank = 1; while (goalsOf(pos).some(c => c.goal_rank === rank)) rank++; }
+    try { sessionStorage.setItem(KUM_IN, JSON.stringify({ v: 2, circle: pos, rank: +rank, fresh: true })); } catch (e) {}
+    track('kum_open', { circle: pos, has_goal: false, rank: +rank }); return kumOpen(); }
   const w = g ? wasView(g, pos) : {};
   const d = { v: 2, current: g ? g.id : '', circle: pos, goal: cut240(g && g.title), river: cut240(g && g.b_river), was: cut240(g && (g.a_river || wasText(w))),
     lake: cut240(g && g.b_lake), aramuk: cut240(g && g.a_lake), next: cut240(g && (dropsOf(g.id)[0] || {}).title) };
@@ -3330,13 +3488,12 @@ function kumOpen() {
   if (kumEl) return;
   const el = kumEl = document.createElement('div'); el.className = 'mm-moment drawer kum-pres'; el._from = document.activeElement;
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Kūm with Mystica');
-  el.innerHTML = `<div class="kp-top"><i class="mc-grip" aria-hidden="true"></i><button class="kp-x" type="button" data-kp="close">Close</button></div>
+  el.innerHTML = `<div class="kp-top" aria-hidden="true"><i class="mc-grip"></i></div>
     <iframe src="${esc(kumUrl())}" allow="autoplay; microphone" title="Kūm"></iframe>`;
   document.body.appendChild(el);
   const html = document.documentElement; html.classList.add('kum-open'); html.classList.remove('kum-closing');
   const fit = () => { const h = vv ? vv.height : innerHeight, d = Math.round(Math.min(56, h * .07)); el.style.top = ((vv ? vv.offsetTop : 0) + d) + 'px'; el.style.height = (h - d) + 'px'; };
   fit(); el._fit = fit; vv && vv.addEventListener('resize', fit);
-  el.addEventListener('click', e => { if (e.target.closest('[data-kp=close]')) kumClose(); });
   /* pull it down by its top to put it away; let go early and it settles back */
   let y0 = null, dy = 0; const top = el.querySelector('.kp-top');
   top.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
@@ -3348,7 +3505,7 @@ function kumOpen() {
   requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.add('up'); const f = el.querySelector('iframe'); f && f.focus(); }));
 }
 function kumClose(after) {
-  const el = kumEl; if (!el) return; kumEl = null;
+  const el = kumEl; if (!el) return; kumEl = null; if (!after) kumFresh = null;
   if (el._back) { const b = el._back; el._back = null; b(); }
   vv && vv.removeEventListener('resize', el._fit);
   const html = document.documentElement; html.classList.add('kum-closing');
@@ -3369,18 +3526,29 @@ function kumHandoff(given) {
   let k = given || null; if (!given) try { k = JSON.parse(sessionStorage.getItem(KUM_BACK) || 'null'); sessionStorage.removeItem(KUM_BACK); } catch (e) { console.warn('kum handoff', e); }
   try { sessionStorage.removeItem(KUM_BACK); } catch (e) {}
   if (!k || k.src !== 'kum-app') return;
-  const rows = KUM_ROWS.map(([key, lab, f]) => [key, lab, f, one(String(k[key] || '')).slice(0, 600)]).filter(r => r[3]);
-  const next = one(String(k.next || '')).slice(0, 200); if (!rows.length && !next) return;
+  const fr = kumFresh && (!k.current || k.current === kumFresh.id) ? kumFresh : null; kumFresh = null;
+  if (fr) { k = { ...k, current: fr.id, circle: fr.pos }; }
+  /* v1.93.12: what was said aloud in Kūm comes tidied (voice.js’s instant pass: “FrustratedAngry annoyed” → “Frustrated, angry, annoyed.”);
+     a goal and a step keep no full stop */
+  const neat = (w, bare) => { let t = window.MMVoice ? window.MMVoice.clean(w) : w; if (bare && /[^.]\.$/.test(t) && !/[.!?…]$/.test(w)) t = t.slice(0, -1); return t; };
+  const rows = KUM_ROWS.map(([key, lab, f]) => [key, lab, f, neat(one(String(k[key] || '')).slice(0, 600), key === 'goal')]).filter(r => r[3]);
+  const next = neat(one(String(k.next || '')).slice(0, 200), true); if (!rows.length && !next) return;
   const g = k.current ? S.currents.find(c => c.id === k.current && isTop(c)) : null, pos = Math.min(5, Math.max(1, +k.circle || (g && (g.circles || [])[0]) || 1));
   if (!g && !rows.some(r => r[0] === 'goal')) rows.unshift(['goal', 'Goal', 'title', 'My goal']);
+  if (fr && g && !rows.some(r => r[0] === 'goal')) return toast('Nothing came through for a new goal, so this one stays as it was.');   // draft
   track('kum_back', { circle: pos, found: !!g, n: rows.length, next: !!next });
   const list = `<dl class="kum-list">${rows.map(([, lab, , w]) => `<div><dt>${lab}</dt><dd>${wordWrap(esc(w))}</dd></div>`).join('')}${next ? `<label class="kum-next"><input type="checkbox" name="kumnext" checked><span><b>Next</b>${wordWrap(esc(next))}</span></label>` : ''}</dl>`;
-  const head = `<div class="kum-say"><img src="img/mystica-face.webp" alt="Mystica" width="56" height="56"><p>Here’s what came through in Kūm.<br>${g ? 'Save it to this goal?' : +k.rank > 0 ? `Save it as goal #${+k.rank} in ${esc(cname(pos))}?` : `Save it as a new goal in ${esc(cname(pos))}?`}</p></div>`;
-  openSheet(`<p class="eyebrow">${esc(cname(pos))} · Kūm with Mystica</p>${head}${g ? `<p class="kum-goal">${esc(g.title)}</p>` : ''}${list}${btns('Save')}`.replace('data-act="close">Cancel', 'data-act="close">Not now'), async () => {
+  const head = `<div class="kum-say"><img src="img/mystica-face.webp" alt="Mystica" width="56" height="56"><p>${fr && g ? 'Here’s your new goal.' : 'Here’s what came through in Kūm.'}<small>${fr && g ? `Save it as #${g.goal_rank || fr.rank} in ${esc(cname(pos))}, in place of the old one.` : g ? 'Check it over, then save.' : +k.rank > 0 ? `Check it over, then save it as goal #${+k.rank} in ${esc(cname(pos))}.` : `Check it over, then save it as a new goal in ${esc(cname(pos))}.`}</small></p></div>`;   // draft copy for Mystic: they already chose to save in Kūm, so no question here
+  openSheet(`<p class="eyebrow">${esc(cname(pos))} · Kūm with Mystica</p>${head}${list}${btns('Save to my goal')}`.replace('data-act="close">Cancel', 'data-act="close">Not now'), async () => {
     const up = {}; rows.forEach(([, , f, w]) => (up[f] = w));
     const step = next && $('#card input[name=kumnext]') && $('#card input[name=kumnext]').checked;
     let goal = g;
-    if (goal) { if (Object.keys(up).length) await patch('currents', goal, up); }
+    if (goal && fr) {   // the same goal, made new: what Kūm gave, and every old word it didn’t give cleared (its steps stay)
+      await patch('currents', goal, { title: up.title, b_river: up.b_river || '', a_river: up.a_river || '', b_lake: up.b_lake || '', a_lake: up.a_lake || '',
+        description: '', feeling_want: '', feeling_in_way: '', a_short: '', b_short: '', a_items: null, b_items: null, a_text: '', b_text: '', a_history: [], b_history: [],
+        shifts: [], target_date: null, them: '', updated_at: nowIso() });
+      track('kum_fresh_saved', { circle: pos }); }
+    else if (goal) { if (Object.keys(up).length) await patch('currents', goal, up); }
     else { const taken = r => goalsOf(pos).some(c => c.goal_rank === r);
       /* defined from an empty place in the #1 ⌄ list: that place, or the next free one if it was taken meanwhile */
       let rk = +k.rank > 0 ? +k.rank : goalsOf(pos).filter(c => c.goal_rank != null).length + 1; while (taken(rk)) rk++;
@@ -3408,6 +3576,24 @@ window.MMApp = { S, VERSION, byId, head, snap, ranked, active, dropsOf, circle, 
   demo: () => qs.has('demo'), busy: () => !tour.hidden || !!$('.cflow') || !!$('.fiveflow') || !ov.hidden };
 /* signed in: bring their conversation with Mystica from their account */
 setInterval(() => { if (S.user) talkLoad(); }, 1500);
+
+/* v1.94.2: a phone keeps the app open for days (a home-screen app above all), running the version it first loaded. When it comes
+   back to the front (and every half hour while open) the page asks for the current index.html; if it names a newer v2.js, the app
+   reloads at the next calm moment: coming back to the front, or changing tab, with nothing open and nothing being typed */
+const upd = { want: false, at: 0 };
+const myKey = () => { const sc = [...document.scripts].find(x => /(^|\/)v2\.js\?v=/.test(x.getAttribute('src') || '')); const m = sc && sc.getAttribute('src').match(/v2\.js\?v=(\d+)/); return m ? m[1] : ''; };
+async function updCheck() {
+  if (upd.want || Date.now() - upd.at < 60000 || qs.has('demo') && !qs.has('upd')) return; upd.at = Date.now();
+  try { const r = await fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const m = (await r.text()).match(/v2\.js\?v=(\d+)/), mine = myKey(); if (m && mine && m[1] !== mine && sessionStorage.getItem('mm-upd-to') !== m[1]) { upd.want = m[1]; track('update_ready', { from: mine, to: m[1] }); } } catch (e) {}
+}
+const updCalm = () => ov.hidden && !kumEl && !$('.mm-moment') && !$('.vc') && !$('.cflow') && !$('.fiveflow') && tour.hidden && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+function updReload(tab) { try { sessionStorage.setItem('mm-upd-to', upd.want); sessionStorage.setItem('mm-upd-tab', tab || S.tab); } catch (e) {} track('update_reload', { to: upd.want }); location.reload(); }   // once per new version: a stale copy can’t loop
+function updNow() { if (upd.want && updCalm()) { updReload(); return true; } return false; }
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (!updNow()) updCheck().then(() => { if (upd.want && performance.now() > 5000) updNow(); }); });
+setInterval(() => { if (!document.hidden) updCheck(); }, 30 * 60 * 1000);
+document.addEventListener('click', e => { if (upd.want && e.target.closest && e.target.closest('nav [data-act=tab]')) { if (updCalm()) { e.preventDefault(); e.stopImmediatePropagation(); updReload(e.target.closest('[data-tab]').dataset.tab); } } }, true);
+try { const t = sessionStorage.getItem('mm-upd-tab'); if (t) { sessionStorage.removeItem('mm-upd-tab'); if (TABS.some(x => x[0] === t)) S.tab = t; } } catch (e) {}
 
 start();
 })();

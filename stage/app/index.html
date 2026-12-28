@@ -1,15 +1,43 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<base href="/">
 <meta name="robots" content="noindex">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
 <meta name="theme-color" content="#f1e9d8">
-<title>Mystic Method</title>
-<!-- v1.94.3: the app’s changes now go straight to the live app, so the old staged copy (v1.93.11) sends everyone there instead,
-     keeping ?demo and the rest of the address. stage-app.sh still rebuilds this folder if a staged copy is ever wanted again -->
-<script>location.replace('/' + location.search + location.hash);</script>
-<meta http-equiv="refresh" content="0; url=/">
+<title>[STAGING] Mystic Method</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Jost:wght@400;500;600;700&family=Bangers&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="img/lake.webp">
+<link rel="stylesheet" href="v2.css?v=186">
+<link rel="stylesheet" href="mystica-core/core.css?v=5">
+<link rel="stylesheet" href="stage/app/assist.css?v=1798475345">
+<link rel="stylesheet" href="stage/app/lake.css?v=1798475345">
+<link rel="stylesheet" href="stage/app/voice.css?v=1798475345">
+<link rel="stylesheet" href="stage/app/mystica-intro.css?v=1798475345">
+<link rel="stylesheet" href="stage/app/mystica-rank.css?v=1798475345">
+<link rel="stylesheet" href="seeds.css?v=1">
 </head>
-<body style="background:#f1e9d8"><p style="font:16px system-ui;padding:24px"><a href="/">Open Mystic Method</a></p></body>
+<body>
+<header id="hdr" hidden></header>
+<div id="boot"><div class="loading"><div class="smoke"><i></i><i></i><i></i><i></i><i></i></div><p>Mystic <b>Method</b></p></div></div><main id="app"></main>
+<nav id="nav" hidden></nav>
+<button id="fab" class="fab" hidden aria-label="Add"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<div id="ov" class="ov" hidden><div class="ov-bg" data-act="close"></div><div id="card" class="card" role="dialog" aria-modal="true"></div></div>
+<div id="toast" class="toast" hidden></div>
+<div id="tour" class="tour" hidden></div>
+<script src="consent.js?v=1"></script><script src="consent-app.js?v=1" defer></script>
+<script src="vendor/supabase.js"></script>
+<script src="stage/app/mystica-core/core.js?v=1798475345"></script>
+<script src="stage/app/voice.js?v=1798475345"></script>
+<script src="stage/app/mystica-intro.js?v=1798475345"></script>
+<script src="stage/app/mystica-rank.js?v=1798475345"></script>
+<script src="stage/app/mystica-message.js?v=1798475345"></script>
+<script src="stage/app/v2.js?v=1798475345"></script>
+<script src="stage/app/assist.js?v=1798475345"></script>
+<script src="mystica.js?v=2"></script>
+<script src="seeds.js?v=1"></script>
+</body>
 </html>
