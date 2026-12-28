@@ -94,8 +94,17 @@
 .msay>p{font:400 17.5px/1.4 var(--sans)!important;color:#2a1645!important}
 .msay>p::after,.myr-her .myr-bub::after{left:-23px;top:12px;width:27px;height:32px;transform:rotate(-90deg) scaleX(-1)}
 .msay>p .t-circ{color:inherit}
-/* once per screen: on the welcome’s steps she’s already in her bubble, so “talk it through” keeps its words but not her face */
-#tour .tk-foot .tk-ico{display:none}
+/* v1.93.4: once per screen, and on the thing you tap: on the welcome’s steps her face is on “talk it through” (a clear button),
+   not beside her bubble. The bubble goes full width, its tail turned down toward that button, so it still reads as her speaking */
+#tour .msay{display:block;margin:16px 0 30px}
+#tour .msay-face{display:none}
+/* the tail: the intro bubble’s own tail (same size and drawing), turned to point down. Its fill reaches 5px into the bubble, over the
+   bubble’s ink border, and it carries the same offset shadow, so there’s no seam or line where they join */
+#tour .msay>p::after{left:30px;top:auto;bottom:-35px;width:32px;height:40px;transform:scaleY(-1);filter:drop-shadow(5px -5px 0 #0b0820)}
+#tour .tk-foot{gap:9px;padding:0 20px 0 9px;background:rgba(237,36,142,.08);border:1.5px solid rgba(237,36,142,.7);box-shadow:0 6px 16px -10px rgba(237,36,142,.7);color:#2a1d14}
+#tour .tk-foot .tk-ico{display:block;width:36px;height:36px;margin:0}
+#tour .tk-foot:hover{background:rgba(237,36,142,.14);border-color:#ed248e}
+#tour .tk-foot:active{transform:scale(.96);background:rgba(237,36,142,.2)}
 /* in her drawer the screen’s name isn’t needed (she meets them where they are), and it sat over her face */
 .mm-moment .mc-log p.sep,.mm-look .mc-log p.sep{display:none}
 /* Kumara as she sees it (the pop art), then, softly, as the story paints it: the same scene, drifting together */
@@ -106,3 +115,16 @@
 .myi-art.fades+.myi-dots{animation:myiDotsOut 2.5s 1.5s ease-in-out forwards}   /* the story’s painting has no print dots */
 @keyframes myiDotsOut{to{opacity:0}}
 @media (prefers-reduced-motion:reduce){.myi-art.fades+.myi-dots{animation:none;opacity:0}}
+
+/* v1.93.4: talk it through, once per screen. On a field it’s the field’s own row, her face at its start; then the paper foot shows Next alone */
+.askbox .vg-btn.tk-row{gap:10px;padding-left:10px}
+.askbox .tk-row .tk-ico{width:30px;height:30px;margin:-4px 0}
+#tour .tour-foot.no-talk{grid-template-columns:1fr}
+#tour .tour-foot.no-talk .tk-foot{display:none}
+
+/* v1.93.5: the welcome opened again from the menu: a Close in the top corner over every panel and step (the goals flow’s pink ×) */
+.tour-x{position:fixed;top:calc(env(safe-area-inset-top,0px) + 3px);right:12px;z-index:140;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;padding:0 0 3px;
+  background:rgba(10,16,30,.6);border:1.5px solid var(--pink,#ff4fa0);color:#fff;font:300 24px/1 var(--sans);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 4px 14px -6px rgba(0,0,0,.6)}
+.tour-x::after{content:"";position:absolute;inset:-6px}   /* a 46px place to tap */
+.tour-x:active{transform:scale(.94)}
+@media (min-width:600px){.tour-x{right:calc(50% - 240px + 12px)}}
