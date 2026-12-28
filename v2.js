@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.94.1';
+const VERSION = 'v1.94.2';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -3576,6 +3576,24 @@ window.MMApp = { S, VERSION, byId, head, snap, ranked, active, dropsOf, circle, 
   demo: () => qs.has('demo'), busy: () => !tour.hidden || !!$('.cflow') || !!$('.fiveflow') || !ov.hidden };
 /* signed in: bring their conversation with Mystica from their account */
 setInterval(() => { if (S.user) talkLoad(); }, 1500);
+
+/* v1.94.2: a phone keeps the app open for days (a home-screen app above all), running the version it first loaded. When it comes
+   back to the front (and every half hour while open) the page asks for the current index.html; if it names a newer v2.js, the app
+   reloads at the next calm moment: coming back to the front, or changing tab, with nothing open and nothing being typed */
+const upd = { want: false, at: 0 };
+const myKey = () => { const sc = [...document.scripts].find(x => /(^|\/)v2\.js\?v=/.test(x.getAttribute('src') || '')); const m = sc && sc.getAttribute('src').match(/v2\.js\?v=(\d+)/); return m ? m[1] : ''; };
+async function updCheck() {
+  if (upd.want || Date.now() - upd.at < 60000 || qs.has('demo') && !qs.has('upd')) return; upd.at = Date.now();
+  try { const r = await fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const m = (await r.text()).match(/v2\.js\?v=(\d+)/), mine = myKey(); if (m && mine && m[1] !== mine && sessionStorage.getItem('mm-upd-to') !== m[1]) { upd.want = m[1]; track('update_ready', { from: mine, to: m[1] }); } } catch (e) {}
+}
+const updCalm = () => ov.hidden && !kumEl && !$('.mm-moment') && !$('.vc') && !$('.cflow') && !$('.fiveflow') && tour.hidden && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+function updReload(tab) { try { sessionStorage.setItem('mm-upd-to', upd.want); sessionStorage.setItem('mm-upd-tab', tab || S.tab); } catch (e) {} track('update_reload', { to: upd.want }); location.reload(); }   // once per new version: a stale copy can’t loop
+function updNow() { if (upd.want && updCalm()) { updReload(); return true; } return false; }
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (!updNow()) updCheck().then(() => { if (upd.want && performance.now() > 5000) updNow(); }); });
+setInterval(() => { if (!document.hidden) updCheck(); }, 30 * 60 * 1000);
+document.addEventListener('click', e => { if (upd.want && e.target.closest && e.target.closest('nav [data-act=tab]')) { if (updCalm()) { e.preventDefault(); e.stopImmediatePropagation(); updReload(e.target.closest('[data-tab]').dataset.tab); } } }, true);
+try { const t = sessionStorage.getItem('mm-upd-tab'); if (t) { sessionStorage.removeItem('mm-upd-tab'); if (TABS.some(x => x[0] === t)) S.tab = t; } } catch (e) {}
 
 start();
 })();
