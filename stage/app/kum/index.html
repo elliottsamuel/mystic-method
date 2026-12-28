@@ -1199,7 +1199,7 @@ html.mg-typing .mg{overflow:hidden}
       <p class="kt" id="kTitle">What is K<span class="mu">u</span>m?</p>
       <ol class="kdots" aria-hidden="true"><li class="in">1</li><li class="in">2</li><li class="in">3</li><li>4</li><li>5</li></ol>
       <p><b>K<span class="mu">u</span>m is the first 3 steps of Kumara,</b> a simple 5-step process for attracting more of what you want into your life.</p>
-      <p class="kver" id="kver">Kūm in the app v0.4</p>   <!-- v1.N: raise N by one with every update pushed -->
+      <p class="kver" id="kver">Kūm in the app v0.4.1</p>   <!-- v1.N: raise N by one with every update pushed -->
       <div class="kmini" data-mini-course>
         <button class="kmtog" type="button" id="kmTog" aria-expanded="false" aria-controls="kmBody">What do you want in 2027? <i aria-hidden="true"></i></button>
         <div class="kmbody" id="kmBody" inert><div class="kmin">
@@ -1914,11 +1914,19 @@ html.mg-typing .mg{overflow:hidden}
   }
   /* skipping: hush the sound, stop both recordings, seek them together, and only start again once both have landed, so no tail of
      the old step plays over the new one (a phone keeps a little sound queued, and a recording that seeks while playing can let it out) */
-  let jumpN = 0;
+  let jumpN = 0, blobbed = false;
   function jump(i) {
     t = startOf(Math.max(0, Math.min(STEPS.length - 1, i))) + .01; Object.values(files).forEach(a => a.pause()); lastTick = performance.now();
     if (full) {
       const n = ++jumpN, resume = playing && !atSongs, els = [full, voiceEl].filter(Boolean);
+      /* a host that ignores byte ranges can’t seek (the recording would quietly start over from step 1): load both into memory once, where seeking always works, then land */
+      const canSeek = a => { const r = a.seekable; return r.length && r.end(r.length - 1) >= t; };
+      if (!blobbed && els.some(a => a.readyState >= 1 && !canSeek(a))) { blobbed = true; const at = i; window.__dbgNote?.('cannot seek, loading in memory');
+        if (masterG && ctx) masterG.gain.value = 0; els.forEach(a => a.pause());
+        Promise.all(els.map(a => fetch(a.currentSrc || a.src).then(r => r.blob()).then(bl => new Promise(r => { a.addEventListener('loadedmetadata', r, { once: true }); setTimeout(r, 5000); a.src = URL.createObjectURL(bl); a.load(); }))))
+          .finally(() => { if (n === jumpN) { if (resume && !playing) return; jump(at); } });
+        if (!playing) { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }
+        return; }
       if (masterG && ctx) { const g = masterG.gain; g.cancelScheduledValues(0); g.value = 0; }
       els.forEach(a => a.pause());
       const landed = els.map(a => new Promise(r => { a.addEventListener('seeked', r, { once: true }); setTimeout(r, 900); }));
