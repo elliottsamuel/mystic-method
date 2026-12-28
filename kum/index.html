@@ -926,7 +926,12 @@ html.want-open,html.want-open body{overflow:hidden;overscroll-behavior:none}
 /* her comic lettering, from her own page (app.mysticmethod.com/build/, build.css .ix-say .ix-bub): blush balloon, crisp night ink,
    a hard shadow and a little halftone; your choices are printed pink like her page’s replies */
 :root{--mg-ink:#2a1645;--mg-line:#0b0820;--mg-blush:#fef1f8;--mg-pink:#ed248e;--mg-yellow:#f4ec4b}
-body.guide-on .stage,body.guide-on .controls,body.guide-on .rail,body.guide-on #tapHint{visibility:hidden}
+body.guide-on .stage,body.guide-on .controls,body.guide-on .controls *,body.guide-on .rail,body.guide-on #tapHint{visibility:hidden!important;transition:none!important}
+.console.intro .play .play-l{display:none!important}
+/* while her screen is up, the steps change underneath at once (no old step fading out as she leaves) */
+body.guide-on .panel{transition:none!important}
+/* from her question into the breath: she fades away over the step as it opens */
+.mg.out{opacity:0;transition:opacity .5s ease;pointer-events:none}
 .mg{position:fixed;left:0;right:0;top:var(--mgtop,76px);bottom:0;z-index:25;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
   padding:0 clamp(16px,5vw,28px) max(16px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch;text-align:left}
 .mg[hidden]{display:none}
@@ -1107,7 +1112,7 @@ html.mg-typing .mg{overflow:hidden}
 .kmini,#fivePop,#endCard,#endMeadow,#cfmNote,#cfmVeil,#endNote,#endVeil,.p4 .songs,#finSub,#feelQ,#leave,.wrap,.glows,.mini{display:none!important}
 </style>
 </head>
-<body>
+<body class="guide-on">   <!-- her screens from the very first paint: the player stays out of sight until a breath begins -->
 
 <!-- ================= the console ================= -->
 <main class="console intro" id="console" style="--c:var(--clay)">
@@ -1125,10 +1130,7 @@ html.mg-typing .mg{overflow:hidden}
   <div class="rail" id="rail" aria-hidden="true"></div>
 
   <div class="stage" id="stage">
-    <div class="panel p0 on" data-panel="0">
-      <h1>Learn a new approach <span style="white-space:nowrap">to meditation</span><br><em style="color:var(--clay)">in only 5 minutes</em></h1>
-      <ul class="setup"><li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(-2.2 -3) scale(1.18)" stroke-width="1.2"><path d="M12 18c-2.4-1.6-3.6-4-3.6-6.6 0-2 1.3-4 3.6-5.6 2.3 1.6 3.6 3.6 3.6 5.6 0 2.6-1.2 5-3.6 6.6z"/><path d="M12 18c-2.6.4-5.6-.3-7.8-2.6 1-1.6 2.6-2.5 4.4-2.6M12 18c2.6.4 5.6-.3 7.8-2.6-1-1.6-2.6-2.5-4.4-2.6"/></g></svg>Get comfortable.</li><li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 15v-2.5a7.5 7.5 0 0 1 15 0V15"/><rect x="3.5" y="14" width="4" height="6" rx="1.6"/><rect x="16.5" y="14" width="4" height="6" rx="1.6"/></svg>Use headphones.</li></ul>
-    </div>
+    <div class="panel p0 on" data-panel="0"></div>   <!-- the listen page’s own first screen isn’t part of Kūm in the app -->
     <div class="panel p1" data-panel="1">
       <p class="kick">Step 1 · Align with your desire</p>
       <h1>What do <em>you want?</em></h1>
@@ -1966,7 +1968,7 @@ html.mg-typing .mg{overflow:hidden}
     session: navigator.audioSession ? navigator.audioSession.type : 'n/a', mics: (window.__kumMics || new Set()).size });
   /* after the mic: wake the sound path afresh (a stop and start puts an iPhone back on the speaker); the next tap does it again if this one can’t */
   const reroute = () => { wasAway = true; if (ctx && ctx.state === 'running') ctx.suspend().then(() => ctx.resume()).then(() => { wasAway = false; }).catch(() => {}); };
-  window.__kum = { setPlaying, reroute, ensureAudio, seedWant: x => seedWant(x), gate: (at, cb) => { GATE = at == null ? null : { at, cb }; }, startOf: i => startOf(i), jumpTo: i => jump(i), get t() { return t; }, get step() { return step; }, get ctx() { return ctx; }, get bus() { return bus; }, get playing() { return playing; }, get atSongs() { return atSongs; } };
+  window.__kum = { setPlaying, reroute, show: i => showStep(i), ensureAudio, seedWant: x => seedWant(x), gate: (at, cb) => { GATE = at == null ? null : { at, cb }; }, startOf: i => startOf(i), jumpTo: i => jump(i), get t() { return t; }, get step() { return step; }, get ctx() { return ctx; }, get bus() { return bus; }, get playing() { return playing; }, get atSongs() { return atSongs; } };
   /* “Give feedback” stays on this page: the three buttons become the three answers, and an answer opens the note */
   const onList = () => { try { return localStorage.getItem('mm-mini-course') === '1' || localStorage.getItem('mm-breathe') === '1'; } catch (e) { return false; } };
   let wrapped = false;   // they've given feedback or skipped it
@@ -2772,7 +2774,7 @@ html.mg-typing .mg{overflow:hidden}
 
   /* ---------- the screens ---------- */
   const ORDER = HAS ? ['intro', 'clarify', 'river', 'was', 'lake', 'aramuk'] : APP && APP.circle ? ['intro', 'goal', 'clarify', 'river', 'was', 'lake', 'aramuk'] : ['intro', 'goal', 'circle', 'clarify', 'river', 'was', 'lake', 'aramuk'];
-  const SCENE = { intro: 0, goal: 0, circle: 0, clarify: 1, river: 2, was: 2, lake: 3, aramuk: 3, next: 3 };
+  const SCENE = { intro: 0, goal: 0, circle: 0, clarify: 1, lead0: 1, river: 2, was: 2, lead1: 2, lake: 3, aramuk: 3, lead2: 3, next: 3 };
   let cur = null, editing = false, rewording = false, via = {};
   const mg = $('mg'), stepEl = $('mgStep');
   const face = () => `<img class="mg-face" src="../img/mystica-icon-288.webp" alt="Mystica" width="288" height="288">`;
@@ -2830,6 +2832,12 @@ html.mg-typing .mg{overflow:hidden}
     if (k === 'lake') return `${done(2)}<p class="mg-cap">Step 3 · Feel it now</p>${face()}<div class="mg-says">
         <p class="mg-bub tail">${ASK.lake()} <span class="mg-aside">This feeling is your <b>Kumara,</b> the feeling you’re creating.</span></p></div>
       ${feelChips(FEELS, S.feels)}${field('I feel…', S.lake, 'How it feels to already have it')}${foot(nx)}${replay(2)}${dots(3)}`;
+    /* right before each breath: one short line, and one pink button to begin (DRAFTS for Mystic) */
+    if (/^lead[0-2]$/.test(k)) { const n = +k.slice(4);
+      const cap = ['<p class="mg-cap">Step 1 · Clarify</p>', '<p class="mg-cap">Step 2 · Remember who you are</p>', '<p class="mg-cap">Step 3 · Feel it now</p>'][n];
+      const say = [gq('') ? `Now close your eyes and hold a clear picture of ${gq('')} in your mind while you listen to the breath.` : 'Now close your eyes and hold a clear picture of <b>what you want</b> in your mind while you listen to the breath.',
+        'Now breathe <b>as this version of you.</b>', 'Now breathe, and <b>let yourself feel it.</b>'][n];
+      return `${cap}${face()}<div class="mg-says"><p class="mg-bub tail">${say}</p></div>${foot('Begin breathing')}${dots(n + 1)}`; }
     /* after the meditation: the intuitive next action (draft for Mystic) */
     if (k === 'next') return `${done(3)}<p class="mg-cap">Your next step</p>${face()}<div class="mg-says">
         <p class="mg-bub tail">${ASK.next()} <span class="mg-aside">You can skip this.</span></p></div>
@@ -2850,8 +2858,10 @@ html.mg-typing .mg{overflow:hidden}
     if (first) paint(); else { stepEl.classList.remove('in'); stepEl.classList.add('out'); setTimeout(paint, 300); }
     if (prev) track('mystica_step', { step: k, dir: dir || 'next' });
   }
-  function open(k) { document.body.classList.add('guide-on'); mg.hidden = false; placeTop(); cur = null; go(k || 'intro'); }
-  function close() { document.body.classList.remove('guide-on'); mg.hidden = true; cur = null; editing = false; }
+  let outT = 0;
+  function open(k) { clearTimeout(outT); mg.classList.remove('out'); document.body.classList.add('guide-on'); mg.hidden = false; placeTop(); cur = null; go(k || 'intro'); }
+  function close(fade) { clearTimeout(outT); document.body.classList.remove('guide-on'); cur = null; editing = false;
+    if (fade && !mg.hidden) { mg.classList.add('out'); outT = setTimeout(() => { mg.hidden = true; mg.classList.remove('out'); }, 520); } else { mg.hidden = true; mg.classList.remove('out'); } }
 
   /* ---------- the field: chips write into it, never moving focus (forms-on-phones rules 1, 2, 5) ---------- */
   const text = () => $('mgText');
@@ -2891,13 +2901,14 @@ html.mg-typing .mg{overflow:hidden}
 
   function next() {
     const v = text() ? text().value.trim() : '';
+    if (/^lead[0-2]$/.test(cur)) return breathe(+cur.slice(4));   /* Begin breathing: inside this tap, as phones require */
     if (cur === 'intro') { startPad(); track('mystica_begin', { with_goal: HAS }); return go(ORDER[1]); }
     if (cur === 'goal') { if (!v) return err('Pick one above, or put it in your own words.');
       if (v !== S.goal) S.headline = ''; S.goal = v; if (!S.circle && S.ideaCircle && IDEAS[+S.idea] && IDEAS[+S.idea][1] === v) S.circle = S.ideaCircle; keep();
       track('mystica_goal', { via: via.goal || (S.goal ? 'kept' : 'typed') }); K && K.seedWant(v); return go(editing ? 'clarify' : ORDER[ORDER.indexOf('goal') + 1]); }
     if (cur === 'circle') { if (!S.circle) return err('Tap the one that fits best.'); keep(); track('mystica_circle', { circle: S.circle }); return go('clarify'); }
     if (cur === 'clarify') { const h = rewording ? v : $('mgEcho').textContent.trim(); if (!h) return err('A few words is plenty.');
-      S.headline = h; keep(); track('mystica_clarify', { reworded: rewording }); return editing ? toCard() : breathe(0); }
+      S.headline = h; keep(); track('mystica_clarify', { reworded: rewording }); return editing ? toCard() : go('lead0'); }
     if (cur === 'river') { if (!v) return err('A few words is plenty.'); S.river = v; keep(); track('mystica_river', { via: via.river || 'typed', circle: S.circle }); return editing ? toCard() : onward(); }
     if (cur === 'lake') { if (!v) return err('One word is enough. How does it feel?'); S.lake = v; keep(); track('mystica_lake', { via: via.lake || 'typed', feelings: S.feels.length }); return editing ? toCard() : onward(); }
     /* an optional side: Next with nothing written is the same as Skip */
@@ -2911,9 +2922,9 @@ html.mg-typing .mg{overflow:hidden}
   function onward() {
     if (editing) return toCard();
     /* the breathing comes between her questions: Clarify → step 1 → Who I am (and was) → step 2 → how it feels → step 3 → the next step */
-    if (cur === 'clarify') return breathe(0);
-    if (cur === 'was') return breathe(1);
-    if (cur === 'aramuk') return breathe(2);
+    if (cur === 'clarify') return go('lead0');
+    if (cur === 'was') return go('lead1');
+    if (cur === 'aramuk') return go('lead2');
     if (cur === 'next') return toCard();
     go(ORDER[ORDER.indexOf(cur) + 1]);
   }
@@ -2922,6 +2933,7 @@ html.mg-typing .mg{overflow:hidden}
     /* what they had written here stays when they step back (it’s still theirs to keep or change when they come forward again) */
     if (['river', 'was', 'lake', 'aramuk'].includes(cur) && text()) { S[cur] = text().value.trim(); keep(); }
     if (cur === 'intro') return leave();
+    if (/^lead[0-2]$/.test(cur)) return go(BEFORE[+cur.slice(4)], 'back');
     if (cur === 'next') { editing = true; return go('aramuk', 'back'); }   /* back to what she asked before; Save returns to the card */
     if (cur === 'clarify' && rewording) { rewording = false; return go('clarify', 'back'); }
     if (editing && cur === 'clarify') return toCard();
@@ -2994,7 +3006,7 @@ html.mg-typing .mg{overflow:hidden}
      fades the music down, pauses it and brings her back with the next question. Step 3 runs on to the end, then the next step and the card */
   let medK = -1;
   function breathe(k) {
-    if (!K) return; personalize(); close(); medK = k; if (pad) { pad.stop(); pad = null; }
+    if (!K) return; personalize(); K.show(k); document.body.offsetWidth; close(true); medK = k; if (pad) { pad.stop(); pad = null; }
     if (k === 0) { track('mystica_meditation_start', { circle: S.circle, with_goal: HAS }); K.seedWant(S.headline || S.goal); }
     K.gate(k < 2 ? K.startOf(k + 1) : null, () => atGate(k));
     if (k > 0 || K.t > .3) K.jumpTo(k);
@@ -3007,7 +3019,7 @@ html.mg-typing .mg{overflow:hidden}
   function backFromBreath(force) {
     const k = medK; if (k < 0) return;
     if (!force && K.t - K.startOf(k) > 3) { K.jumpTo(k); track('mystica_breath_replay', { step: k + 1 }); return; }
-    K.gate(null); K.setPlaying(false); medK = -1; startPad(); track('mystica_breath_back', { step: k + 1 }); open(BEFORE[k]);
+    K.gate(null); K.setPlaying(false); medK = -1; startPad(); track('mystica_breath_back', { step: k + 1 }); open('lead' + k);
   }
 
   /* ---------- the close: the three on one card, and the way to keep them ---------- */
