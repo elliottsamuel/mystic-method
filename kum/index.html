@@ -3062,7 +3062,7 @@ html.framed .mc{padding-top:30px}
      matching the app’s card; the switch shows only when the second side was given. Labels are drafts for Mystic. */
   let tab = 'goal', dismissed = false; const side = { river: 'b', lake: 'b' };
   function sides(k) {
-    if (k === 'goal') return { b: [['My #1 goal', S.headline || S.goal]] };
+    if (k === 'goal') return { b: [[APP && APP.rank ? `My #${APP.rank} goal` : 'My goal', S.headline || S.goal]] };   // its real place (app v1.94.4)
     if (k === 'lake') return { names: ['Kumara', 'Aramuk'], b: [['The feeling I’m creating', S.lake]], a: S.aramuk ? [['What stands in the way', S.aramuk]] : null, solo: 'My Kumara' };
     return { names: ['Who I am', 'Who I was'], b: [['Who I am', S.river]], a: S.was ? [['Who I was', S.was]] : null };
   }
@@ -3098,7 +3098,7 @@ html.framed .mc{padding-top:30px}
   function showCard(on) {
     const c = $('mc'), v = $('mcVeil'); $('kumX').hidden = !!on;
     $('mcReopen').hidden = on || !dismissed;
-    if (on) { if (!S.goal) return; paintCard(); requestAnimationFrame(() => underline(false)); c.hidden = v.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => { c.classList.add('open'); v.classList.add('open'); }));
+    if (on) { if (!S.goal) return; paintCard(); keepPending(); requestAnimationFrame(() => underline(false)); c.hidden = v.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => { c.classList.add('open'); v.classList.add('open'); }));
       document.querySelectorAll('.tools').forEach(t => t.style.visibility = 'hidden'); track('mystica_card_shown', { circle: S.circle }); return; }
     c.classList.remove('open'); v.classList.remove('open'); document.querySelectorAll('.tools').forEach(t => t.style.visibility = '');
     setTimeout(() => { if (!c.classList.contains('open')) c.hidden = v.hidden = true; }, 650);
@@ -3123,11 +3123,15 @@ html.framed .mc{padding-top:30px}
   /* “Save to my goal”: the card’s words go back to the app through this tab’s sessionStorage (described at the top of the page),
      and the app opens at ../ (works under stage/app/ too). Nothing is in the address. */
   const cut = x => String(x || '').slice(0, 240);
+  const handoff = () => ({ v: 2, src: 'kum-app', ...(APP && APP.restart ? { fresh: true } : {}), current: APP ? APP.current : null, rank: APP && APP.rank ? APP.rank : null, circle: S.circle || 1, goal: cut(S.headline || S.goal),
+      river: cut(S.river), was: cut(S.was), lake: cut(S.lake), aramuk: cut(S.aramuk), next: cut(S.next), at: new Date().toISOString() });
+  /* app v1.94.4: the card’s words are kept (localStorage, shared with the app) the moment the card shows, so a refresh or leaving
+     never loses them; the app opens its review with them until they’re saved or discarded */
+  function keepPending() { if (!APP) return; try { localStorage.setItem('mm-kum-pending', JSON.stringify(handoff())); } catch (x) {} }
   if (FRAMED) $('mcKeep').textContent = 'Review';   /* in the app its own review sheet comes next (draft wording) */
   $('mcKeep').addEventListener('click', e => { e.preventDefault(); track('kum_save_to_goal', { circle: S.circle, with_goal: HAS, has_was: !!S.was, has_aramuk: !!S.aramuk, has_next: !!S.next });
     if (K && K.playing) K.setPlaying(false);
-    const h = { v: 2, src: 'kum-app', ...(APP && APP.restart ? { fresh: true } : {}), current: APP ? APP.current : null, rank: APP && APP.rank ? APP.rank : null, circle: S.circle || 1, goal: cut(S.headline || S.goal),
-      river: cut(S.river), was: cut(S.was), lake: cut(S.lake), aramuk: cut(S.aramuk), next: cut(S.next), at: new Date().toISOString() };
+    const h = handoff(); keepPending();
     try { sessionStorage.setItem('mm-kum-handoff', JSON.stringify(h)); } catch (x) {}
     exitKum(h); });
 
