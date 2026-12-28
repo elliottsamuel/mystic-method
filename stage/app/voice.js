@@ -75,7 +75,7 @@
       t = t ? clean(t) : '';
       if (t && t !== said && near(said, t) && field.value === v0) { after = v0.replace(said, t); field.value = after; field.dispatchEvent(new Event('input', { bubbles: true }));
         style(); field.classList.remove('vt-tidy'); void field.offsetWidth; field.classList.add('vt-tidy'); setTimeout(() => field.classList.remove('vt-tidy'), 320); }
-      if (field.value === after && after !== raw) undo(field, raw, after);
+      /* no “Undo tidy” button (Mystic: visual clutter); the tidy itself stays */
     });
   }
   window.MMVoice = { clean, polish };
