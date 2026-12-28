@@ -22,6 +22,10 @@
       !!document.querySelector('.mys-call, .mm-moment, .vc, .tk-gate, .myi, .myr, .page-old, dialog[open]');
   };
   MMConsent.init({ pink: '#ed248e', where: 'in the menu behind your picture at the top',
+    /* v1.94.4: Mystic’s approved words for the app */
+    note: ['If you say yes, we can see how people move through the app, so we can find what’s confusing and make it&nbsp;better.',
+      'We never see what you type, your conversations with Mystica, or payment&nbsp;details.',
+      'You can change your mind anytime under Privacy, behind your picture at the&nbsp;top.'],
     bottom: function () { return nav && !nav.hidden ? Math.round(innerHeight - nav.getBoundingClientRect().top) + 10 : 16; },
     clear: function () { return onLake() && !busy() && !MMConsent.covers(document.querySelectorAll('#fab:not([hidden])')); } });
 

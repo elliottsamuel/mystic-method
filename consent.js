@@ -149,9 +149,10 @@
         '</div>' +
         '<div class="mmc-note" hidden>' +
           '<h2 class="mmc-t">What this&nbsp;means</h2>' +
+          (opts.note ? opts.note.map(function (t) { return '<p>' + t + '</p>'; }).join('') :   // a page’s own words (trusted HTML from the page), else these
           '<p>If you say yes, we see a simple replay of taps and scrolling, so we can find what’s confusing and make it&nbsp;better.</p>' +
           '<p>We never see what you type, your conversations with Mystica, or payment&nbsp;details.</p>' +
-          '<p>You can change your mind anytime with the Privacy link ' + esc(opts.where) + '.</p>' +
+          '<p>You can change your mind anytime with the Privacy link ' + esc(opts.where) + '.</p>') +
           '<p class="mmc-sig">~ Mystic</p>' +
           '<button class="mmc-more mmc-back" type="button" data-mmc="less"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button>' +
         '</div>' +

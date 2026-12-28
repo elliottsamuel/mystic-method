@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.94.2';
+const VERSION = 'v1.94.4';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -2322,6 +2322,7 @@ document.addEventListener('click', async e => {
     case 'ab': return abSheet(byId(id));
     case 'edit': return currentSheet(byId(id));
     case 'fresh': return freshAsk(byId(id));
+    case 'kum-discard': kumPendClear(); track('kum_pending_discard', {}); return closeSheet();
     case 'title-edit': return titleEdit(el);
     case 'new-current': return currentSheet(null, { circles: el.dataset.circle ? [+el.dataset.circle] : el.dataset.parent ? (byId(el.dataset.parent) || {}).circles : [], parent: el.dataset.parent || null });
     case 'new-drop': return dropSheet(null, { current: el.dataset.current || null, step: el.dataset.step ? +el.dataset.step : null, day: el.dataset.day || null });
@@ -3473,7 +3474,7 @@ function kumGo(id, pos, rank) {
     try { sessionStorage.setItem(KUM_IN, JSON.stringify({ v: 2, circle: pos, rank: +rank, fresh: true })); } catch (e) {}
     track('kum_open', { circle: pos, has_goal: false, rank: +rank }); return kumOpen(); }
   const w = g ? wasView(g, pos) : {};
-  const d = { v: 2, current: g ? g.id : '', circle: pos, goal: cut240(g && g.title), river: cut240(g && g.b_river), was: cut240(g && (g.a_river || wasText(w))),
+  const d = { v: 2, current: g ? g.id : '', circle: pos, rank: g && g.goal_rank != null ? g.goal_rank : null, goal: cut240(g && g.title),   // v1.94.4: its own place, so Kūm says “My #2 goal” river: cut240(g && g.b_river), was: cut240(g && (g.a_river || wasText(w))),
     lake: cut240(g && g.b_lake), aramuk: cut240(g && g.a_lake), next: cut240(g && (dropsOf(g.id)[0] || {}).title) };
   try { sessionStorage.setItem(KUM_IN, JSON.stringify(d)); } catch (e) {}
   track('kum_open', { circle: pos, has_goal: !!g });
@@ -3522,8 +3523,15 @@ window.MMKum = {
   close() { kumClose(); }
 };
 const KUM_ROWS = [['goal', 'Goal', 'title'], ['river', 'Who I am', 'b_river'], ['was', 'Who I was', 'a_river'], ['lake', 'Kumara', 'b_lake'], ['aramuk', 'Aramuk', 'a_lake']];
+/* v1.94.4: what came through in Kūm is never lost. Kūm keeps it in localStorage (mm-kum-pending) as soon as its card shows; the
+   app clears it only once the save is confirmed, or when they choose to discard it. Until then every load (a refresh, coming
+   back later) opens this review again. Saving an existing goal keeps its place: nothing here ever changes a goal_rank */
+const KUM_PEND = 'mm-kum-pending';
+const kumPend = () => { try { const p = JSON.parse(localStorage.getItem(KUM_PEND) || 'null'); return p && p.v === 2 && !p.saved ? p : null; } catch (e) { return null; } };
+const kumPendClear = () => { try { localStorage.removeItem(KUM_PEND); } catch (e) {} };
 function kumHandoff(given) {
   let k = given || null; if (!given) try { k = JSON.parse(sessionStorage.getItem(KUM_BACK) || 'null'); sessionStorage.removeItem(KUM_BACK); } catch (e) { console.warn('kum handoff', e); }
+  if (!k) { const pd = kumPend(); if (pd) { k = { ...pd, src: 'kum-app' }; track('kum_pending_shown', { circle: +pd.circle || 0 }); } }
   try { sessionStorage.removeItem(KUM_BACK); } catch (e) {}
   if (!k || k.src !== 'kum-app') return;
   const fr = kumFresh && (!k.current || k.current === kumFresh.id) ? kumFresh : null; kumFresh = null;
@@ -3539,7 +3547,7 @@ function kumHandoff(given) {
   track('kum_back', { circle: pos, found: !!g, n: rows.length, next: !!next });
   const list = `<dl class="kum-list">${rows.map(([, lab, , w]) => `<div><dt>${lab}</dt><dd>${wordWrap(esc(w))}</dd></div>`).join('')}${next ? `<label class="kum-next"><input type="checkbox" name="kumnext" checked><span><b>Next</b>${wordWrap(esc(next))}</span></label>` : ''}</dl>`;
   const head = `<div class="kum-say"><img src="img/mystica-face.webp" alt="Mystica" width="56" height="56"><p>${fr && g ? 'Here’s your new goal.' : 'Here’s what came through in Kūm.'}<small>${fr && g ? `Save it as #${g.goal_rank || fr.rank} in ${esc(cname(pos))}, in place of the old one.` : g ? 'Check it over, then save.' : +k.rank > 0 ? `Check it over, then save it as goal #${+k.rank} in ${esc(cname(pos))}.` : `Check it over, then save it as a new goal in ${esc(cname(pos))}.`}</small></p></div>`;   // draft copy for Mystic: they already chose to save in Kūm, so no question here
-  openSheet(`<p class="eyebrow">${esc(cname(pos))} · Kūm with Mystica</p>${head}${list}${btns('Save to my goal')}`.replace('data-act="close">Cancel', 'data-act="close">Not now'), async () => {
+  openSheet(`<p class="eyebrow">${esc(cname(pos))} · Kūm with Mystica</p>${head}${list}${btns('Save to my goal')}<button class="g-fresh" type="button" data-act="kum-discard">Discard these words</button>`.replace('data-act="close">Cancel', 'data-act="close">Not now'), async () => {
     const up = {}; rows.forEach(([, , f, w]) => (up[f] = w));
     const step = next && $('#card input[name=kumnext]') && $('#card input[name=kumnext]').checked;
     let goal = g;
@@ -3558,6 +3566,7 @@ function kumHandoff(given) {
     if (step && !dropsOf(goal.id).some(d => one(d.title) === next)) {
       for (const d of dropsOf(goal.id)) await patch('drops', d, { position: (d.position || 0) + 1 });
       await insert('drops', { title: next, current_id: goal.id, position: 0, notes: '' }); }
+    kumPendClear();   // saved (the writes above throw if the server refuses, and then it stays for next time)
     track('kum_saved', { circle: pos, new_goal: !g, n: rows.length, next: !!step });
     const at = gpList(pos).indexOf(goal); if (at < 0) return { open: goal.id };
     /* show it landed: the lake, on that circle, with the card on River (or Lake, if only the feeling came through) */
