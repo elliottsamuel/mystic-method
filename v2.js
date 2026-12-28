@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.93.13';
+const VERSION = 'v1.94.0';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -316,7 +316,7 @@ const MAG = `<svg viewBox="0 0 96 96" width="84" height="84" overflow="visible">
   <circle cx="48" cy="34" r="20.6" fill="none" stroke="#c9a85e" stroke-opacity=".55" stroke-width=".7"/></svg>`;
 /* where the handle points for each tab: straight down on Today, leaning out toward the ends */
 const MAG_ROT = [30, 60, 90, 120, 150];
-const TABS = [['lake', 'Lake'], ['river', 'River'], ['today', 'Today'], ['drops', 'Drops'], ['ripples', 'Trees']];
+const TABS = [['lake', 'Lake'], ['river', 'River'], ['today', 'Today'], ['drops', 'Drops'], ['ripples', 'Seeds']];
 function render() {
   document.documentElement.classList.toggle('on-lake', S.tab === 'lake' && !S.detail);
   clearTimeout(render.vp); render.vp = setTimeout(() => vpPrefetch(app), 700);   // v1.93.13: a page’s own voice fields, if it has any
@@ -353,7 +353,7 @@ function render() {
   if (!hdr.firstChild) hdr.innerHTML = HDR(); hdr.hidden = false;
 }
 function paintNav() {
-  if (nav.children.length !== TABS.length + 1) nav.innerHTML = TABS.map(([k, n]) => `<button data-act="tab" data-tab="${k}"><img src="img/nav-${k === 'ripples' ? 'trees' : k}.png" alt="" width="26" height="26">${n}</button>`).join('') + `<i class="nav-pill" aria-hidden="true"><span class="lens-sh"><img src="img/lens.png" alt="" width="52" height="52"></span></i>`;
+  if (nav.children.length !== TABS.length + 1) nav.innerHTML = TABS.map(([k, n]) => `<button data-act="tab" data-tab="${k}"><img src="img/nav-${k === 'ripples' ? 'seeds' : k}.png" alt="" width="26" height="26">${n}</button>`).join('') + `<i class="nav-pill" aria-hidden="true"><span class="lens-sh"><img src="img/lens.png" alt="" width="52" height="52"></span></i>`;
   const i = Math.max(0, TABS.findIndex(t => t[0] === S.tab));
   $$('button', nav).forEach(b => b.classList.toggle('on', !S.detail && b.dataset.tab === S.tab));
   const pill = $('.nav-pill', nav); pill.classList.toggle('off', !!S.detail); pill.style.setProperty('--i', i); pill.style.setProperty('--rot', MAG_ROT[i] + 'deg'); pill.style.setProperty('--step', navStep() + 'px');
@@ -818,7 +818,9 @@ function dropsView() {
 const GROW_X = { seed: 13, sapling: 30, branch: 43, tree: 63, stump: 87 };
 /* the five stages, labelled where they stand in the Trees header painting */
 const growLabels = () => `<div class="grow-lab" aria-hidden="true">${Object.keys(GROWTH).map(g => `<span style="left:${GROW_X[g]}%">${GROWTH[g]}</span>`).join('')}</div>`;
+/* the Seeds page lives in seeds.js (v1.94.0); this is the old Trees list, kept only in case seeds.js hasn’t loaded */
 function ripplesView() {
+  if (window.MMSeeds) return MMSeeds.view();
   const list = S.ripples.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   return `<div><header class="phead trees-head" role="img" aria-label="A seed, a sapling, a young branching tree, a full tree and a cut log in a row on a hill">${growLabels()}<div class="ttl"><h1>Trees</h1><p>Every idea starts as a seed. Plant it here, tend it, and watch the ones that matter grow into trees.</p></div></header>
     <section class="sec"><div class="glass catch" id="catch">${field({ name: 'idea', ph: 'Plant an idea…' })}<div class="btns" style="margin-top:10px"><button class="btn primary" data-act="add-ripple">Plant it</button></div></div>
@@ -826,6 +828,9 @@ function ripplesView() {
       return `<button class="rip" data-act="ripple" data-id="${r.id}"><span class="gico">${GICON[r.growth] || GICON.seed}</span><span class="t">${esc(r.text)}<small>${GROWTH[r.growth] || 'Seed'}${cur ? ' · ' + esc(cur.title) : ''}</small></span></button>`; }).join('')}</div>`
       : `<p class="empty-note" style="margin-top:10px">Seed, sapling, branch, tree, timber. Each idea grows at its own pace, and timber is one you’ve cut down to build with later.</p>`}</section></div>`;
 }
+
+/* what seeds.js reads and saves through, so a seed’s saves are the app’s own */
+window.MMSeedsApi = () => ({ S, esc, one, fmtDate, ymd, nowIso, COL, GROWTH, GICON, cname, byId, active, field, openSheet, closeSheet, need, val, patch, insert, removeRow, toast, stopMic, track });
 
 function crumbsOf(c) {
   const up = id => S.currents.find(x => x.id === id);
@@ -857,7 +862,7 @@ function currentView(c) {
     ${ch.length ? `<div class="list">${ch.map(x => row(x)).join('')}</div>` : `<button class="dash" data-act="new-current" data-parent="${c.id}">+ A current within this one</button>`}
     <h2 class="h2">Related currents<button class="act" data-act="relate" data-id="${c.id}">+ Link</button></h2>
     ${rel.length ? `<div class="list">${rel.map(x => row(x, { sub: false })).join('')}</div>` : '<p class="empty-note">None linked yet.</p>'}
-    ${rips.length ? `<h2 class="h2">Trees</h2><div class="list">${rips.map(r => `<button class="rip" data-act="ripple" data-id="${r.id}"><span class="gico">${GICON[r.growth] || GICON.seed}</span><span class="t">${esc(r.text)}<small>${GROWTH[r.growth] || 'Seed'}</small></span></button>`).join('')}</div>` : ''}
+    ${rips.length ? `<h2 class="h2">Seeds</h2><div class="list">${rips.map(r => `<button class="rip" data-act="ripple" data-id="${r.id}"><span class="gico">${GICON[r.growth] || GICON.seed}</span><span class="t">${esc(r.title || r.text)}<small>${GROWTH[r.growth] || 'Seed'}</small></span></button>`).join('')}</div>` : ''}
     </section></div>`;
 }
 
@@ -2161,7 +2166,7 @@ function addSheet() {
   openSheet(`<p class="eyebrow">Add</p><h2>What’s arriving?</h2><div class="choices">
     <button class="choice" data-act="new-current" ${c ? `data-parent="${c.id}"` : S.circle && S.tab === 'lake' ? `data-circle="${S.circle}"` : ''}><span class="ci">${ICON.river}</span><span><b>A current</b><small>${c ? 'Within ' + esc(c.title) : 'Something you’re moving toward'}</small></span></button>
     <button class="choice" data-act="new-drop" ${c ? `data-current="${c.id}"` : ''} ${S.tab === 'today' && !c ? `data-day="${today()}"` : ''}><span class="ci">${ICON.drops}</span><span><b>A drop</b><small>An action that moves a current</small></span></button>
-    <button class="choice" data-act="new-ripple"><span class="ci"><img src="img/nav-trees.png" alt="" width="24" height="24"></span><span><b>An idea</b><small>A seed, to grow into a tree at its own pace</small></span></button></div>`);
+    <button class="choice" data-act="new-ripple"><span class="ci"><img src="img/nav-seeds.png" alt="" width="24" height="24"></span><span><b>An idea</b><small>A seed, to come back to and grow at its own pace</small></span></button></div>`);
 }
 function placeTodaySheet() {
   const t = today(), open = S.drops.filter(d => isOpen(d) && !d.repeats && d.scheduled_on !== t);
@@ -2319,7 +2324,7 @@ document.addEventListener('click', async e => {
     case 'title-edit': return titleEdit(el);
     case 'new-current': return currentSheet(null, { circles: el.dataset.circle ? [+el.dataset.circle] : el.dataset.parent ? (byId(el.dataset.parent) || {}).circles : [], parent: el.dataset.parent || null });
     case 'new-drop': return dropSheet(null, { current: el.dataset.current || null, step: el.dataset.step ? +el.dataset.step : null, day: el.dataset.day || null });
-    case 'new-ripple': closeSheet(true); S.tab = 'ripples'; S.detail = null; render(); return;
+    case 'new-ripple': closeSheet(true); S.tab = 'ripples'; S.detail = null; render(); if (window.MMSeeds) setTimeout(MMSeeds.plant, 380); return;
     case 'drop': return dropSheet(S.drops.find(d => d.id === id));
     case 'new-link': return linkSheet(byId(id));
     case 'att-new': return attachSheet(byId(id));
@@ -2357,10 +2362,10 @@ document.addEventListener('click', async e => {
       const ta = $('#catch textarea'), text = one(ta.value); if (!text) { const b = ta.closest('.fbox'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
       stopMic(); await insert('ripples', { text, growth: 'seed', current_id: null }); ta.value = ''; ta.blur(); return render();
     }
-    case 'ripple': return rippleSheet(S.ripples.find(r => r.id === id));
+    case 'ripple': return window.MMSeeds ? MMSeeds.open(id) : rippleSheet(S.ripples.find(r => r.id === id));
     case 'ripple-current': {
       const r = S.ripples.find(x => x.id === id);
-      const made = await insert('currents', { title: r.text, circles: r.current_id ? (byId(r.current_id) || {}).circles || [] : [], parent_id: r.current_id || null, status: 'active', shifts: [], a_text: '', b_text: '', a_history: [], b_history: [] });
+      const made = await insert('currents', { title: r.title || r.text, circles: r.current_id ? (byId(r.current_id) || {}).circles || [] : [], parent_id: r.current_id || null, status: 'active', shifts: [], a_text: '', b_text: '', a_history: [], b_history: [] });
       await patch('ripples', r, { growth: 'tree', current_id: made.id }); closeSheet(true); return openCurrent(made.id);
     }
     case 'ripple-remove': { const r = S.ripples.find(x => x.id === id); await removeRow('ripples', r); closeSheet(); return render(); }
@@ -3285,7 +3290,7 @@ let tourSwiped = false;   /* a swipe that starts on the story card moves the fra
 /* ---------- start ---------- */
 const qs = new URLSearchParams(location.search);
 /* the first arrival: hold the wordmark until fonts and pictures are in, then lift it away and let the lake rise in, in order */
-const BOOT_IMGS = ['img/lake.webp','img/w-ease.webp','img/w-trees.webp','img/w-today.webp', 'img/grain-paper.svg', 'img/torn-b.svg', 'img/torn-t.svg', 'img/lens.png', ...['lake', 'river', 'today', 'drops', 'trees'].map(n => `img/nav-${n}.png`)];
+const BOOT_IMGS = ['img/lake.webp','img/w-ease.webp','img/w-trees.webp','img/w-today.webp', 'img/grain-paper.svg', 'img/torn-b.svg', 'img/torn-t.svg', 'img/lens.png', ...['lake', 'river', 'today', 'drops', 'seeds'].map(n => `img/nav-${n}.png`)];
 const pics = () => Promise.all(BOOT_IMGS.map(src => new Promise(ok => { const i = new Image(); i.onload = i.onerror = () => (i.decode ? i.decode().catch(() => {}).then(ok) : ok()); i.src = src; })));
 const settle = (p, ms) => Promise.race([p, new Promise(ok => setTimeout(ok, ms))]);
 const assets = settle(Promise.all([document.fonts ? document.fonts.ready : null, pics()]), 3500);
