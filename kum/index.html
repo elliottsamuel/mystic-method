@@ -1285,7 +1285,7 @@ html.framed .mc{padding-top:30px}
       <p class="kt" id="kTitle">What is K<span class="mu">u</span>m?</p>
       <ol class="kdots" aria-hidden="true"><li class="in">1</li><li class="in">2</li><li class="in">3</li><li>4</li><li>5</li></ol>
       <p><b>K<span class="mu">u</span>m is the first 3 steps of Kumara,</b> a simple 5-step process for attracting more of what you want into your life.</p>
-      <p class="kver" id="kver">Kūm in the app v0.6.2</p>   <!-- v1.N: raise N by one with every update pushed -->
+      <p class="kver" id="kver">Kūm in the app v0.6.3</p>   <!-- v1.N: raise N by one with every update pushed -->
       <div class="kmini" data-mini-course>
         <button class="kmtog" type="button" id="kmTog" aria-expanded="false" aria-controls="kmBody">What do you want in 2027? <i aria-hidden="true"></i></button>
         <div class="kmbody" id="kmBody" inert><div class="kmin">
@@ -2838,10 +2838,11 @@ html.framed .mc{padding-top:30px}
   const gShort = () => { const h = String(S.headline || S.goal || '').trim().replace(/[.!]+$/, ''); return h.length > 62 ? h.slice(0, 60).replace(/[\s,;:]+\S*$/, '') + '…' : h; };
   const gq = p => { const g = gShort(); return g ? `<b>“${esc(tq(g))}${/…$/.test(g) ? '' : p}”</b>` : ''; };
   const ASK = {
-    river: () => gq('.') ? `Picture yourself already living this: ${gq('.')} ${(RIVER[S.circle] || RIVER[1]).q}` : `Picture yourself already having it. <b>${(RIVER[S.circle] || RIVER[1]).q}</b>`,
-    was: () => gq('') ? `Before ${gq(',')} who were you?` : 'And before this, <b>who were you?</b>',
-    lake: () => gq('.') ? `You already have it: ${gq('.')} Close your eyes for a breath. How does it feel?` : 'Close your eyes for a breath. You already have it. <b>How does it feel?</b>',
-    aramuk: () => gq('') ? `On the way to ${gq(',')} is there a feeling that stands in the way? That one’s your <b>Aramuk.</b>` : 'Is there a feeling that <b>stands in the way?</b> That one’s your <b>Aramuk.</b>',
+    /* Mystic’s words (v0.6.3): short, and their goal isn’t quoted back, except on the next step */
+    river: () => 'Describe the version of you who’s <b>already done it.</b>',
+    was: () => '<b>Who were you</b> before?',
+    lake: () => '<b>How does it feel?</b>',
+    aramuk: () => '<b>What’s in the way?</b>',
     next: () => gq('') ? `From this feeling, what’s one small thing you could do next toward ${gq('')}?` : 'From this feeling, what’s <b>one small thing</b> you could do next?' };
   /* the optional sides: ways to start, and which answer each screen keeps */
   const STARTS = () => ({ river: (RIVER[S.circle] || RIVER[1]).starts, was: ['I was someone who…', 'I used to…', 'I didn’t believe…'] });
@@ -2889,7 +2890,7 @@ html.framed .mc{padding-top:30px}
     if (cur === 'lake' || cur === 'aramuk') { const A = cur === 'aramuk'; stepEl.querySelectorAll('[data-feel]').forEach(x => x.setAttribute('aria-pressed', String(inField(x.dataset.feel, v))));
       S[A ? 'afeels' : 'feels'] = (A ? AFEELS : FEELS).filter(f => inField(f, v)); }
   }
-  const done = n => editing ? '' : `<p class="mg-done">Step ${n} of 3 complete</p>`;
+  const done = () => '';   /* v0.6.3: no “Step N of 3 complete”; the dots say where they are */
   const replay = n => editing ? '' : `<button class="mg-replay" type="button" data-a="replay" data-n="${n}">↺ Replay step ${n}</button>`;
   const dots = n => `<div class="mg-dots" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${i === n ? 'on' : ''}"></i>`).join('')}</div>`;
 
@@ -2908,47 +2909,45 @@ html.framed .mc{padding-top:30px}
         <p class="mg-bub later small" style="--d:.7s">In about five minutes we’ll get clear on <b>what you want</b>, help you <b>remember who you are</b> with it, and let you <b>feel it</b>, right now.</p>
         <p class="mg-bub later small" style="--d:1.5s">Get comfortable. Headphones help.</p></div>
       ${foot('Begin')}`;
-    if (k === 'goal') return `<p class="mg-cap">Step 1 · Clarify</p>${face()}<div class="mg-says">
-        <p class="mg-bub tail">So, what do you <em>want?</em> Pick one to start from, or say it your way.</p></div>
+    if (k === 'goal') return `${face()}<div class="mg-says">
+        <p class="mg-bub tail">What do you <em>want?</em></p></div>
       <div class="mg-chips" role="group" aria-label="Ideas">${IDEAS.map(([l, , ci], i) => `<button class="mg-chip" type="button" data-idea="${i}" aria-pressed="${S.idea === String(i) && S.goal === IDEAS[i][1]}">${l}</button>`).join('')}</div>
       ${field('I want…', S.goal, 'What you want')}${foot('Next')}${dots(1)}`;
-    if (k === 'circle') return `<p class="mg-cap">Step 1 · Clarify</p>${face()}<div class="mg-says">
-        <p class="mg-bub tail">Is this mostly about <b>you</b>, the <b>people closest to you</b>, or the <b>people you want to reach?</b></p></div>
+    if (k === 'circle') return `${face()}<div class="mg-says">
+        <p class="mg-bub tail">Who is this <b>mostly about?</b></p></div>
       <div class="mg-chips big" role="radiogroup" aria-label="Who it’s about">
         <button class="mg-chip" type="button" role="radio" data-circle="1" aria-pressed="${S.circle === 1}" aria-checked="${S.circle === 1}">Me<small>How I feel, how I live</small></button>
         <button class="mg-chip" type="button" role="radio" data-circle="2" aria-pressed="${S.circle === 2}" aria-checked="${S.circle === 2}">The people closest to me<small>My partner, family, friends</small></button>
         <button class="mg-chip" type="button" role="radio" data-circle="3" aria-pressed="${S.circle === 3}" aria-checked="${S.circle === 3}">The people I want to reach<small>Clients, my audience, my work</small></button></div>
       <p class="mg-err" id="mgErr" aria-live="polite"></p>${foot('Next')}${dots(1)}`;
     if (k === 'clarify') { const h = S.headline || presentTense(S.goal);
-      return `<p class="mg-cap">Step 1 · Clarify</p>${face()}<div class="mg-says">
-        <p class="mg-bub tail">Let’s say it as if it’s <em>already true.</em> Does this feel right?</p></div>
+      return `${face()}<div class="mg-says">
+        <p class="mg-bub tail">Say it as if it’s <em>already true.</em></p></div>
       <p class="mg-echo ph-no-capture" id="mgEcho" ${rewording ? 'hidden' : ''}>${esc(tq(h))}</p>
       <div class="mg-chips" ${rewording ? 'hidden' : ''}><button class="mg-chip" type="button" data-a="reword">Let me reword it</button></div>
       <div ${rewording ? '' : 'hidden'} id="mgReword">${field('I…', h, 'Your goal, as if it’s already true')}</div>
       ${foot(rewording ? (editing ? 'Save' : 'That’s it') : (editing ? 'Save' : 'Yes, that’s it'))}${dots(1)}`; }
-    const cap2 = `<p class="mg-cap">Step 2 · Remember who you are</p>${face()}<div class="mg-says">`, nx = editing ? 'Save' : 'Next';
+    const cap2 = `${face()}<div class="mg-says">`, nx = editing ? 'Save' : 'Next';
     if (k === 'river') { const R = RIVER[c] || RIVER[1];
       return `${done(1)}${cap2}
-        <p class="mg-bub tail">${ASK.river()} <span class="mg-aside">That’s who you really are.</span></p></div>
+        <p class="mg-bub tail">${ASK.river()}</p></div>
       ${starters('river')}${field(R.ph, S.river, 'How you’re seen, already having it')}${foot(nx)}${replay(1)}${dots(2)}`; }
     if (k === 'was') return `${cap2}
-        <p class="mg-bub tail">${ASK.was()} <span class="mg-aside">You can skip this.</span></p></div>
+        <p class="mg-bub tail">${ASK.was()}</p></div>
       ${starters('was')}${field('I was…', S.was, 'Who you were before this')}${optFoot(nx)}${dots(2)}`;
-    if (k === 'lake') return `${done(2)}<p class="mg-cap">Step 3 · Feel it now</p>${face()}<div class="mg-says">
-        <p class="mg-bub tail">${ASK.lake()} <span class="mg-aside">This feeling is your <b>Kumara,</b> the feeling you’re creating.</span></p></div>
+    if (k === 'lake') return `${done(2)}${face()}<div class="mg-says">
+        <p class="mg-bub tail">${ASK.lake()}</p></div>
       ${feelChips(FEELS, FEELS.filter(f => inField(f, S.lake)))}${field('I feel…', S.lake, 'How it feels to already have it')}${foot(nx)}${replay(2)}${dots(3)}`;
     /* right before each breath: one short line, and one pink button to begin (DRAFTS for Mystic) */
     if (/^lead[0-2]$/.test(k)) { const n = +k.slice(4);
-      const cap = ['<p class="mg-cap">Step 1 · Clarify</p>', '<p class="mg-cap">Step 2 · Remember who you are</p>', '<p class="mg-cap">Step 3 · Feel it now</p>'][n];
-      const say = [gq('') ? `Now close your eyes and hold a clear picture of ${gq('')} in your mind while you listen to the breath.` : 'Now close your eyes and hold a clear picture of <b>what you want</b> in your mind while you listen to the breath.',
-        'Now breathe <b>as this version of you.</b>', 'Now breathe, and <b>let yourself feel it.</b>'][n];
-      return `${cap}${face()}<div class="mg-says"><p class="mg-bub tail">${say}</p></div>${foot('Begin breathing')}${dots(n + 1)}`; }
+            const say = ['Hold an image in your mind of <b>what you want.</b>', 'Now breathe <b>as this version of you.</b>', 'Let yourself <b>feel it</b> as you breathe.'][n];
+      return `${face()}<div class="mg-says"><p class="mg-bub tail">${say}</p></div>${foot('Begin breathing')}${dots(n + 1)}`; }
     /* after the meditation: the intuitive next action (draft for Mystic) */
-    if (k === 'next') return `${done(3)}<p class="mg-cap">Your next step</p>${face()}<div class="mg-says">
-        <p class="mg-bub tail">${ASK.next()} <span class="mg-aside">You can skip this.</span></p></div>
+    if (k === 'next') return `${done(3)}${face()}<div class="mg-says">
+        <p class="mg-bub tail">${ASK.next()}</p></div>
       ${field('I’ll…', S.next, 'Your next step')}${optFoot(editing ? 'Save' : 'Next')}${replay(3)}`;
-    if (k === 'aramuk') return `<p class="mg-cap">Step 3 · Feel it now</p>${face()}<div class="mg-says">
-        <p class="mg-bub tail">${ASK.aramuk()} <span class="mg-aside">You can skip this.</span></p></div>
+    if (k === 'aramuk') return `${face()}<div class="mg-says">
+        <p class="mg-bub tail">${ASK.aramuk()}</p></div>
       ${feelChips(AFEELS, AFEELS.filter(f => inField(f, S.aramuk)))}${field('What stands in the way…', S.aramuk, 'The feeling that stands in the way')}${optFoot(editing ? 'Save' : 'Feel it now')}${dots(3)}`;
   }
 
