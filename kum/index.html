@@ -15,8 +15,9 @@ try { if (window.parent !== window) document.documentElement.classList.add('fram
 (() => { try {
   const raw = sessionStorage.getItem('mm-kum-in'); if (raw === null) return;
   sessionStorage.removeItem('mm-kum-in'); sessionStorage.removeItem('mm-kum');   /* a new hand-in starts clean */
-  const j = JSON.parse(raw) || {}, t = x => String(x == null ? '' : x).slice(0, 240), c = +j.circle, rk = +j.rank;
-  sessionStorage.setItem('mm-kum-app', JSON.stringify({ v: 2, fresh: 1, current: j.current == null ? null : j.current, circle: c >= 1 && c <= 5 ? c : 0, rank: rk >= 1 && rk <= 5 ? Math.round(rk) : null,
+  /* “Start fresh in this slot”: { v: 2, circle, rank, fresh: true, currentId }: from the very beginning, every field empty, whatever else came with it */
+  const j = JSON.parse(raw) || {}, st = j.fresh === true, t = x => st ? '' : String(x == null ? '' : x).slice(0, 240), c = +j.circle, rk = +j.rank, cid = st && j.currentId != null ? j.currentId : j.current;
+  sessionStorage.setItem('mm-kum-app', JSON.stringify({ v: 2, fresh: 1, restart: st ? 1 : 0, current: cid == null ? null : cid, circle: c >= 1 && c <= 5 ? c : 0, rank: rk >= 1 && rk <= 5 ? Math.round(rk) : null,
     goal: t(j.goal), river: t(j.river), was: t(j.was), lake: t(j.lake), aramuk: t(j.aramuk), next: t(j.next) }));
 } catch (e) {} })();
 /* what people do, for the app’s own report (its app_events table, as in v2.js): taps and steps only, never what they type */
@@ -1244,7 +1245,7 @@ html.framed .mc{padding-top:30px}
       <p class="kt" id="kTitle">What is K<span class="mu">u</span>m?</p>
       <ol class="kdots" aria-hidden="true"><li class="in">1</li><li class="in">2</li><li class="in">3</li><li>4</li><li>5</li></ol>
       <p><b>K<span class="mu">u</span>m is the first 3 steps of Kumara,</b> a simple 5-step process for attracting more of what you want into your life.</p>
-      <p class="kver" id="kver">Kūm in the app v0.6</p>   <!-- v1.N: raise N by one with every update pushed -->
+      <p class="kver" id="kver">Kūm in the app v0.6.1</p>   <!-- v1.N: raise N by one with every update pushed -->
       <div class="kmini" data-mini-course>
         <button class="kmtog" type="button" id="kmTog" aria-expanded="false" aria-controls="kmBody">What do you want in 2027? <i aria-hidden="true"></i></button>
         <div class="kmbody" id="kmBody" inert><div class="kmin">
@@ -3125,7 +3126,7 @@ html.framed .mc{padding-top:30px}
   if (FRAMED) $('mcKeep').textContent = 'Review';   /* in the app its own review sheet comes next (draft wording) */
   $('mcKeep').addEventListener('click', e => { e.preventDefault(); track('kum_save_to_goal', { circle: S.circle, with_goal: HAS, has_was: !!S.was, has_aramuk: !!S.aramuk, has_next: !!S.next });
     if (K && K.playing) K.setPlaying(false);
-    const h = { v: 2, src: 'kum-app', current: APP ? APP.current : null, rank: APP && APP.rank ? APP.rank : null, circle: S.circle || 1, goal: cut(S.headline || S.goal),
+    const h = { v: 2, src: 'kum-app', ...(APP && APP.restart ? { fresh: true } : {}), current: APP ? APP.current : null, rank: APP && APP.rank ? APP.rank : null, circle: S.circle || 1, goal: cut(S.headline || S.goal),
       river: cut(S.river), was: cut(S.was), lake: cut(S.lake), aramuk: cut(S.aramuk), next: cut(S.next), at: new Date().toISOString() };
     try { sessionStorage.setItem('mm-kum-handoff', JSON.stringify(h)); } catch (x) {}
     exitKum(h); });
