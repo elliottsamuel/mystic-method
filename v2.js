@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.93.10';
+const VERSION = 'v1.93.11';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -318,6 +318,7 @@ const MAG = `<svg viewBox="0 0 96 96" width="84" height="84" overflow="visible">
 const MAG_ROT = [30, 60, 90, 120, 150];
 const TABS = [['lake', 'Lake'], ['river', 'River'], ['today', 'Today'], ['drops', 'Drops'], ['ripples', 'Trees']];
 function render() {
+  document.documentElement.classList.toggle('on-lake', S.tab === 'lake' && !S.detail);
   if (document.querySelector('body > .gp-menu')) gpClose();   // the #1 ⌄ list lives in the body now: it goes with the screen it was opened on
   const y = window.scrollY, same = render.last === viewKey();
   /* each page remembers where it was scrolled, so coming back (the Back button, or the phone’s back) lands in the same place (v1.93.3) */
@@ -841,7 +842,7 @@ function currentView(c) {
     c.status === 'complete' ? '<span class="fact">Arrived</span>' : ''].filter(Boolean).join('');
   const lane = (label, list, step) => `<div class="step${list.length ? ' has' : ''}"><b>${label}</b>${impFirst(list).map(d => `<button class="drop${doneOn(d) ? ' done' : ''}${isImp(d) ? ' imp' : ''}" data-act="drop" data-id="${d.id}">${isImp(d) ? '<i class="impstar" aria-label="Important">★</i>' : ''}${esc(d.title)}</button>`).join('')}<button class="plus" data-act="new-drop" data-current="${c.id}" data-step="${step}">+ Add</button></div>`;
   return `<div><header class="phead tall"><div class="bar"><button class="pill back" data-act="back">‹ Back</button><button class="pill" data-act="edit" data-id="${c.id}">Edit</button></div>
-    <div class="ttl">${crumbsOf(c)}<h1 class="cur-h1">${esc(c.title)}</h1></div></header>
+    <div class="ttl">${crumbsOf(c)}<h1 class="cur-h1" data-act="title-edit" data-id="${c.id}" role="button" tabindex="0" aria-label="Edit the name: ${esc(c.title)}">${esc(c.title)}</h1></div></header>
     <section class="sec">${keepHtml(c)}<div class="glass abig">
       <button class="pt b" data-act="ab" data-id="${c.id}"><i>B</i><div><small>Where I’m going</small><p class="${b ? '' : 'empty'}">${b ? esc(b) : 'Tap to write where you’re going'}</p></div></button>
       <div class="mid"><span></span><em>the current between</em></div>
@@ -1404,13 +1405,25 @@ function gtSlide(cardEl, html, dir) {
     ...$$(':scope > .lk-more', cardEl).map(n => n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 160, easing: GT_E, fill: 'backwards' })),
     ...$$(':scope > .gt-row, :scope > .gt-side', body).map((n, i) => n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 150 + i * 40, easing: GT_E, fill: 'backwards' }))];
 }
+/* v1.93.11: on River and Lake the card is as tall as what’s in it (up to the room above the rings); its height glides from where it
+   was to where the new content puts it, together with the slide */
+function cardHold(cardEl) { const h0 = cardEl.offsetHeight; clearTimeout(cardEl._ft); cardEl.style.height = h0 + 'px'; return h0; }
+function cardFlip(cardEl, h0) {
+  const clamp = () => $$('.gt-body .hl-t', cardEl).forEach(x => { if (!x.classList.contains('full')) x.classList.toggle('clamped', x.scrollHeight > x.clientHeight + 2); });
+  cardEl.style.height = ''; clamp(); const h1 = cardEl.offsetHeight;   // words that need “More” are found at the card’s new size, not mid-glide
+  const settle = () => { cardEl.style.height = ''; clamp(); };
+  if (CALM() || Math.abs(h1 - h0) < 1) return settle();
+  cardEl.style.height = h0 + 'px'; void cardEl.offsetHeight; cardEl.style.height = h1 + 'px';
+  cardEl._ft = setTimeout(settle, 320);
+}
 function goalTab(el) {
   const t = el.dataset.t, cardEl = el.closest('.lk-tabs'); if (!cardEl || cardEl.dataset.tab === t) return;
   S.cardTab = t; const g = byId(cardEl.dataset.id), pos = S.circle || 1; if (!g) return refreshLake();
+  const h0 = cardHold(cardEl);
   const ix = k => GTABS.findIndex(x => x[0] === k), dir = ix(t) > ix(cardEl.dataset.tab) ? 1 : -1;
   cardEl.dataset.tab = t; cardEl.dataset.side = gtSide(t);
   $$('.gt-b', cardEl).forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
-  gtPen(cardEl); gtSlide(cardEl, gtBody(pos, g, t), dir);
+  gtPen(cardEl); gtSlide(cardEl, gtBody(pos, g, t), dir); cardFlip(cardEl, h0);
 }
 /* switching sides inside River or Lake: the small thumb slides and only that side’s words change */
 function goalSide(el) {
@@ -1418,7 +1431,9 @@ function goalSide(el) {
   const g = byId(cardEl.dataset.id), pos = S.circle || 1; if (!g) return refreshLake();
   S.side = { ...(S.side || {}), [t]: s }; cardEl.dataset.side = s;
   const sw = $('.gt-sides', cardEl); sw.dataset.s = s; $$('.gs-b', sw).forEach(b => b.setAttribute('aria-pressed', b.dataset.s === s));
-  gtPen(cardEl); gtSwap($('.gt-side', cardEl), gtSideHtml(pos, g, t));
+  const h0 = cardHold(cardEl), side = $('.gt-side', cardEl);
+  gtPen(cardEl); side.innerHTML = gtSideHtml(pos, g, t); cardFlip(cardEl, h0);
+  if (!CALM()) side.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: GT_E });
   const say = $('.gt-sayb', cardEl); if (say) gtSwap(say, gtSay(t, s));
 }
 /* beneath the circles (v1.93.2): Your circles. Each one opens to its top five goals (its Level 5), each a tap from its own page;
@@ -1856,6 +1871,37 @@ function abSheet(c) {
     ${field({ name: 'a', label: 'A · Where I am', value: head(c, 'a'), ph: 'What’s true right now…', tone: 'a' })}${btns()}`,
   async () => { await setHead(c, 'b', val('b')); await setHead(c, 'a', val('a')); }, { roomy: true });
 }
+/* v1.93.11: the goal’s name edits where it is. A tap turns it into a field in the same type, Save (pink) and Cancel under it; Enter saves,
+   Escape or Back puts it back as it was. It saves the way the Edit sheet does (patch on currents.title). Forms on phones: the field is
+   the name’s own size (well over 16px, so no zoom), the buttons keep the keyboard up, and the field stays in view above the keyboard */
+function titleEdit(h1) {
+  const c = byId(h1.dataset.id); if (!c || h1.hidden) return;
+  const box = document.createElement('div'); box.className = 'tt-edit';
+  box.innerHTML = `<textarea class="tt-ta" rows="1" maxlength="240" enterkeyhint="done" aria-label="The goal’s name"></textarea>
+    <div class="tt-btns"><button class="btn" type="button" data-tt="cancel">Cancel</button><button class="btn primary" type="button" data-tt="save">Save</button></div>`;
+  const ta = box.querySelector('textarea'); ta.value = c.title;
+  const cs = getComputedStyle(h1); ta.style.fontSize = cs.fontSize; ta.style.lineHeight = cs.lineHeight;
+  h1.hidden = true; h1.after(box);
+  const grow = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }; grow();
+  ta.focus(); const n = ta.value.length; ta.setSelectionRange(n, n);   // inside their tap, so the keyboard opens
+  const inView = () => { if (vv && vv.height < innerHeight - 120) { const r = box.getBoundingClientRect(), room = vv.height + vv.offsetTop; if (r.bottom > room - 12 || r.top < 70) window.scrollBy({ top: r.bottom - room + 24, behavior: CALM() ? 'auto' : 'smooth' }); } };
+  vv && vv.addEventListener('resize', inView); setTimeout(inView, 350);
+  let done = false;
+  const back = window.mmOv ? window.mmOv(() => finish(false)) : null;   // its closer is safe from Back or Escape alike (ovOpen)
+  async function finish(save, fromBack) {
+    if (done) return;
+    if (save) { const t = one(ta.value); if (!t) { ta.classList.remove('nudge'); void ta.offsetWidth; ta.classList.add('nudge'); return; }
+      if (t !== c.title) { try { await patch('currents', c, { title: t }); } catch (e) { return; } toast('Saved.'); } }
+    done = true; vv && vv.removeEventListener('resize', inView);
+    if (!fromBack && back) back();
+    h1.textContent = c.title; h1.setAttribute('aria-label', 'Edit the name: ' + c.title); h1.hidden = false; box.remove(); h1.focus({ preventScroll: true });
+  }
+  ta.addEventListener('input', () => { ta.classList.remove('nudge'); grow(); });
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); finish(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); } });
+  box.querySelectorAll('button').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+  box.addEventListener('click', e => { const b = e.target.closest('[data-tt]'); if (b) finish(b.dataset.tt === 'save'); });
+}
+document.addEventListener('keydown', e => { const h = e.target.closest && e.target.closest('.cur-h1[data-act=title-edit]'); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); titleEdit(h); } });
 function currentSheet(c, preset = {}) {
   const isNew = !c, cur = c || { title: '', circles: preset.circles || [], parent_id: preset.parent || null, priority: null, target_date: null };
   const n = ranked().filter(x => x.id !== cur.id).length + 1;
@@ -2143,6 +2189,7 @@ document.addEventListener('click', async e => {
     case 'feelings': return feelingsSheet(S.circle);
     case 'ab': return abSheet(byId(id));
     case 'edit': return currentSheet(byId(id));
+    case 'title-edit': return titleEdit(el);
     case 'new-current': return currentSheet(null, { circles: el.dataset.circle ? [+el.dataset.circle] : el.dataset.parent ? (byId(el.dataset.parent) || {}).circles : [], parent: el.dataset.parent || null });
     case 'new-drop': return dropSheet(null, { current: el.dataset.current || null, step: el.dataset.step ? +el.dataset.step : null, day: el.dataset.day || null });
     case 'new-ripple': closeSheet(true); S.tab = 'ripples'; S.detail = null; render(); return;
