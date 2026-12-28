@@ -1201,7 +1201,7 @@ html.mg-typing .mg{overflow:hidden}
       <p class="kt" id="kTitle">What is K<span class="mu">u</span>m?</p>
       <ol class="kdots" aria-hidden="true"><li class="in">1</li><li class="in">2</li><li class="in">3</li><li>4</li><li>5</li></ol>
       <p><b>K<span class="mu">u</span>m is the first 3 steps of Kumara,</b> a simple 5-step process for attracting more of what you want into your life.</p>
-      <p class="kver" id="kver">Kūm in the app v0.5</p>   <!-- v1.N: raise N by one with every update pushed -->
+      <p class="kver" id="kver">Kūm in the app v0.5.1</p>   <!-- v1.N: raise N by one with every update pushed -->
       <div class="kmini" data-mini-course>
         <button class="kmtog" type="button" id="kmTog" aria-expanded="false" aria-controls="kmBody">What do you want in 2027? <i aria-hidden="true"></i></button>
         <div class="kmbody" id="kmBody" inert><div class="kmin">
@@ -1965,7 +1965,8 @@ html.mg-typing .mg{overflow:hidden}
     music: bus.music ? +bus.music.gain.value.toFixed(2) : null, voice: bus.voice ? +bus.voice.gain.value.toFixed(2) : null, duck, holds: [...holds],
     full: full ? { paused: full.paused, t: +full.currentTime.toFixed(2), muted: full.muted, vol: full.volume, ready: full.readyState, routed: !!full.__routed, seekTo: full.seekable.length ? +full.seekable.end(0).toFixed(0) : 0, mem: blobbed } : null,
     voiceEl: voiceEl ? { paused: voiceEl.paused, t: +voiceEl.currentTime.toFixed(2), muted: voiceEl.muted } : null, playing, step, gate: GATE ? +GATE.at.toFixed(1) : null,
-    session: navigator.audioSession ? navigator.audioSession.type : 'n/a', mics: (window.__kumMics || new Set()).size });
+    session: navigator.audioSession ? navigator.audioSession.type : 'n/a', mics: (window.__kumMics || new Set()).size, oscillators: window.__kumOsc || 0,
+    out: (() => { if (!meter) return null; const d = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(d); let m = 0; for (const x of d) m = Math.max(m, Math.abs(x)); return +m.toFixed(4); })() });   /* the loudest sample reaching the speaker just now */
   /* after the mic: wake the sound path afresh (a stop and start puts an iPhone back on the speaker); the next tap does it again if this one can’t */
   const reroute = () => { wasAway = true; if (ctx && ctx.state === 'running') ctx.suspend().then(() => ctx.resume()).then(() => { wasAway = false; }).catch(() => {}); };
   window.__kum = { setPlaying, reroute, show: i => showStep(i), ensureAudio, seedWant: x => seedWant(x), gate: (at, cb) => { GATE = at == null ? null : { at, cb }; }, startOf: i => startOf(i), jumpTo: i => jump(i), get t() { return t; }, get step() { return step; }, get ctx() { return ctx; }, get bus() { return bus; }, get playing() { return playing; }, get atSongs() { return atSongs; } };
@@ -2721,6 +2722,7 @@ html.mg-typing .mg{overflow:hidden}
   let ownEntry = false, exiting = null;   /* the one history entry this page adds (for the phone’s Back); taken back before handing over, so the app’s own history stays as it was */
   function exitKum(handoff) {
     if (K && K.playing) K.setPlaying(false);
+    try { K && K.ctx && K.ctx.suspend(); } catch (e) {}   /* silent at once, even if the app keeps this frame around */
     try { sessionStorage.removeItem(SKEY); sessionStorage.removeItem('mm-kum-app'); } catch (e) {}
     if (!FRAMED) { location.href = '../'; return; }
     const tell = () => { if (!exiting) return; exiting = null; try { handoff ? window.parent.MMKum.done(handoff) : window.parent.MMKum.close(); } catch (e) {} };
@@ -2979,20 +2981,10 @@ html.mg-typing .mg{overflow:hidden}
   stepEl.addEventListener('focusout', () => setTimeout(() => { if (!typing()) { cancelAnimationFrame(glide); document.documentElement.classList.remove('mg-typing'); stepEl.style.setProperty('--lift', '0px'); } }, 120));
   addEventListener('resize', placeTop);
 
-  /* ---------- sound from her first tap: a soft held chord under the conversation, until the meditation's music takes over ----------
-     (a placeholder: Mystic may want a recorded intro bed, or Mystica's own voice, here) */
+  /* ---------- sound: nothing plays until her first breath (Mystic heard the old held chord under her questions as a stuck hum).
+     Her first tap only wakes the sound path, silently, so the breath can start at once on a phone ---------- */
   let pad = null;
-  function startPad() {
-    if (pad || !K) return; try { K.ensureAudio(); } catch (e) { return; }
-    const ctx = K.ctx, out = K.bus && K.bus.music; if (!ctx || !out) return;
-    const g = ctx.createGain(), lp = ctx.createBiquadFilter(), lfo = ctx.createOscillator(), lg = ctx.createGain();
-    lp.type = 'lowpass'; lp.frequency.value = 900; g.gain.value = 0; g.connect(out); lp.connect(g);
-    lfo.frequency.value = .08; lg.gain.value = 250; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
-    const osc = [110, 164.81, 220, 329.63].map((f, i) => { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = i % 2 ? 'triangle' : 'sine'; o.frequency.value = f; o.detune.value = (i - 1.5) * 4; og.gain.value = [.5, .22, .3, .1][i]; o.connect(og); og.connect(lp); o.start(); return o; });
-    const now = ctx.currentTime; g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(.16, now + 4);
-    pad = { ctx, g, stop() { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 2.5); setTimeout(() => { osc.concat(lfo).forEach(o => { try { o.stop(); } catch (e) {} }); try { g.disconnect(); } catch (e) {} }, 2800); } };
-    window.__mgPad = pad;
-  }
+  function startPad() { if (!K) return; try { K.ensureAudio(); } catch (e) {} }
 
   /* ---------- the meditation: her words over the music, their own beneath ---------- */
   function personalize() {
