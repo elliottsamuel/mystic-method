@@ -95,11 +95,11 @@ body{background:var(--bg);min-height:100dvh}
 /* the room on the lake, in one place: where the words start, the room the card is given, and the sheet’s peek above the tab bar.
    The painting’s zoom is worked out from --lk-ref (v2.js fitLake), never from the words, so it’s the same for every circle and state */
 :root{--nav-h:calc(89px + var(--safe-b));--peek-vis:44px;--lk-peek:calc(var(--nav-h) + var(--peek-vis));
-  --cap-top:calc(54px + env(safe-area-inset-top,0px) + clamp(8px,2svh,28px));--lk-card-h:212px;--lk-ref:calc(38px + 51px + var(--lk-card-h));--lk-band:96px;--rings-h:70px}
+  --cap-top:calc(64px + env(safe-area-inset-top,0px) + 32px);--cap-top-h:calc(54px + env(safe-area-inset-top,0px) + clamp(8px,2svh,28px));--lk-card-h:212px;--lk-ref:calc(38px + 51px + var(--lk-card-h));--lk-band:96px;--rings-h:70px}
 @media (max-height:700px){:root{--lk-card-h:202px;--lk-band:90px;--peek-vis:40px}}
-@media (max-height:620px){:root{--lk-ref:calc(47px + var(--lk-card-h));--lk-card-h:182px;--lk-band:76px;--rings-h:64px;--cap-top:calc(54px + env(safe-area-inset-top,0px) + 6px)}
+@media (max-height:620px){:root{--lk-ref:calc(47px + var(--lk-card-h));--lk-card-h:182px;--lk-band:76px;--rings-h:64px;--cap-top:calc(64px + env(safe-area-inset-top,0px) + 22px);--cap-top-h:calc(54px + env(safe-area-inset-top,0px) + 6px)}
   #app #hero .cap-k{display:none!important}}
-@media (max-width:699px){#app #hero.hero{min-height:0;height:max(100svh,calc(var(--cap-top) + var(--lk-ref) + var(--lk-band) + var(--rings-h) + 6px + var(--lk-peek)))}}
+@media (max-width:699px){#app #hero.hero{min-height:0;height:max(100svh,calc(var(--cap-top-h) + var(--lk-ref) + var(--lk-band) + var(--rings-h) + 6px + var(--lk-peek)))}}
 #app #hero .lakecap{margin:var(--cap-top) 18px 0}
 #app #hero .rings{position:absolute;left:0;right:0;bottom:calc(var(--lk-peek) + 6px);margin:0;padding-top:0}
 .lk-ref{position:absolute;left:0;top:0;width:0;height:var(--lk-ref);visibility:hidden;pointer-events:none}
@@ -276,7 +276,7 @@ body{background:var(--bg);min-height:100dvh}
 button.gp-b::after{content:"";position:absolute;left:4px;right:4px;bottom:11px;height:2px;border-radius:2px;background:#e0458f}
 .gp-b i{width:6px;height:6px;margin:-3px 0 0 1px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg);transition:transform .2s}
 .gp-b[aria-expanded=true] i{transform:rotate(225deg);margin-top:3px}
-.gp-menu{position:absolute;z-index:20;width:min(300px,calc(100% - 20px));padding:6px;border-radius:16px;background:rgba(14,20,38,.92);
+.gp-menu{position:fixed;z-index:19;overflow-y:auto;overscroll-behavior:contain;max-width:calc(100vw - 16px);width:min(300px,calc(100% - 20px));padding:6px;border-radius:16px;background:rgba(14,20,38,.92);
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 40px -12px rgba(0,0,0,.7)}
 .gp-o{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:10px;background:none;text-align:left;cursor:pointer;
   color:rgba(238,241,247,.78);font:400 15px/1.25 var(--sans)}
@@ -303,5 +303,22 @@ button.gp-b::after{content:"";position:absolute;left:4px;right:4px;bottom:11px;h
 .lk-peek::before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:0}
 .lk-peek .lk-grab{width:34px;height:4px;background:rgba(255,244,230,.6)}
 .lk-peek span::after{width:6px;height:6px}
-#app #hero .lakecap{transition:transform .28s cubic-bezier(.3,.9,.35,1);will-change:transform}
-@media (prefers-reduced-motion:reduce){#app #hero .lakecap{transition:none}}
+
+/* v1.93.10: the peek’s label sits in the middle of what shows of it; the handle keeps to the top */
+.lk-peek{justify-content:center;padding:0}
+.lk-peek .lk-grab{position:absolute;top:5px;left:50%;margin-left:-17px}
+.lk-peek span{margin-top:3px}
+/* v1.93.10: Kūm, presented like Mystica’s drawer (mystica-core .mm-moment.drawer), the app dimmed and still behind it */
+.kum-pres{background:#0b1022}
+.kum-pres .kp-top{position:relative;flex:none;height:40px;touch-action:none}
+.kum-pres .kp-x{position:absolute;right:8px;top:2px;min-height:36px;padding:0 12px;border:0;background:none;color:rgba(238,241,247,.8);font:500 14px/1 var(--sans)}
+.kum-pres iframe{flex:1;width:100%;border:0;display:block;background:#0b1022;border-radius:0}
+html.kum-open,html.kum-open body{overflow:hidden}
+html.kum-open body::after{content:'';position:fixed;inset:0;z-index:149;background:rgba(5,8,20,.45);animation:mmDim .4s ease both}
+html.kum-closing body::after{opacity:0;transition:opacity .4s}
+/* v1.93.10: on load the circle and its card appear in their place from the first frame: they fade in, and the lake’s gentle
+   settle scales about their line, so they never drift */
+html.boot-in #app>.view{transform-origin:50% calc(var(--cap-top) + 40px)}
+html.boot-in #lakecap{animation-name:bootFade}
+@keyframes bootFade{from{opacity:0}to{opacity:1}}
+@media (max-width:360px){html.mya-focal.mya-kum #hdr .tk-hdr span{display:inline}html.mya-focal.mya-kum #hdr .tk-hdr{padding:0 10px}}   /* v1.93.10: on narrow phones Talk keeps its word when her face is on the card */

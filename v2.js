@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.93.9';
+const VERSION = 'v1.93.10';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -318,6 +318,7 @@ const MAG = `<svg viewBox="0 0 96 96" width="84" height="84" overflow="visible">
 const MAG_ROT = [30, 60, 90, 120, 150];
 const TABS = [['lake', 'Lake'], ['river', 'River'], ['today', 'Today'], ['drops', 'Drops'], ['ripples', 'Trees']];
 function render() {
+  if (document.querySelector('body > .gp-menu')) gpClose();   // the #1 ⌄ list lives in the body now: it goes with the screen it was opened on
   const y = window.scrollY, same = render.last === viewKey();
   /* each page remembers where it was scrolled, so coming back (the Back button, or the phone’s back) lands in the same place (v1.93.3) */
   if (render.last && !render.inVT && !same) render.ys[render.last] = y;
@@ -1341,22 +1342,26 @@ const gpHtml = (pos, g) => { const i = Math.max(0, gpList(pos).indexOf(g));
   return `<div class="gt-pick"><button class="gp-b" type="button" data-act="gpick" aria-haspopup="listbox" aria-expanded="false" aria-label="Goal #${i + 1}: see your top five goals here">#${i + 1}<i aria-hidden="true"></i></button></div>`; };
 function gpOpen(btn) {
   const cap = $('#lakecap'), cardEl = btn.closest('.lk-tabs'); if (!cap || !cardEl) return;
-  if ($('.gp-menu', cap)) return gpClose();
+  if ($('body > .gp-menu')) return gpClose();
   const pos = S.circle || 1, l = gpList(pos), cur = cardEl.dataset.id;
   const m = document.createElement('div'); m.className = 'gp-menu'; m.setAttribute('role', 'listbox'); m.setAttribute('aria-label', 'Your top goals here');
   /* always five places: a goal’s name to swap it in, or “Define” to find it with Kūm (a draft for Mystic) */
   m.innerHTML = [0, 1, 2, 3, 4].map(i => { const x = l[i];
     return x ? `<button class="gp-o" type="button" role="option" data-act="gpick-go" data-i="${i}" aria-selected="${x.id === cur}"><b>#${i + 1}</b><span>${esc(x.title)}</span></button>`
       : `<div class="gp-o gp-empty"><b>#${i + 1}</b><button class="gp-def" type="button" data-act="gpick-def" data-rank="${i + 1}" aria-label="Define goal #${i + 1} with Kūm">Define</button></div>`; }).join('');
-  const cr = cap.getBoundingClientRect(), br = btn.getBoundingClientRect();
-  m.style.top = Math.round(br.bottom - cr.top - 4) + 'px'; m.style.left = Math.round(br.left - cr.left - 6) + 'px';
-  cap.appendChild(m); btn.setAttribute('aria-expanded', 'true');
+  /* v1.93.10: on the top layer (in the body, fixed), so the circles and the peek never cover it; under the #1 trigger, kept above
+     the tab bar, scrolling inside itself if the screen is short */
+  const br = btn.getBoundingClientRect(), nav = $('#nav'), floor = nav && !nav.hidden ? nav.getBoundingClientRect().top - 8 : innerHeight - 8;
+  const top = Math.round(br.bottom - 4); m.style.top = top + 'px'; m.style.left = Math.max(8, Math.round(br.left - 6)) + 'px';
+  m.style.maxHeight = Math.max(120, floor - top) + 'px';
+  m.style.width = Math.min(300, innerWidth - parseInt(m.style.left, 10) - 8) + 'px';
+  document.body.appendChild(m); btn.setAttribute('aria-expanded', 'true');
   if (!CALM()) m.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.7,.3,1)' });
   /* the phone’s Back closes it too: it takes a history entry, like the app’s other overlays */
   m._back = window.mmOv ? window.mmOv(() => gpClose()) : null;   // its closer is safe from Back or Escape alike (ovOpen)
 }
 function gpClose(fromBack) {
-  const m = $('#lakecap .gp-menu'); if (!m) return; m.remove();
+  const m = $('body > .gp-menu'); if (!m) return; m.remove();
   const b = $('#lakecap .gp-b[aria-expanded]'); if (b) b.setAttribute('aria-expanded', 'false');
   if (!fromBack && m._back) m._back();
 }
@@ -1367,8 +1372,9 @@ function gpGo(el) {
   cardEl.replaceWith(fresh); const body = $('.gt-body', fresh);
   if (body && !CALM()) body.animate([{ opacity: 0, filter: 'blur(3px)' }, { opacity: 1, filter: 'blur(0px)' }], { duration: 220, easing: 'cubic-bezier(.2,.7,.3,1)' });
 }
-document.addEventListener('click', e => { if ($('#lakecap .gp-menu') && !e.target.closest('.gp-menu, .gp-b')) gpClose(); }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#lakecap .gp-menu')) { e.preventDefault(); gpClose(); } });
+document.addEventListener('click', e => { if ($('body > .gp-menu') && !e.target.closest('.gp-menu, .gp-b')) gpClose(); }, true);
+window.addEventListener('scroll', () => { if ($('body > .gp-menu')) gpClose(); }, { passive: true });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('body > .gp-menu')) { e.preventDefault(); gpClose(); } });
 /* words that cross over in place: a quick fade out, the new words in with a soft focus */
 function gtSwap(box, html) {
   const clamp = () => $$('.hl-t', box).forEach(x => x.classList.toggle('clamped', x.scrollHeight > x.clientHeight + 2));
@@ -1661,7 +1667,7 @@ function ringSettle(btn) {
     swiped = true; if (to !== cur) selectCircle(to); }, { passive: true });
   document.addEventListener('click', e => { if (swiped && e.target.closest('#hero')) { e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);   // a swipe that ends on a circle isn’t also a tap
 })();
-function refreshLake() { if (S.tab === 'lake' && !S.detail && $('#lakecap')) { crossfade($('#lakecap'), `<div class="cap-l">${capHtml()}</div>`); crossfade($('#below'), belowHtml()); } else render(); }
+function refreshLake() { if (document.querySelector('body > .gp-menu')) gpClose(); if (S.tab === 'lake' && !S.detail && $('#lakecap')) { crossfade($('#lakecap'), `<div class="cap-l">${capHtml()}</div>`); crossfade($('#below'), belowHtml()); } else render(); }
 /* old and new layers overlap and cross over in one motion: nothing pops in afterwards */
 function crossfade(box, html) {
   $$('.xf-old', box).forEach(n => n.parentNode.removeChild(n));
@@ -2252,7 +2258,6 @@ function lakeSheetNow() {
   if (!hero._ro && window.ResizeObserver) { hero._ro = new ResizeObserver(() => fitLake(hero)); hero._ro.observe(hero); const cap = hero.querySelector('#lakecap'); if (cap) hero._ro.observe(cap); fitLake(hero);
     /* v1.93.6: the card keeps its size now, so new words don’t resize anything: look for words that need “More” whenever they change */
     if (cap) new MutationObserver(() => fitLake(hero)).observe(cap, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-tab'] }); }
-  capCenterSoon();
   const vh = window.innerHeight, top = Math.min(0, vh - hero.offsetHeight);
   if (hero._top !== top) { hero._top = top; hero.style.setProperty('--hero-top', top + 'px'); }
   const st = sh.getBoundingClientRect().top, rest = st + window.scrollY, end = 70, p = Math.min(1, Math.max(0, (rest - st) / Math.max(1, rest - end)));
@@ -2277,33 +2282,7 @@ addEventListener('resize', () => navH());
 /* v1.93.5: the painted rings always show below the card. The painting is drawn with “slice”, so where its rings land depends on
    the screen; when the card reaches them, the painting zooms in from its top edge (up to 1.45×) until they sit just below it.
    Long words: three lines, then a soft fade and “More” (marked here, so the fade only shows when something is hidden) */
-/* v1.93.9: the circle’s pill and card sit centred between the header and the rings, in every state. Worked out from where the card
-   is going (its target height, not the height mid-glide) and moved with a transform, so the picture (locked to the card’s room via
-   offsetTop) never moves; it glides with the card’s own height change. A tall card (River, Lake) just keeps its top place */
-let capOff = 0, capRaf = 0;
-const capCenterSoon = () => { if (!capRaf) capRaf = requestAnimationFrame(capCenter); };
-function capProbe(v) { let pr = document.getElementById('cap-probe'); if (!pr) { pr = document.createElement('i'); pr.id = 'cap-probe'; pr.style.cssText = 'position:absolute;visibility:hidden;width:0;pointer-events:none'; document.body.appendChild(pr); }
-  pr.style.height = v; return pr.offsetHeight; }
-function capCenter() {
-  capRaf = 0;
-  const hero = document.querySelector('#app #hero'), cap = hero && hero.querySelector('#lakecap'), rings = hero && hero.querySelector('.rings'), top = document.querySelector('#hdr .top') || document.querySelector('#app .top');
-  if (!cap || !rings || !top || S.detail) return;
-  const card = cap.querySelector('.lk-card');
-  let blockH = cap.offsetHeight;
-  if (card && card.classList.contains('lk-tabs') && !card.querySelector('.hl-t.full'))
-    blockH += capProbe(card.dataset.tab && card.dataset.tab !== 'goal' ? 'var(--lk-card-x)' : 'var(--lk-card-h)') - card.offsetHeight;
-  const op = cap.offsetParent; if (!op) return; const capNat = op.getBoundingClientRect().top + cap.offsetTop;   // offsetTop ignores the transform
-  const headB = top.getBoundingClientRect().bottom, ringT = rings.getBoundingClientRect().top;
-  const off = Math.round(Math.max(0, Math.min((headB + ringT - blockH) / 2 - capNat, ringT - 12 - blockH - capNat)));
-  if (cap._off == null) { cap.style.transition = 'none'; cap.style.transform = capOff ? `translateY(${capOff}px)` : ''; cap._off = capOff; void cap.offsetWidth; cap.style.transition = ''; }
-  if (cap._off === off) return;
-  cap._off = capOff = off; cap.style.transform = off ? `translateY(${off}px)` : '';
-}
-window.addEventListener('resize', capCenterSoon); ['animationend', 'transitionend'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('#hero') && e.target.id !== 'lakecap') capCenterSoon(); }, true));   // the lake settles into place after it rises in window.addEventListener('load', () => setTimeout(capCenterSoon, 300));
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(capCenterSoon, 50));
-if (window.ResizeObserver) document.addEventListener('DOMContentLoaded', () => { const h = document.getElementById('hdr'); if (h) new ResizeObserver(capCenterSoon).observe(h); });
 function fitLake(hero) {
-  capCenterSoon();
   if (!hero.isConnected) return;
   const cap = hero.querySelector('#lakecap'), svg = hero.querySelector(':scope > svg.scene'); if (!cap || !svg) return;
   /* v1.93.6: locked. The zoom is worked out from the room the card is given (.lk-ref, lake.css), never from the words in it, so the
@@ -3287,18 +3266,61 @@ const cut240 = t => one(String(t || '')).slice(0, 240);
 function kumGo(id, pos, rank) {
   const g = id ? byId(id) : null; pos = +pos || (g && (g.circles || [])[0]) || S.circle || 1;
   if (!g && rank) { try { sessionStorage.setItem(KUM_IN, JSON.stringify({ v: 2, circle: pos, rank })); } catch (e) {}   // a new goal for that place (#rank)
-    track('kum_open', { circle: pos, has_goal: false, rank }); location.href = new URL('kum/', location.origin + location.pathname).href + location.search; return; }
+    track('kum_open', { circle: pos, has_goal: false, rank }); return kumOpen(); }
   const w = g ? wasView(g, pos) : {};
   const d = { v: 2, current: g ? g.id : '', circle: pos, goal: cut240(g && g.title), river: cut240(g && g.b_river), was: cut240(g && (g.a_river || wasText(w))),
     lake: cut240(g && g.b_lake), aramuk: cut240(g && g.a_lake), next: cut240(g && (dropsOf(g.id)[0] || {}).title) };
   try { sessionStorage.setItem(KUM_IN, JSON.stringify(d)); } catch (e) {}
   track('kum_open', { circle: pos, has_goal: !!g });
-  /* kum/ beside this page (under stage/app/ on staging too, whatever the page’s <base>); ?demo travels with it */
-  location.href = new URL('kum/', location.origin + location.pathname).href + location.search;
+  kumOpen();
 }
+/* v1.93.10: Kūm opens over the app, presented the way Mystica’s drawer is (it rises from the bottom with its rounded top, the app dimmed
+   behind; pull it down by its top, the phone’s Back, Escape or Close put it away), so the app never reloads. kum/ calls
+   parent.MMKum.done(handoff) when it has words to save, parent.MMKum.close() from its first screen’s Back */
+const kumUrl = () => new URL('kum/', location.origin + location.pathname).href + location.search;   // beside this page (stage/app/ too), whatever the <base>; ?demo travels with it
+let kumEl = null;
+function kumOpen() {
+  if (kumEl) return;
+  const el = kumEl = document.createElement('div'); el.className = 'mm-moment drawer kum-pres'; el._from = document.activeElement;
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Kūm with Mystica');
+  el.innerHTML = `<div class="kp-top"><i class="mc-grip" aria-hidden="true"></i><button class="kp-x" type="button" data-kp="close">Close</button></div>
+    <iframe src="${esc(kumUrl())}" allow="autoplay; microphone" title="Kūm"></iframe>`;
+  document.body.appendChild(el);
+  const html = document.documentElement; html.classList.add('kum-open'); html.classList.remove('kum-closing');
+  const fit = () => { const h = vv ? vv.height : innerHeight, d = Math.round(Math.min(56, h * .07)); el.style.top = ((vv ? vv.offsetTop : 0) + d) + 'px'; el.style.height = (h - d) + 'px'; };
+  fit(); el._fit = fit; vv && vv.addEventListener('resize', fit);
+  el.addEventListener('click', e => { if (e.target.closest('[data-kp=close]')) kumClose(); });
+  /* pull it down by its top to put it away; let go early and it settles back */
+  let y0 = null, dy = 0; const top = el.querySelector('.kp-top');
+  top.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+  top.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); el.style.transition = 'none'; el.style.transform = `translateY(${dy}px)`; }, { passive: true });
+  top.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; el.style.transition = ''; if (dy > 90) kumClose(); else el.style.transform = ''; }, { passive: true });
+  el._back = window.mmOv ? window.mmOv(() => kumClose()) : null;
+  /* Escape still puts it away while Kūm has the keyboard (same origin), unless Kūm handles it first */
+  el.querySelector('iframe').addEventListener('load', e => { try { e.target.contentWindow.addEventListener('keydown', k => { if (k.key === 'Escape' && !k.defaultPrevented && kumEl === el) kumClose(); }); } catch (x) {} });
+  requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.add('up'); const f = el.querySelector('iframe'); f && f.focus(); }));
+}
+function kumClose(after) {
+  const el = kumEl; if (!el) return; kumEl = null;
+  if (el._back) { const b = el._back; el._back = null; b(); }
+  vv && vv.removeEventListener('resize', el._fit);
+  const html = document.documentElement; html.classList.add('kum-closing');
+  const from = el._from;
+  const gone = () => { if (!el.parentNode) return; el.remove(); if (!kumEl) html.classList.remove('kum-open', 'kum-closing');
+    if (after) after();
+    const back = (from && from.isConnected && from) || $('#lakecap .mya-cta'); back && back.focus && back.focus({ preventScroll: true }); };
+  if (CALM()) return gone();
+  el.style.transition = ''; el.style.transform = ''; el.classList.remove('up');
+  el.addEventListener('transitionend', e => { if (e.target === el && e.propertyName === 'transform') gone(); }); setTimeout(gone, 800);
+}
+window.MMKum = {
+  done(h) { const k = h && typeof h === 'object' ? { ...h, src: 'kum-app' } : null; kumClose(() => k && kumHandoff(k)); },
+  close() { kumClose(); }
+};
 const KUM_ROWS = [['goal', 'Goal', 'title'], ['river', 'Who I am', 'b_river'], ['was', 'Who I was', 'a_river'], ['lake', 'Kumara', 'b_lake'], ['aramuk', 'Aramuk', 'a_lake']];
-function kumHandoff() {
-  let k = null; try { k = JSON.parse(sessionStorage.getItem(KUM_BACK) || 'null'); sessionStorage.removeItem(KUM_BACK); } catch (e) { console.warn('kum handoff', e); }
+function kumHandoff(given) {
+  let k = given || null; if (!given) try { k = JSON.parse(sessionStorage.getItem(KUM_BACK) || 'null'); sessionStorage.removeItem(KUM_BACK); } catch (e) { console.warn('kum handoff', e); }
+  try { sessionStorage.removeItem(KUM_BACK); } catch (e) {}
   if (!k || k.src !== 'kum-app') return;
   const rows = KUM_ROWS.map(([key, lab, f]) => [key, lab, f, one(String(k[key] || '')).slice(0, 600)]).filter(r => r[3]);
   const next = one(String(k.next || '')).slice(0, 200); if (!rows.length && !next) return;
