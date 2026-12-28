@@ -1,0 +1,116 @@
+/* Seeds (v1.94.0): the tab that was Trees. Forests are the five circles; trees are free tags inside them. */
+.sd-head{height:240px}
+.trees-head.sd-head{background-position:50% 38%}
+.sd-head .ttl h1,.sd h2,.card .sd-h{text-wrap:balance}
+.sd-head .ttl p{text-wrap:pretty;max-width:30em}
+.sd{padding-top:6px}
+.sd-plant{width:100%;height:48px;gap:8px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.sd-plant span{font-size:22px;line-height:1;margin-top:-2px}
+
+/* the five forests: a row that scrolls sideways when it doesn’t fit */
+.sd-forests{display:flex;gap:8px;margin:4px -18px 0;padding:2px 18px 4px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
+.sd-forests::-webkit-scrollbar{display:none}
+.sd-f{flex:0 0 auto;display:flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);font-size:14px;color:var(--soft);scroll-snap-align:start;transition:background .25s,border-color .25s,color .25s,transform .2s}
+.sd-f i{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 8px -1px var(--c)}
+.sd-f b{font-weight:500}
+.sd-f small{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.sd-f.on{color:var(--ink);background:color-mix(in srgb,var(--c,#fff) 18%,transparent);border-color:color-mix(in srgb,var(--c,#fff) 70%,transparent)}
+.sd-f.on small{color:var(--soft)}
+.sd-f:active{transform:scale(.96)}
+.sd-bal{display:flex;gap:3px;height:4px;margin:14px 2px 0;border-radius:4px;overflow:hidden}
+.sd-bal i{display:block;min-width:4px;background:var(--c);opacity:.7;border-radius:4px;transition:flex-grow .6s var(--ease)}
+.sd-note{margin:10px 4px 0;font:italic 400 14.5px/1.45 var(--serif);color:var(--soft);text-wrap:pretty}
+
+/* trees inside the forest */
+.sd-trees{display:flex;align-items:center;gap:6px;margin:12px -18px 0;padding:2px 18px 4px;overflow-x:auto;scrollbar-width:none}
+.sd-trees::-webkit-scrollbar{display:none}
+.sd-sep{flex:0 0 1px;height:20px;background:var(--line);margin:0 4px}
+.sd-lab{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint);margin:0 6px 0 4px}
+.sd-t{flex:0 0 auto;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.1);font-size:13.5px;color:var(--soft);transition:background .25s,border-color .25s,color .25s}
+.sd-t small{font-size:11.5px;color:var(--faint)}
+.sd-t.on{color:var(--ink);border-color:rgba(127,224,200,.6);background:rgba(127,224,200,.12)}
+
+/* search, sort, current */
+.sd-top{display:flex;gap:8px;margin-top:18px}
+.sd-plant-s{flex:0 0 auto;width:auto;padding:0 18px;font-size:15px;white-space:nowrap}
+@media (max-width:359px){.sd-plant-s{padding:0 14px}.sd-plant-s span{display:none}}
+.sd-q{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:var(--faint);transition:border-color .25s,box-shadow .25s}
+.sd-q:focus-within{border-color:rgba(127,224,200,.55);box-shadow:0 0 0 3px rgba(127,224,200,.12)}
+.sd-q input{flex:1;min-width:0;height:100%;background:transparent;border:0;outline:0;font-size:16px;color:var(--ink);-webkit-appearance:none;appearance:none}
+.sd-q input::placeholder{color:var(--faint);font-style:italic}
+.sd-q input::-webkit-search-cancel-button{filter:invert(1) opacity(.5)}
+.sd-sort{flex:0 0 auto;display:flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.sd-sort button{height:30px;padding:0 11px;border-radius:999px;font-size:13.5px;color:var(--soft);white-space:nowrap;transition:background .25s,color .25s}
+.sd-sort button.on{background:rgba(255,255,255,.12);color:var(--ink)}
+.sd-cur{flex:0 0 auto;max-width:72%;display:flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.1);font-size:13.5px;color:var(--soft)}
+.sd-cur span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sd-cur b{font-weight:400;opacity:.7;margin-top:-4px}
+.sd-cur.on{color:var(--ink);border-color:rgba(127,224,200,.6);background:rgba(127,224,200,.1)}
+.sd-count{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 12px 4px;font-size:13px;color:var(--faint);letter-spacing:.02em}
+.sd-count p{min-width:0}
+.sd-clear{color:#ff8fc0;font-size:13px;padding:6px 2px}
+
+.sd-empty .sd-plant{margin-top:10px;font:500 16px var(--sans);font-style:normal}
+
+/* the seeds, rising in a few at a time */
+.sd-list{display:grid;gap:12px}
+.sd-card{display:grid;gap:8px;width:100%;padding:18px 18px 17px;border-radius:24px;background:var(--glass);border:1px solid var(--line);text-align:left;position:relative;overflow:hidden;
+  animation:sdIn .7s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms + 60ms);transition:transform .2s,border-color .25s}
+.sd-card::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:0 3px 3px 0;background:var(--c);opacity:.75}
+.sd-card:active{transform:scale(.985);border-color:rgba(255,255,255,.18)}
+@keyframes sdIn{from{opacity:0;transform:translateY(14px) scale(.985)}}
+.sd-k{display:flex;align-items:center;gap:7px;min-width:0;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:color-mix(in srgb,var(--c) 75%,#fff)}
+.sd-k i{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--c)}
+.sd-k em{font-style:normal;color:var(--faint);letter-spacing:.08em;text-transform:none;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sd-k em::before{content:"·";margin-right:7px}
+.sd-k time{margin-left:auto;flex:0 0 auto;color:var(--faint);letter-spacing:.04em;text-transform:none;font-size:12px}
+.sd-tt{font:400 19px/1.28 var(--serif);color:var(--ink);text-wrap:balance}
+.sd-b{font-size:14.5px;line-height:1.5;color:var(--soft);text-wrap:pretty;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.sd-ft{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:2px;font-size:12.5px;color:var(--faint)}
+.sd-c{display:flex;align-items:center;gap:6px;min-width:0;color:rgba(127,224,200,.85)}
+.sd-c svg{flex:0 0 auto}
+.sd-c span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sd-r{flex:0 0 auto;display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.sd-more{display:flex;justify-content:center;gap:6px;padding:22px 0 6px}
+.sd-more i{width:6px;height:6px;border-radius:50%;background:var(--faint);animation:sdDot 1.2s ease-in-out infinite}
+.sd-more i:nth-child(2){animation-delay:.15s}.sd-more i:nth-child(3){animation-delay:.3s}
+@keyframes sdDot{50%{opacity:.25;transform:translateY(-3px)}}
+.sd-empty{display:grid;justify-items:center;gap:14px;text-align:center;padding:42px 24px 10px;color:var(--soft);font:italic 400 17px/1.45 var(--serif);text-wrap:balance}
+.sd-empty img{opacity:.85;filter:drop-shadow(0 0 10px rgba(255,226,170,.35))}
+.sd-none{padding:6px 4px 0}
+
+/* the seed, opened */
+.card .sd-eb{display:flex;align-items:center;gap:8px}
+.card .sd-eb i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.card .sd-h{font-size:26px;line-height:1.22;margin:4px 0 12px}
+.sd-full{font:400 17px/1.55 var(--serif);color:rgba(238,241,247,.86);text-wrap:pretty}
+.sd-full p+p{margin-top:10px}
+.sd-meta{margin:20px 0 0;border-top:1px solid var(--line)}
+.sd-meta>div{display:flex;gap:14px;align-items:baseline;padding:12px 2px;border-bottom:1px solid var(--line)}
+.sd-meta dt{flex:0 0 74px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint)}
+.sd-meta dd{flex:1;min-width:0;font-size:14.5px;color:var(--soft)}
+.sd-go{display:flex;align-items:center;gap:7px;width:100%;color:rgba(127,224,200,.95);text-align:left}
+.sd-go span{flex:1;min-width:0}
+.sd-go b{font-weight:400;color:var(--faint)}
+.sd-dim{color:var(--faint);font-style:italic}
+.sd-tl{display:flex;flex-wrap:wrap;gap:6px}
+.sd-tl span{padding:3px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.12);font-size:13px}
+.sd-gr{display:flex;align-items:center;gap:8px}
+.sd-gr svg{width:20px;height:20px}
+.sd-ret{display:flex;align-items:center;gap:10px;width:100%;margin-top:16px;padding:13px 16px;border-radius:18px;border:1px solid rgba(255,79,160,.35);background:rgba(255,79,160,.07);color:#ffd0e6;font-size:15px;transition:background .3s,border-color .3s,transform .2s}
+.sd-ret span{flex:1;min-width:0}
+.sd-ret small{display:block;font-size:12.5px;color:rgba(255,208,230,.6);margin-top:1px}
+.sd-ret svg{width:17px;height:17px}
+.sd-ret:active{transform:scale(.98)}
+.sd-ret.done{background:rgba(255,79,160,.16);border-color:rgba(255,79,160,.7)}
+.sd-ret.done svg{animation:sdSpin .7s var(--ease)}
+@keyframes sdSpin{from{transform:rotate(-300deg)}}
+.sd-more-acts{margin-top:10px}
+.sd-danger{color:#ff9f8a;border-color:rgba(255,159,138,.45)}
+.sd-fc .chip,.sd-tc .chip{font-size:13.5px}
+.card .field>span .opt,.field>span em.opt{font-style:normal;text-transform:none;letter-spacing:0;font-size:12px;color:var(--faint);margin-left:6px}
+.sd-lab2{display:block;margin:18px 4px 8px}
+.sd-pick.on{border-color:rgba(127,224,200,.5);background:rgba(127,224,200,.08)}
+
+@media (prefers-reduced-motion:reduce){.sd-card,.sd-ret.done svg,.sd-more i{animation:none}}
+html.sd-plant-vis .fab{opacity:0;pointer-events:none;transform:scale(.8)}
