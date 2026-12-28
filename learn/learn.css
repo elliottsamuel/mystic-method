@@ -1417,6 +1417,15 @@ html.embed body::before,html.embed #app,html.embed .topbar,html.embed header{dis
 .fb-who .fb-whoin{margin-top:12px}
 
 html.embed-story,html.embed-story body{background:#000!important}
+/* the story opened from a card on another site, when it may not play sound by itself: the whole picture is the button, with the card’s pink play */
+html.embed-story .st-start.st-tap{cursor:pointer;gap:16px;background:linear-gradient(180deg,rgba(8,12,24,.15) 40%,rgba(8,12,24,.7))}
+html.embed-story .st-tap .st-big{width:76px;height:76px;background:var(--pink);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 10px 34px rgba(255,79,154,.55);animation:stPinkBreath 2.6s ease-in-out infinite}
+html.embed-story .st-tap .st-tri{margin-left:7px;border-width:13px 0 13px 21px}
+html.embed-story .st-tap small{font-size:.8rem;letter-spacing:.2em;color:#fff}
+html.embed-story .st-tap:active .st-big{transform:scale(.92)}
+@keyframes stPinkBreath{50%{transform:scale(1.06);box-shadow:0 0 0 10px rgba(255,79,154,.18),0 10px 40px rgba(255,79,154,.6)}}
+html.embed-story .kstory:has(.st-tap:not([hidden])) .st-ctrl{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){html.embed-story .st-tap .st-big{animation:none}}
 
 .cc-cover .cc-who{opacity:.75;font-size:.92em}
 
