@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.93.8 (staging)';
+const VERSION = 'v1.93.9 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -1325,7 +1325,8 @@ function gtSideHtml(pos, g, t) {
 const gtBody = (pos, g, t) => {
   if (t === 'goal') return `${gpHtml(pos, g)}<button class="hl-t${hlLen(g.title || '')}" type="button" ${gtOpen(g)}>${wordWrap(esc(g.title || ''))}</button>`;
   const s = gtSide(t), nm = gtNames(t);
-  return `<p class="gt-intro">${GT_INTRO[t]}${t === 'lake' ? ` <span class="gt-sayb">${gtSay(t, s)}</span>` : ''}</p><div class="gt-row"><div class="gt-sides" role="group" aria-label="${nm.join(' or ')}" data-s="${s}"><i class="gs-th" aria-hidden="true"></i>${nm.map((n, i) => { const k = i ? 'two' : 'one';
+  /* v1.93.9: the line that introduces River or Lake sits on a small painting of it (the River tab’s own river; the lake scene, already loaded) */
+  return `<div class="gt-ban ${t}"><img src="img/${t === 'river' ? 'river' : 'lake'}.webp" alt="" loading="lazy" decoding="async"><p class="gt-intro">${GT_INTRO[t]}${t === 'lake' ? ` <span class="gt-sayb">${gtSay(t, s)}</span>` : ''}</p></div><div class="gt-row"><div class="gt-sides" role="group" aria-label="${nm.join(' or ')}" data-s="${s}"><i class="gs-th" aria-hidden="true"></i>${nm.map((n, i) => { const k = i ? 'two' : 'one';
     return `<button class="gs-b" type="button" data-act="gside" data-s="${k}" aria-pressed="${k === s}">${esc(n)}</button>`; }).join('')}</div></div><div class="gt-side">${gtSideHtml(pos, g, t)}</div>`; };
 const goalCapHtml = (pos, g) => { const t = gtTab(), k = gtKey(t);
   return `<div class="hl v2 lk-card lk-tabs" data-tab="${t}" data-side="${gtSide(t)}" data-id="${g.id}" style="--c:${COL[pos]}"><button class="ed-pen" type="button" ${qa(pos, g, k)} aria-label="${gtEdit(k)}">${PEN}</button>`
@@ -1377,13 +1378,33 @@ function gtSwap(box, html) {
   out.onfinish = () => { box.innerHTML = html; clamp(); out.cancel(); box._a = [box.animate([{ opacity: 0, filter: 'blur(3px)' }, { opacity: 1, filter: 'blur(0px)' }], { duration: 170, easing: 'cubic-bezier(.2,.7,.3,1)' })]; };
 }
 const gtPen = cardEl => { const k = gtKey(gtTab()), pen = $('.ed-pen', cardEl); pen.dataset.v = k; pen.setAttribute('aria-label', gtEdit(k)); };
-/* switching tabs: the thumb slides, the card grows (River, Lake) or settles back (Goal) in ~280ms, the words cross over */
+/* switching tabs (v1.93.9): the thumb slides and the card grows (River, Lake) or settles back (Goal) while the content crosses over
+   as one piece: the old content, held exactly where it was, fades and drifts ~10px away; the new drifts in from the other side
+   (toward where the tab is), its switch and words a beat later, once the height has nearly settled. Nothing reflows in between,
+   so the words never jump. ~300ms, one easing; reduced motion: at once */
+const GT_E = 'cubic-bezier(.25,.8,.3,1)';
+function gtSlide(cardEl, html, dir) {
+  const body = $('.gt-body', cardEl);
+  $$(':scope > .gt-ghost', cardEl).forEach(n => n.remove()); (body._a || []).forEach(a => a.cancel());
+  const clamp = () => $$('.hl-t', body).forEach(x => x.classList.toggle('clamped', x.scrollHeight > x.clientHeight + 2));
+  if (CALM()) { body.innerHTML = html; return clamp(); }
+  const ghost = body.cloneNode(true); ghost.className = 'gt-body gt-ghost'; ghost.removeAttribute('role'); ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
+  Object.assign(ghost.style, { top: body.offsetTop + 'px', left: body.offsetLeft + 'px', width: body.offsetWidth + 'px', height: body.offsetHeight + 'px' });
+  cardEl.appendChild(ghost);
+  body.innerHTML = html; clamp();
+  const out = ghost.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-dir * 10}px)` }], { duration: 110, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+  out.onfinish = () => ghost.remove(); setTimeout(() => ghost.remove(), 600);
+  body._a = [body.animate([{ opacity: 0, transform: `translateX(${dir * 10}px)` }, { opacity: 1, transform: 'none' }], { duration: 280, delay: 80, easing: GT_E, fill: 'backwards' }),
+    ...$$(':scope > .lk-more', cardEl).map(n => n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 160, easing: GT_E, fill: 'backwards' })),
+    ...$$(':scope > .gt-row, :scope > .gt-side', body).map((n, i) => n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 150 + i * 40, easing: GT_E, fill: 'backwards' }))];
+}
 function goalTab(el) {
   const t = el.dataset.t, cardEl = el.closest('.lk-tabs'); if (!cardEl || cardEl.dataset.tab === t) return;
   S.cardTab = t; const g = byId(cardEl.dataset.id), pos = S.circle || 1; if (!g) return refreshLake();
+  const ix = k => GTABS.findIndex(x => x[0] === k), dir = ix(t) > ix(cardEl.dataset.tab) ? 1 : -1;
   cardEl.dataset.tab = t; cardEl.dataset.side = gtSide(t);
   $$('.gt-b', cardEl).forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
-  gtPen(cardEl); gtSwap($('.gt-body', cardEl), gtBody(pos, g, t));
+  gtPen(cardEl); gtSlide(cardEl, gtBody(pos, g, t), dir);
 }
 /* switching sides inside River or Lake: the small thumb slides and only that side’s words change */
 function goalSide(el) {
@@ -2230,7 +2251,8 @@ function lakeSheetNow() {
   const hero = document.querySelector('#app #hero'), sh = hero && document.querySelector('#app #lksheet'); if (!sh) return;
   if (!hero._ro && window.ResizeObserver) { hero._ro = new ResizeObserver(() => fitLake(hero)); hero._ro.observe(hero); const cap = hero.querySelector('#lakecap'); if (cap) hero._ro.observe(cap); fitLake(hero);
     /* v1.93.6: the card keeps its size now, so new words don’t resize anything: look for words that need “More” whenever they change */
-    if (cap) new MutationObserver(() => fitLake(hero)).observe(cap, { childList: true, subtree: true }); }
+    if (cap) new MutationObserver(() => fitLake(hero)).observe(cap, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-tab'] }); }
+  capCenterSoon();
   const vh = window.innerHeight, top = Math.min(0, vh - hero.offsetHeight);
   if (hero._top !== top) { hero._top = top; hero.style.setProperty('--hero-top', top + 'px'); }
   const st = sh.getBoundingClientRect().top, rest = st + window.scrollY, end = 70, p = Math.min(1, Math.max(0, (rest - st) / Math.max(1, rest - end)));
@@ -2255,7 +2277,33 @@ addEventListener('resize', () => navH());
 /* v1.93.5: the painted rings always show below the card. The painting is drawn with “slice”, so where its rings land depends on
    the screen; when the card reaches them, the painting zooms in from its top edge (up to 1.45×) until they sit just below it.
    Long words: three lines, then a soft fade and “More” (marked here, so the fade only shows when something is hidden) */
+/* v1.93.9: the circle’s pill and card sit centred between the header and the rings, in every state. Worked out from where the card
+   is going (its target height, not the height mid-glide) and moved with a transform, so the picture (locked to the card’s room via
+   offsetTop) never moves; it glides with the card’s own height change. A tall card (River, Lake) just keeps its top place */
+let capOff = 0, capRaf = 0;
+const capCenterSoon = () => { if (!capRaf) capRaf = requestAnimationFrame(capCenter); };
+function capProbe(v) { let pr = document.getElementById('cap-probe'); if (!pr) { pr = document.createElement('i'); pr.id = 'cap-probe'; pr.style.cssText = 'position:absolute;visibility:hidden;width:0;pointer-events:none'; document.body.appendChild(pr); }
+  pr.style.height = v; return pr.offsetHeight; }
+function capCenter() {
+  capRaf = 0;
+  const hero = document.querySelector('#app #hero'), cap = hero && hero.querySelector('#lakecap'), rings = hero && hero.querySelector('.rings'), top = document.querySelector('#hdr .top') || document.querySelector('#app .top');
+  if (!cap || !rings || !top || S.detail) return;
+  const card = cap.querySelector('.lk-card');
+  let blockH = cap.offsetHeight;
+  if (card && card.classList.contains('lk-tabs') && !card.querySelector('.hl-t.full'))
+    blockH += capProbe(card.dataset.tab && card.dataset.tab !== 'goal' ? 'var(--lk-card-x)' : 'var(--lk-card-h)') - card.offsetHeight;
+  const op = cap.offsetParent; if (!op) return; const capNat = op.getBoundingClientRect().top + cap.offsetTop;   // offsetTop ignores the transform
+  const headB = top.getBoundingClientRect().bottom, ringT = rings.getBoundingClientRect().top;
+  const off = Math.round(Math.max(0, Math.min((headB + ringT - blockH) / 2 - capNat, ringT - 12 - blockH - capNat)));
+  if (cap._off == null) { cap.style.transition = 'none'; cap.style.transform = capOff ? `translateY(${capOff}px)` : ''; cap._off = capOff; void cap.offsetWidth; cap.style.transition = ''; }
+  if (cap._off === off) return;
+  cap._off = capOff = off; cap.style.transform = off ? `translateY(${off}px)` : '';
+}
+window.addEventListener('resize', capCenterSoon); ['animationend', 'transitionend'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('#hero') && e.target.id !== 'lakecap') capCenterSoon(); }, true));   // the lake settles into place after it rises in window.addEventListener('load', () => setTimeout(capCenterSoon, 300));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(capCenterSoon, 50));
+if (window.ResizeObserver) document.addEventListener('DOMContentLoaded', () => { const h = document.getElementById('hdr'); if (h) new ResizeObserver(capCenterSoon).observe(h); });
 function fitLake(hero) {
+  capCenterSoon();
   if (!hero.isConnected) return;
   const cap = hero.querySelector('#lakecap'), svg = hero.querySelector(':scope > svg.scene'); if (!cap || !svg) return;
   /* v1.93.6: locked. The zoom is worked out from the room the card is given (.lk-ref, lake.css), never from the words in it, so the

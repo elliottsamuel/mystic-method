@@ -76,7 +76,12 @@ function place() {
 let placeT = 0; const soon = () => { clearTimeout(placeT); placeT = setTimeout(place, 80); };
 new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes, ...m.removedNodes].some(n => !(n.classList && n.classList.contains('mya'))))) soon(); }).observe(app, { childList: true, subtree: true });
 addEventListener('resize', soon); setInterval(() => { if (document.querySelector('#app .mya') || spot()) place(); }, 1500);
-document.addEventListener('click', e => { const b = e.target.closest('[data-mya]'); if (!b) return; e.preventDefault(); e.stopPropagation(); openFor(b._ctx || here); }, true);
+/* v1.93.9: on a card showing a goal, her Update goes straight into Kūm for that goal (editing stays on the pencil; Talk it through
+   stays in the top bar’s Talk). An empty card or slot still opens her as before */
+document.addEventListener('click', e => { const b = e.target.closest('[data-mya]'); if (!b) return; e.preventDefault(); e.stopPropagation();
+  const x = b._ctx || here || {};
+  if (x.kind === 'circle' && x.view === 'goal' && !x.empty && x.id && A.byId(x.id) && A.kumGo) return A.kumGo(x.id, x.pos);
+  openFor(b._ctx || here); }, true);
 
 /* ---------- what she can do, by where she was opened ---------- */
 const CHIP = (t, a) => ({ t, a });

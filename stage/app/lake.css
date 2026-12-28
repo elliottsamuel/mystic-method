@@ -158,17 +158,26 @@ body{background:var(--bg);min-height:100dvh}
 /* ---------- v1.93.7: Goal stays compact (one state); River and Lake open the card taller, each with a line that introduces it
    and two sides in a small switch. The painting doesn’t move (its zoom comes from .lk-ref), and the open card stops short of the
    rings: its height is the room between the circle’s name and the rings, up to 318px ---------- */
-:root{--capk-h:34px;--lk-card-x:min(318px,calc(100svh - var(--cap-top) - var(--capk-h) - var(--rings-h) - var(--lk-peek) - 24px))}
+:root{--capk-h:34px;--lk-card-x:min(352px,calc(100svh - var(--cap-top) - var(--capk-h) - var(--rings-h) - var(--lk-peek) - 36px))}
 @media (max-height:620px){:root{--capk-h:0px}}
 @media (min-width:700px){:root{--lk-card-x:318px}}
 #lakecap .hl.v2.lk-card.lk-tabs{overflow:hidden;transition:height .28s cubic-bezier(.3,.9,.35,1)}
 #lakecap .hl.v2.lk-card.lk-tabs:not([data-tab=goal]){height:max(var(--lk-card-h),var(--lk-card-x))}
 #lakecap .hl.v2.lk-card.lk-tabs:not([data-tab=goal]):has(.hl-t.full){height:auto;min-height:max(var(--lk-card-h),var(--lk-card-x))}
 .gt-body{display:flex;flex-direction:column}
-.gt-intro{flex:none;margin:0 0 10px;font:400 14px/1.38 var(--sans);color:rgba(238,241,247,.74);text-wrap:pretty;padding-right:6px}
-@media (max-height:620px){.gt-intro{font-size:13px;margin-bottom:8px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}}
+/* v1.93.9: River and Lake each open on a small painting of it, its line set over a soft fade so it stays easy to read */
+.gt-ban{position:relative;flex:none;height:var(--ban-h,100px);margin:0 0 6px;border-radius:14px;overflow:hidden;background:#1b2340;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.gt-ban img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%;pointer-events:none}
+.gt-ban.lake img{object-position:50% 47%;transform:scale(1.25);transform-origin:50% 47%}
+.gt-ban::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,14,30,0) 15%,rgba(10,14,30,.5) 52%,rgba(10,14,30,.86) 100%)}
+.gt-intro{position:absolute;z-index:1;left:12px;right:12px;bottom:9px;margin:0;font:500 14px/1.35 var(--sans);color:#fff;text-wrap:pretty;
+  text-shadow:0 1px 10px rgba(6,10,22,.9),0 0 2px rgba(6,10,22,.6)}
+@media (max-height:700px){:root{--ban-h:92px}}
+@media (max-height:620px){:root{--ban-h:72px}.gt-intro{font-size:12.5px;bottom:7px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}}
+.gt-ghost{position:absolute;margin:0;pointer-events:none;z-index:0}
 .gt-sayb{display:inline}
-.gt-say.one{color:#f3d27e}.gt-say.two{color:#c4bff4}
+.gt-say.one{color:#ffd983}.gt-say.two{color:#d3cfff}
 .gt-row{flex:none;display:flex;align-items:center;gap:12px;margin:-6px 0 2px;min-width:0}
 /* the two sides: a quiet, different element from the tabs above (Mystic, v1.93.7): small letter-spaced words on one line,
    “WHO I AM · WHO I WAS”, the side showing in its own colour with a thin line beneath that slides across; the other at 55% */
@@ -282,3 +291,17 @@ button.gp-b::after{content:"";position:absolute;left:4px;right:4px;bottom:11px;h
 .gp-def:active{background:rgba(224,69,143,.18)}
 .gp-def::after{content:"";position:absolute;inset:-6px 0}
 .gp-def{position:relative}
+
+/* ---------- v1.93.9: Your circles’ peek, shorter and lighter: a warmer, lighter surface that stands out on the dark lake and stays
+   apart from the tab bar; still a full 44px to tap (reaching a little above it, so the rings sit a little higher) ---------- */
+:root{--peek-vis:34px}
+@media (max-height:700px){:root{--peek-vis:32px}}
+#app #hero .rings{bottom:calc(var(--lk-peek) + 12px)}
+.lk-sheet{background:linear-gradient(180deg,#5b5170 0,#3d3a56 var(--peek-vis),var(--bg) calc(var(--peek-vis) + 80px));
+  box-shadow:0 -10px 26px -10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,236,214,.28)}
+.lk-peek{position:relative;gap:4px;padding:6px 0 0;color:#fff4e6;font-size:11px;letter-spacing:.18em}
+.lk-peek::before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:0}
+.lk-peek .lk-grab{width:34px;height:4px;background:rgba(255,244,230,.6)}
+.lk-peek span::after{width:6px;height:6px}
+#app #hero .lakecap{transition:transform .28s cubic-bezier(.3,.9,.35,1);will-change:transform}
+@media (prefers-reduced-motion:reduce){#app #hero .lakecap{transition:none}}
