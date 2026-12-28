@@ -744,6 +744,10 @@ body.has-mini .step,body.has-mini .call{padding-bottom:calc(var(--safe-b) + 120p
 .brandmenu p{margin:0 0 12px;font:400 17px/1.3 var(--serif);color:#fef1f8;text-wrap:balance}.brandmenu p b{font-weight:500;color:#f4ec4b}
 .bm-go{display:block;padding:12px 18px;border-radius:999px;background:#ed248e;color:#fff;font:600 16px/1 var(--sans);text-decoration:none}
 .bm-x{display:block;margin:10px auto 0;border:0;background:none;color:rgba(254,241,248,.7);font:500 14px/1 var(--sans);padding:4px 10px;cursor:pointer}
+.brandmenu .bm-priv{display:block;margin:6px auto 0;font:400 12.5px/1 var(--sans);color:rgba(254,241,248,.55);padding:4px 10px}
+/* the consent card (consent.css) rises under the “You have 3 minutes” badge: the badge lifts to make room */
+.tbadge{transition:background .6s,padding-bottom .6s cubic-bezier(.2,.85,.25,1)}
+html.mmc-on .tbadge{padding-bottom:var(--mmc-h,0px)}
 
 
 /* Starskip’s title arrives with the game, then steps aside */

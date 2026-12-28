@@ -3,7 +3,7 @@
    Words here are drafts for Mystic to change. Forms on phones: no focus is ever moved for them, 16px+ fields,
    errors glow and nudge, and every step has a Back button. */
 (() => {
-const VERSION = '0.150';
+const VERSION = '0.150.1';
 /* Mystica herself (the conversation engine, the shared balance of minutes, her clock, paying and the mic) lives in the
    shared core, /mystica-core/core.js, the same one the Mystic Method app uses. This page is her full builder flow and its look. */
 const MC = window.MysticaCore;
@@ -30,7 +30,9 @@ const ask = (mode, extra = {}) => MC.ask(mode, { a: theirs(), ...extra });
    signed in on the app or the Meadow sets it), so his test visits are marked me:true and reports leave them out */
 try { const m = new URLSearchParams(location.search).get('me'); if (m === '0') localStorage.removeItem('mm-me'); else if (m !== null) localStorage.setItem('mm-me', '1'); } catch (e) {}
 const isMe = () => { try { return localStorage.getItem('mm-me') === '1'; } catch (e) { return false; } };
-const ev = (name, props = {}) => { try { fetch(`${SB}/rest/v1/app_events`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ visit: S.vid || (S.vid = Math.random().toString(36).slice(2, 12), keep(), S.vid), event: 'build_' + name, props: { ...props, c: S.src?.c || undefined, s: S.src?.s, me: isMe() || undefined }, version: VERSION, device: /Mobi/.test(navigator.userAgent) ? 'phone' : 'desktop' }) }).catch(() => {}); } catch (e) {} };
+const ev = (name, props = {}) => { phEv(name, props); try { fetch(`${SB}/rest/v1/app_events`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ visit: S.vid || (S.vid = Math.random().toString(36).slice(2, 12), keep(), S.vid), event: 'build_' + name, props: { ...props, c: S.src?.c || undefined, s: S.src?.s, me: isMe() || undefined }, version: VERSION, device: /Mobi/.test(navigator.userAgent) ? 'phone' : 'desktop' }) }).catch(() => {}); } catch (e) {} };
+/* the same events go to PostHog too (cookieless until they say yes on the consent card), without any Stripe session id */
+const phEv = (name, props) => { try { if (window.posthog && window.posthog.capture) { const { sid, ...p } = props || {}; window.posthog.capture('build_' + name, { ...p, build_version: VERSION }); } } catch (e) {} };
 
 /* ---------- the questions (SCALE: you, then them) ---------- */
 /* the first door: something they already do, or something new (draft words: Mystic shapes these) */
@@ -1301,15 +1303,30 @@ else render();
 /* tapping the logo asks first, in a small card under it, so nobody loses their place */
 (() => {
   const m = document.createElement('div'); m.className = 'brandmenu'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Midlife Mystic'); m.hidden = true;
-  m.innerHTML = `<p>Learn more about <b>Midlife Mystic?</b></p><a class="bm-go" href="https://midlife-mystic.com/" target="_blank" rel="noopener">Take me there</a><button class="bm-x" type="button">Close</button>`;
+  m.innerHTML = `<p>Learn more about <b>Midlife Mystic?</b></p><a class="bm-go" href="https://midlife-mystic.com/" target="_blank" rel="noopener">Take me there</a><button class="bm-x" type="button">Close</button><button class="bm-priv mm-privacy" type="button" data-mm-privacy>Privacy</button>`;
   document.body.append(m);
   const open = on => { const av = document.querySelector('.brand .lg-av')?.getBoundingClientRect(); if (on && av) { m.style.left = (av.left + av.width / 2) + 'px'; m.style.top = (av.bottom + 8) + 'px'; } m.hidden = !on; if (on) { const w = m.offsetWidth, x = parseFloat(m.style.left) || innerWidth / 2; m.style.left = Math.max(w / 2 + 12, Math.min(innerWidth - w / 2 - 12, x)) + 'px'; m.classList.remove('on'); void m.offsetWidth; m.classList.add('on'); ev('brand_menu'); } };
   document.addEventListener('click', e => { const br = e.target.closest('.brand');
     if (br) { e.preventDefault(); open(m.hidden); return; }
-    if (e.target.closest('.bm-x')) { open(false); return; }
+    if (e.target.closest('.bm-x') || e.target.closest('.bm-priv')) { open(false); return; }
     if (e.target.closest('.bm-go')) { ev('brand_go'); setTimeout(() => open(false), 200); return; }
     if (!m.hidden && !e.target.closest('.brandmenu')) open(false); });
 })();
+/* PostHog and the consent card (consent.js, shared with the homepage and the app). Cookieless until they say yes; with a yes,
+   recordings show only the layout and their taps: every word on her screens is hidden (her questions, their answers, the chips
+   that echo them, the snapshot, the offer, the chat), and only the comic-book story and the game, which are the same for everyone, show.
+   The card waits for a pause: never over the story, the game, her questions or the offer, and never while her minutes tick. The pause is
+   the “You have 3 minutes” badge (her clock hasn’t started yet), which lifts to make room; after a $5, the same badge again. */
+if (window.MMConsent) {
+  MMConsent.posthog({ maskAllText: true, props: { page: 'build', build_version: VERSION },
+    maskTextSelector: `#app > :not(.ix):not(.lake), #app > :not(.ix):not(.lake) *, body > :not(#app):not(.mmc):not(#boot), body > :not(#app):not(.mmc):not(#boot) *`,
+    blockSelector: 'iframe, .ph-no-capture' });
+  MMConsent.init({ pink: '#ed248e', where: 'behind the Midlife Mystic logo at the top',
+    clear: () => {
+      if (document.querySelector('.thx, .brandmenu:not([hidden]), .secret.on, .pn-peek, .talk, .tk-sheet:not([hidden]), dialog[open]')) return false;
+      const tb = document.querySelector('.tbadge:not(.go) .tb-in'); return !!tb && innerHeight >= tb.offsetHeight + 300; } });   // room for both, the badge lifted
+  MMConsent.ask();
+}
 /* a secret: swipe down on the logo and a tiny version number slides out (and the browser is marked as Mystic’s); swipe up, tap anywhere, or wait, and it tucks away */
 (() => {
   const dr = document.createElement('div'); dr.className = 'secret'; dr.setAttribute('aria-hidden', 'true'); const STAGING = /\/stage\//.test(location.pathname) || location.hostname === 'localhost';   // the Start over button is only on staging
