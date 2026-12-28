@@ -10,6 +10,8 @@
    Without it, Kūm starts fresh with “what do you want” and the circle (a new goal).
    At the end, “Save to my goal” writes sessionStorage["mm-kum-handoff"] =
      { v: 2, src: "kum-app", current, rank, circle, goal, river, was, lake, aramuk, next, at } and goes back to ../ (the app). */
+/* inside the app’s sheet (a frame): known before the first paint, for the room its drag handle needs and the card’s wording */
+try { if (window.parent !== window) document.documentElement.classList.add('framed'); } catch (e) { document.documentElement.classList.add('framed'); }
 (() => { try {
   const raw = sessionStorage.getItem('mm-kum-in'); if (raw === null) return;
   sessionStorage.removeItem('mm-kum-in'); sessionStorage.removeItem('mm-kum');   /* a new hand-in starts clean */
@@ -1110,6 +1112,47 @@ html.mg-typing .mg{overflow:hidden}
 /* Kūm in the app: the website’s own pieces stay out (mini course, programs, the promo, feedback, songs, bookmark help, the leave stop) */
 .brand{pointer-events:none}
 .kmini,#fivePop,#endCard,#endMeadow,#cfmNote,#cfmVeil,#endNote,#endVeil,.p4 .songs,#finSub,#feelQ,#leave,.wrap,.glows,.mini{display:none!important}
+
+/* ---------- the card, v0.6: her line small at the top, the card as the hero, then the actions (Mystic: room to breathe, a clear order) ---------- */
+.mc{top:0;bottom:0;transform:translate(-50%,0) translateY(16px) scale(.98);max-height:none;display:flex;flex-direction:column;justify-content:center;padding:max(20px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.mc.open{transform:translate(-50%,0)}
+.mc>*{flex:none}
+.mc-head{position:relative;align-items:center;gap:10px;margin:0 44px 0 0}
+.mc .mc-head .kx{top:-6px;right:-50px}   /* level with the top of her bubble */
+.mc-head .mg-face{width:46px}
+.mc-head .mg-bub{margin:0;font-size:15.5px;line-height:1.3;padding:10px 14px 11px}
+.mc-head .mg-bub.tail::after{bottom:auto;top:50%;margin-top:-11px}
+.mc-card{margin:18px 0 0;padding:20px 24px 22px}
+.mc-pill{display:inline-flex;align-items:center;margin:0 0 16px;padding:6px 11px;font-size:10.5px;letter-spacing:.2em;background:rgba(12,14,34,.55)}
+.mc-pill::before{margin:0 8px 0 0}
+.mc-glass{position:relative;padding:0;border:0;border-radius:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.mc-pane{position:relative}
+.mc-tabs{display:flex;width:max-content;max-width:100%}
+.mc-sw{margin:16px 0 -10px}
+.mc-sw button{font-size:11px;letter-spacing:.18em;white-space:nowrap;min-height:40px}
+.mc-dot{margin:0 10px}
+.mc-th{bottom:7px}
+.mc-lab{margin:20px 0 8px;font-size:11px}
+.mc-val{margin:0;min-height:0;font-size:clamp(22px,6.2vw,25px);line-height:1.3}
+.mc-val.sm{font-size:clamp(18px,5vw,20px)}
+.mc-side.swap{animation:none}
+.mc-next{margin:22px 0 0;padding:18px 0 0;border-top:1px solid rgba(244,237,227,.14)}
+.mc-next .mc-lab{margin:0 0 7px;color:#FFB4D6}
+.mc-next .mc-lab::after{content:" ›";letter-spacing:0}
+.mc-nv{font-size:clamp(17px,4.8vw,19px)}
+.mc-keep{margin:20px 0 0}
+.mc-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.mc-row>*{flex:1 1 0;min-width:0;height:48px;box-sizing:border-box}
+.mc-row .mg-back{flex:1 1 0;justify-content:center}
+.mc-fine{margin:14px 4px 0;text-wrap:balance}
+.mc-next.empty .mc-lab::after{content:none}
+.mc-stay{white-space:nowrap;padding:0 12px}
+@media (max-width:360px){.mc-stay{font-size:13.5px;padding:0 8px}.mc-row .mg-back{padding:0 12px 0 28px}}
+@media (max-height:640px){.mc{justify-content:flex-start;overflow-y:auto}.mc-card{margin-top:14px;padding:18px 20px 20px}.mc-lab{margin-top:16px}.mc-next{margin-top:18px;padding-top:14px}.mc-keep{margin-top:16px}}
+/* in the app’s sheet: room for its drag handle above the top controls */
+html.framed .console{padding-top:30px!important}
+html.framed .kum-x{top:30px}
+html.framed .mc{padding-top:30px}
 </style>
 </head>
 <body class="guide-on">   <!-- her screens from the very first paint: the player stays out of sight until a breath begins -->
@@ -1201,7 +1244,7 @@ html.mg-typing .mg{overflow:hidden}
       <p class="kt" id="kTitle">What is K<span class="mu">u</span>m?</p>
       <ol class="kdots" aria-hidden="true"><li class="in">1</li><li class="in">2</li><li class="in">3</li><li>4</li><li>5</li></ol>
       <p><b>K<span class="mu">u</span>m is the first 3 steps of Kumara,</b> a simple 5-step process for attracting more of what you want into your life.</p>
-      <p class="kver" id="kver">Kūm in the app v0.5.1</p>   <!-- v1.N: raise N by one with every update pushed -->
+      <p class="kver" id="kver">Kūm in the app v0.6</p>   <!-- v1.N: raise N by one with every update pushed -->
       <div class="kmini" data-mini-course>
         <button class="kmtog" type="button" id="kmTog" aria-expanded="false" aria-controls="kmBody">What do you want in 2027? <i aria-hidden="true"></i></button>
         <div class="kmbody" id="kmBody" inert><div class="kmin">
@@ -1412,8 +1455,7 @@ html.mg-typing .mg{overflow:hidden}
 <div class="mg" id="mg" data-private hidden><div class="mg-step" id="mgStep"></div></div>
 <div class="mcveil" id="mcVeil" hidden></div>
 <section class="mc" id="mc" role="dialog" aria-modal="true" aria-labelledby="mcSay" data-private hidden>
-  <button class="kx" type="button" id="mcClose" aria-label="Close">×</button>
-  <div class="mc-head"><img class="mg-face" src="../img/mystica-icon-288.webp" alt="Mystica" width="288" height="288"><p class="mg-bub tail" id="mcSay">This is <em>yours.</em> Keep it where you’ll see it.</p></div>
+  <div class="mc-head"><img class="mg-face" src="../img/mystica-icon-288.webp" alt="Mystica" width="288" height="288"><p class="mg-bub tail" id="mcSay">This is <em>yours.</em> Keep it where you’ll see it.</p><button class="kx" type="button" id="mcClose" aria-label="Close">×</button></div>
   <div class="mc-card">
     <p class="mc-pill" id="mcPill">Self</p>
     <div class="mc-glass">
@@ -3023,8 +3065,14 @@ html.mg-typing .mg{overflow:hidden}
     if (k === 'lake') return { names: ['Kumara', 'Aramuk'], b: [['The feeling I’m creating', S.lake]], a: S.aramuk ? [['What stands in the way', S.aramuk]] : null, solo: 'My Kumara' };
     return { names: ['Who I am', 'Who I was'], b: [['Who I am', S.river]], a: S.was ? [['Who I was', S.was]] : null };
   }
+  let lastTab = 'goal';
   function paintCard(how) {
     $('mcPill').textContent = CIRCLE[S.circle || 1];
+    /* what’s leaving: a copy held where it was, to slide out toward the side being left while the new one comes in from the other */
+    const ORDERK = ['goal', 'river', 'lake'], tgt0 = how === 'side' ? $('mcPane').querySelector('.mc-side') : how === 'tab' ? $('mcPane') : null;
+    const dir = how === 'tab' ? (ORDERK.indexOf(tab) > ORDERK.indexOf(lastTab) ? 1 : -1) : how === 'side' ? (side[tab] === 'a' ? 1 : -1) : 0;
+    let ghost = null; if (tgt0) { ghost = tgt0.cloneNode(true); ghost.removeAttribute('id'); ghost.setAttribute('aria-hidden', 'true'); ghost.style.cssText = `position:absolute;left:${tgt0.offsetLeft}px;top:${tgt0.offsetTop}px;width:${tgt0.offsetWidth}px;margin:0;pointer-events:none`; }
+    lastTab = tab;
     document.querySelectorAll('.mc-tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.k === tab)));
     const X = sides(tab), sd = X.a ? (side[tab] || 'b') : 'b', rows = X[sd], pane = $('mcPane'), glass = pane.parentElement, h0 = glass.offsetHeight;
     const sw = X.a ? `<div class="mc-sw" data-k="${tab}" data-v="${sd}" role="group" aria-label="${tab === 'lake' ? 'Kumara or Aramuk' : 'Who I am or Who I was'}"><i class="mc-th" aria-hidden="true"></i>${['b', 'a'].map((x, i) => `${i ? '<span class="mc-dot" aria-hidden="true">·</span>' : ''}<button type="button" data-side="${x}" aria-pressed="${x === sd}">${esc(X.names[i])}</button>`).join('')}</div>` : '';
@@ -3033,10 +3081,15 @@ html.mg-typing .mg{overflow:hidden}
     else pane.innerHTML = `${sw}<div class="mc-side">${body}</div>`;
     underline(how === 'side');
     const nx = $('mcNextV'); nx.textContent = S.next ? tq(S.next) : 'Add one small next step'; $('mcNext').classList.toggle('empty', !S.next);
-    const el = pane.querySelector('.mc-side'); el.classList.remove('swap'); el.offsetWidth; el.classList.add('swap');
-    /* the card fits what it holds and eases between sizes (forms-on-phones rule 4) */
-    const h1 = glass.offsetHeight; if (how && h0 && Math.abs(h1 - h0) > 2 && glass.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      glass.classList.add('easing'); glass.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 480, easing: 'cubic-bezier(.22,1,.36,1)' }).onfinish = () => glass.classList.remove('easing'); }
+    /* 220ms, like the app’s card: out toward the side being left, in from the other, the card’s height easing between; reduced motion: a plain crossfade */
+    if (!ghost || !glass.animate) return;
+    const tgt1 = how === 'side' ? pane.querySelector('.mc-side') : pane, still = matchMedia('(prefers-reduced-motion: reduce)').matches, D = 220, E = 'cubic-bezier(.3,0,.2,1)';
+    (how === 'side' ? pane : glass).appendChild(ghost);
+    const h1 = glass.offsetHeight; glass.classList.add('easing');
+    ghost.animate(still ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-24 * dir}px)` }], { duration: D, easing: E, fill: 'forwards' }).onfinish = () => ghost.remove();
+    tgt1.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateX(${24 * dir}px)` }, { opacity: 1, transform: 'none' }], { duration: D, easing: E, fill: 'backwards' });
+    const end = () => glass.classList.remove('easing');
+    if (!still && Math.abs(h1 - h0) > 2) glass.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: D, easing: E }).onfinish = end; else setTimeout(end, D);
   }
   /* the switch’s thin underline slides under the side that’s showing */
   function underline(slide) { const w = $('mcPane').querySelector('.mc-sw'); if (!w) return; const b = w.querySelector('[aria-pressed="true"]'), th = w.querySelector('.mc-th');
@@ -3069,6 +3122,7 @@ html.mg-typing .mg{overflow:hidden}
   /* “Save to my goal”: the card’s words go back to the app through this tab’s sessionStorage (described at the top of the page),
      and the app opens at ../ (works under stage/app/ too). Nothing is in the address. */
   const cut = x => String(x || '').slice(0, 240);
+  if (FRAMED) $('mcKeep').textContent = 'Review';   /* in the app its own review sheet comes next (draft wording) */
   $('mcKeep').addEventListener('click', e => { e.preventDefault(); track('kum_save_to_goal', { circle: S.circle, with_goal: HAS, has_was: !!S.was, has_aramuk: !!S.aramuk, has_next: !!S.next });
     if (K && K.playing) K.setPlaying(false);
     const h = { v: 2, src: 'kum-app', current: APP ? APP.current : null, rank: APP && APP.rank ? APP.rank : null, circle: S.circle || 1, goal: cut(S.headline || S.goal),
