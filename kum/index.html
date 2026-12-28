@@ -1151,9 +1151,49 @@ html.mg-typing .mg{overflow:hidden}
 @media (max-width:360px){.mc-stay{font-size:13.5px;padding:0 8px}.mc-row .mg-back{padding:0 12px 0 28px}}
 @media (max-height:640px){.mc{justify-content:flex-start;overflow-y:auto}.mc-card{margin-top:14px;padding:18px 20px 20px}.mc-lab{margin-top:16px}.mc-next{margin-top:18px;padding-top:14px}.mc-keep{margin-top:16px}}
 /* in the app’s sheet: room for its drag handle above the top controls */
+/* v0.6.2 (Mystic: more breathing room on every tab): wider margins inside, looser lines, long words set a little smaller */
+.mc{justify-content:flex-start;overflow-y:auto}
+.mc>:first-child{margin-top:auto}.mc>:last-child{margin-bottom:auto}   /* centred when it fits; when it doesn’t, it starts at the top and scrolls (never cut off above) */
+.mc-card{padding:22px 30px 26px}
+.mc-pill{margin-bottom:16px}
+.mc-lab{margin:22px 0 10px}
+.mc-val{font-size:clamp(21px,5.8vw,24px);line-height:1.38;text-wrap:balance}
+.mc-val.lg{font-size:clamp(19px,5.2vw,21px)}
+.mc-val.xl{font-size:clamp(16.5px,4.5vw,18px);line-height:1.42}
+.mc-sw{margin:18px 0 14px}   /* WHO I AM · WHO I WAS sits clear of the words under it */
+.mc-next{margin:24px 0 0;padding:20px 0 0}
+.mc-next .mc-lab{margin:0 0 10px}
+.mc-nv{font-size:clamp(17px,4.6vw,18px);line-height:1.42;text-wrap:balance}
+.mc-next.long .mc-nv{font-size:clamp(15.5px,4.2vw,16.5px)}
+@media (max-width:360px){.mc-card{padding:20px 22px 24px}}
+@media (max-height:640px){.mc-card{padding:20px 24px 24px}.mc-lab{margin:18px 0 8px}.mc-next{margin-top:20px;padding-top:16px}}
 html.framed .console{padding-top:30px!important}
 html.framed .kum-x{top:30px}
 html.framed .mc{padding-top:30px}
+
+/* v0.6.2: on the breathing screen, one short line above their words; the step’s question steps aside */
+.panel.mg-own h1{display:none}
+.prompt .mgmore{display:block;margin:.5rem auto 0;min-height:36px;padding:0 14px;border:0;border-radius:99px;background:rgba(244,237,227,.1);color:color-mix(in srgb,var(--ink) 85%,transparent);font:500 12px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;pointer-events:auto}
+.prompt .mgmore[hidden]{display:none}
+.kum-full{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(8,5,10,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .25s ease}
+.kum-full.open{opacity:1}
+.kum-full[hidden]{display:none}
+.kf-card{position:relative;width:min(380px,100%);max-height:80vh;overflow-y:auto;padding:22px 24px 24px;border-radius:24px;background:rgba(28,24,58,.92);border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 60px -24px rgba(0,0,0,.8);transform:translateY(8px);transition:transform .25s ease}
+.kum-full.open .kf-card{transform:none}
+.kf-x{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;background:none;color:var(--ink);opacity:.75;font:300 1.8rem/1 var(--body);cursor:pointer}
+.kf-cap{margin:0 40px 10px 0;font:500 11px/1.3 var(--body);letter-spacing:.2em;text-transform:uppercase;color:#FFB4D6}
+.kf-text{margin:0;font:400 clamp(20px,5.6vw,23px)/1.35 var(--display);color:var(--ink);text-wrap:pretty}
+/* talking it through over words already there: Replace or Add to it, in the same row */
+.mg-redo{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 10px 0 16px;border-top:1px solid rgba(255,255,255,.12);background:rgba(224,69,143,.1);color:#FFB4D6}
+.mg-redo[hidden]{display:none}
+.mg-redo>span{display:flex;margin-right:auto}.mg-redo>span svg{width:18px;height:18px}
+.mg-redo button{min-height:36px;padding:0 14px;border:1px solid rgba(255,180,214,.45);border-radius:99px;background:none;color:#FFB4D6;font:500 14px/1 var(--body);cursor:pointer}
+.mg-redo button[data-a="talk-replace"]{background:linear-gradient(160deg,#FF7FB6,#FF4F9A 60%,#E8367F);border-color:transparent;color:#fff}
+/* the field’s quiet Clear */
+.mg-field{position:relative}
+.mg-clear{position:absolute;top:6px;right:6px;z-index:2;min-height:32px;padding:0 10px;border:0;border-radius:99px;background:rgba(244,237,227,.1);color:rgba(244,237,227,.8);font:500 12px/1 var(--body);letter-spacing:.06em;cursor:pointer}
+.mg-clear[hidden]{display:none}
+.mg-field.has-clear textarea{padding-right:64px}
 </style>
 </head>
 <body class="guide-on">   <!-- her screens from the very first paint: the player stays out of sight until a breath begins -->
@@ -1245,7 +1285,7 @@ html.framed .mc{padding-top:30px}
       <p class="kt" id="kTitle">What is K<span class="mu">u</span>m?</p>
       <ol class="kdots" aria-hidden="true"><li class="in">1</li><li class="in">2</li><li class="in">3</li><li>4</li><li>5</li></ol>
       <p><b>K<span class="mu">u</span>m is the first 3 steps of Kumara,</b> a simple 5-step process for attracting more of what you want into your life.</p>
-      <p class="kver" id="kver">Kūm in the app v0.6.1</p>   <!-- v1.N: raise N by one with every update pushed -->
+      <p class="kver" id="kver">Kūm in the app v0.6.2</p>   <!-- v1.N: raise N by one with every update pushed -->
       <div class="kmini" data-mini-course>
         <button class="kmtog" type="button" id="kmTog" aria-expanded="false" aria-controls="kmBody">What do you want in 2027? <i aria-hidden="true"></i></button>
         <div class="kmbody" id="kmBody" inert><div class="kmin">
@@ -1473,6 +1513,7 @@ html.framed .mc{padding-top:30px}
 </section>
 <button class="mc-reopen" type="button" id="mcReopen" hidden>Your Kūm card</button>
 <button class="kum-x" type="button" id="kumX" aria-label="Leave Kūm">×</button>
+<div class="kum-full" id="kumFull" role="dialog" aria-modal="true" aria-labelledby="kfCap" data-private hidden><div class="kf-card"><button class="kf-x" type="button" aria-label="Close">×</button><p class="kf-cap" id="kfCap"></p><p class="kf-text ph-no-capture"></p></div></div>
 <div class="kum-leave" id="kumLeave" role="dialog" aria-modal="true" aria-labelledby="klSay" hidden><div class="kl-card">
   <div class="kl-head"><img class="mg-face" src="../img/mystica-icon-288.webp" alt="Mystica" width="288" height="288"><p class="mg-bub" id="klSay">Leave Kūm? <span class="mg-aside">Your words so far are saved for next time.</span></p></div>
   <div class="kl-row"><button class="kl-out" type="button" id="klOut">Leave</button><button class="kl-go" type="button" id="klGo">Keep going</button></div></div></div>
@@ -1489,7 +1530,7 @@ html.framed .mc{padding-top:30px}
   window.__kumSession = type => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} };
 })();
 </script>
-<script src="../voice.js?v=3"></script>
+<script src="../voice.js?v=4"></script>
 <script>
 /* Keep the player pinned to the top. A reload used to put the page back where it was scrolled
    (after the keyboard or the toolbar nudged it), which hid the header until a new window. */
@@ -1932,7 +1973,7 @@ html.framed .mc{padding-top:30px}
 
   /* back from another app: a phone may have paused the sound path or the recording while the page was hidden. Wake it; if it
      won't start without a tap, show it as paused so one tap on play brings it back, rather than words moving in silence */
-  let wasAway = false; document.addEventListener('visibilitychange', () => { if (document.hidden) wasAway = true; });
+  let wasAway = false, reroutes = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) wasAway = true; });
   function wakeSound() {
     if (!playing || document.hidden) return;
     if (ctx && ctx.state !== 'running') { ctx.resume().catch(() => {}); if (ROUTE) setTimeout(() => { if (playing && ctx.state !== 'running') setPlaying(false); }, 600); }
@@ -1948,7 +1989,12 @@ html.framed .mc{padding-top:30px}
     if (atSongs && !song && on && (!full || full.paused)) return pickSong('upbeat');   // play before choosing: start with the first song
     if (atSongs && song) { if (on) song.play().catch(() => {}); else song.pause(); playing = on; uiPlaying(on); return; }
     if (atSongs && full && (full.ended || t >= TOTAL - .2)) return;
-    if (on) try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') { navigator.audioSession.type = 'playback'; wasAway = true; } } catch (e) {}   /* music, on the speaker (never the earpiece the mic leaves it on) */
+    if (on) try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') { navigator.audioSession.type = 'playback'; wasAway = true; } } catch (e) {}
+    /* the mic was used since the music last played: close any listener, set playback afresh, and restart the sound path and the recordings
+       inside this tap, so an iPhone moves the sound from the earpiece back to the speaker */
+    if (on && window.__kumMicUsed) { window.__kumMicUsed = false; reroutes++; try { window.__kumMicsOff && window.__kumMicsOff(); } catch (e) {}
+      try { if (navigator.audioSession) { navigator.audioSession.type = 'auto'; navigator.audioSession.type = 'playback'; } } catch (e) {}
+      wasAway = true; [full, voiceEl].forEach(a => { try { a && !a.paused && a.pause(); } catch (e) {} }); }   /* music, on the speaker (never the earpiece the mic leaves it on) */
     if (on && ctx && (ctx.state !== 'running' || wasAway)) { wasAway = false; ctx.suspend().catch(() => {}); }   // back from another app: a full stop and start unsticks a phone's sound engine
     if (on && ctx) ctx.resume();   // wake the sound path in the same tap, before the recording starts
     const masked = on && ROUTE && masterG && !duck && full && !atSongs && full.currentTime > 0;   // resuming on a phone: start silent, then fade in, so the sliver it replays from before the pause isn’t heard
@@ -2008,7 +2054,7 @@ html.framed .mc{padding-top:30px}
     music: bus.music ? +bus.music.gain.value.toFixed(2) : null, voice: bus.voice ? +bus.voice.gain.value.toFixed(2) : null, duck, holds: [...holds],
     full: full ? { paused: full.paused, t: +full.currentTime.toFixed(2), muted: full.muted, vol: full.volume, ready: full.readyState, routed: !!full.__routed, seekTo: full.seekable.length ? +full.seekable.end(0).toFixed(0) : 0, mem: blobbed } : null,
     voiceEl: voiceEl ? { paused: voiceEl.paused, t: +voiceEl.currentTime.toFixed(2), muted: voiceEl.muted } : null, playing, step, gate: GATE ? +GATE.at.toFixed(1) : null,
-    session: navigator.audioSession ? navigator.audioSession.type : 'n/a', mics: (window.__kumMics || new Set()).size, oscillators: window.__kumOsc || 0,
+    session: navigator.audioSession ? navigator.audioSession.type : 'n/a', mics: (window.__kumMics || new Set()).size, micUsed: !!window.__kumMicUsed, reroutes, oscillators: window.__kumOsc || 0,
     out: (() => { if (!meter) return null; const d = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(d); let m = 0; for (const x of d) m = Math.max(m, Math.abs(x)); return +m.toFixed(4); })() });   /* the loudest sample reaching the speaker just now */
   /* after the mic: wake the sound path afresh (a stop and start puts an iPhone back on the speaker); the next tap does it again if this one can’t */
   const reroute = () => { wasAway = true; if (ctx && ctx.state === 'running') ctx.suspend().then(() => ctx.resume()).then(() => { wasAway = false; }).catch(() => {}); };
@@ -2824,11 +2870,25 @@ html.framed .mc{padding-top:30px}
   const mg = $('mg'), stepEl = $('mgStep');
   const face = () => `<img class="mg-face" src="../img/mystica-icon-288.webp" alt="Mystica" width="288" height="288">`;
   const foot = (next, back = 'Back') => `<div class="mg-foot"><button class="mg-back" type="button" data-a="back">${back}</button><button class="mg-next" type="button" data-a="next">${next}</button></div>`;
-  const field = (ph, v, label) => `<div class="mg-field" id="mgField"><textarea id="mgText" rows="3" maxlength="240" placeholder="${esc(ph)}" aria-label="${esc(label)}" class="ph-no-capture">${esc(v)}</textarea><button class="mg-talk" type="button" data-a="talk" ${window.VoiceCapture && VoiceCapture.can ? '' : 'hidden'}>${MIC}Or talk it through</button></div>
+  const field = (ph, v, label) => `<div class="mg-field has-clear" id="mgField"><button class="mg-clear" type="button" data-a="clear" ${v ? '' : 'hidden'}>Clear</button><textarea id="mgText" rows="3" maxlength="240" placeholder="${esc(ph)}" aria-label="${esc(label)}" class="ph-no-capture">${esc(v)}</textarea><button class="mg-talk" type="button" data-a="talk" ${window.VoiceCapture && VoiceCapture.can ? '' : 'hidden'}>${MIC}Or talk it through</button><div class="mg-redo" role="group" aria-label="Talk it through" hidden><span>${MIC}</span><button type="button" data-a="talk-replace">Replace</button><button type="button" data-a="talk-add">Add to it</button></div></div>
     <p class="mg-err" id="mgErr" aria-live="polite"></p>`;
   const optFoot = next => `<div class="mg-foot"><button class="mg-back" type="button" data-a="back">Back</button><button class="mg-skip" type="button" data-a="skip">Skip</button><button class="mg-next" type="button" data-a="next">${next}</button></div>`;
   const starters = k => `<div class="mg-chips" role="group" aria-label="Ways to start">${STARTS()[k].map(x => `<button class="mg-chip" type="button" data-start="${esc(x)}" aria-pressed="false">${esc(x)}</button>`).join('')}</div>`;
   const feelChips = (list, on) => `<div class="mg-chips" role="group" aria-label="Feelings">${list.map(f => `<button class="mg-chip" type="button" data-feel="${f}" aria-pressed="${on.includes(f)}">${f}</button>`).join('')}</div>`;
+  /* the field and its chips agree: a chip is on when its word is in the field */
+  const fre = f => new RegExp('(^|[^a-z])' + f.toLowerCase().replace(/\s+/g, '\\s+') + '(?=$|[^a-z])', 'i'), inField = (f, v) => fre(f).test(v || '');
+  function listOf(v, A) {   /* “I feel calm, free and proud.” (or “Doubt and fear.”) as its words; null when it’s their own sentence */
+    let m = String(v || '').trim().replace(/[.!]+$/, '');
+    if (!A && m) { const x = m.match(/^i\s+feel\s+(.*)$/i); if (!x) return null; m = x[1]; }
+    const items = m ? m.split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).map(x => x.trim()).filter(Boolean) : [];
+    return items.some(x => x.split(/\s+/).length > 3) ? null : { items };
+  }
+  const sayList = (items, A) => { if (!items.length) return ''; const l = items.length > 1 ? items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1] : items[0]; return A ? l.charAt(0).toUpperCase() + l.slice(1) + '.' : 'I feel ' + l + '.'; };
+  function syncField() {
+    const t = text(); if (!t) return; const v = t.value, c = $('mgField') && $('mgField').querySelector('.mg-clear'); if (c) c.hidden = !v.trim(); redo(false);
+    if (cur === 'lake' || cur === 'aramuk') { const A = cur === 'aramuk'; stepEl.querySelectorAll('[data-feel]').forEach(x => x.setAttribute('aria-pressed', String(inField(x.dataset.feel, v))));
+      S[A ? 'afeels' : 'feels'] = (A ? AFEELS : FEELS).filter(f => inField(f, v)); }
+  }
   const done = n => editing ? '' : `<p class="mg-done">Step ${n} of 3 complete</p>`;
   const replay = n => editing ? '' : `<button class="mg-replay" type="button" data-a="replay" data-n="${n}">↺ Replay step ${n}</button>`;
   const dots = n => `<div class="mg-dots" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${i === n ? 'on' : ''}"></i>`).join('')}</div>`;
@@ -2876,7 +2936,7 @@ html.framed .mc{padding-top:30px}
       ${starters('was')}${field('I was…', S.was, 'Who you were before this')}${optFoot(nx)}${dots(2)}`;
     if (k === 'lake') return `${done(2)}<p class="mg-cap">Step 3 · Feel it now</p>${face()}<div class="mg-says">
         <p class="mg-bub tail">${ASK.lake()} <span class="mg-aside">This feeling is your <b>Kumara,</b> the feeling you’re creating.</span></p></div>
-      ${feelChips(FEELS, S.feels)}${field('I feel…', S.lake, 'How it feels to already have it')}${foot(nx)}${replay(2)}${dots(3)}`;
+      ${feelChips(FEELS, FEELS.filter(f => inField(f, S.lake)))}${field('I feel…', S.lake, 'How it feels to already have it')}${foot(nx)}${replay(2)}${dots(3)}`;
     /* right before each breath: one short line, and one pink button to begin (DRAFTS for Mystic) */
     if (/^lead[0-2]$/.test(k)) { const n = +k.slice(4);
       const cap = ['<p class="mg-cap">Step 1 · Clarify</p>', '<p class="mg-cap">Step 2 · Remember who you are</p>', '<p class="mg-cap">Step 3 · Feel it now</p>'][n];
@@ -2889,7 +2949,7 @@ html.framed .mc{padding-top:30px}
       ${field('I’ll…', S.next, 'Your next step')}${optFoot(editing ? 'Save' : 'Next')}${replay(3)}`;
     if (k === 'aramuk') return `<p class="mg-cap">Step 3 · Feel it now</p>${face()}<div class="mg-says">
         <p class="mg-bub tail">${ASK.aramuk()} <span class="mg-aside">You can skip this.</span></p></div>
-      ${feelChips(AFEELS, S.afeels)}${field('What stands in the way…', S.aramuk, 'The feeling that stands in the way')}${optFoot(editing ? 'Save' : 'Feel it now')}${dots(3)}`;
+      ${feelChips(AFEELS, AFEELS.filter(f => inField(f, S.aramuk)))}${field('What stands in the way…', S.aramuk, 'The feeling that stands in the way')}${optFoot(editing ? 'Save' : 'Feel it now')}${dots(3)}`;
   }
 
   /* ---------- moving between screens ---------- */
@@ -2914,10 +2974,10 @@ html.framed .mc{padding-top:30px}
   const clearErr = () => { const e = $('mgErr'); if (e && e.textContent) e.textContent = ''; const f = $('mgField'); if (f) f.classList.remove('bad'); };
   function err(msg) { const e = $('mgErr'); if (e) e.textContent = msg; const f = $('mgField'); if (f) { f.classList.remove('bad'); f.offsetWidth; f.classList.add('bad'); } }
   function wire() {
-    stepEl.querySelectorAll('.mg-next,.mg-skip,.mg-chip,.mg-talk').forEach(b => b.addEventListener('mousedown', e => { if (document.activeElement && document.activeElement.id === 'mgText') e.preventDefault(); }));
+    stepEl.querySelectorAll('.mg-next,.mg-skip,.mg-chip,.mg-talk,.mg-redo button,.mg-clear').forEach(b => b.addEventListener('mousedown', e => { if (document.activeElement && document.activeElement.id === 'mgText') e.preventDefault(); }));
     const t = text(); if (t) t.addEventListener('input', () => { clearErr(); via[cur] = 'typed';
       if (cur === 'goal') stepEl.querySelectorAll('[data-idea]').forEach(b => b.setAttribute('aria-pressed', 'false'));
-      if (cur === 'lake') S.lakeAuto = false; if (cur === 'aramuk') S.aAuto = false; });
+      if (cur === 'lake') S.lakeAuto = false; if (cur === 'aramuk') S.aAuto = false; syncField(); });
   }
   stepEl.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -2926,7 +2986,9 @@ html.framed .mc{padding-top:30px}
     if (a === 'back') return back();
     if (a === 'skip') return skip();
     if (a === 'replay') { track('mystica_replay', { step: +b.dataset.n }); return breathe(+b.dataset.n - 1); }
-    if (a === 'talk') return talk();
+    /* talking it through when there are words already: replace them, or add to them (Mystic: never added on unasked) */
+    if (a === 'talk') { const t = text(); if (t && t.value.trim()) { redo(true); return; } return talk('replace'); }
+    if (a === 'talk-replace' || a === 'talk-add') { redo(false); return talk(a === 'talk-add' ? 'add' : 'replace'); }
     if (a === 'reword') { rewording = true; track('mystica_reword'); const h = $('mgEcho').textContent; stepEl.querySelector('#mgEcho').hidden = true; b.parentElement.hidden = true; $('mgReword').hidden = false; text().value = h; stepEl.querySelector('.mg-next').textContent = editing ? 'Save' : 'That’s it'; glow(); return; }
     if (b.dataset.idea != null) { const [, full, ci] = IDEAS[+b.dataset.idea]; stepEl.querySelectorAll('[data-idea]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       text().value = full; S.idea = b.dataset.idea; S.ideaCircle = ci; via.goal = 'chip'; glow(); track('mystica_idea', { idea: +b.dataset.idea + 1, circle: ci }); return; }
@@ -2937,11 +2999,13 @@ html.framed .mc{padding-top:30px}
       const st = b.dataset.start.replace(/…$/, ' ');   /* the chip shows “…”; the field gets the words and a space, ready to go on */
       if (!v || starts.some(x => x.replace(/…$/, '').trim() === v)) t.value = st; else t.value = v.replace(/\s*$/, ' ') + st;   /* a starter never wipes what they wrote */
       via[cur] = via[cur] === 'typed' ? 'typed' : 'chip'; glow(); return; }
-    if (b.dataset.feel) { const f = b.dataset.feel, on = b.getAttribute('aria-pressed') !== 'true', A = cur === 'aramuk', key = A ? 'afeels' : 'feels', auto = A ? 'aAuto' : 'lakeAuto';
-      b.setAttribute('aria-pressed', String(on)); S[key] = on ? S[key].concat(f) : S[key].filter(x => x !== f);
-      const t = text(); if (!t.value.trim() || S[auto] !== false) { const L = S[key].map(x => x.toLowerCase()), list = L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : (L[0] || '');
-        t.value = !L.length ? '' : A ? list.charAt(0).toUpperCase() + list.slice(1) + '.' : 'I feel ' + list + '.'; S[auto] = true; via[cur] = 'chip'; glow(); }
-      keep(); return; }
+    /* a feeling chip writes into the field, live: tapped, its word joins the list there; tapped again, it leaves. The field is what’s kept */
+    if (b.dataset.feel) { const f = b.dataset.feel, A = cur === 'aramuk', t = text(), v = t.value, L = listOf(v, A), lc = x => x.toLowerCase();
+      if (!inField(f, v)) t.value = L ? sayList(L.items.map(lc).concat(lc(f)), A) : v.replace(/\s*$/, '').replace(/([^.!?])$/, '$1.') + (A ? ' ' + f + '.' : ' I feel ' + lc(f) + '.');
+      else t.value = L ? sayList(L.items.map(lc).filter(x => !inField(f, x)), A) : v.replace(new RegExp('\\s*I feel ' + f + '\\.', 'i'), '').replace(new RegExp('(,\\s*|\\s+and\\s+)?\\b' + f + '\\b', 'i'), '').trim();
+      via[cur] = 'chip'; syncField(); glow(); keep(); return; }
+    /* Clear: quiet, no undo (Mystic: keep the field minimal) */
+    if (a === 'clear') { const t = text(); if (!t || !t.value) return; t.value = ''; syncField(); track('mystica_clear', { step: cur }); return; }
   });
 
   function next() {
@@ -2992,13 +3056,16 @@ html.framed .mc{padding-top:30px}
     return q || 'Start talking. Your words show up here.';
   }
   /* speaking into the field: the app's own full-frame capture (voice.js; forms-on-phones rule 14) */
-  function talk() {
+  function redo(on) { const f = $('mgField'); if (!f) return; const r = f.querySelector('.mg-redo'), b = f.querySelector('.mg-talk'); if (r) r.hidden = !on; if (b) b.hidden = !!on; }
+  function talk(mode) {
     if (!window.VoiceCapture) return; const t = text(); if (!t) return; const k = cur;
     track('mystica_talk', { step: k });
-    window.__kumSession('play-and-record');
-    const after = () => { window.__kumMicsOff(); window.__kumSession('playback'); K && K.reroute(); };
-    VoiceCapture.open({ onBack: after, title: { goal: 'What you want', clarify: 'As if it’s already true', river: 'Who you are', was: 'Who you were', lake: 'How it feels', aramuk: 'What stands in the way', next: 'Your next step' }[k] || '', initial: t.value, placeholder: voiceAsk(k),
-      onDone: words => { after(); if (cur !== k || !text()) return; text().value = words; via[k] = 'voice'; if (k === 'lake') S.lakeAuto = false; if (k === 'aramuk') S.aAuto = false; glow(); } });
+    window.__kumSession('play-and-record'); window.__kumMicUsed = true;
+    /* after the mic: close every listener, back to playback (again a moment later, once the phone has let the mic go), and wake the sound path */
+    const after = () => { window.__kumMicsOff(); window.__kumSession('playback'); K && K.reroute(); setTimeout(() => { window.__kumMicsOff(); window.__kumSession('playback'); }, 600); };
+    /* Replace starts from nothing; Add to it keeps what’s there (shown softer) and adds after it; Back leaves the field as it was */
+    VoiceCapture.open({ onBack: after, title: { goal: 'What you want', clarify: 'As if it’s already true', river: 'Who you are', was: 'Who you were', lake: 'How it feels', aramuk: 'What stands in the way', next: 'Your next step' }[k] || '', initial: mode === 'add' ? t.value : '', placeholder: voiceAsk(k),
+      onDone: words => { after(); if (cur !== k || !text() || !words) return; text().value = words; syncField(); via[k] = 'voice'; if (k === 'lake') S.lakeAuto = false; if (k === 'aramuk') S.aAuto = false; glow(); } });
   }
 
   /* ---------- the keyboard: one mover, frame by frame (forms-on-phones rule 8, the #wantCard code adapted to her screen) ---------- */
@@ -3032,11 +3099,23 @@ html.framed .mc{padding-top:30px}
   /* ---------- the meditation: her words over the music, their own beneath ---------- */
   function personalize() {
     /* the second sides, if given, only colour her line (drafts); the words beneath stay theirs and the timing doesn’t change */
-    const P = [[1, 'Hold it as already true.', S.headline || S.goal], [2, (S.was ? 'Let who you were step aside. ' : '') + (RIVER[S.circle] || RIVER[1]).med, S.river],
-      [3, S.aramuk ? 'Let what stands in the way soften. Feel this now, in your body.' : 'Feel it now, in your body.', S.lake]];
-    P.forEach(([n, line, theirs]) => { const p = document.querySelector(`.panel.p${n} .prompt`); if (!p || !theirs) return;
-      p.classList.add('ph-no-capture'); p.innerHTML = `<span class="mgl">${line}</span><span class="mgq">${esc(tq('“' + theirs.replace(/^[“"]|[”"]$/g, '') + '”'))}</span>`; });
+    /* one short line above their words (Mystic: “Reflect on what you wrote.”); the step’s own question steps aside */
+    const LINE = 'Reflect on what you wrote.', P = [[1, S.headline || S.goal], [2, S.river], [3, S.lake]];
+    P.forEach(([n, theirs]) => { const p = document.querySelector(`.panel.p${n} .prompt`); if (!p || !theirs) return; p.closest('.panel').classList.add('mg-own');
+      const q = tq('“' + theirs.replace(/^[“"]|[”"]$/g, '') + '”');
+      p.classList.add('ph-no-capture'); p.innerHTML = `<span class="mgl">${LINE}</span><span class="mgq">${esc(q)}</span><button class="mgmore" type="button" hidden>Read all</button>`;
+      p.querySelector('.mgmore').addEventListener('click', e => { e.stopPropagation(); openFull(q, n); }); });
+    requestAnimationFrame(fitMore);
   }
+  /* their words, when three lines can’t hold them: a quiet “Read all” opens the whole of it over the breath (which keeps going) */
+  function fitMore() { document.querySelectorAll('.panel.mg-own .prompt').forEach(p => { const q = p.querySelector('.mgq'), m = p.querySelector('.mgmore'); if (q && m) m.hidden = !(q.scrollHeight > q.clientHeight + 2); }); }
+  addEventListener('resize', fitMore);
+  const fullOpen = () => !$('kumFull').hidden;
+  function openFull(q, n) { const f = $('kumFull'); f.querySelector('.kf-cap').textContent = ['Your goal', 'Who I am', 'How it feels'][n - 1]; f.querySelector('.kf-text').textContent = q; f.hidden = false;
+    requestAnimationFrame(() => f.classList.add('open')); track('kum_full_open', { step: n }); }
+  function closeFull() { const f = $('kumFull'); if (f.hidden) return; f.classList.remove('open'); setTimeout(() => { if (!f.classList.contains('open')) f.hidden = true; }, 260); }
+  $('kumFull').addEventListener('click', e => { e.stopPropagation(); if (e.target === $('kumFull') || e.target.closest('.kf-x')) closeFull(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && fullOpen()) closeFull(); });
   /* one breathing step (k: 0, 1, 2) with the listen page’s own player: it starts (or seeks) at the step’s beginning, and at its end a gate
      fades the music down, pauses it and brings her back with the next question. Step 3 runs on to the end, then the next step and the card */
   let medK = -1;
@@ -3077,11 +3156,11 @@ html.framed .mc{padding-top:30px}
     document.querySelectorAll('.mc-tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.k === tab)));
     const X = sides(tab), sd = X.a ? (side[tab] || 'b') : 'b', rows = X[sd], pane = $('mcPane'), glass = pane.parentElement, h0 = glass.offsetHeight;
     const sw = X.a ? `<div class="mc-sw" data-k="${tab}" data-v="${sd}" role="group" aria-label="${tab === 'lake' ? 'Kumara or Aramuk' : 'Who I am or Who I was'}"><i class="mc-th" aria-hidden="true"></i>${['b', 'a'].map((x, i) => `${i ? '<span class="mc-dot" aria-hidden="true">·</span>' : ''}<button type="button" data-side="${x}" aria-pressed="${x === sd}">${esc(X.names[i])}</button>`).join('')}</div>` : '';
-    const body = rows.map(([l, v], i) => `<p class="mc-lab"${X.a && tab === 'river' ? ' hidden' : ''}>${esc(!X.a && X.solo ? X.solo : l)}</p><p class="mc-val${tab === 'goal' ? '' : ' it'}${i ? ' sm' : ''}${v ? '' : ' empty'}">${v ? esc(tq(v)) : 'Not written yet'}</p>`).join('');
+    const body = rows.map(([l, v], i) => `<p class="mc-lab"${X.a && tab === 'river' ? ' hidden' : ''}>${esc(!X.a && X.solo ? X.solo : l)}</p><p class="mc-val${tab === 'goal' ? '' : ' it'}${i ? ' sm' : ''}${v && v.length > 140 ? ' xl' : v && v.length > 80 ? ' lg' : ''}${v ? '' : ' empty'}">${v ? esc(tq(v)) : 'Not written yet'}</p>`).join('');
     if (how === 'side') { pane.querySelector('.mc-sw').dataset.v = sd; pane.querySelectorAll('.mc-sw button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.side === sd))); pane.querySelector('.mc-side').innerHTML = body; }
     else pane.innerHTML = `${sw}<div class="mc-side">${body}</div>`;
     underline(how === 'side');
-    const nx = $('mcNextV'); nx.textContent = S.next ? tq(S.next) : 'Add one small next step'; $('mcNext').classList.toggle('empty', !S.next);
+    const nx = $('mcNextV'); nx.textContent = S.next ? tq(S.next) : 'Add one small next step'; $('mcNext').classList.toggle('empty', !S.next); $('mcNext').classList.toggle('long', !!S.next && S.next.length > 90);
     /* 220ms, like the app’s card: out toward the side being left, in from the other, the card’s height easing between; reduced motion: a plain crossfade */
     if (!ghost || !glass.animate) return;
     const tgt1 = how === 'side' ? pane.querySelector('.mc-side') : pane, still = matchMedia('(prefers-reduced-motion: reduce)').matches, D = 220, E = 'cubic-bezier(.3,0,.2,1)';
@@ -3153,7 +3232,8 @@ html.framed .mc{padding-top:30px}
   addEventListener('popstate', () => {
     if (exiting) return exiting();
     ownEntry = false;
-    if (leaveOpen()) keepGoing();
+    if (fullOpen()) closeFull();
+    else if (leaveOpen()) keepGoing();
     else if ($('mc').classList.contains('open')) { /* the card has its own Back */ }
     else if (medK >= 0) backFromBreath(true);
     else if (cur === 'intro') return leave();
