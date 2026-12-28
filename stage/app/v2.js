@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.93.7 (staging)';
+const VERSION = 'v1.93.8 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -1395,9 +1395,9 @@ function goalSide(el) {
   const say = $('.gt-sayb', cardEl); if (say) gtSwap(say, gtSay(t, s));
 }
 /* beneath the circles (v1.93.2): Your circles. Each one opens to its top five goals (its Level 5), each a tap from its own page;
-   any number can be open, remembered on this device; on a first visit Circle 1 is open. No Mystica icon here: she’s on the lake’s card */
+   one open at a time (v1.93.8), remembered on this device; on a first visit Circle 1 is open. No Mystica icon here: she’s on the lake’s card */
 const G5_KEY = 'mm-g5-open';
-const g5Open = () => { try { const v = JSON.parse(localStorage.getItem(G5_KEY)); return Array.isArray(v) ? v : [1]; } catch (e) { return [1]; } };
+const g5Open = () => { try { const v = JSON.parse(localStorage.getItem(G5_KEY)); return Array.isArray(v) ? v.slice(-1) : [1]; } catch (e) { return [1]; } };
 /* v1.93.3: the top five can be put in order right here (a grip to drag by, and up and down buttons; forms on phones, rule 15); each saves at once */
 const g5Head = p => { const g = topGoal(p), all = goalsOf(p);
   /* open, the list beneath shows the #1 goal, so the row says how many instead of repeating it (v1.93.4) */
@@ -1418,9 +1418,10 @@ function goalsHtml(sel) {
 }
 function g5Toggle(btn) {
   const box = btn.closest('.g5-c'), on = !box.classList.contains('on'), p = +btn.dataset.pos, panel = box.querySelector('.g5-p');
+  /* v1.93.8: one circle open at a time; opening another closes the one that was open */
+  if (on) $$('.g5-c.on').forEach(o => { if (o === box) return; o.classList.remove('on'); o.querySelector('.g5-r').setAttribute('aria-expanded', 'false'); o.querySelector('.g5-p').setAttribute('inert', ''); });
   box.classList.toggle('on', on); btn.setAttribute('aria-expanded', on); panel.toggleAttribute('inert', !on);
-  const open = g5Open().filter(x => x !== p); if (on) open.push(p);
-  try { localStorage.setItem(G5_KEY, JSON.stringify(open)); } catch (e) {}
+  try { localStorage.setItem(G5_KEY, JSON.stringify(on ? [p] : [])); } catch (e) {}
 }
 /* a new order for a circle’s top five: everything after them keeps its place; the ranks save at once, and the lake follows its #1 */
 async function g5Save(p, ids, focus) {
