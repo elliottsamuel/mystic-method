@@ -438,3 +438,12 @@ html.boot-in #lakecap{animation-name:bootFade}
   border:1px solid color-mix(in srgb,var(--c) 40%,rgba(255,255,255,.12));box-shadow:0 16px 36px -22px color-mix(in srgb,var(--c) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.12)}
 .in-cap{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 30%,rgba(16,24,44,.78)) 0%,rgba(12,18,34,.72) 75%);
   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-color:color-mix(in srgb,var(--c) 45%,rgba(255,255,255,.14));box-shadow:0 18px 40px -20px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.14)}
+/* v1.99: Mystica on the statement card, to talk it through again; the circle’s name leads its own view, Back steps aside */
+.in-wrap{position:relative}
+.in-wrap .in-cap{padding-right:64px}
+.in-mys{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;padding:0;border:1px solid rgba(237,36,142,.55);background:rgba(237,36,142,.14);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px -8px rgba(237,36,142,.8)}
+.in-mys img{width:34px;height:34px;border-radius:50%}
+.cv-top{justify-content:flex-start;gap:14px}
+.cv-back{background:none;color:#ED248E;border:1px solid rgba(237,36,142,.6);padding:6px 12px;font-size:14px}
+.cv-k{font:400 24px/1.15 var(--serif);letter-spacing:0;text-transform:none;color:var(--ink);gap:10px}
+.cv-k i{width:12px;height:12px}
