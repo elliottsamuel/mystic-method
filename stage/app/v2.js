@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.94.4 (staging)';
+const VERSION = 'v1.96.0 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -318,6 +318,7 @@ const MAG = `<svg viewBox="0 0 96 96" width="84" height="84" overflow="visible">
 const MAG_ROT = [30, 60, 90, 120, 150];
 const TABS = [['lake', 'Lake'], ['river', 'River'], ['today', 'Today'], ['drops', 'Drops'], ['ripples', 'Seeds']];
 function render() {
+  if (cvPos) setTimeout(cvRefresh, 0);   // the circle’s view stays in step with what changed under it
   document.documentElement.classList.toggle('on-lake', S.tab === 'lake' && !S.detail);
   if (S.tab !== 'lake' || S.detail) document.documentElement.classList.remove('on-lake-top');   // v1.94.1: it hid the + on other tabs
   clearTimeout(render.vp); render.vp = setTimeout(() => vpPrefetch(app), 700);   // v1.93.13: a page’s own voice fields, if it has any
@@ -457,6 +458,7 @@ function capHtml() {
       ? `<button class="state" data-act="journey">${esc(b)}${ICON.pen}</button>`
       : `<button class="invite" data-act="journey"><span class="plus">+</span><b>Where is your life flowing?</b><span>Tap to write the life you’re moving toward.</span></button>`}${nudgeHtml()}`;
   }
+  if (sel) return intentCap(sel);   // v1.96.0: the lake shows each circle’s intention; tapping it opens the circle
   const c = circle(sel) || {}, v = (c.vision_river || c.vision || '').trim(), nw = (c.vision_lake || '').trim(), old = (c.old_self || '').trim();
   const main = nw || v, sub = nw && v ? v : '';
   /* v1.93.7: no switch above the card any more: the circle’s name, then the card. Who I was now lives in the #1 goal’s River tab */
@@ -495,6 +497,115 @@ function nudgeHtml() {
   const next = [1, 2, 3, 4, 5].find(p => !named(p));
   return `<button class="nudge" data-act="nudge" data-pos="${next}" style="--c:${COL[next]}"><i>${next}</i><span>Next: who are you becoming <b>${CIRC_ASK[next - 1]}</b>?</span><b class="go" aria-hidden="true">›</b></button>`;
 }
+
+/* ---------- v1.96.0: each circle is an intention (be), and its top five goals (have, with do and be) move toward it ----------
+   Circles 1–3: a statement (“I am…”, “My relationships are…”, “The world sees me as…”) and up to five qualities, kept in circles.feelings.
+   Circle 4 (Afterglow) and 5 (Kumara): one sentence each, kept in circles.deep.statement. Afterglow has no goals of its own.
+   A goal: its title is what you’ll have, currents.practice is what you do, b_text is who you are, currents.qualities the circle’s qualities it serves. */
+const INTENT_PRE = ['I am', 'My relationships are', 'The world sees me as', 'My Afterglow is', 'My Kumara is'];
+const INTENT_WORDS = [
+  ['Happy', 'Content', 'Fulfilled', 'At peace', 'Emotionally regulated', 'Confident', 'Free', 'Healthy', 'Joyful', 'Grounded', 'Creative', 'Alive', 'Strong', 'Calm', 'Playful', 'Present', 'Brave', 'Loving'],
+  ['Loving', 'Rewarding', 'Fun', 'Inspirational', 'Honest', 'Supportive', 'Deep', 'Playful', 'Trusting', 'Close', 'Joyful', 'Generous', 'Easy', 'Nourishing', 'Respectful', 'Adventurous'],
+  ['Intelligent', 'Capable', 'Talented', 'Artistic', 'Confident', 'Self-assured', 'Kind', 'Generous', 'Trustworthy', 'Inspiring', 'Original', 'Wise', 'Brave', 'Warm', 'Visionary', 'Playful']];
+const INTENT_NOTE = [
+  'This is how you want to be. Everything else in the app leads back here, the way every river leads home to the lake.',
+  'Your relationships are everyone you’re in relationship with, personal and professional.',
+  'The world is everyone you haven’t met, and might never meet: the people who know you through your work, your profile and your presence online. You can’t make anyone see you a certain way. You can define how you want to be seen, and draw it to you.',
+  'Afterglow has no goals of its own. It’s what everything you do in your other circles adds up to, through the world you touch.',
+  'Your Kumara is your river: how your purpose is expressing itself right now. It can take many forms, and it’s also a lens you choose to see your life through.'];
+const qualsOf = pos => ((circle(pos) || {}).feelings || []).slice(0, 5);
+const stmtOf = pos => (((circle(pos) || {}).deep || {}).statement || '').trim();
+const andList = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const lowerQ = q => /^[A-Z][a-z]/.test(q) ? q.charAt(0).toLowerCase() + q.slice(1) : q;
+function intentText(pos) {
+  if (pos >= 4) { const t = stmtOf(pos); return t ? `${INTENT_PRE[pos - 1]}: ${t}` : ''; }
+  const q = qualsOf(pos); return q.length ? `${INTENT_PRE[pos - 1]} ${andList(q.map(lowerQ))}.` : '';
+}
+function intentCap(sel) {
+  const t = intentText(sel), k = `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>`;
+  return k + `<button class="in-cap${t ? '' : ' empty'}" type="button" data-act="cview" data-pos="${sel}" style="--c:${COL[sel]}">${t ? `<span class="in-w">${wordWrap(esc(t))}</span>` : `<span class="in-w">${INTENT_PRE[sel - 1]}…</span><span class="in-s">Set your intention for this circle</span>`}<span class="in-go">Open ${esc(cname(sel))} ›</span></button>`;
+}
+/* the circle’s own full-screen view */
+let cvPos = 0;
+function cvHtml(pos) {
+  const t = intentText(pos), q = qualsOf(pos), col = COL[pos];
+  let h = `<header class="cv-top"><button class="cv-back" type="button" data-act="cv-close">‹ Back</button><span class="cv-k"><i style="background:${col}"></i>Circle ${pos} · ${esc(cname(pos))}</span></header>
+  <section class="cv-hero"><p class="cv-eb">My intention</p>`;
+  if (pos <= 3) {
+    h += `<h1 class="cv-st">${esc(INTENT_PRE[pos - 1])}…</h1><div class="cv-q">${q.map(x => `<span class="cv-qw">${esc(x)}</span>`).join('')}<button class="cv-qadd" type="button" data-act="q-edit" data-pos="${pos}">${q.length ? 'Change' : '+ Choose your words'}</button></div>`;
+  } else {
+    h += `<h1 class="cv-st">${esc(INTENT_PRE[pos - 1])}…</h1><button class="cv-one${stmtOf(pos) ? '' : ' empty'}" type="button" data-act="st-edit" data-pos="${pos}">${stmtOf(pos) ? esc(stmtOf(pos)) : 'Write it in a sentence'}${ICON.pen}</button>`;
+  }
+  h += `<p class="cv-note">${INTENT_NOTE[pos - 1]}</p>`;
+  if (pos === 3) h += `<button class="cv-mlam" type="button" data-act="mlam">Shape how the world sees you ›</button>`;
+  h += `</section>`;
+  if (pos <= 3) {
+    const gs = goalsOf(pos).slice(0, 5);
+    h += `<section class="cv-sec"><h2>My top five</h2><p class="cv-sub">What you want to have, each one moving you toward ${q.length ? 'being ' + esc(andList(q.map(lowerQ))) : 'your intention'}.</p><ol class="cv-gs">`;
+    h += gs.map((g, i) => { const gq = (g.qualities || []).filter(x => q.includes(x));
+      return `<li class="cv-g"><button type="button" data-act="hdb" data-id="${g.id}"><span class="cv-n">${i + 1}</span><span class="cv-gb">
+        ${gq.length ? `<span class="cv-tags">${gq.map(x => `<i>${esc(x)}</i>`).join('')}</span>` : ''}
+        <span class="cv-row h"><small>Have</small><b>${esc(g.title)}</b></span>
+        <span class="cv-row${(g.practice || '').trim() ? '' : ' empty'}"><small>Do</small><span>${esc((g.practice || '').trim() || 'What you’ll do to get there')}</span></span>
+        <span class="cv-row${(g.b_text || '').trim() ? '' : ' empty'}"><small>Be</small><span>${esc((g.b_text || '').trim() || 'Who it makes you')}</span></span></span></button></li>`; }).join('');
+    for (let i = gs.length; i < 5; i++) h += `<li class="cv-g slot"><button type="button" data-act="new-current" data-circle="${pos}"><span class="cv-n">${i + 1}</span><span class="cv-gb"><span class="cv-add">+ Add a goal</span></span></button></li>`;
+    h += `</ol></section>`;
+  } else if (pos === 4) {
+    const feed = [1, 2, 3].map(p => ({ p, g: goalsOf(p).slice(0, 5) })).filter(x => x.g.length);
+    h += `<section class="cv-sec glow"><h2>What’s adding up to it</h2><p class="cv-sub">Everything you’re doing in your other circles leaves something behind.</p>
+      ${feed.map(x => `<div class="cv-feed"><small style="--c:${COL[x.p]}"><i></i>${esc(cname(x.p))}</small>${x.g.map(g => `<span>${esc(g.title)}</span>`).join('')}</div>`).join('') || '<p class="cv-sub">Your goals in circles 1 to 3 will show up here.</p>'}</section>`;
+  } else {
+    h += `<section class="cv-sec"><h2>Flowing from it</h2><p class="cv-sub">Every circle is an expression of your Kumara.</p>
+      ${[1, 2, 3, 4].map(p => { const tt = intentText(p); return `<button class="cv-feed link" type="button" data-act="cview" data-pos="${p}"><small style="--c:${COL[p]}"><i></i>${esc(cname(p))}</small><span>${tt ? esc(tt) : 'Not set yet'}</span></button>`; }).join('')}</section>`;
+  }
+  return h + `<p class="ver">${VERSION}</p>`;
+}
+function cvOpen(pos) {
+  cvPos = pos; let box = $('#cview');
+  if (!box) { box = document.createElement('div'); box.id = 'cview'; box.className = 'cview'; document.body.appendChild(box); }
+  box.style.setProperty('--c', COL[pos]); box.innerHTML = cvHtml(pos); box.scrollTop = 0;
+  if (!box.classList.contains('in')) { document.documentElement.classList.add('locked'); requestAnimationFrame(() => box.classList.add('in')); try { history.pushState({ tab: S.tab, cv: pos }, ''); } catch (e) {} }
+  track('circle_view', { circle: pos });
+}
+function cvRefresh() { const box = $('#cview'); if (box && box.classList.contains('in')) box.innerHTML = cvHtml(cvPos); if ($('#lakecap') && S.circle) $('#lakecap').innerHTML = `<div class="cap-l">${capHtml()}</div>`; }
+function cvClose(fromPop) { const box = $('#cview'); if (!box || !box.classList.contains('in')) return false; box.classList.remove('in'); document.documentElement.classList.remove('locked'); cvPos = 0;
+  if (!fromPop) try { history.back(); } catch (e) {} return true; }
+addEventListener('popstate', () => { cvClose(true); });
+function qualSheet(pos) {
+  const c = circle(pos), on = qualsOf(pos), all = [...new Set([...INTENT_WORDS[pos - 1], ...on])];
+  openSheet(`<p class="eyebrow">Circle ${pos} · ${esc(cname(pos))}</p><h2>${esc(INTENT_PRE[pos - 1])}…</h2><p class="lede">Choose up to five words, or add your own.</p>
+    <div class="chips" data-group="qual" style="--c:${COL[pos]}">${all.map(f => `<button type="button" class="chip${on.includes(f) ? ' on' : ''}" data-act="qchip" data-v="${esc(f)}">${esc(f)}</button>`).join('')}</div>
+    ${field({ name: 'own', ph: 'Another word…', input: true })}${btns()}`,
+  async () => { const list = $$('[data-group="qual"] .chip.on', card).map(x => x.dataset.v); const own = one(val('own'));
+    if (own) own.split(/,\s*/).forEach(x => { const t = x.charAt(0).toUpperCase() + x.slice(1); if (t && !list.includes(t)) list.push(t); });
+    if (!list.length) { toast('Choose at least one word', 1800); return false; }
+    await patch('circles', c, { feelings: list.slice(0, 5), updated_at: nowIso() }); setTimeout(cvRefresh, 60); });
+}
+function stmtSheet(pos) {
+  const c = circle(pos);
+  openSheet(`<p class="eyebrow">Circle ${pos} · ${esc(cname(pos))}</p><h2>${esc(INTENT_PRE[pos - 1])}…</h2><p class="lede">${pos === 4 ? 'What do you want your life to leave behind?' : 'What is everything in your life adding up to, right now?'}</p>
+    ${field({ name: 'st', value: stmtOf(pos), ph: 'In one sentence…', tone: 'lk' })}${btns()}`,
+  async () => { const t = one(val('st')); await patch('circles', c, { deep: { ...(c.deep || {}), statement: t }, updated_at: nowIso() }); setTimeout(cvRefresh, 60); });
+}
+function hdbSheet(g) {
+  const pos = (g.circles || [])[0] || 1, q = qualsOf(pos), on = g.qualities || [];
+  openSheet(`<p class="eyebrow">Circle ${pos} · ${esc(cname(pos))}</p><h2>${esc(g.title)}</h2>
+    ${q.length ? `<p class="lede">Which of your words does it move you toward?</p><div class="chips" data-group="gq" style="--c:${COL[pos]}">${q.map(f => `<button type="button" class="chip${on.includes(f) ? ' on' : ''}" data-act="chip" data-v="${esc(f)}">${esc(f)}</button>`).join('')}</div>` : ''}
+    ${field({ name: 'have', label: 'Have: what you’ll have', value: g.title, ph: 'I’ve…' })}
+    ${field({ name: 'do', label: 'Do: what you’ll do to get there', value: g.practice || '', ph: 'I’m…' })}
+    ${field({ name: 'be', label: 'Be: who it makes you', value: g.b_text || '', ph: 'I’m…' })}
+    <button class="cv-into" type="button" data-act="cv-into" data-id="${g.id}">Go into this goal ›</button>${btns()}`,
+  async () => { const t = one(val('have')); if (!t) return false;
+    await patch('currents', g, { title: t, practice: one(val('do')), b_text: one(val('be')), qualities: $$('[data-group="gq"] .chip.on', card).map(x => x.dataset.v) }); setTimeout(cvRefresh, 60); });
+}
+function mlamSheet() {
+  track('mlam_teaser');
+  openSheet(`<p class="eyebrow">Circle 3 · how the world sees you</p><h2>You’re already being seen</h2>
+    <p class="lede">Your profile, your posts, your website: they’re how people who’ve never met you decide who you are. When you define that on purpose, the right people find you.</p>
+    <p class="lede">That’s what <b>Market Like a Mystic</b> is about: five months, January 11 to June 11, finding your Mystic Message and sharing it with the people your work is for.</p>
+    <div class="btns"><button class="btn" data-act="close">Not now</button><a class="btn primary" href="https://marketlikeamystic.com/?utm_source=app&utm_medium=circle3" target="_blank" rel="noopener">Learn more</a></div>`);
+}
+
 function belowHtml() {
   const sel = S.circle;
   if (!sel) {
@@ -677,7 +788,7 @@ function attPaint(root = document) {
 new MutationObserver(() => { if (document.querySelector('[data-attsrc]:not([data-painted])')) attPaint(); }).observe(document.documentElement, { childList: true, subtree: true });
 function attachHtml(c) {
   const res = S.resources.filter(r => r.current_id === c.id).sort((x, y) => (x.position || 0) - (y.position || 0));
-  const aps = (S.approvals || []).filter(a => a.current_id === c.id), atts = attOf(c.id);
+  const aps = (S.approvals || []).filter(a => a.current_id === c.id && a.status !== 'closed'), atts = attOf(c.id);
   const line = (thumb, title, sub, more, tap) => `<div class="link att">${thumb}<${tap ? 'button' : 'span'} class="t"${tap || ''}><b>${esc(title)}</b><span>${esc(sub)}</span></${tap ? 'button' : 'span'}>${more || ''}</div>`;
   const rows = [
     ...aps.map(a => a.kind === 'doc'
@@ -841,21 +952,89 @@ function crumbsOf(c) {
   const bits = [circ ? `<button data-act="go-circle" data-pos="${c.circles[0]}">${esc(circ)}</button>` : '', ...path.map(x => `<button data-act="open" data-id="${x.id}">${esc(x.title)}</button>`)].filter(Boolean);
   return bits.length ? `<div class="crumbs">${bits.join(' › ')}</div>` : '';
 }
+/* v1.95.0: a current’s number, right under its name. One tap shows every number with the current that holds it; picking one puts
+   this current there and moves the others down (or up) one, so #1 pushes everything else down */
+function rankBtn(c) {
+  if (c.kind === 'life' || c.status === 'complete') return '';
+  return c.priority
+    ? `<button class="rank-btn on" data-act="rank" data-id="${c.id}" aria-label="Priority number ${c.priority}. Change it"><b>#${c.priority}</b><span>Change number</span></button>`
+    : `<button class="rank-btn" data-act="rank" data-id="${c.id}"><b>#</b><span>Give it a number</span></button>`;
+}
+function rankSheet(c) {
+  const list = ranked().filter(x => x.id !== c.id), n = list.length + 1;
+  const rows = Array.from({ length: n }, (_, i) => { const k = i + 1, here = list[i], mine = c.priority === k;
+    return `<button class="rank-row${mine ? ' on' : ''}" data-act="rank-set" data-id="${c.id}" data-n="${k}"><b>#${k}</b><span>${mine ? 'Where it is now' : here ? `${esc(here.title)}<small>moves to #${k + 1}</small>` : 'At the end'}</span></button>`; }).join('');
+  openSheet(`<p class="eyebrow">${esc(c.title)}</p><h2>Give it a number</h2><p class="lede">Pick where it goes. The ones below it move down&nbsp;one.</p>
+    <div class="rank-list">${rows}</div>${c.priority ? `<button class="btn rank-none" data-act="rank-set" data-id="${c.id}" data-n="0">No number</button>` : ''}`);
+}
+
+/* v1.95.0: Details, a small document inside a current (under Attachments): headings, body text, bulleted and numbered lists,
+   bold, italic, a quote and a divider. Saved as clean HTML in currents.details; only those tags survive, on save and on show */
+const DOC_TAGS = { H1: 'h2', H2: 'h2', H3: 'h3', H4: 'h3', P: 'p', DIV: 'p', UL: 'ul', OL: 'ol', LI: 'li', B: 'b', STRONG: 'b', I: 'i', EM: 'i', BLOCKQUOTE: 'blockquote', HR: 'hr', BR: 'br', A: 'a' };
+function docClean(html) {
+  const src = document.createElement('template'); src.innerHTML = String(html || '');
+  const walk = (from, to) => [...from.childNodes].forEach(n => {
+    if (n.nodeType === 3) { to.appendChild(document.createTextNode(smart(n.nodeValue))); return; }
+    if (n.nodeType !== 1) return;
+    const tag = DOC_TAGS[n.tagName];
+    if (!tag) { if (!/^(SCRIPT|STYLE|IFRAME|OBJECT|SVG|IMG|VIDEO)$/.test(n.tagName)) walk(n, to); return; }
+    const el = document.createElement(tag);
+    if (tag === 'a') { const h = n.getAttribute('href') || ''; if (!/^(https?:|mailto:)/i.test(h)) { walk(n, to); return; } el.href = h; el.target = '_blank'; el.rel = 'noopener'; }
+    to.appendChild(el); if (tag !== 'hr' && tag !== 'br') walk(n, el);
+  });
+  const out = document.createElement('div'); walk(src.content, out);
+  [...out.querySelectorAll('p,h2,h3,li,blockquote')].forEach(e => { if (!e.textContent.trim() && !e.querySelector('hr')) e.parentNode.removeChild(e); });
+  return out.innerHTML.replace(/(<br>)+(<\/(p|li|h2|h3|blockquote)>)/g, '$2').trim();
+}
+function detailsHtml(c) {
+  const d = docClean(c.details);
+  return `<h2 class="h2">Details${d ? `<button class="act" data-act="details" data-id="${c.id}">Edit</button>` : ''}</h2>
+    ${d ? `<div class="doc glass" data-act="details" data-id="${c.id}" role="button" tabindex="0" aria-label="Edit the details">${d}</div>`
+        : `<button class="dash" data-act="details" data-id="${c.id}">+ Write the details: notes, plans, anything longer</button>`}`;
+}
+const DOC_TOOLS = [['h2', 'Heading'], ['h3', 'Subheading'], ['p', 'Body'], ['ul', '• List'], ['ol', '1. List'], ['b', '<b>B</b>'], ['i', '<i>I</i>'], ['blockquote', '“ Quote'], ['hr', '— Line']];
+function detailsSheet(c) {
+  openSheet(`<p class="eyebrow">${esc(c.title)}</p><h2>Details</h2>
+    <div class="doc-tools" role="toolbar" aria-label="Formatting">${DOC_TOOLS.map(([k, l]) => `<button type="button" data-doc="${k}">${l}</button>`).join('')}</div>
+    <div class="doc doc-ed" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Details" data-ph="Write here. Use the buttons above for headings and lists.">${docClean(c.details) || '<p><br></p>'}</div>
+    ${btns()}`, async () => {
+      const html = docClean($('.doc-ed', card).innerHTML);
+      if (html !== (c.details || '')) await patch('currents', c, { details: html || null });
+      render();
+    }, { roomy: true });
+  const ed = $('.doc-ed', card);
+  $$('.doc-tools button, .btns button', card).forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));   // the keyboard stays up
+  $$('.doc-tools button', card).forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.doc;
+    if (document.activeElement !== ed) { ed.focus(); const r = document.createRange(); r.selectNodeContents(ed); r.collapse(false); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+    if (k === 'ul') document.execCommand('insertUnorderedList');
+    else if (k === 'ol') document.execCommand('insertOrderedList');
+    else if (k === 'b') document.execCommand('bold');
+    else if (k === 'i') document.execCommand('italic');
+    else if (k === 'hr') document.execCommand('insertHorizontalRule');
+    else {
+      const inList = document.queryCommandState('insertUnorderedList') ? 'insertUnorderedList' : document.queryCommandState('insertOrderedList') ? 'insertOrderedList' : '';
+      if (inList) document.execCommand(inList);
+      document.execCommand('formatBlock', false, '<' + k + '>');
+    }
+  }));
+}
 function currentView(c) {
   const b = head(c, 'b'), a = head(c, 'a'), drops = dropsOf(c.id), loose = drops.filter(d => !d.step);
   const ch = kids(c.id), rel = related(c.id), rips = S.ripples.filter(r => r.current_id === c.id);
   const facts = [...(c.circles || []).map(p => `<span class="fact"><span class="dot" style="--c:${COL[p]}"></span>${esc(cname(p))}</span>`),
-    c.priority ? `<span class="fact">#${c.priority} in the current</span>` : '', c.target_date ? `<span class="fact when">By ${fmtDate(c.target_date)}</span>` : '',
+    c.target_date ? `<span class="fact when">By ${fmtDate(c.target_date)}</span>` : '',
     c.status === 'complete' ? '<span class="fact">Arrived</span>' : ''].filter(Boolean).join('');
   const lane = (label, list, step) => `<div class="step${list.length ? ' has' : ''}"><b>${label}</b>${impFirst(list).map(d => `<button class="drop${doneOn(d) ? ' done' : ''}${isImp(d) ? ' imp' : ''}" data-act="drop" data-id="${d.id}">${isImp(d) ? '<i class="impstar" aria-label="Important">★</i>' : ''}${esc(d.title)}</button>`).join('')}<button class="plus" data-act="new-drop" data-current="${c.id}" data-step="${step}">+ Add</button></div>`;
   return `<div><header class="phead tall"><div class="bar"><button class="pill back" data-act="back">‹ Back</button><button class="pill" data-act="edit" data-id="${c.id}">Edit</button></div>
-    <div class="ttl">${crumbsOf(c)}<h1 class="cur-h1" data-act="title-edit" data-id="${c.id}" role="button" tabindex="0" aria-label="Edit the name: ${esc(c.title)}">${esc(c.title)}</h1></div></header>
+    <div class="ttl">${crumbsOf(c)}<h1 class="cur-h1" data-act="title-edit" data-id="${c.id}" role="button" tabindex="0" aria-label="Edit the name: ${esc(c.title)}">${esc(c.title)}</h1>${rankBtn(c)}</div></header>
     <section class="sec">${keepHtml(c)}<div class="glass abig">
       <button class="pt b" data-act="ab" data-id="${c.id}"><i>B</i><div><small>Where I’m going</small><p class="${b ? '' : 'empty'}">${b ? esc(b) : 'Tap to write where you’re going'}</p></div></button>
       <div class="mid"><span></span><em>the current between</em></div>
       <button class="pt a" data-act="ab" data-id="${c.id}"><i>A</i><div><small>Where I am</small><p class="${a ? '' : 'empty'}">${a ? esc(a) : 'Tap to write where you are'}</p></div></button>
     </div>${isTop(c) && (c.circles || []).length ? rlTiles(c) : ''}${(c.them || '').trim() ? `<div class="cur-them"><small>Who it’s for</small><p>${esc(c.them)}</p></div>` : ''}${facts ? `<div class="facts">${facts}</div>` : ''}
     ${attachHtml(c)}
+    ${detailsHtml(c)}
     ${keepOf(c.id).length ? '' : `<button class="dash" data-act="keep-new" data-id="${c.id}" style="margin-top:8px">★ Keep something close, like allergies or a doctor’s number</button>`}
     <h2 class="h2">In motion<button class="act" data-act="new-drop" data-current="${c.id}">+ Drop</button></h2>
     <div class="steps">${loose.length ? lane('Not placed', loose, '') : ''}${STEPS.map((s, i) => lane(s, drops.filter(d => d.step === i + 1), i + 1)).join('')}</div>
@@ -2319,6 +2498,14 @@ document.addEventListener('click', async e => {
     case 'talk': return openTalk();
     case 'journey': return journeySheet();
     case 'feelings': return feelingsSheet(S.circle);
+    case 'cview': closeSheet(true); return cvOpen(+el.dataset.pos || S.circle || 1);
+    case 'cv-close': return cvClose();
+    case 'q-edit': return qualSheet(+el.dataset.pos);
+    case 'qchip': { const g = el.parentElement; if (!el.classList.contains('on') && $$('.chip.on', g).length >= 5) { toast('Up to five words', 1600); return; } el.classList.toggle('on'); return; }
+    case 'st-edit': return stmtSheet(+el.dataset.pos);
+    case 'hdb': { const g = byId(id); return g && hdbSheet(g); }
+    case 'cv-into': { closeSheet(true); const box = $('#cview'); if (box) { box.classList.remove('in'); document.documentElement.classList.remove('locked'); cvPos = 0; } S.detail = el.dataset.id; history.pushState({ tab: S.tab, detail: S.detail }, ''); return render(); }
+    case 'mlam': return mlamSheet();
     case 'ab': return abSheet(byId(id));
     case 'edit': return currentSheet(byId(id));
     case 'fresh': return freshAsk(byId(id));
@@ -2330,6 +2517,10 @@ document.addEventListener('click', async e => {
     case 'drop': return dropSheet(S.drops.find(d => d.id === id));
     case 'new-link': return linkSheet(byId(id));
     case 'att-new': return attachSheet(byId(id));
+    case 'details': return detailsSheet(byId(id));
+    case 'rank': return rankSheet(byId(id));
+    case 'rank-set': { const c = byId(id), n = +el.dataset.n || null; await setRank(c, n); closeSheet(); render();
+      toast(n ? (n === 1 ? 'Now #1. Everything else moved down one.' : `Now #${n}.`) : 'No number now.'); return; }
     case 'att-view': return viewOpen(el.dataset.src, el.dataset.kind, el.dataset.title, el.closest('.link') || el);
     case 'att-more': return attMore(S.current_attachments.find(r => r.id === id));
     case 'att-remove': { const r = S.current_attachments.find(x => x.id === id); if (r) await attRemove(r); closeSheet(); return render(); }
