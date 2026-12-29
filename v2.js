@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.95.0';
+const VERSION = 'v1.96.0';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -318,6 +318,7 @@ const MAG = `<svg viewBox="0 0 96 96" width="84" height="84" overflow="visible">
 const MAG_ROT = [30, 60, 90, 120, 150];
 const TABS = [['lake', 'Lake'], ['river', 'River'], ['today', 'Today'], ['drops', 'Drops'], ['ripples', 'Seeds']];
 function render() {
+  if (cvPos) setTimeout(cvRefresh, 0);   // the circle’s view stays in step with what changed under it
   document.documentElement.classList.toggle('on-lake', S.tab === 'lake' && !S.detail);
   if (S.tab !== 'lake' || S.detail) document.documentElement.classList.remove('on-lake-top');   // v1.94.1: it hid the + on other tabs
   clearTimeout(render.vp); render.vp = setTimeout(() => vpPrefetch(app), 700);   // v1.93.13: a page’s own voice fields, if it has any
@@ -457,6 +458,7 @@ function capHtml() {
       ? `<button class="state" data-act="journey">${esc(b)}${ICON.pen}</button>`
       : `<button class="invite" data-act="journey"><span class="plus">+</span><b>Where is your life flowing?</b><span>Tap to write the life you’re moving toward.</span></button>`}${nudgeHtml()}`;
   }
+  if (sel) return intentCap(sel);   // v1.96.0: the lake shows each circle’s intention; tapping it opens the circle
   const c = circle(sel) || {}, v = (c.vision_river || c.vision || '').trim(), nw = (c.vision_lake || '').trim(), old = (c.old_self || '').trim();
   const main = nw || v, sub = nw && v ? v : '';
   /* v1.93.7: no switch above the card any more: the circle’s name, then the card. Who I was now lives in the #1 goal’s River tab */
@@ -495,6 +497,115 @@ function nudgeHtml() {
   const next = [1, 2, 3, 4, 5].find(p => !named(p));
   return `<button class="nudge" data-act="nudge" data-pos="${next}" style="--c:${COL[next]}"><i>${next}</i><span>Next: who are you becoming <b>${CIRC_ASK[next - 1]}</b>?</span><b class="go" aria-hidden="true">›</b></button>`;
 }
+
+/* ---------- v1.96.0: each circle is an intention (be), and its top five goals (have, with do and be) move toward it ----------
+   Circles 1–3: a statement (“I am…”, “My relationships are…”, “The world sees me as…”) and up to five qualities, kept in circles.feelings.
+   Circle 4 (Afterglow) and 5 (Kumara): one sentence each, kept in circles.deep.statement. Afterglow has no goals of its own.
+   A goal: its title is what you’ll have, currents.practice is what you do, b_text is who you are, currents.qualities the circle’s qualities it serves. */
+const INTENT_PRE = ['I am', 'My relationships are', 'The world sees me as', 'My Afterglow is', 'My Kumara is'];
+const INTENT_WORDS = [
+  ['Happy', 'Content', 'Fulfilled', 'At peace', 'Emotionally regulated', 'Confident', 'Free', 'Healthy', 'Joyful', 'Grounded', 'Creative', 'Alive', 'Strong', 'Calm', 'Playful', 'Present', 'Brave', 'Loving'],
+  ['Loving', 'Rewarding', 'Fun', 'Inspirational', 'Honest', 'Supportive', 'Deep', 'Playful', 'Trusting', 'Close', 'Joyful', 'Generous', 'Easy', 'Nourishing', 'Respectful', 'Adventurous'],
+  ['Intelligent', 'Capable', 'Talented', 'Artistic', 'Confident', 'Self-assured', 'Kind', 'Generous', 'Trustworthy', 'Inspiring', 'Original', 'Wise', 'Brave', 'Warm', 'Visionary', 'Playful']];
+const INTENT_NOTE = [
+  'This is how you want to be. Everything else in the app leads back here, the way every river leads home to the lake.',
+  'Your relationships are everyone you’re in relationship with, personal and professional.',
+  'The world is everyone you haven’t met, and might never meet: the people who know you through your work, your profile and your presence online. You can’t make anyone see you a certain way. You can define how you want to be seen, and draw it to you.',
+  'Afterglow has no goals of its own. It’s what everything you do in your other circles adds up to, through the world you touch.',
+  'Your Kumara is your river: how your purpose is expressing itself right now. It can take many forms, and it’s also a lens you choose to see your life through.'];
+const qualsOf = pos => ((circle(pos) || {}).feelings || []).slice(0, 5);
+const stmtOf = pos => (((circle(pos) || {}).deep || {}).statement || '').trim();
+const andList = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const lowerQ = q => /^[A-Z][a-z]/.test(q) ? q.charAt(0).toLowerCase() + q.slice(1) : q;
+function intentText(pos) {
+  if (pos >= 4) { const t = stmtOf(pos); return t ? `${INTENT_PRE[pos - 1]}: ${t}` : ''; }
+  const q = qualsOf(pos); return q.length ? `${INTENT_PRE[pos - 1]} ${andList(q.map(lowerQ))}.` : '';
+}
+function intentCap(sel) {
+  const t = intentText(sel), k = `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>`;
+  return k + `<button class="in-cap${t ? '' : ' empty'}" type="button" data-act="cview" data-pos="${sel}" style="--c:${COL[sel]}">${t ? `<span class="in-w">${wordWrap(esc(t))}</span>` : `<span class="in-w">${INTENT_PRE[sel - 1]}…</span><span class="in-s">Set your intention for this circle</span>`}<span class="in-go">Open ${esc(cname(sel))} ›</span></button>`;
+}
+/* the circle’s own full-screen view */
+let cvPos = 0;
+function cvHtml(pos) {
+  const t = intentText(pos), q = qualsOf(pos), col = COL[pos];
+  let h = `<header class="cv-top"><button class="cv-back" type="button" data-act="cv-close">‹ Back</button><span class="cv-k"><i style="background:${col}"></i>Circle ${pos} · ${esc(cname(pos))}</span></header>
+  <section class="cv-hero"><p class="cv-eb">My intention</p>`;
+  if (pos <= 3) {
+    h += `<h1 class="cv-st">${esc(INTENT_PRE[pos - 1])}…</h1><div class="cv-q">${q.map(x => `<span class="cv-qw">${esc(x)}</span>`).join('')}<button class="cv-qadd" type="button" data-act="q-edit" data-pos="${pos}">${q.length ? 'Change' : '+ Choose your words'}</button></div>`;
+  } else {
+    h += `<h1 class="cv-st">${esc(INTENT_PRE[pos - 1])}…</h1><button class="cv-one${stmtOf(pos) ? '' : ' empty'}" type="button" data-act="st-edit" data-pos="${pos}">${stmtOf(pos) ? esc(stmtOf(pos)) : 'Write it in a sentence'}${ICON.pen}</button>`;
+  }
+  h += `<p class="cv-note">${INTENT_NOTE[pos - 1]}</p>`;
+  if (pos === 3) h += `<button class="cv-mlam" type="button" data-act="mlam">Shape how the world sees you ›</button>`;
+  h += `</section>`;
+  if (pos <= 3) {
+    const gs = goalsOf(pos).slice(0, 5);
+    h += `<section class="cv-sec"><h2>My top five</h2><p class="cv-sub">What you want to have, each one moving you toward ${q.length ? 'being ' + esc(andList(q.map(lowerQ))) : 'your intention'}.</p><ol class="cv-gs">`;
+    h += gs.map((g, i) => { const gq = (g.qualities || []).filter(x => q.includes(x));
+      return `<li class="cv-g"><button type="button" data-act="hdb" data-id="${g.id}"><span class="cv-n">${i + 1}</span><span class="cv-gb">
+        ${gq.length ? `<span class="cv-tags">${gq.map(x => `<i>${esc(x)}</i>`).join('')}</span>` : ''}
+        <span class="cv-row h"><small>Have</small><b>${esc(g.title)}</b></span>
+        <span class="cv-row${(g.practice || '').trim() ? '' : ' empty'}"><small>Do</small><span>${esc((g.practice || '').trim() || 'What you’ll do to get there')}</span></span>
+        <span class="cv-row${(g.b_text || '').trim() ? '' : ' empty'}"><small>Be</small><span>${esc((g.b_text || '').trim() || 'Who it makes you')}</span></span></span></button></li>`; }).join('');
+    for (let i = gs.length; i < 5; i++) h += `<li class="cv-g slot"><button type="button" data-act="new-current" data-circle="${pos}"><span class="cv-n">${i + 1}</span><span class="cv-gb"><span class="cv-add">+ Add a goal</span></span></button></li>`;
+    h += `</ol></section>`;
+  } else if (pos === 4) {
+    const feed = [1, 2, 3].map(p => ({ p, g: goalsOf(p).slice(0, 5) })).filter(x => x.g.length);
+    h += `<section class="cv-sec glow"><h2>What’s adding up to it</h2><p class="cv-sub">Everything you’re doing in your other circles leaves something behind.</p>
+      ${feed.map(x => `<div class="cv-feed"><small style="--c:${COL[x.p]}"><i></i>${esc(cname(x.p))}</small>${x.g.map(g => `<span>${esc(g.title)}</span>`).join('')}</div>`).join('') || '<p class="cv-sub">Your goals in circles 1 to 3 will show up here.</p>'}</section>`;
+  } else {
+    h += `<section class="cv-sec"><h2>Flowing from it</h2><p class="cv-sub">Every circle is an expression of your Kumara.</p>
+      ${[1, 2, 3, 4].map(p => { const tt = intentText(p); return `<button class="cv-feed link" type="button" data-act="cview" data-pos="${p}"><small style="--c:${COL[p]}"><i></i>${esc(cname(p))}</small><span>${tt ? esc(tt) : 'Not set yet'}</span></button>`; }).join('')}</section>`;
+  }
+  return h + `<p class="ver">${VERSION}</p>`;
+}
+function cvOpen(pos) {
+  cvPos = pos; let box = $('#cview');
+  if (!box) { box = document.createElement('div'); box.id = 'cview'; box.className = 'cview'; document.body.appendChild(box); }
+  box.style.setProperty('--c', COL[pos]); box.innerHTML = cvHtml(pos); box.scrollTop = 0;
+  if (!box.classList.contains('in')) { document.documentElement.classList.add('locked'); requestAnimationFrame(() => box.classList.add('in')); try { history.pushState({ tab: S.tab, cv: pos }, ''); } catch (e) {} }
+  track('circle_view', { circle: pos });
+}
+function cvRefresh() { const box = $('#cview'); if (box && box.classList.contains('in')) box.innerHTML = cvHtml(cvPos); if ($('#lakecap') && S.circle) $('#lakecap').innerHTML = `<div class="cap-l">${capHtml()}</div>`; }
+function cvClose(fromPop) { const box = $('#cview'); if (!box || !box.classList.contains('in')) return false; box.classList.remove('in'); document.documentElement.classList.remove('locked'); cvPos = 0;
+  if (!fromPop) try { history.back(); } catch (e) {} return true; }
+addEventListener('popstate', () => { cvClose(true); });
+function qualSheet(pos) {
+  const c = circle(pos), on = qualsOf(pos), all = [...new Set([...INTENT_WORDS[pos - 1], ...on])];
+  openSheet(`<p class="eyebrow">Circle ${pos} · ${esc(cname(pos))}</p><h2>${esc(INTENT_PRE[pos - 1])}…</h2><p class="lede">Choose up to five words, or add your own.</p>
+    <div class="chips" data-group="qual" style="--c:${COL[pos]}">${all.map(f => `<button type="button" class="chip${on.includes(f) ? ' on' : ''}" data-act="qchip" data-v="${esc(f)}">${esc(f)}</button>`).join('')}</div>
+    ${field({ name: 'own', ph: 'Another word…', input: true })}${btns()}`,
+  async () => { const list = $$('[data-group="qual"] .chip.on', card).map(x => x.dataset.v); const own = one(val('own'));
+    if (own) own.split(/,\s*/).forEach(x => { const t = x.charAt(0).toUpperCase() + x.slice(1); if (t && !list.includes(t)) list.push(t); });
+    if (!list.length) { toast('Choose at least one word', 1800); return false; }
+    await patch('circles', c, { feelings: list.slice(0, 5), updated_at: nowIso() }); setTimeout(cvRefresh, 60); });
+}
+function stmtSheet(pos) {
+  const c = circle(pos);
+  openSheet(`<p class="eyebrow">Circle ${pos} · ${esc(cname(pos))}</p><h2>${esc(INTENT_PRE[pos - 1])}…</h2><p class="lede">${pos === 4 ? 'What do you want your life to leave behind?' : 'What is everything in your life adding up to, right now?'}</p>
+    ${field({ name: 'st', value: stmtOf(pos), ph: 'In one sentence…', tone: 'lk' })}${btns()}`,
+  async () => { const t = one(val('st')); await patch('circles', c, { deep: { ...(c.deep || {}), statement: t }, updated_at: nowIso() }); setTimeout(cvRefresh, 60); });
+}
+function hdbSheet(g) {
+  const pos = (g.circles || [])[0] || 1, q = qualsOf(pos), on = g.qualities || [];
+  openSheet(`<p class="eyebrow">Circle ${pos} · ${esc(cname(pos))}</p><h2>${esc(g.title)}</h2>
+    ${q.length ? `<p class="lede">Which of your words does it move you toward?</p><div class="chips" data-group="gq" style="--c:${COL[pos]}">${q.map(f => `<button type="button" class="chip${on.includes(f) ? ' on' : ''}" data-act="chip" data-v="${esc(f)}">${esc(f)}</button>`).join('')}</div>` : ''}
+    ${field({ name: 'have', label: 'Have: what you’ll have', value: g.title, ph: 'I’ve…' })}
+    ${field({ name: 'do', label: 'Do: what you’ll do to get there', value: g.practice || '', ph: 'I’m…' })}
+    ${field({ name: 'be', label: 'Be: who it makes you', value: g.b_text || '', ph: 'I’m…' })}
+    <button class="cv-into" type="button" data-act="cv-into" data-id="${g.id}">Go into this goal ›</button>${btns()}`,
+  async () => { const t = one(val('have')); if (!t) return false;
+    await patch('currents', g, { title: t, practice: one(val('do')), b_text: one(val('be')), qualities: $$('[data-group="gq"] .chip.on', card).map(x => x.dataset.v) }); setTimeout(cvRefresh, 60); });
+}
+function mlamSheet() {
+  track('mlam_teaser');
+  openSheet(`<p class="eyebrow">Circle 3 · how the world sees you</p><h2>You’re already being seen</h2>
+    <p class="lede">Your profile, your posts, your website: they’re how people who’ve never met you decide who you are. When you define that on purpose, the right people find you.</p>
+    <p class="lede">That’s what <b>Market Like a Mystic</b> is about: five months, January 11 to June 11, finding your Mystic Message and sharing it with the people your work is for.</p>
+    <div class="btns"><button class="btn" data-act="close">Not now</button><a class="btn primary" href="https://marketlikeamystic.com/?utm_source=app&utm_medium=circle3" target="_blank" rel="noopener">Learn more</a></div>`);
+}
+
 function belowHtml() {
   const sel = S.circle;
   if (!sel) {
@@ -2387,6 +2498,14 @@ document.addEventListener('click', async e => {
     case 'talk': return openTalk();
     case 'journey': return journeySheet();
     case 'feelings': return feelingsSheet(S.circle);
+    case 'cview': closeSheet(true); return cvOpen(+el.dataset.pos || S.circle || 1);
+    case 'cv-close': return cvClose();
+    case 'q-edit': return qualSheet(+el.dataset.pos);
+    case 'qchip': { const g = el.parentElement; if (!el.classList.contains('on') && $$('.chip.on', g).length >= 5) { toast('Up to five words', 1600); return; } el.classList.toggle('on'); return; }
+    case 'st-edit': return stmtSheet(+el.dataset.pos);
+    case 'hdb': { const g = byId(id); return g && hdbSheet(g); }
+    case 'cv-into': { closeSheet(true); const box = $('#cview'); if (box) { box.classList.remove('in'); document.documentElement.classList.remove('locked'); cvPos = 0; } S.detail = el.dataset.id; history.pushState({ tab: S.tab, detail: S.detail }, ''); return render(); }
+    case 'mlam': return mlamSheet();
     case 'ab': return abSheet(byId(id));
     case 'edit': return currentSheet(byId(id));
     case 'fresh': return freshAsk(byId(id));
