@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.96.0';
+const VERSION = 'v1.96.1';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -302,7 +302,7 @@ const descendants = id => { const out = new Set([id]); let grew = true; while (g
 let navDir = '';
 const hdr = document.getElementById('hdr');
 const TK_STAR = '<img class="tk-ico" src="img/mystica-icon-88.webp" alt="" width="22" height="22">';   // her icon: wherever it is, she’s a tap away
-const HDR = () => `<div class="top"><button type="button" class="brand" data-brand aria-haspopup="dialog" aria-expanded="false">Mystic <b>Method</b></button><span class="you"><button class="tk-hdr tk-color" data-act="talk" aria-label="Talk it through with Mystica"><img class="tk-ico" src="img/mystica-icon-88.webp" alt="" width="22" height="22"><span>Talk</span></button><button class="beta" data-act="feedback" aria-label="Beta: send feedback">Beta</button><button class="me" data-act="me" aria-label="Menu" aria-expanded="false">${meFace()}</button></span></div>`;
+const HDR = () => `<div class="top"><button type="button" class="brand" data-brand aria-haspopup="dialog" aria-expanded="false">Mystic <b>Method</b></button><span class="you"><button class="tk-hdr" data-act="talk" aria-label="Talk it through with Mystica"><img class="tk-ico" src="img/mystica-icon-88.webp" alt="" width="22" height="22"><span>Talk</span></button><button class="beta" data-act="feedback" aria-label="Beta: send feedback">Beta</button><button class="me" data-act="me" aria-label="Menu" aria-expanded="false">${meFace()}</button></span></div>`;
 /* a real magnifying glass: brass rim, a walnut handle, and glass that catches the light */
 const MAG = `<svg viewBox="0 0 96 96" width="84" height="84" overflow="visible"><defs>
   <linearGradient id="mgRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b5a44"/><stop offset=".5" stop-color="#2a221a"/><stop offset="1" stop-color="#4a3c2c"/></linearGradient>
@@ -686,7 +686,7 @@ async function attLoad(data) {
 }
 async function apprLoad(data) {
   if (store.kind !== 'cloud') return data.approvals || [];
-  try { const { data: rows, error } = await client.from('approvals').select('*').order('created_at'); return error ? [] : rows || []; }
+  try { const { data: rows, error } = await client.from('approvals').select('*').order('created_at', { ascending: false }); return error ? [] : rows || []; }
   catch (e) { return []; }
 }
 const apprIcon = k => k === 'doc'
