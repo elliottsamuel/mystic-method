@@ -94,7 +94,7 @@ body{background:var(--bg);min-height:100dvh}
 /* ---------- v1.93.6: a lake that holds still, a card with three tabs, a peek you can see, a tab bar that keeps up ---------- */
 /* the room on the lake, in one place: where the words start, the room the card is given, and the sheet’s peek above the tab bar.
    The painting’s zoom is worked out from --lk-ref (v2.js fitLake), never from the words, so it’s the same for every circle and state */
-:root{--nav-h:calc(89px + var(--safe-b));--peek-vis:44px;--lk-peek:calc(var(--nav-h) + var(--peek-vis));
+:root{--nav-h:calc(89px + var(--safe-b));--peek-vis:0px;--lk-peek:calc(var(--nav-h) + var(--peek-vis));
   --cap-top:calc(64px + env(safe-area-inset-top,0px) + 32px);--cap-top-h:calc(54px + env(safe-area-inset-top,0px) + clamp(8px,2svh,28px));--lk-card-h:212px;--lk-ref:calc(38px + 51px + var(--lk-card-h));--lk-band:96px;--rings-h:70px}
 @media (max-height:700px){:root{--lk-card-h:202px;--lk-band:90px;--peek-vis:40px}}
 @media (max-height:620px){:root{--lk-ref:calc(47px + var(--lk-card-h));--lk-card-h:182px;--lk-band:76px;--rings-h:64px;--cap-top:calc(64px + env(safe-area-inset-top,0px) + 22px);--cap-top-h:calc(54px + env(safe-area-inset-top,0px) + 6px)}
@@ -429,3 +429,7 @@ html.boot-in #lakecap{animation-name:bootFade}
 .cv-feed.link{cursor:pointer;border-radius:14px;padding:10px 12px;background:rgba(255,255,255,.04)}
 .cv-into{display:block;margin:6px 0 2px;background:none;border:0;color:#ED248E;font:500 15px var(--sans);cursor:pointer;padding:0}
 .cview .ver{text-align:center;margin-top:30px;color:var(--faint);font-size:11px}
+
+/* v1.96.2: no tab peeking up over the bottom bar: swipe up on the screen to bring in your top five */
+.lk-peek{display:none}
+.lk-sheet{box-shadow:0 -12px 30px -10px rgba(0,0,0,.65)}
