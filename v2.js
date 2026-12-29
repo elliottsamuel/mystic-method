@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.100';
+const VERSION = 'v1.101';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -526,6 +526,22 @@ function intentCap(sel) {
   return k + `<div class="in-wrap"><button class="in-cap${t ? '' : ' empty'}" type="button" data-act="cview" data-pos="${sel}" style="--c:${COL[sel]}">${t ? `<span class="in-w">${wordWrap(esc(t))}</span>` : `<span class="in-w">${INTENT_PRE[sel - 1]}…</span><span class="in-s">Set your intention for this circle</span>`}<span class="in-go">Open ${esc(cname(sel))} ›</span></button>`
     + `<button class="in-mys" type="button" data-act="talk-circle" data-pos="${sel}" aria-label="Talk your ${esc(cname(sel))} statement through with Mystica"><img src="img/mystica-icon-88.webp" alt="" width="34" height="34"></button></div>`;
 }
+/* v1.101: three ways to see a circle’s top five, each from point A (where you are) to point B (where you’re going).
+   Kumara is what you want; River is what you tell yourself (your thoughts and identity); Lake is how you feel.
+   All three use what each goal already holds: Kumara A is “where I am” (a_text) and B the goal itself; River is who I was / who I am
+   (a_river / b_river); Lake is the feeling in the way / the feeling of having it (a_lake / b_lake). Words are drafts for Mystic */
+const CV_TABS = {
+  kumara: { name: 'Kumara', what: 'What I want', means: 'Your Kumara is what you want: where you are now, and what you’ll have.',
+    a: { label: 'Aramuk', ask: 'Where are you with this today?', get: g => g.a_text, edit: g => `data-act="ab" data-id="${g.id}"` },
+    b: { label: 'Kumara', ask: 'What will you have?', get: g => g.title, edit: g => `data-act="hdb" data-id="${g.id}"` } },
+  river: { name: 'River', what: 'What I tell myself', means: 'Your river is what you tell yourself: your thoughts, and who you think you are.',
+    a: { label: 'Old self', ask: 'What have you been telling yourself?', get: g => String(g.a_river || '').trim() || wasText(wasView(g, (g.circles || [])[0] || 1)), edit: g => `data-act="rl-edit" data-k="river_was" data-id="${g.id}"` },
+    b: { label: 'New self', ask: 'What do you tell yourself now?', get: g => g.b_river, edit: g => `data-act="rl-edit" data-k="river" data-id="${g.id}"` } },
+  lake: { name: 'Lake', what: 'How I feel', means: 'Your lake is how you feel: the feeling in the way, and the feeling of already having it.',
+    a: { label: 'Old self', ask: 'What feeling gets in the way?', get: g => g.a_lake, edit: g => `data-act="rl-edit" data-k="aramuk" data-id="${g.id}"` },
+    b: { label: 'New self', ask: 'How does it feel to already have it?', get: g => g.b_lake, edit: g => `data-act="rl-edit" data-k="lake" data-id="${g.id}"` } } };
+let cvTab = 'kumara', cvSide = 'b';
+try { cvTab = localStorage.getItem('mm-cv-tab') || 'kumara'; cvSide = localStorage.getItem('mm-cv-side') || 'b'; } catch (e) {}
 /* the circle’s own full-screen view */
 let cvPos = 0;
 function cvHtml(pos) {
@@ -533,7 +549,7 @@ function cvHtml(pos) {
   let h = `<header class="cv-top"><button class="cv-back" type="button" data-act="cv-close">‹ Back</button><span class="cv-k"><i style="background:${col}"></i>Circle ${pos} · ${esc(cname(pos))}</span></header>
   <section class="cv-hero"><p class="cv-eb">My intention</p>`;
   if (pos <= 3) {
-    h += `<h1 class="cv-st">${esc(INTENT_PRE[pos - 1])}…</h1><div class="cv-q">${q.map(x => `<span class="cv-qw">${esc(x)}</span>`).join('')}<button class="cv-qadd" type="button" data-act="q-edit" data-pos="${pos}">${q.length ? 'Change' : '+ Choose your words'}</button></div>`;
+    h += `<h1 class="cv-st sm">${t ? esc(t) : esc(INTENT_PRE[pos - 1]) + '…'}</h1><div class="cv-q sm">${q.map(x => `<span class="cv-qw">${esc(x)}</span>`).join('')}<button class="cv-qadd" type="button" data-act="q-edit" data-pos="${pos}">${q.length ? 'Change' : '+ Choose your words'}</button></div>`;
   } else {
     h += `<h1 class="cv-st">${esc(INTENT_PRE[pos - 1])}…</h1><button class="cv-one${stmtOf(pos) ? '' : ' empty'}" type="button" data-act="st-edit" data-pos="${pos}">${stmtOf(pos) ? esc(stmtOf(pos)) : 'Write it in a sentence'}${ICON.pen}</button>`;
   }
@@ -541,14 +557,16 @@ function cvHtml(pos) {
   if (pos === 3) h += `<button class="cv-mlam" type="button" data-act="mlam">Shape how the world sees you ›</button>`;
   h += `</section>`;
   if (pos <= 3) {
-    const gs = goalsOf(pos).slice(0, 5);
-    h += `<section class="cv-sec"><h2>My top five</h2><p class="cv-sub">What you want to have, each one moving you toward ${q.length ? 'being ' + esc(andList(q.map(lowerQ))) : 'your intention'}.</p><ol class="cv-gs">`;
-    h += gs.map((g, i) => { const gq = (g.qualities || []).filter(x => q.includes(x));
-      return `<li class="cv-g"><button type="button" data-act="hdb" data-id="${g.id}"><span class="cv-n">${i + 1}</span><span class="cv-gb">
-        ${gq.length ? `<span class="cv-tags">${gq.map(x => `<i>${esc(x)}</i>`).join('')}</span>` : ''}
-        <span class="cv-row h"><small>Have</small><b>${esc(g.title)}</b></span>
-        <span class="cv-row${(g.practice || '').trim() ? '' : ' empty'}"><small>Do</small><span>${esc((g.practice || '').trim() || 'What you’ll do to get there')}</span></span>
-        <span class="cv-row${(g.b_text || '').trim() ? '' : ' empty'}"><small>Be</small><span>${esc((g.b_text || '').trim() || 'Who it makes you')}</span></span></span></button></li>`; }).join('');
+    const gs = goalsOf(pos).slice(0, 5), tab = CV_TABS[cvTab] ? cvTab : 'kumara', T = CV_TABS[tab], side = cvSide === 'a' ? 'a' : 'b', Sd = T[side];
+    h += `<section class="cv-sec"><h2>My top 5</h2><p class="cv-sub">The five that add up to ${q.length ? 'being ' + esc(andList(q.map(lowerQ))) : 'your intention'}.</p>
+      <div class="cv-tabs" role="tablist" aria-label="See your five through">${Object.entries(CV_TABS).map(([k, x]) => `<button type="button" role="tab" class="cv-tab${k === tab ? ' on' : ''}" data-act="cv-tab" data-k="${k}" aria-selected="${k === tab}"><b>${x.name}</b><small>${x.what}</small></button>`).join('')}</div>
+      <p class="cv-means">${T.means}</p>
+      <div class="cv-ab" role="group" aria-label="Point A or point B"><button type="button" class="cv-abb a${side === 'a' ? ' on' : ''}" data-act="cv-side" data-k="a" aria-pressed="${side === 'a'}"><i>A</i>${T.a.label}</button><span class="cv-abline" aria-hidden="true"></span><button type="button" class="cv-abb b${side === 'b' ? ' on' : ''}" data-act="cv-side" data-k="b" aria-pressed="${side === 'b'}"><i>B</i>${T.b.label}</button></div>
+      <ol class="cv-gs v2">`;
+    h += gs.map((g, i) => { const v = String(Sd.get(g) || '').trim();
+      return `<li class="cv-g v2 ${side}"><button type="button" class="cv-gopen" data-act="open" data-id="${g.id}"><span class="cv-n">${i + 1}</span><span class="cv-gb">${tab === 'kumara' && side === 'b' ? '' : `<small class="cv-gt">${esc(g.title)}</small>`}
+        <span class="cv-gv${v ? '' : ' empty'}">${v ? wordWrap(esc(v)) : esc(Sd.ask)}</span></span></button>
+        <button type="button" class="cv-ged" ${Sd.edit(g)} aria-label="${v ? 'Edit' : 'Add'}: ${esc(Sd.label)}">${v ? PEN : '+'}</button></li>`; }).join('');
     for (let i = gs.length; i < 5; i++) h += `<li class="cv-g slot"><button type="button" data-act="new-current" data-circle="${pos}"><span class="cv-n">${i + 1}</span><span class="cv-gb"><span class="cv-add">+ Add a goal</span></span></button></li>`;
     h += `</ol></section>`;
   } else if (pos === 4) {
@@ -2516,6 +2534,8 @@ document.addEventListener('click', async e => {
     case 'feelings': return feelingsSheet(S.circle);
     case 'cview': closeSheet(true); return cvOpen(+el.dataset.pos || S.circle || 1);
     case 'cv-close': return cvClose();
+    case 'cv-tab': { cvTab = el.dataset.k; try { localStorage.setItem('mm-cv-tab', cvTab); } catch (e) {} const y = ($('#cview') || {}).scrollTop; cvRefresh(); const b = $('#cview'); if (b && y != null) b.scrollTop = y; track('cv_tab', { tab: cvTab }); return; }
+    case 'cv-side': { cvSide = el.dataset.k; try { localStorage.setItem('mm-cv-side', cvSide); } catch (e) {} const y = ($('#cview') || {}).scrollTop; cvRefresh(); const b = $('#cview'); if (b && y != null) b.scrollTop = y; track('cv_side', { side: cvSide }); return; }
     case 'q-edit': return qualSheet(+el.dataset.pos);
     case 'qchip': { const g = el.parentElement; if (!el.classList.contains('on') && $$('.chip.on', g).length >= 5) { toast('Up to five words', 1600); return; } el.classList.toggle('on'); return; }
     case 'st-edit': return stmtSheet(+el.dataset.pos);
