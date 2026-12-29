@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.99';
+const VERSION = 'v1.100';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -352,7 +352,7 @@ function render() {
   /* one highlight that slides to the tab you tap (it has its own view-transition name, so it glides between the two pages) */
   paintNav(); navH();
   fab.hidden = S.tab === 'lake' && !S.detail; onScroll();   // the lake is for looking; adding lives on the River, Today and Drops
-  if (!hdr.firstChild) hdr.innerHTML = HDR(); hdr.hidden = false;
+  if (!hdr.firstChild) { hdr.innerHTML = HDR(); hdrPrime(); } hdr.hidden = false;
 }
 function paintNav() {
   if (nav.children.length !== TABS.length + 1) nav.innerHTML = TABS.map(([k, n]) => `<button data-act="tab" data-tab="${k}"><img src="img/nav-${k === 'ripples' ? 'seeds' : k}.png" alt="" width="26" height="26">${n}</button>`).join('') + `<i class="nav-pill" aria-hidden="true"><span class="lens-sh"><img src="img/lens.png" alt="" width="52" height="52"></span></i>`;
@@ -2363,6 +2363,8 @@ function meFace() {
   const a = S.avatar;
   if (a && a.photo) return `<img src="${esc(a.photo)}" alt="">`;
   if (a && S.avSvg) return S.avSvg;
+  /* v1.100: until the avatar arrives, the face from last time, so the top bar doesn’t swap an initial for a face */
+  try { const c = JSON.parse(localStorage.getItem('mm-me-face') || 'null'); if (c && S.user && c.u === S.user.id && !S.avReady) return c.h; } catch (e) {}
   return `<span class="me-init">${esc(((S.user && S.user.email) || 'M')[0].toUpperCase())}</span>`;
 }
 async function loadAvatar() {
@@ -2373,7 +2375,19 @@ async function loadAvatar() {
 async function paintMe() {
   S.avSvg = null;
   if (S.avatar && !S.avatar.photo) { try { const m = await loadAv(); S.avSvg = m.avatarSvg(S.avatar); } catch (e) { console.error(e); } }
-  $$('.me, .menu-me .face').forEach(el => (el.innerHTML = meFace()));
+  S.avReady = true; const h = meFace();
+  try { if (S.user) localStorage.setItem('mm-me-face', JSON.stringify({ u: S.user.id, h })); } catch (e) {}
+  $$('.me, .menu-me .face').forEach(el => { if (el.innerHTML !== h) el.innerHTML = h; });
+  hdrShow();
+}
+/* v1.100: the top bar appears once, whole: after its fonts, Mystica’s face and your avatar are ready (1.2 s at most) */
+function hdrShow() { if (hdr.classList.contains('hdr-wait') && hdr._ready) hdr.classList.remove('hdr-wait'); }
+function hdrPrime() {
+  if (hdr._primed) return; hdr._primed = true; hdr.classList.add('hdr-wait');
+  const imgs = [...hdr.querySelectorAll('img')].map(i => i.decode ? i.decode().catch(() => {}) : Promise.resolve());
+  const fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+  const face = new Promise(r => { if (S.avReady || !S.user) return r(); const t = setInterval(() => { if (S.avReady) { clearInterval(t); r(); } }, 60); setTimeout(() => { clearInterval(t); r(); }, 1200); });
+  Promise.race([Promise.all([...imgs, fonts, face]), new Promise(r => setTimeout(r, 1200))]).then(() => { hdr._ready = true; hdrShow(); });
 }
 /* the Meadow’s own sheet, opened over the app in a clear frame, so it’s the very same code */
 /* while the menu is open, the avatar maker loads out of sight, so Edit opens it straight away */
