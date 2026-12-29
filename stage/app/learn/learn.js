@@ -1862,11 +1862,33 @@ function preview() {
 /* the Kumara story by itself (the app shows it in a frame). It ends with a next step that fits where it was opened from:
    ?end=welcome (the app’s welcome) or ?end=app (inside the app). Anyone can watch it, signed in or not */
 const STORY_ENDS = { welcome: ['Start from being', ''], app: ['Back to my lake', ''], journey: ['Begin the journey', ''] };
+function parentTrack() {
+  let st = { p: true, t: 0, r: 0, d: 0 }, at = performance.now(), vol = 0, id = 0; const wait = {};
+  const to = (() => { try { return new URL(document.referrer).origin; } catch (e) { return ''; } })();
+  const send = au => { if (MM_HOSTS.includes(to)) parent.postMessage({ mm: 1, au }, to); };
+  addEventListener('message', e => { if (e.source !== parent || !MM_HOSTS.includes(e.origin) || !e.data || !e.data.mmAu) return;
+    st = e.data.mmAu; at = performance.now();
+    if (e.data.ok && wait[e.data.ok]) { wait[e.data.ok][0](); delete wait[e.data.ok]; }
+    if (e.data.no && wait[e.data.no]) { wait[e.data.no][1](new Error('blocked')); delete wait[e.data.no]; } });
+  return {
+    preload: 'auto', _taken: true,
+    get paused() { return st.p; }, get readyState() { return st.r; }, get duration() { return st.d; },
+    get currentTime() { return st.t + (st.p ? 0 : (performance.now() - at) / 1000); },
+    set currentTime(v) { st = Object.assign({}, st, { t: v }); at = performance.now(); send({ seek: v }); },
+    get volume() { return vol; }, set volume(v) { const was = vol; vol = v; if (Math.abs(v - was) > .01 || v === 0 || v === 1) send({ vol: v }); },
+    play() { const k = ++id; st = Object.assign({}, st, { p: false }); at = performance.now(); send({ cmd: 'play', id: k });
+      return new Promise((ok, no) => { wait[k] = [ok, no]; setTimeout(() => { if (wait[k]) { delete wait[k]; no(new Error('no answer')); } }, 2000); }); },
+    pause() { st = Object.assign({}, st, { p: true, t: this.currentTime }); send({ cmd: 'pause' }); },
+    addEventListener() {}, removeEventListener() {}
+  };
+}
 function storyEmbed() {
   document.documentElement.classList.add('embed-story');
   const end = (location.search.match(/[?&]end=([a-z-]+)/) || [])[1] || '', [label, note] = STORY_ENDS[end] || ['Close', ''];
   /* the app starts the story’s track inside the tap that opened this frame (phones allow sound only there): take that same element */
   let music = null; try { music = parent !== window && parent.__mmStoryMusic; if (music) music._taken = true; } catch (e) { music = null; }
+  /* on midlife-mystic.com the page (another site) starts the track in the tap and plays it for this frame: drive it through messages */
+  if (!music && /[?&]snd=parent\b/.test(location.search) && parent !== window) music = parentTrack();
   if (!music) music = new Audio(STORY_MIX); music.volume = 0;
   const go = autoplay => import('/learn/story.js?v=46').then(m => {
     window.__story = m.openStory({ autoplay, music, gain: null, mixed: true,
