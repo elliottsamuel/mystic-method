@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.101';
+const VERSION = 'v1.102';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -531,65 +531,72 @@ function intentCap(sel) {
    All three use what each goal already holds: Kumara A is “where I am” (a_text) and B the goal itself; River is who I was / who I am
    (a_river / b_river); Lake is the feeling in the way / the feeling of having it (a_lake / b_lake). Words are drafts for Mystic */
 const CV_TABS = {
-  kumara: { name: 'Kumara', what: 'What I want', means: 'Your Kumara is what you want: where you are now, and what you’ll have.',
-    a: { label: 'Aramuk', ask: 'Where are you with this today?', get: g => g.a_text, edit: g => `data-act="ab" data-id="${g.id}"` },
-    b: { label: 'Kumara', ask: 'What will you have?', get: g => g.title, edit: g => `data-act="hdb" data-id="${g.id}"` } },
-  river: { name: 'River', what: 'What I tell myself', means: 'Your river is what you tell yourself: your thoughts, and who you think you are.',
+  kumara: { name: 'Kumara', what: 'What I want', art: 'img/kumara.webp', ico: 'img/kumara.webp', means: 'Your Kumara is what you want: where you are now, and what you’ll have.',
+    a: { label: 'Old self', ask: 'Where are you with this today?', get: g => g.a_text, edit: g => `data-act="ab" data-id="${g.id}"` },
+    b: { label: 'New self', ask: 'What will you have?', get: g => g.title, edit: g => `data-act="hdb" data-id="${g.id}"` } },
+  river: { name: 'River', what: 'What I tell myself', art: 'img/river.webp', ico: 'img/nav-river.png', means: 'Your river is what you tell yourself: your thoughts, and who you think you are.',
     a: { label: 'Old self', ask: 'What have you been telling yourself?', get: g => String(g.a_river || '').trim() || wasText(wasView(g, (g.circles || [])[0] || 1)), edit: g => `data-act="rl-edit" data-k="river_was" data-id="${g.id}"` },
     b: { label: 'New self', ask: 'What do you tell yourself now?', get: g => g.b_river, edit: g => `data-act="rl-edit" data-k="river" data-id="${g.id}"` } },
-  lake: { name: 'Lake', what: 'How I feel', means: 'Your lake is how you feel: the feeling in the way, and the feeling of already having it.',
+  lake: { name: 'Lake', what: 'How I feel', art: 'img/lake.webp', ico: 'img/nav-lake.png', means: 'Your lake is how you feel: the feeling in the way, and the feeling of already having it.',
     a: { label: 'Old self', ask: 'What feeling gets in the way?', get: g => g.a_lake, edit: g => `data-act="rl-edit" data-k="aramuk" data-id="${g.id}"` },
     b: { label: 'New self', ask: 'How does it feel to already have it?', get: g => g.b_lake, edit: g => `data-act="rl-edit" data-k="lake" data-id="${g.id}"` } } };
-let cvTab = 'kumara', cvSide = 'b';
+let cvTab = 'kumara', cvSide = 'b', cvInfo = false;
 try { cvTab = localStorage.getItem('mm-cv-tab') || 'kumara'; cvSide = localStorage.getItem('mm-cv-side') || 'b'; } catch (e) {}
 /* the circle’s own full-screen view */
 let cvPos = 0;
 function cvHtml(pos) {
   const t = intentText(pos), q = qualsOf(pos), col = COL[pos];
-  let h = `<header class="cv-top"><button class="cv-back" type="button" data-act="cv-close">‹ Back</button><span class="cv-k"><i style="background:${col}"></i>Circle ${pos} · ${esc(cname(pos))}</span></header>
-  <section class="cv-hero"><p class="cv-eb">My intention</p>`;
+  const bar = `<div class="cv-bar"><button class="pill back" type="button" data-act="cv-close">‹ Back</button><span class="pill cv-k"><i style="background:${col}"></i>Circle ${pos} · ${esc(cname(pos))}</span></div>`;
+  let h = '';
   if (pos <= 3) {
-    h += `<h1 class="cv-st sm">${t ? esc(t) : esc(INTENT_PRE[pos - 1]) + '…'}</h1><div class="cv-q sm">${q.map(x => `<span class="cv-qw">${esc(x)}</span>`).join('')}<button class="cv-qadd" type="button" data-act="q-edit" data-pos="${pos}">${q.length ? 'Change' : '+ Choose your words'}</button></div>`;
-  } else {
-    h += `<h1 class="cv-st">${esc(INTENT_PRE[pos - 1])}…</h1><button class="cv-one${stmtOf(pos) ? '' : ' empty'}" type="button" data-act="st-edit" data-pos="${pos}">${stmtOf(pos) ? esc(stmtOf(pos)) : 'Write it in a sentence'}${ICON.pen}</button>`;
-  }
-  h += `<p class="cv-note">${INTENT_NOTE[pos - 1]}</p>`;
-  if (pos === 3) h += `<button class="cv-mlam" type="button" data-act="mlam">Shape how the world sees you ›</button>`;
-  h += `</section>`;
-  if (pos <= 3) {
+    /* v1.102: the intention leads on one card (tap it to see and change your words), then the five, seen through Kumara, River or
+       Lake. The painting behind is the tab you’re on: misty for point A, in full colour for point B */
     const gs = goalsOf(pos).slice(0, 5), tab = CV_TABS[cvTab] ? cvTab : 'kumara', T = CV_TABS[tab], side = cvSide === 'a' ? 'a' : 'b', Sd = T[side];
-    h += `<section class="cv-sec"><h2>My top 5</h2><p class="cv-sub">The five that add up to ${q.length ? 'being ' + esc(andList(q.map(lowerQ))) : 'your intention'}.</p>
-      <div class="cv-tabs" role="tablist" aria-label="See your five through">${Object.entries(CV_TABS).map(([k, x]) => `<button type="button" role="tab" class="cv-tab${k === tab ? ' on' : ''}" data-act="cv-tab" data-k="${k}" aria-selected="${k === tab}"><b>${x.name}</b><small>${x.what}</small></button>`).join('')}</div>
-      <p class="cv-means">${T.means}</p>
-      <div class="cv-ab" role="group" aria-label="Point A or point B"><button type="button" class="cv-abb a${side === 'a' ? ' on' : ''}" data-act="cv-side" data-k="a" aria-pressed="${side === 'a'}"><i>A</i>${T.a.label}</button><span class="cv-abline" aria-hidden="true"></span><button type="button" class="cv-abb b${side === 'b' ? ' on' : ''}" data-act="cv-side" data-k="b" aria-pressed="${side === 'b'}"><i>B</i>${T.b.label}</button></div>
-      <ol class="cv-gs v2">`;
-    h += gs.map((g, i) => { const v = String(Sd.get(g) || '').trim();
-      return `<li class="cv-g v2 ${side}"><button type="button" class="cv-gopen" data-act="open" data-id="${g.id}"><span class="cv-n">${i + 1}</span><span class="cv-gb">${tab === 'kumara' && side === 'b' ? '' : `<small class="cv-gt">${esc(g.title)}</small>`}
-        <span class="cv-gv${v ? '' : ' empty'}">${v ? wordWrap(esc(v)) : esc(Sd.ask)}</span></span></button>
-        <button type="button" class="cv-ged" ${Sd.edit(g)} aria-label="${v ? 'Edit' : 'Add'}: ${esc(Sd.label)}">${v ? PEN : '+'}</button></li>`; }).join('');
-    for (let i = gs.length; i < 5; i++) h += `<li class="cv-g slot"><button type="button" data-act="new-current" data-circle="${pos}"><span class="cv-n">${i + 1}</span><span class="cv-gb"><span class="cv-add">+ Add a goal</span></span></button></li>`;
-    h += `</ol></section>`;
+    h += `<div class="cv-art ${side}" aria-hidden="true"><i style="background-image:url(${T.art})" class="cv-art-${tab}"></i></div>${bar}
+      <div class="cv-introw"><button class="cv-int" type="button" data-act="q-edit" data-pos="${pos}"><small>My intention</small><span class="cv-intt">${t ? wordWrap(esc(t)) : esc(INTENT_PRE[pos - 1]) + '…'}</span><em>${q.length ? 'See my words' : 'Choose my words'} ›</em></button>
+        <button class="in-mys" type="button" data-act="talk-circle" data-pos="${pos}" aria-label="Talk your ${esc(cname(pos))} intention through with Mystica"><img src="img/mystica-icon-88.webp" alt="" width="34" height="34"></button></div>
+      <div class="cv-tabs" role="tablist" aria-label="See your five through">${Object.entries(CV_TABS).map(([k, x]) => `<button type="button" role="tab" class="cv-tab${k === tab ? ' on' : ''}" data-act="cv-tab" data-k="${k}" aria-selected="${k === tab}"><img src="${x.ico}" alt="" width="26" height="26" class="${k === 'kumara' ? 'round' : ''}"><b>${x.name}</b></button>`).join('')}</div>
+      <button type="button" class="cv-badge${cvInfo ? ' open' : ''}" data-act="cv-info" aria-expanded="${!!cvInfo}"><b>${T.what}</b><span>${T.means}</span><i aria-hidden="true">i</i></button>
+      <div class="cv-ab" role="group" aria-label="Old self or new self"><button type="button" class="cv-abb a${side === 'a' ? ' on' : ''}" data-act="cv-side" data-k="a" aria-pressed="${side === 'a'}"><i>A</i>${T.a.label}</button><span class="cv-abline" aria-hidden="true"></span><button type="button" class="cv-abb b${side === 'b' ? ' on' : ''}" data-act="cv-side" data-k="b" aria-pressed="${side === 'b'}"><i>B</i>${T.b.label}</button></div>
+      <ol class="cv-gs v3">`;
+    h += gs.map((g, i) => { const v = String(Sd.get(g) || '').trim(), sub = tab === 'kumara' && side === 'b' ? '' : esc(g.title);
+      return `<li class="cv-g v3 ${side}"><button type="button" class="cv-gopen" data-act="cv-open" data-id="${g.id}"><span class="cv-n">${i + 1}</span><span class="cv-gb">${sub ? `<small class="cv-gt">${sub}</small>` : ''}
+        <span class="cv-gv${v ? '' : ' empty'}">${v ? wordWrap(esc(v)) : esc(Sd.ask)}</span></span><b class="cv-go" aria-hidden="true">›</b></button></li>`; }).join('');
+    for (let i = gs.length; i < 5; i++) h += `<li class="cv-g v3 slot"><button type="button" data-act="new-current" data-circle="${pos}"><span class="cv-n">${i + 1}</span><span class="cv-gb"><span class="cv-add">+ Add a goal</span></span></button></li>`;
+    h += `</ol>`;
+    if (pos === 3) h += `<button class="cv-mlam" type="button" data-act="mlam">Shape how the world sees you ›</button>`;
   } else if (pos === 4) {
+    h += `<div class="cv-art b" aria-hidden="true"><i style="background-image:url(img/lake.webp)"></i></div>${bar}<section class="cv-hero"><p class="cv-eb">My intention</p><h1 class="cv-st">${esc(INTENT_PRE[pos - 1])}…</h1><button class="cv-one${stmtOf(pos) ? '' : ' empty'}" type="button" data-act="st-edit" data-pos="${pos}">${stmtOf(pos) ? esc(stmtOf(pos)) : 'Write it in a sentence'}${ICON.pen}</button><p class="cv-note">${INTENT_NOTE[pos - 1]}</p></section>`;
     const feed = [1, 2, 3].map(p => ({ p, g: goalsOf(p).slice(0, 5) })).filter(x => x.g.length);
     h += `<section class="cv-sec glow"><h2>What’s adding up to it</h2><p class="cv-sub">Everything you’re doing in your other circles leaves something behind.</p>
       ${feed.map(x => `<div class="cv-feed"><small style="--c:${COL[x.p]}"><i></i>${esc(cname(x.p))}</small>${x.g.map(g => `<span>${esc(g.title)}</span>`).join('')}</div>`).join('') || '<p class="cv-sub">Your goals in circles 1 to 3 will show up here.</p>'}</section>`;
   } else {
+    h += `<div class="cv-art b" aria-hidden="true"><i style="background-image:url(img/kumara.webp)"></i></div>${bar}<section class="cv-hero"><p class="cv-eb">My intention</p><h1 class="cv-st">${esc(INTENT_PRE[pos - 1])}…</h1><button class="cv-one${stmtOf(pos) ? '' : ' empty'}" type="button" data-act="st-edit" data-pos="${pos}">${stmtOf(pos) ? esc(stmtOf(pos)) : 'Write it in a sentence'}${ICON.pen}</button></section>`;
     h += `<section class="cv-sec"><h2>Flowing from it</h2><p class="cv-sub">Every circle is an expression of your Kumara.</p>
       ${[1, 2, 3, 4].map(p => { const tt = intentText(p); return `<button class="cv-feed link" type="button" data-act="cview" data-pos="${p}"><small style="--c:${COL[p]}"><i></i>${esc(cname(p))}</small><span>${tt ? esc(tt) : 'Not set yet'}</span></button>`; }).join('')}</section>`;
   }
   return h + `<p class="ver">${VERSION}</p>`;
 }
-function cvOpen(pos) {
+function cvOpen(pos, push = true) {
   cvPos = pos; let box = $('#cview');
   if (!box) { box = document.createElement('div'); box.id = 'cview'; box.className = 'cview'; document.body.appendChild(box); }
-  box.style.setProperty('--c', COL[pos]); box.innerHTML = cvHtml(pos); box.scrollTop = 0;
-  if (!box.classList.contains('in')) { document.documentElement.classList.add('locked'); requestAnimationFrame(() => box.classList.add('in')); try { history.pushState({ tab: S.tab, cv: pos }, ''); } catch (e) {} }
+  box.style.setProperty('--c', COL[pos]);
+  box.style.setProperty('--hdr-h', ((hdr && !hdr.hidden && hdr.offsetHeight) || 64) + 'px');
+  box.style.setProperty('--nav-h', ((nav && !nav.hidden && nav.offsetHeight) || 84) + 'px');
+  box.innerHTML = cvHtml(pos); box.scrollTop = 0;
+  if (!box.classList.contains('in')) { document.documentElement.classList.add('locked', 'cv-on'); requestAnimationFrame(() => box.classList.add('in')); if (push) try { history.pushState({ tab: S.tab, cv: pos }, ''); } catch (e) {} }
   track('circle_view', { circle: pos });
 }
 function cvRefresh() { const box = $('#cview'); if (box && box.classList.contains('in')) box.innerHTML = cvHtml(cvPos); if ($('#lakecap') && S.circle) $('#lakecap').innerHTML = `<div class="cap-l">${capHtml()}</div>`; }
-function cvClose(fromPop) { const box = $('#cview'); if (!box || !box.classList.contains('in')) return false; box.classList.remove('in'); document.documentElement.classList.remove('locked'); cvPos = 0;
+function cvClose(fromPop) { const box = $('#cview'); if (!box || !box.classList.contains('in')) return false; box.classList.remove('in'); document.documentElement.classList.remove('locked', 'cv-on'); cvPos = 0;
   if (!fromPop) try { history.back(); } catch (e) {} return true; }
-addEventListener('popstate', () => { cvClose(true); });
+addEventListener('popstate', () => { const st = history.state || {}; if (st.cv && !st.detail) { if (!$('#cview.in')) setTimeout(() => cvOpen(st.cv, false), 0); } else cvClose(true); });
+/* v1.102: switching tab or side glides: the painting crossfades and the five rise into place */
+function cvSwap(fn) {
+  const box = $('#cview'), y = box ? box.scrollTop : 0;
+  const run = () => { fn(); const b = $('#cview'); if (b) { b.scrollTop = y; const l = $('.cv-gs', b); if (l && !document.startViewTransition) { l.classList.remove('cv-rise'); void l.offsetWidth; l.classList.add('cv-rise'); } } };
+  if (document.startViewTransition && !CALM()) document.startViewTransition(run); else run();
+}
 function qualSheet(pos) {
   const c = circle(pos), on = qualsOf(pos), all = [...new Set([...INTENT_WORDS[pos - 1], ...on])];
   openSheet(`<p class="eyebrow">Circle ${pos} · ${esc(cname(pos))}</p><h2>${esc(INTENT_PRE[pos - 1])}…</h2><p class="lede">Choose up to five words, or add your own.</p>
@@ -2505,7 +2512,7 @@ document.addEventListener('click', async e => {
       el.classList.toggle('on'); return;
     }
     case 'growth': $$('.gopt', card).forEach(x => x.classList.toggle('on', x === el)); return;
-    case 'tab': { const ti = k => TABS.findIndex(t => t[0] === k), from = ti(S.tab), to = ti(el.dataset.tab); if (!S.detail && to !== from) navDir = to > from ? 'right' : 'left'; } S.tab = el.dataset.tab; S.detail = null; if (S.tab === 'lake') { S.circle = null; S.goalIdx = 0; } history.replaceState({ tab: S.tab }, ''); return render();
+    case 'tab': { cvClose(true); } { const ti = k => TABS.findIndex(t => t[0] === k), from = ti(S.tab), to = ti(el.dataset.tab); if (!S.detail && to !== from) navDir = to > from ? 'right' : 'left'; } S.tab = el.dataset.tab; S.detail = null; if (S.tab === 'lake') { S.circle = null; S.goalIdx = 0; } history.replaceState({ tab: S.tab }, ''); return render();
     case 'circle': return selectCircle(+el.dataset.pos);
     case 'talk-circle': if (+el.dataset.pos === 1 && !named(1)) return fiveFlow({ talk: true }); return openTalk();
     case 'go-circle': S.tab = 'lake'; S.circle = +el.dataset.pos; S.detail = null; history.pushState({ tab: 'lake' }, ''); return render();
@@ -2534,8 +2541,10 @@ document.addEventListener('click', async e => {
     case 'feelings': return feelingsSheet(S.circle);
     case 'cview': closeSheet(true); return cvOpen(+el.dataset.pos || S.circle || 1);
     case 'cv-close': return cvClose();
-    case 'cv-tab': { cvTab = el.dataset.k; try { localStorage.setItem('mm-cv-tab', cvTab); } catch (e) {} const y = ($('#cview') || {}).scrollTop; cvRefresh(); const b = $('#cview'); if (b && y != null) b.scrollTop = y; track('cv_tab', { tab: cvTab }); return; }
-    case 'cv-side': { cvSide = el.dataset.k; try { localStorage.setItem('mm-cv-side', cvSide); } catch (e) {} const y = ($('#cview') || {}).scrollTop; cvRefresh(); const b = $('#cview'); if (b && y != null) b.scrollTop = y; track('cv_side', { side: cvSide }); return; }
+    case 'cv-tab': { if (el.dataset.k === cvTab) return; cvTab = el.dataset.k; try { localStorage.setItem('mm-cv-tab', cvTab); } catch (e) {} cvSwap(cvRefresh); track('cv_tab', { tab: cvTab }); return; }
+    case 'cv-side': { if (el.dataset.k === cvSide) return; cvSide = el.dataset.k; try { localStorage.setItem('mm-cv-side', cvSide); } catch (e) {} cvSwap(cvRefresh); track('cv_side', { side: cvSide }); return; }
+    case 'cv-info': { cvInfo = !cvInfo; el.classList.toggle('open', cvInfo); el.setAttribute('aria-expanded', cvInfo); return; }
+    case 'cv-open': { cvClose(true); return openCurrent(id); }
     case 'q-edit': return qualSheet(+el.dataset.pos);
     case 'qchip': { const g = el.parentElement; if (!el.classList.contains('on') && $$('.chip.on', g).length >= 5) { toast('Up to five words', 1600); return; } el.classList.toggle('on'); return; }
     case 'st-edit': return stmtSheet(+el.dataset.pos);
