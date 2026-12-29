@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.94.4';
+const VERSION = 'v1.95.0';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -677,7 +677,7 @@ function attPaint(root = document) {
 new MutationObserver(() => { if (document.querySelector('[data-attsrc]:not([data-painted])')) attPaint(); }).observe(document.documentElement, { childList: true, subtree: true });
 function attachHtml(c) {
   const res = S.resources.filter(r => r.current_id === c.id).sort((x, y) => (x.position || 0) - (y.position || 0));
-  const aps = (S.approvals || []).filter(a => a.current_id === c.id), atts = attOf(c.id);
+  const aps = (S.approvals || []).filter(a => a.current_id === c.id && a.status !== 'closed'), atts = attOf(c.id);
   const line = (thumb, title, sub, more, tap) => `<div class="link att">${thumb}<${tap ? 'button' : 'span'} class="t"${tap || ''}><b>${esc(title)}</b><span>${esc(sub)}</span></${tap ? 'button' : 'span'}>${more || ''}</div>`;
   const rows = [
     ...aps.map(a => a.kind === 'doc'
@@ -841,21 +841,89 @@ function crumbsOf(c) {
   const bits = [circ ? `<button data-act="go-circle" data-pos="${c.circles[0]}">${esc(circ)}</button>` : '', ...path.map(x => `<button data-act="open" data-id="${x.id}">${esc(x.title)}</button>`)].filter(Boolean);
   return bits.length ? `<div class="crumbs">${bits.join(' › ')}</div>` : '';
 }
+/* v1.95.0: a current’s number, right under its name. One tap shows every number with the current that holds it; picking one puts
+   this current there and moves the others down (or up) one, so #1 pushes everything else down */
+function rankBtn(c) {
+  if (c.kind === 'life' || c.status === 'complete') return '';
+  return c.priority
+    ? `<button class="rank-btn on" data-act="rank" data-id="${c.id}" aria-label="Priority number ${c.priority}. Change it"><b>#${c.priority}</b><span>Change number</span></button>`
+    : `<button class="rank-btn" data-act="rank" data-id="${c.id}"><b>#</b><span>Give it a number</span></button>`;
+}
+function rankSheet(c) {
+  const list = ranked().filter(x => x.id !== c.id), n = list.length + 1;
+  const rows = Array.from({ length: n }, (_, i) => { const k = i + 1, here = list[i], mine = c.priority === k;
+    return `<button class="rank-row${mine ? ' on' : ''}" data-act="rank-set" data-id="${c.id}" data-n="${k}"><b>#${k}</b><span>${mine ? 'Where it is now' : here ? `${esc(here.title)}<small>moves to #${k + 1}</small>` : 'At the end'}</span></button>`; }).join('');
+  openSheet(`<p class="eyebrow">${esc(c.title)}</p><h2>Give it a number</h2><p class="lede">Pick where it goes. The ones below it move down&nbsp;one.</p>
+    <div class="rank-list">${rows}</div>${c.priority ? `<button class="btn rank-none" data-act="rank-set" data-id="${c.id}" data-n="0">No number</button>` : ''}`);
+}
+
+/* v1.95.0: Details, a small document inside a current (under Attachments): headings, body text, bulleted and numbered lists,
+   bold, italic, a quote and a divider. Saved as clean HTML in currents.details; only those tags survive, on save and on show */
+const DOC_TAGS = { H1: 'h2', H2: 'h2', H3: 'h3', H4: 'h3', P: 'p', DIV: 'p', UL: 'ul', OL: 'ol', LI: 'li', B: 'b', STRONG: 'b', I: 'i', EM: 'i', BLOCKQUOTE: 'blockquote', HR: 'hr', BR: 'br', A: 'a' };
+function docClean(html) {
+  const src = document.createElement('template'); src.innerHTML = String(html || '');
+  const walk = (from, to) => [...from.childNodes].forEach(n => {
+    if (n.nodeType === 3) { to.appendChild(document.createTextNode(smart(n.nodeValue))); return; }
+    if (n.nodeType !== 1) return;
+    const tag = DOC_TAGS[n.tagName];
+    if (!tag) { if (!/^(SCRIPT|STYLE|IFRAME|OBJECT|SVG|IMG|VIDEO)$/.test(n.tagName)) walk(n, to); return; }
+    const el = document.createElement(tag);
+    if (tag === 'a') { const h = n.getAttribute('href') || ''; if (!/^(https?:|mailto:)/i.test(h)) { walk(n, to); return; } el.href = h; el.target = '_blank'; el.rel = 'noopener'; }
+    to.appendChild(el); if (tag !== 'hr' && tag !== 'br') walk(n, el);
+  });
+  const out = document.createElement('div'); walk(src.content, out);
+  [...out.querySelectorAll('p,h2,h3,li,blockquote')].forEach(e => { if (!e.textContent.trim() && !e.querySelector('hr')) e.parentNode.removeChild(e); });
+  return out.innerHTML.replace(/(<br>)+(<\/(p|li|h2|h3|blockquote)>)/g, '$2').trim();
+}
+function detailsHtml(c) {
+  const d = docClean(c.details);
+  return `<h2 class="h2">Details${d ? `<button class="act" data-act="details" data-id="${c.id}">Edit</button>` : ''}</h2>
+    ${d ? `<div class="doc glass" data-act="details" data-id="${c.id}" role="button" tabindex="0" aria-label="Edit the details">${d}</div>`
+        : `<button class="dash" data-act="details" data-id="${c.id}">+ Write the details: notes, plans, anything longer</button>`}`;
+}
+const DOC_TOOLS = [['h2', 'Heading'], ['h3', 'Subheading'], ['p', 'Body'], ['ul', '• List'], ['ol', '1. List'], ['b', '<b>B</b>'], ['i', '<i>I</i>'], ['blockquote', '“ Quote'], ['hr', '— Line']];
+function detailsSheet(c) {
+  openSheet(`<p class="eyebrow">${esc(c.title)}</p><h2>Details</h2>
+    <div class="doc-tools" role="toolbar" aria-label="Formatting">${DOC_TOOLS.map(([k, l]) => `<button type="button" data-doc="${k}">${l}</button>`).join('')}</div>
+    <div class="doc doc-ed" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Details" data-ph="Write here. Use the buttons above for headings and lists.">${docClean(c.details) || '<p><br></p>'}</div>
+    ${btns()}`, async () => {
+      const html = docClean($('.doc-ed', card).innerHTML);
+      if (html !== (c.details || '')) await patch('currents', c, { details: html || null });
+      render();
+    }, { roomy: true });
+  const ed = $('.doc-ed', card);
+  $$('.doc-tools button, .btns button', card).forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));   // the keyboard stays up
+  $$('.doc-tools button', card).forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.doc;
+    if (document.activeElement !== ed) { ed.focus(); const r = document.createRange(); r.selectNodeContents(ed); r.collapse(false); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+    if (k === 'ul') document.execCommand('insertUnorderedList');
+    else if (k === 'ol') document.execCommand('insertOrderedList');
+    else if (k === 'b') document.execCommand('bold');
+    else if (k === 'i') document.execCommand('italic');
+    else if (k === 'hr') document.execCommand('insertHorizontalRule');
+    else {
+      const inList = document.queryCommandState('insertUnorderedList') ? 'insertUnorderedList' : document.queryCommandState('insertOrderedList') ? 'insertOrderedList' : '';
+      if (inList) document.execCommand(inList);
+      document.execCommand('formatBlock', false, '<' + k + '>');
+    }
+  }));
+}
 function currentView(c) {
   const b = head(c, 'b'), a = head(c, 'a'), drops = dropsOf(c.id), loose = drops.filter(d => !d.step);
   const ch = kids(c.id), rel = related(c.id), rips = S.ripples.filter(r => r.current_id === c.id);
   const facts = [...(c.circles || []).map(p => `<span class="fact"><span class="dot" style="--c:${COL[p]}"></span>${esc(cname(p))}</span>`),
-    c.priority ? `<span class="fact">#${c.priority} in the current</span>` : '', c.target_date ? `<span class="fact when">By ${fmtDate(c.target_date)}</span>` : '',
+    c.target_date ? `<span class="fact when">By ${fmtDate(c.target_date)}</span>` : '',
     c.status === 'complete' ? '<span class="fact">Arrived</span>' : ''].filter(Boolean).join('');
   const lane = (label, list, step) => `<div class="step${list.length ? ' has' : ''}"><b>${label}</b>${impFirst(list).map(d => `<button class="drop${doneOn(d) ? ' done' : ''}${isImp(d) ? ' imp' : ''}" data-act="drop" data-id="${d.id}">${isImp(d) ? '<i class="impstar" aria-label="Important">★</i>' : ''}${esc(d.title)}</button>`).join('')}<button class="plus" data-act="new-drop" data-current="${c.id}" data-step="${step}">+ Add</button></div>`;
   return `<div><header class="phead tall"><div class="bar"><button class="pill back" data-act="back">‹ Back</button><button class="pill" data-act="edit" data-id="${c.id}">Edit</button></div>
-    <div class="ttl">${crumbsOf(c)}<h1 class="cur-h1" data-act="title-edit" data-id="${c.id}" role="button" tabindex="0" aria-label="Edit the name: ${esc(c.title)}">${esc(c.title)}</h1></div></header>
+    <div class="ttl">${crumbsOf(c)}<h1 class="cur-h1" data-act="title-edit" data-id="${c.id}" role="button" tabindex="0" aria-label="Edit the name: ${esc(c.title)}">${esc(c.title)}</h1>${rankBtn(c)}</div></header>
     <section class="sec">${keepHtml(c)}<div class="glass abig">
       <button class="pt b" data-act="ab" data-id="${c.id}"><i>B</i><div><small>Where I’m going</small><p class="${b ? '' : 'empty'}">${b ? esc(b) : 'Tap to write where you’re going'}</p></div></button>
       <div class="mid"><span></span><em>the current between</em></div>
       <button class="pt a" data-act="ab" data-id="${c.id}"><i>A</i><div><small>Where I am</small><p class="${a ? '' : 'empty'}">${a ? esc(a) : 'Tap to write where you are'}</p></div></button>
     </div>${isTop(c) && (c.circles || []).length ? rlTiles(c) : ''}${(c.them || '').trim() ? `<div class="cur-them"><small>Who it’s for</small><p>${esc(c.them)}</p></div>` : ''}${facts ? `<div class="facts">${facts}</div>` : ''}
     ${attachHtml(c)}
+    ${detailsHtml(c)}
     ${keepOf(c.id).length ? '' : `<button class="dash" data-act="keep-new" data-id="${c.id}" style="margin-top:8px">★ Keep something close, like allergies or a doctor’s number</button>`}
     <h2 class="h2">In motion<button class="act" data-act="new-drop" data-current="${c.id}">+ Drop</button></h2>
     <div class="steps">${loose.length ? lane('Not placed', loose, '') : ''}${STEPS.map((s, i) => lane(s, drops.filter(d => d.step === i + 1), i + 1)).join('')}</div>
@@ -2330,6 +2398,10 @@ document.addEventListener('click', async e => {
     case 'drop': return dropSheet(S.drops.find(d => d.id === id));
     case 'new-link': return linkSheet(byId(id));
     case 'att-new': return attachSheet(byId(id));
+    case 'details': return detailsSheet(byId(id));
+    case 'rank': return rankSheet(byId(id));
+    case 'rank-set': { const c = byId(id), n = +el.dataset.n || null; await setRank(c, n); closeSheet(); render();
+      toast(n ? (n === 1 ? 'Now #1. Everything else moved down one.' : `Now #${n}.`) : 'No number now.'); return; }
     case 'att-view': return viewOpen(el.dataset.src, el.dataset.kind, el.dataset.title, el.closest('.link') || el);
     case 'att-more': return attMore(S.current_attachments.find(r => r.id === id));
     case 'att-remove': { const r = S.current_attachments.find(x => x.id === id); if (r) await attRemove(r); closeSheet(); return render(); }
