@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.97';
+const VERSION = 'v1.98';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -448,7 +448,7 @@ function lakeView() {
     <div class="lakecap" id="lakecap"><div class="cap-l">${capHtml()}</div></div>
     <div class="rings">${[1, 2, 3, 4, 5].map(p => { const n = active().filter(c => (c.circles || []).includes(p)).length;
       return `<button class="ring${sel === p ? ' sel' : ''}" data-act="circle" data-pos="${p}" style="--c:${COL[p]}" aria-pressed="${sel === p}" aria-label="Circle ${p}, ${esc(cname(p))}: ${n} current${n === 1 ? '' : 's'}"><span class="o">${p}</span><b>${esc(cname(p))}</b></button>`; }).join('')}</div>
-    <i class="lk-ref" aria-hidden="true"></i></section><div class="lk-sheet" id="lksheet"><button class="lk-peek" type="button" data-act="sheet-up" aria-expanded="false" aria-label="Your top five"><i class="lk-grab" aria-hidden="true"></i><span>Your top five</span><b class="lk-up" aria-hidden="true"></b></button>${keepAll().length ? `<div class="keep-go"><button class="pill keep-pill" data-act="keep-all">★ Keep close</button></div>` : ''}<div id="below">${belowHtml()}</div></div></div>`;
+    <i class="lk-ref" aria-hidden="true"></i></section><div class="lk-sheet" id="lksheet"><button class="lk-peek" type="button" data-act="sheet-up" aria-expanded="false" aria-label="Your top 5"><i class="lk-grab" aria-hidden="true"></i><span>Your top 5</span><b class="lk-up" aria-hidden="true"></b></button>${keepAll().length ? `<div class="keep-go"><button class="pill keep-pill" data-act="keep-all">★ Keep close</button></div>` : ''}<div id="below">${belowHtml()}</div></div></div>`;
 }
 function capHtml() {
   const sel = S.circle;
@@ -612,7 +612,7 @@ function belowHtml() {
   if (S.tab === 'lake' || !sel) {
     const top = ranked().slice(0, 5), topIds = new Set(top.map(c => c.id));
     const rest = active().filter(c => !topIds.has(c.id)).sort((a, b) => (a.priority ?? 999) - (b.priority ?? 999));
-    return `<section class="sec"><h2 class="sec-h">Your top five</h2><p class="sec-sub">Your priorities, from where you are to where you’re going.</p>
+    return `<section class="sec"><h2 class="sec-h">Your top 5</h2><p class="sec-sub">Your priorities, from where you are to where you’re going.</p>
       ${top.length ? `<div class="flow">${top.map(c => `<div class="prio" style="--c:${firstCol(c)}"><span class="rank">${c.priority}</span>
         <button class="glass pcard" data-act="open" data-id="${c.id}"><h3>${esc(c.title)}</h3>${abBlock(c)}${metaOf(c)}</button></div>`).join('')}</div>`
         : `<button class="dash" data-act="new-current">+ Start your first current</button>`}
