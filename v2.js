@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.96.2';
+const VERSION = 'v1.97';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -607,7 +607,7 @@ function mlamSheet() {
 }
 
 function belowHtml() {
-  /* v1.96.2: swiping up on Home brings your top five priorities, whichever circle is showing (the circles live in their own view) */
+  /* v1.97: swiping up on Home brings your top five priorities, whichever circle is showing (the circles live in their own view) */
   const sel = S.circle;
   if (S.tab === 'lake' || !sel) {
     const top = ranked().slice(0, 5), topIds = new Set(top.map(c => c.id));

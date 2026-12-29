@@ -430,6 +430,6 @@ html.boot-in #lakecap{animation-name:bootFade}
 .cv-into{display:block;margin:6px 0 2px;background:none;border:0;color:#ED248E;font:500 15px var(--sans);cursor:pointer;padding:0}
 .cview .ver{text-align:center;margin-top:30px;color:var(--faint);font-size:11px}
 
-/* v1.96.2: no tab peeking up over the bottom bar: swipe up on the screen to bring in your top five */
+/* v1.97: no tab peeking up over the bottom bar: swipe up on the screen to bring in your top five */
 .lk-peek{display:none}
 .lk-sheet{box-shadow:0 -12px 30px -10px rgba(0,0,0,.65)}
