@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.116';
+const VERSION = 'v1.117';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -513,7 +513,8 @@ const INTENT_NOTE = [
   'The world is everyone you haven’t met, and might never meet: the people who know you through your work, your profile and your presence online. You can’t make anyone see you a certain way. You can define how you want to be seen, and draw it to you.',
   'Afterglow has no goals of its own. It’s what everything you do in your other circles adds up to, through the world you touch.',
   'Your Kumara is your river: how your purpose is expressing itself right now. It can take many forms, and it’s also a lens you choose to see your life through.'];
-const qualsOf = pos => ((circle(pos) || {}).feelings || []).slice(0, 5);
+const qNorm = w => String(w || '').replace(/[\s.,;:!…]+$/u, '').trim();
+const qualsOf = pos => ((circle(pos) || {}).feelings || []).map(qNorm).filter(Boolean).slice(0, 5);
 const stmtOf = pos => (((circle(pos) || {}).deep || {}).statement || '').trim();
 const andList = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 const lowerQ = q => /^[A-Z][a-z]/.test(q) ? q.charAt(0).toLowerCase() + q.slice(1) : q;
@@ -657,6 +658,28 @@ function cvCard(g, i) {
 try { cvTab = localStorage.getItem('mm-cv-tab') || 'kumara'; cvSide = localStorage.getItem('mm-cv-side') || 'b'; } catch (e) {}
 /* the circle’s own full-screen view */
 let cvPos = 0;
+/* v1.117: each word of the intention glows; tap it and a little card drops down with the goal or goals it carries, each one
+   opening its card. A word with no goal yet says how to give it one */
+const goalsForQ = (pos, w) => goalsOf(pos).filter(g => (g.qualities || []).some(x => qNorm(x).toLowerCase() === w.toLowerCase()));
+function cvIntWords(pos) {
+  const q = qualsOf(pos), b = w => { const n = goalsForQ(pos, w).length;
+    return `<span class="cv-qlink${n ? '' : ' none'}" role="button" tabindex="0" data-act="cv-qw" data-q="${esc(w)}" data-pos="${pos}">${esc(lowerQ(w))}</span>`; };
+  const parts = q.map(b), list = parts.length < 2 ? parts[0] : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1];
+  return `<span class="w">${esc(INTENT_PRE[pos - 1])}</span> ${list}.`;
+}
+function cvQPop(el) {
+  const box = el.closest('.cv-int'); if (!box) return;
+  const old = $('.cv-qpop', box), w = el.dataset.q, pos = +el.dataset.pos;
+  $$('.cv-qlink.on', box).forEach(x => x.classList.remove('on'));
+  if (old) { const same = old.dataset.q === w; old.classList.remove('in'); setTimeout(() => old.remove(), 260); if (same) return; }
+  const gs = goalsForQ(pos, w), all = goalsOf(pos).slice(0, 5);
+  const row = g => `<button type="button" class="cv-qg" data-act="cf-open" data-id="${g.id}"><span class="cv-n">${all.indexOf(g) + 1}</span><span>${wordWrap(esc(g.title))}</span><i aria-hidden="true">›</i></button>`;
+  const pop = document.createElement('div'); pop.className = 'cv-qpop'; pop.dataset.q = w;
+  pop.innerHTML = `<div><small>${esc(w)}</small>${gs.length ? gs.map(row).join('') : (all.length ? `<p>No goal carries this word yet. Which one moves you toward it?</p>${all.map(g => row(g).replace('data-act="cf-open"', 'data-act="hdb"')).join('')}` : `<p>No goal carries this word yet. Add a goal below, then give it this word.</p>`)}</div>`;
+  $('.cv-int-t', box).after(pop); el.classList.add('on');
+  requestAnimationFrame(() => requestAnimationFrame(() => pop.classList.add('in')));
+  track('cv_qword', { n: gs.length });
+}
 function cvHtml(pos) {
   const t = intentText(pos), q = qualsOf(pos), col = COL[pos];
   const bar = `<div class="cv-bar"><button class="pill back" type="button" data-act="cv-close">‹ Back</button><span class="pill cv-k"><i style="background:${col}"></i>Circle ${pos} · ${esc(cname(pos))}</span></div>`;
@@ -666,7 +689,7 @@ function cvHtml(pos) {
        Lake. The painting behind is the tab you’re on: misty for point A, in full colour for point B */
     const gs = goalsOf(pos).slice(0, 5), tab = CV_TABS[cvTab] ? cvTab : 'kumara', T = CV_TABS[tab], side = cvSide === 'a' ? 'a' : 'b', Sd = T[side];
     h += `<div class="cv-art b" aria-hidden="true"><i style="background-image:url(img/lake.webp)"></i></div>${bar}
-      <div class="cv-introw${cvOpenInt ? ' open' : ''}"><div class="cv-int"><button class="cv-int-t" type="button" data-act="cv-int" aria-expanded="${!!cvOpenInt}"><small>My intention</small><span class="cv-intt">${t ? wordWrap(esc(t)) : esc(INTENT_PRE[pos - 1]) + '…'}</span><i class="cv-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></i></button>
+      <div class="cv-introw${cvOpenInt ? ' open' : ''}"><div class="cv-int"><button class="cv-int-t" type="button" data-act="cv-int" aria-expanded="${!!cvOpenInt}"><small>My intention</small><span class="cv-intt">${q.length ? cvIntWords(pos) : t ? wordWrap(esc(t)) : esc(INTENT_PRE[pos - 1]) + '…'}</span><i class="cv-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></i></button>
         <div class="cv-int-more"><div><div class="cv-q">${q.map(x => `<span class="cv-qw">${esc(x)}</span>`).join('')}<button class="cv-qadd" type="button" data-act="q-edit" data-pos="${pos}">${q.length ? 'Change' : '+ Choose your words'}</button></div><p class="cv-note">${INTENT_NOTE[pos - 1]}</p></div></div></div>
         <button class="in-mys" type="button" data-act="talk-circle" data-pos="${pos}" aria-label="Talk your ${esc(cname(pos))} intention through with Mystica"><img src="img/mystica-icon-88.webp" alt="" width="34" height="34"></button></div>
       <ol class="cv-gs v5">`;
@@ -746,7 +769,7 @@ function stmtSheet(pos) {
   async () => { const t = one(val('st')); await patch('circles', c, { deep: { ...(c.deep || {}), statement: t }, updated_at: nowIso() }); setTimeout(cvRefresh, 60); });
 }
 function hdbSheet(g) {
-  const pos = (g.circles || [])[0] || 1, q = qualsOf(pos), on = g.qualities || [];
+  const pos = (g.circles || [])[0] || 1, q = qualsOf(pos), on = (g.qualities || []).map(qNorm);
   openSheet(`<p class="eyebrow">Circle ${pos} · ${esc(cname(pos))}</p><h2>${esc(g.title)}</h2>
     ${q.length ? `<p class="lede">Which of your words does it move you toward?</p><div class="chips" data-group="gq" style="--c:${COL[pos]}">${q.map(f => `<button type="button" class="chip${on.includes(f) ? ' on' : ''}" data-act="chip" data-v="${esc(f)}">${esc(f)}</button>`).join('')}</div>` : ''}
     ${field({ name: 'have', label: 'Have: what you’ll have', value: g.title, ph: 'I’ve…' })}
@@ -2685,6 +2708,7 @@ document.addEventListener('click', async e => {
     case 'cv-info': { cvInfo = !cvInfo; el.classList.toggle('open', cvInfo); el.setAttribute('aria-expanded', cvInfo); return; }
     case 'cv-open': { cvClose(true); return openCurrent(id); }
     case 'cf-open': return cfOpen(id);
+    case 'cv-qw': return cvQPop(el);
     case 'cf-edit': return cfEdit(el);
     case 'cf-ed-x': return cfEdDone();
     case 'cf-ed-ok': return cfEdSave(el.closest('.cf-ed'));
