@@ -715,3 +715,21 @@ html.cv-on #fab{display:none}
 .cf-write{margin-top:14px;padding:11px 18px;border-radius:999px;border:0;background:#ED248E;color:#fff;font:600 15px/1 var(--sans,inherit);box-shadow:0 10px 24px -10px rgba(237,36,142,.8);cursor:pointer}
 .cf-more{display:block;margin:16px 0 0;padding:0;align-self:auto;font-size:13px;color:rgba(243,238,230,.6)}
 .cf-hint{display:none}
+
+/* v1.113: a round close on the right, the flip on the left */
+.cf-top{justify-content:space-between}
+.cf-x{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(10,16,32,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--ink);cursor:pointer}
+.cf-face.gone{pointer-events:none}
+
+/* v1.114: the explainer at the top of the card */
+.cf-tr{display:flex;gap:8px}
+.cf-i{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(10,16,32,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--ink);font:italic 500 18px/1 var(--serif);cursor:pointer}
+.cf-i.off{display:none}
+.cf-infow{position:absolute;top:66px;left:14px;right:14px;z-index:4}
+.cf-info{position:relative;display:flex;gap:12px;align-items:flex-start;padding:14px 38px 15px 14px;border-radius:20px;background:rgba(12,18,34,.62);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);border:1px solid rgba(132,207,202,.35);box-shadow:0 14px 34px -18px rgba(0,0,0,.9)}
+.cf-info img{flex:none;width:34px;height:34px;object-fit:cover;margin-top:2px}.cf-info img.round{border-radius:50%}
+.cf-info b{display:block;font:400 19px/1.2 var(--serif);color:var(--ink)}
+.cf-info b span{font:500 12px/1 var(--sans,inherit);letter-spacing:.12em;text-transform:uppercase;color:#84CFCA;vertical-align:2px}
+.cf-info p{margin:6px 0 0;font-size:14.5px;line-height:1.4;color:rgba(243,238,230,.9);text-wrap:pretty}
+.cf-info small{display:block;margin-top:8px;font-size:12.5px;line-height:1.4;color:rgba(243,238,230,.6);text-wrap:pretty}
+.cf-info-x{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:var(--ink);cursor:pointer}

@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.111';
+const VERSION = 'v1.114';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -563,15 +563,21 @@ const CF_BACK = { kumara: 'img/lake.webp', river: 'img/kumara.webp', lake: 'img/
 function cfFace(g, k, s) {
   const T = CV_TABS[k] || CV_TABS.kumara, Sd = T[s], v = String(Sd.get(g) || '').trim();
   return `<div class="cf-face ${s}"><i class="cf-art" aria-hidden="true" style="background-image:url(${s === 'b' ? T.art : CF_BACK[k]})"></i><i class="cf-mist" aria-hidden="true"></i>
-    <div class="cf-txt"><p class="cf-eb"><i class="cf-ab">${s.toUpperCase()}</i>${Sd.label}<span>·</span>${T.what}</p>
+    <div class="cf-txt"><p class="cf-eb"><i class="cf-ab">${s.toUpperCase()}</i>${Sd.label}</p>
       <h2 class="cf-name">${wordWrap(esc(g.title))}</h2>
       ${v ? `<button type="button" class="cf-say" ${Sd.edit(g)}>${wordWrap(esc(v))}</button>` : `<p class="cf-ask">${esc(Sd.ask)}</p><button type="button" class="cf-write" ${Sd.edit(g)}>+ Write it</button>`}
       <button type="button" class="cf-more" data-act="cv-open" data-id="${g.id}">Everything for this goal ›</button></div></div>`;
 }
+/* v1.114: what Kumara, River and Lake are, and how they fit, at the top of the card until you close it */
+let cfInfoOn = true; try { cfInfoOn = localStorage.getItem('mm-cf-info') !== '0'; } catch (e) {}
+const CF_REL = 'Three ways to see one goal: what you want, what you tell yourself, and how you feel. Each goes from your old self to your new self.';
+function cfInfoHtml(k) { const T = CV_TABS[k] || CV_TABS.kumara;
+  return `<div class="cf-info"><img src="${T.ico}" alt="" width="34" height="34" class="${k === 'kumara' ? 'round' : ''}"><div><b>${T.name} <span>· ${T.what}</span></b><p>${esc(T.means)}</p><small>${CF_REL}</small></div><button type="button" class="cf-info-x" data-act="cf-info-x" aria-label="Close this note"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`; }
 function cfCardHtml(g) {
   const gs = goalsOf(cvPos).slice(0, 5), i = gs.findIndex(x => x.id === g.id), k = cvCardTab[g.id] || 'kumara';
-  return `<div class="cf-stage"><div class="cf-top"><button class="pill back" type="button" data-act="cf-close">‹ Back</button><span class="cf-dots" aria-label="${i + 1} of ${gs.length}">${gs.map((x, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</span>
-    <button type="button" class="pill cf-flip${cfSide === 'a' ? ' a' : ''}" data-act="cf-flip"><span class="cf-ico">⟲</span><span class="cf-fl">${cfSide === 'b' ? 'Old self' : 'New self'}</span></button></div>
+  return `<div class="cf-stage"><div class="cf-top"><button type="button" class="pill cf-flip${cfSide === 'a' ? ' a' : ''}" data-act="cf-flip"><span class="cf-ico">⟲</span><span class="cf-fl">${cfSide === 'b' ? 'Old self' : 'New self'}</span></button>
+    <span class="cf-tr"><button class="cf-i${cfInfoOn ? ' off' : ''}" type="button" data-act="cf-info" aria-label="What are Kumara, River and Lake?">i</button><button class="cf-x" type="button" data-act="cf-close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span></div>
+    <div class="cf-infow">${cfInfoOn ? cfInfoHtml(k) : ''}</div>
     <div class="cf3d${cfSide === 'a' ? ' flipped' : ''}" data-act="cf-flip">${cfFace(g, k, 'b')}${cfFace(g, k, 'a')}</div>
     <div class="cf-tabs" role="tablist" style="--i:${Object.keys(CV_TABS).indexOf(k)}"><i class="cv-thumb" aria-hidden="true"></i>${Object.entries(CV_TABS).map(([x, T]) => `<button type="button" role="tab" class="cv-ctb${x === k ? ' on' : ''}" data-act="cf-tab" data-k="${x}" aria-selected="${x === k}"><img src="${T.ico}" alt="" width="22" height="22" class="${x === 'kumara' ? 'round' : ''}"><span>${T.name}</span></button>`).join('')}</div></div>`;
 }
@@ -589,9 +595,11 @@ function cfOpen(id, push = true) {
 function cfGrow(box, id, opening) {
   const row = $(`#cview .cv-li5[data-id="${id}"] button`), st = $('.cf-stage', box); if (!row || !st || CALM() || !st.animate) return;
   const a = row.getBoundingClientRect(), b = st.getBoundingClientRect(); if (!b.width || !b.height) return;
-  const from = { transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width},${a.height / b.height})`, borderRadius: '60px', opacity: .5 }, to = { transform: 'none', borderRadius: '0px', opacity: 1 };
-  st.style.transformOrigin = '0 0';
-  st.animate(opening ? [from, to] : [to, from], { duration: opening ? 560 : 360, easing: opening ? 'cubic-bezier(.2,.85,.2,1)' : 'cubic-bezier(.4,0,.6,1)', fill: opening ? 'none' : 'forwards' });
+  /* v1.112: no stretching: the card is full size all along, and a window opens out from the goal’s row to reveal it */
+  const ins = `inset(${Math.max(0, a.top - b.top)}px ${Math.max(0, b.right - a.right)}px ${Math.max(0, b.bottom - a.bottom)}px ${Math.max(0, a.left - b.left)}px round 20px)`;
+  const from = { clipPath: ins, opacity: .6 }, to = { clipPath: 'inset(0px 0px 0px 0px round 30px)', opacity: 1 };
+  st.animate(opening ? [from, to] : [to, from], { duration: opening ? 600 : 380, easing: opening ? 'cubic-bezier(.2,.85,.2,1)' : 'cubic-bezier(.4,0,.6,1)', fill: opening ? 'none' : 'forwards' });
+  $$('.cf-art', st).forEach(x => x.animate(opening ? [{ transform: 'scale(1.12)' }, { transform: 'none' }] : [{ transform: 'none' }, { transform: 'scale(1.06)' }], { duration: opening ? 900 : 380, easing: 'cubic-bezier(.2,.8,.2,1)' }));
   $$('.cf-txt, .cf-tabs, .cf-top', box).forEach((x, i) => x.animate(opening ? [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 1 }, { opacity: 0 }],
     opening ? { duration: 420, delay: 300 + i * 40, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' } : { duration: 140, fill: 'forwards' }));
 }
@@ -2651,6 +2659,12 @@ document.addEventListener('click', async e => {
     case 'cv-info': { cvInfo = !cvInfo; el.classList.toggle('open', cvInfo); el.setAttribute('aria-expanded', cvInfo); return; }
     case 'cv-open': { cvClose(true); return openCurrent(id); }
     case 'cf-open': return cfOpen(id);
+    case 'cf-info-x': case 'cf-info': { const box = $('#cflip'), w = box && $('.cf-infow', box), g = byId(cfId); if (!w || !g) return;
+      cfInfoOn = a === 'cf-info'; try { localStorage.setItem('mm-cf-info', cfInfoOn ? '1' : '0'); } catch (e) {}
+      $('.cf-i', box).classList.toggle('off', cfInfoOn);
+      if (cfInfoOn) { w.innerHTML = cfInfoHtml(cvCardTab[g.id] || 'kumara'); !CALM() && w.firstChild.animate && w.firstChild.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+      else { const n = w.firstChild; if (!n) return; if (CALM() || !n.animate) w.innerHTML = ''; else n.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 220, fill: 'forwards' }).onfinish = () => { w.innerHTML = ''; }; }
+      track('cf_info', { on: cfInfoOn }); return; }
     case 'cf-close': return cfClose();
     case 'cf-flip': { if (Date.now() - cfSwiped < 400) return; if (el.classList.contains('cf3d') && e && e.target.closest('.cf-say')) return;
       cfSide = cfSide === 'b' ? 'a' : 'b'; const box = $('#cflip'); if (!box) return;
@@ -2661,8 +2675,15 @@ document.addEventListener('click', async e => {
     case 'cf-tab': { const g = byId(cfId), k = el.dataset.k, box = $('#cflip'); if (!g || !box || (cvCardTab[g.id] || 'kumara') === k) return;
       cvCardTab[g.id] = k; const tb = $('.cf-tabs', box); tb.style.setProperty('--i', Object.keys(CV_TABS).indexOf(k));
       $$('.cv-ctb', tb).forEach(b => { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-      const card = $('.cf3d', box), swap = () => { card.innerHTML = cfFace(g, k, 'b') + cfFace(g, k, 'a'); };
-      if (CALM()) swap(); else { card.classList.add('cf-fade'); setTimeout(() => { swap(); card.classList.remove('cf-fade'); }, 220); }
+      const iw = $('.cf-infow .cf-info', box); if (iw) { const nw = document.createElement('div'); nw.innerHTML = cfInfoHtml(k); const ni = nw.firstChild; iw.replaceWith(ni); !CALM() && ni.animate && ni.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 380 }); }
+      const card = $('.cf3d', box);
+      if (CALM() || !card.animate) { card.innerHTML = cfFace(g, k, 'b') + cfFace(g, k, 'a'); }
+      else { $$('.cf-face.gone', card).forEach(f => f.remove());
+        const old = [...card.children]; old.forEach(f => { f.classList.add('gone'); const t = $('.cf-txt', f); t && t.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }); });
+        card.insertAdjacentHTML('beforeend', cfFace(g, k, 'b') + cfFace(g, k, 'a'));
+        [...card.children].filter(f => !f.classList.contains('gone')).forEach(f => { f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 520, easing: 'ease' });
+          const t = $('.cf-txt', f); t && t.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 160, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }); });
+        setTimeout(() => old.forEach(f => f.remove()), 540); }
       track('cf_tab', { tab: k }); return; }
     case 'q-edit': return qualSheet(+el.dataset.pos);
     case 'qchip': { const g = el.parentElement; if (!el.classList.contains('on') && $$('.chip.on', g).length >= 5) { toast('Up to five words', 1600); return; } el.classList.toggle('on'); return; }
