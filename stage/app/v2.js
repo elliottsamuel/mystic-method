@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.142 (staging)';
+const VERSION = 'v1.143 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -1008,7 +1008,7 @@ const apprIcon = k => k === 'doc'
 const APPR_STATE = { waiting: 'Waiting for your approval', notes: 'Notes sent · waiting for changes', approved: 'Good to publish' };
 const apprName = a => a.title || (a.kind === 'doc' ? 'A draft' : 'A video');
 const apprSent = () => (S.approvals || []).filter(a => a.status === 'notes').sort((x, y) => String(y.decided_at || y.created_at).localeCompare(String(x.decided_at || x.created_at)));
-function apprRow(a, sub) { const c = a.current_id && byId(a.current_id);
+function apprRow(a, sub) { const c = a.current_id && byId(a.current_id), n = (apprOpts(a) || []).length; if (!sub && !c && n) sub = `${n} versions to choose from`;
   return `<button class="ap-row" data-appr="open" data-id="${a.id}"><span class="ap-ic">${apprIcon(a.kind)}</span><span class="t">${esc(apprName(a))}${sub || c ? `<small>${esc(sub || c.title)}</small>` : ''}</span><span class="chev">›</span></button>`; }
 function apprHtml() {
   const list = (S.approvals || []).filter(a => a.status === 'waiting'), sent = apprSent(); if (!list.length && !sent.length) return '';
@@ -1021,31 +1021,44 @@ function apprSentSheet() {
     <div class="list">${sent.map(a => apprRow(a, (a.current_id && byId(a.current_id) || {}).title)).join('') || '<p class="empty-note">Nothing waiting.</p>'}</div>
     <div class="btns"><button class="btn primary" data-act="close">Done</button></div>`, null, { roomy: true });
 }
-async function apprSrc(a) {
-  if (store.kind !== 'cloud') return a.media_path || a.url || '';
-  return signedSrc('review', a.media_path);
+const apprOpts = a => (Array.isArray(a.options) && a.options.length ? a.options : null);
+async function apprSrc(a, k) {
+  const o = k != null && apprOpts(a) ? apprOpts(a)[+k] : null, p = o ? o.media_path : a.media_path;
+  if (store.kind !== 'cloud') return p || a.url || '';
+  return signedSrc('review', p);
 }
+function apprOptPane(a, k) { const o = apprOpts(a)[k];
+  return `${attTile({ kind: 'video', src: `appr:${a.id}#${k}`, big: true, title: `${apprName(a)}, ${o.key}` })}${o.note ? `<p class="ap-optn">${esc(o.note)}</p>` : ''}`; }
 function apprSheet(a) {
-  const c = a.current_id && byId(a.current_id), doc = a.kind === 'doc', st = a.status || 'waiting';
+  const c = a.current_id && byId(a.current_id), doc = a.kind === 'doc', st = a.status || 'waiting', opts = apprOpts(a);
+  let k = opts ? Math.max(0, opts.findIndex(o => o.key === a.choice)) : 0;
+  const okText = () => opts ? (st === 'approved' && opts[k].key === a.choice ? `Still ${opts[k].key}` : `Choose ${opts[k].key}`) : (st === 'approved' ? 'Still good to publish' : 'Good to publish');
   openSheet(`<div class="ap"><p class="eyebrow">${st === 'waiting' ? 'Needs your approval' : APPR_STATE[st] || ''}</p><h2>${esc(a.title || '')}</h2>${c ? `<button class="ap-cur" data-act="open" data-id="${c.id}">${esc(c.title)} ›</button>` : ''}</div>
     ${doc ? `<a class="btn primary ap-open" href="${esc(a.url || '#')}" target="_blank" rel="noopener">Open the draft</a>`
-      : `${attTile({ kind: 'video', src: 'appr:' + a.id, big: true, title: apprName(a) })}
+      : `${opts ? `<div class="ap-opts" role="radiogroup" aria-label="Versions">${opts.map((o, i) => `<button type="button" class="ap-opt${i === k ? ' on' : ''}" role="radio" aria-checked="${i === k}" data-opt="${i}"><b>${esc(o.key)}</b><span>${esc(o.label || '')}</span></button>`).join('')}</div>
+    <div class="ap-optv">${apprOptPane(a, k)}</div>` : attTile({ kind: 'video', src: 'appr:' + a.id, big: true, title: apprName(a) })}
     ${field({ name: 'caption', label: 'Caption', ph: 'The words that go with it', value: a.caption || '', tall: true })}`}
-    <button class="btn primary ap-ok" data-appr="ok" data-id="${a.id}">${st === 'approved' ? 'Still good to publish' : 'Good to publish'}</button>
+    <button class="btn primary ap-ok" data-appr="ok" data-id="${a.id}">${okText()}</button>
     ${field({ name: 'notes', label: st === 'notes' ? 'Your notes' : 'Notes', ph: 'What would you change?', value: a.notes || '', tall: true })}
     <div class="btns"><button class="btn ap-back" data-act="close">Back</button><button class="btn" data-appr="notes" data-id="${a.id}">${st === 'notes' ? 'Send new notes' : 'Send notes'}</button></div>`);
   $$('[data-appr]', card).forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));   // keep the keyboard up while typing
   const cap = $('[name="caption"]', card);
   if (cap) { let t; const save = () => { clearTimeout(t); const v = cap.value.trim(); if (v !== (a.caption || '')) patch('approvals', a, { caption: v }).catch(() => {}); };
     cap.addEventListener('input', () => { clearTimeout(t); t = setTimeout(save, 900); }); cap.addEventListener('blur', save); }
+  if (opts) $$('.ap-opt', card).forEach(b => b.addEventListener('click', () => { const i = +b.dataset.opt; if (i === k) return; k = i;
+    $$('.ap-opt', card).forEach(x => { const on = +x.dataset.opt === k; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+    const v = $('.ap-optv', card); v.innerHTML = apprOptPane(a, k); v.classList.remove('in'); void v.offsetWidth; v.classList.add('in'); attPaint(v);
+    $('.ap-ok', card).textContent = okText(); card.dataset.choice = opts[k].key; }));
+  if (opts) card.dataset.choice = opts[k].key; else delete card.dataset.choice;
   attPaint(card);
 }
 async function apprDecide(a, status) {
   const notes = smart(val('notes')).trim(), cap = $('[name="caption"]', card);
   if (status === 'notes' && !notes) return need('notes', 'Write a note first.');
   const ch = { status, decided_at: nowIso() }; if (notes) ch.notes = notes; if (cap) ch.caption = cap.value.trim();
+  if (apprOpts(a) && card.dataset.choice) ch.choice = card.dataset.choice;   // with notes it records the one he was looking at
   try { await patch('approvals', a, ch); } catch (e) { return; }   // the row stays in S.approvals with its new status, so it stays findable
-  closeSheet(); render(); toast(status === 'approved' ? 'Good to publish. I’ll take it from here.' : 'Notes sent. You’ll find it under Sent back with notes.');
+  closeSheet(); render(); toast(status === 'approved' ? (ch.choice ? `${ch.choice} it is. I’ll take it from here.` : 'Good to publish. I’ll take it from here.') : 'Notes sent. You’ll find it under Sent back with notes.');
 }
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-appr]');
@@ -1083,7 +1096,7 @@ async function signedSrc(bucket, path) {
 const demoBlobs = {};   // in the demo, an upload lives in this tab until it reloads
 async function attSrc(ref) {
   const [t, id] = [ref.slice(0, ref.indexOf(':')), ref.slice(ref.indexOf(':') + 1)];
-  if (t === 'appr') { const a = (S.approvals || []).find(x => x.id === id); return a ? apprSrc(a) : ''; }
+  if (t === 'appr') { const [aid, k] = id.split('#'), a = (S.approvals || []).find(x => x.id === aid); return a ? apprSrc(a, k) : ''; }
   if (t === 'att') { const r = (S.current_attachments || []).find(x => x.id === id); if (!r) return '';
     if (r.url) return r.url; if (store.kind !== 'cloud') return demoBlobs[r.id] || ''; return signedSrc('attachments', r.storage_path); }
   return id;   // 'url:…'
