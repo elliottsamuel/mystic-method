@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.134 (staging)';
+const VERSION = 'v1.135 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -2974,28 +2974,39 @@ function lakeSheetNow() {
 addEventListener('resize', lakeSheet);
 /* v1.133: let go of the sheet part way and it finishes the move by itself: on up to the full screen if you were pulling it up, back
    down to the lake if you were pulling it down. Only an eased scroll, so native scrolling is untouched while a finger is down */
-let shTouch = false, shDir = 0, shPrevY = 0, shIdle = 0, shAnim = 0;
-addEventListener('touchstart', () => { shTouch = true; cancelAnimationFrame(shAnim); shAnim = 0; }, { passive: true });
-addEventListener('touchend', () => { shTouch = false; shSettleSoon(); }, { passive: true });
-addEventListener('scroll', () => { const y = window.scrollY; if (Math.abs(y - shPrevY) > 1) shDir = y > shPrevY ? 1 : -1; shPrevY = y; if (!shAnim) shSettleSoon(); }, { passive: true });
-function shSettleSoon() { clearTimeout(shIdle); shIdle = setTimeout(shSettle, 130); }
+let shTouch = false, shDir = 0, shPrevY = 0, shIdle = 0, shAnim = null;
+/* v1.135: the moment a finger lets go, the sheet decides where it belongs and glides there; the phone's own coasting is stopped, so it
+   never drifts on. The glide moves the sheet itself (a transform the phone animates off the main thread, so it stays smooth), and
+   only at the end does the page's scroll catch up, in the same frame, so nothing jumps */
+addEventListener('touchstart', () => { shTouch = true; clearTimeout(shIdle); }, { passive: true });
+addEventListener('touchend', () => { shTouch = false; if (!shRelease()) shSettleSoon(); }, { passive: true });
+addEventListener('scroll', () => { const y = window.scrollY; if (Math.abs(y - shPrevY) > 1) shDir = y > shPrevY ? 1 : -1; shPrevY = y; if (!shAnim && !shTouch) shSettleSoon(); }, { passive: true });
+function shSettleSoon() { clearTimeout(shIdle); shIdle = setTimeout(() => shRelease(), 120); }
 function shTarget() { const sh = $('#lksheet'); return sh ? Math.max(0, sh.getBoundingClientRect().top + window.scrollY - 70) : 0; }
-function shSettle() {
-  if (shTouch || shAnim || S.tab !== 'lake' || S.detail || !$('#lksheet') || document.querySelector('#cflip.in, #cview.in')) return;
-  const y = window.scrollY, t = shTarget(); if (!t) return;
-  if (y > 2 && y < t - 2) return shGo(shDir < 0 && y < t * 0.9 ? 0 : t);
-  /* up: if the five are short, the screen holds still at the top instead of drifting off under the bar */
-  if (y > t + 2 && document.documentElement.classList.contains('sh-full')) {
-    const v = $('#below .ver'), bar = $('#shbar .sh-rings'), room = innerHeight - (bar ? bar.offsetHeight : 90) - 12;
-    if (v && v.getBoundingClientRect().bottom + (y - t) < room) shGo(t);
+/* where the sheet belongs now: the lake (0), the full screen (t), or, when the five are short, back down to t if pushed past it */
+function shWhere() {
+  if (S.tab !== 'lake' || S.detail || !$('#lksheet') || document.querySelector('#cflip.in, #cview.in, body > .gp-menu')) return null;
+  const y = window.scrollY, t = shTarget(); if (!t) return null;
+  if (y > 2 && y < t - 2) return shDir < 0 && y < t * 0.9 ? 0 : t;
+  if (y > t + 2) {
+    const v = $('#below .ver'), bar = $('#shbar .sh-rings'), room = innerHeight - (bar ? bar.offsetHeight + 22 : 110);
+    if (v) { const over = v.getBoundingClientRect().bottom + (y - t) - room; if (over <= 0) return t; if (y > t + over + 2) return t + over; }
   }
+  return null;
 }
+function shRelease() { if (shTouch || shAnim) return false; const to = shWhere(); if (to == null) return false; shGo(to); return true; }
 function shGo(to) {
-  cancelAnimationFrame(shAnim); const y0 = window.scrollY, d = to - y0; if (Math.abs(d) < 2) return;
-  if (CALM()) { window.scrollTo(0, to); return; }
-  const T = Math.min(560, 300 + Math.abs(d) * 0.4), t0 = performance.now(), ease = k => 1 - Math.pow(1 - k, 3.2);
-  const step = now => { const k = Math.min(1, (now - t0) / T); window.scrollTo(0, y0 + d * ease(k)); shAnim = k < 1 ? requestAnimationFrame(step) : 0; };
-  shAnim = requestAnimationFrame(step);
+  const sh = $('#lksheet'), h = document.documentElement; if (!sh) return;
+  if (shAnim) { shAnim.cancel(); shAnim = null; }
+  h.style.overflow = 'hidden';   // stops the phone coasting on
+  const y0 = window.scrollY, d = to - y0;
+  if (Math.abs(d) < 2 || CALM() || !sh.animate) { window.scrollTo(0, to); h.style.overflow = ''; lakeSheet(); return; }
+  const T = Math.round(Math.min(520, 320 + Math.abs(d) * 0.3));
+  const an = sh.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-d}px)` }], { duration: T, easing: 'cubic-bezier(.22,.9,.25,1)', fill: 'forwards' });
+  shAnim = an;
+  const tick = () => { if (shAnim !== an) return; lakeSheetNow(); requestAnimationFrame(tick); };   // the lake dims and the bars move along with it
+  requestAnimationFrame(tick);
+  an.onfinish = () => { if (shAnim !== an) return; window.scrollTo(0, to); an.cancel(); shAnim = null; h.style.overflow = ''; shPrevY = window.scrollY; lakeSheetNow(); };
 }
 /* v1.130: once the top five are all the way up they become their own full screen: the header slides away, the tab bar gives way
    to a bar of the five circles (a tap swaps the circle), and a close button takes the sheet back down to the lake */
