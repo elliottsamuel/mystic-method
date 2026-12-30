@@ -42,6 +42,8 @@ create table if not exists public.world_calls (
   summary text
 );
 
+-- signed-in browsers may reach the tables at all; row level security below then lets only admins through
+grant select, insert, update, delete on public.world_people, public.world_calls to authenticated;
 alter table public.world_people enable row level security;
 alter table public.world_calls enable row level security;
 drop policy if exists "admins only" on public.world_people;
