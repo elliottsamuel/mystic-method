@@ -37,9 +37,13 @@ Rules:
 - name: a warm first name plus a short descriptive title, e.g. “Ruth, the quiet reader”.
 - summary: 2–3 sentences, the persona at a high level.
 - a_who: who they are (A). b_what: what they’re after, what they do and what’s in their way (B). c_where: where they are in their journey, and how near they are to Mystic’s paid work (C). Each 1–2 sentences.
+- now_head: a headline (under 10 words) that sums up where they are right now (their A).
+- next_head: a headline (under 10 words) that sums up where they want to go (their B).
+- now_marks: 2–5 short phrases copied EXACTLY, word for word, from your summary, a_who, b_what or c_where, that speak to where they are right now.
+- next_marks: 2–5 short phrases copied EXACTLY from those same texts that speak to where they want to go.
 - face: pick from the allowed choices only, to suit the persona.
 
-Reply with JSON only: {"name": "", "summary": "", "a_who": "", "b_what": "", "c_where": "", "face": {"hair": "", "eyes": "", "eyebrows": "", "mouth": "", "extra": "", "skin": "", "hairC": "", "bg": ""}}
+Reply with JSON only: {"name": "", "summary": "", "now_head": "", "next_head": "", "a_who": "", "b_what": "", "c_where": "", "now_marks": [""], "next_marks": [""], "face": {"hair": "", "eyes": "", "eyebrows": "", "mouth": "", "extra": "", "skin": "", "hairC": "", "bg": ""}}
 Allowed face choices: ${JSON.stringify(FACE)}`;
 
 Deno.serve(async req => {
@@ -53,8 +57,11 @@ Deno.serve(async req => {
   const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const { data: { user } } = jwt ? await admin.auth.getUser(jwt) : { data: { user: null } };
   if (!user) return out({ error: "sign in" }, 401);
-  const { data: prof } = await admin.from("profiles").select("role").eq("user_id", user.id).maybeSingle();
-  if (prof?.role !== "admin") return out({ error: "admins only" }, 403);
+  // ask the database as them, the same check every admin table uses (public.is_admin())
+  const asThem = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: `Bearer ${jwt}` } } });
+  const { data: isAdmin, error: aerr } = await asThem.rpc("is_admin");
+  if (aerr) console.error(aerr);
+  if (isAdmin !== true) return out({ error: "admins only" }, 403);
 
   const body = await req.json().catch(() => ({}));
   const key = String(body.key || "").slice(0, 200), label = String(body.label || "").slice(0, 200);
@@ -74,7 +81,10 @@ Deno.serve(async req => {
   const text = ((msg as { content: { type: string; text?: string }[] }).content || []).filter(b => b.type === "text").map(b => b.text).join("");
   let p: Record<string, unknown>;
   try { p = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch { return out({ error: "Try again." }, 502); }
-  for (const k of ["name", "summary", "a_who", "b_what", "c_where"]) p[k] = curly(String(p[k] || ""));
+  for (const k of ["name", "summary", "now_head", "next_head", "a_who", "b_what", "c_where"]) p[k] = curly(String(p[k] || ""));
+  // keep only highlights that really appear in the text, so tapping A or B always marks something real
+  const all = ["summary", "a_who", "b_what", "c_where"].map(k => p[k]).join(" \n ");
+  for (const k of ["now_marks", "next_marks"]) p[k] = (Array.isArray(p[k]) ? p[k] : []).map(x => curly(String(x || "")).trim()).filter(x => x.length > 2 && all.includes(x)).slice(0, 6);
   const f = (p.face || {}) as Record<string, string>, face: Record<string, string> = {};
   for (const [k, list] of Object.entries(FACE)) face[k] = list.includes(f[k]) ? f[k] : list[0];
   p.face = face;

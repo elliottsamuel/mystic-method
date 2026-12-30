@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.220';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.221';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* “this is me”: ?me marks this browser as Mystic’s own (mm-me=1, so his visits are left out of the reports), ?me=0 clears it */
 try { const m = new URLSearchParams(location.search).get('me'); if (m === '0') localStorage.removeItem('mm-me'); else if (m !== null) localStorage.setItem('mm-me', '1'); } catch (e) {}
@@ -131,7 +131,7 @@ let store = DEMO ? (() => {
     /* sample engagement: you use everything; a friend came from Instagram and is on Day 1; someone new hasn’t signed in */
     async world() { return { people: [], calls: {} }; },
     async persona() { return null; },
-    async makePersona() { await new Promise(r => setTimeout(r, 600)); return { size: 3, made_at: new Date().toISOString(), persona: { name: 'Ruth, the quiet reader', summary: 'A sample persona for the demo.', a_who: 'Who they are.', b_what: 'What they’re after.', c_where: 'Where they are.', face: { hair: 'variant24', eyes: 'variant04', eyebrows: 'variant03', mouth: 'happy05', extra: 'glasses', skin: 'e0ac83', hairC: '4a2c1c', bg: 'a795ff' } } }; },
+    async makePersona() { await new Promise(r => setTimeout(r, 600)); return { size: 3, made_at: new Date().toISOString(), persona: { name: 'Ruth, the quiet reader', summary: 'A sample persona for the demo, still finding her voice.', now_head: 'Reading quietly, not yet sure', next_head: 'Ready to be seen for her work', a_who: 'A coach with a small practice who reads every email.', b_what: 'She wants clients who find her, but feels shy about marketing.', c_where: 'Early: she watches before she acts, and is close to saying yes.', now_marks: ['reads every email', 'feels shy about marketing', 'she watches before she acts'], next_marks: ['wants clients who find her', 'close to saying yes'], face: { hair: 'variant24', eyes: 'variant04', eyebrows: 'variant03', mouth: 'happy05', extra: 'glasses', skin: 'e0ac83', hairC: '4a2c1c', bg: 'a795ff' } } }; },
     async engagement() { const day = n => new Date(Date.now() - n * 864e5).toISOString(), z = { from_kum: false, from_app: false, source: null, align_intro: false, align_days: 0, align_want: false, course_started: false, course_days: 0, course_finished: false, goals: 0, app_steps: 0, app_done: 0, app_other: 0, app_last: null, mystica_msgs: 0, voice_seconds: 0, voice_calls: 0, vip_goals: false, vip_shared: false, notes_sent: 0, updates: true };
       return [{ ...z, user_id: 'demo', joined: day(6), confirmed: true, last_active: day(0), days_seen: 5, source: 'direct', align_intro: true, align_days: 1, align_want: true, course_started: true, course_days: 2, goals: 4, app_steps: 20, app_done: 2, app_other: 9, app_last: day(0), mystica_msgs: 14 },
         { ...z, user_id: 'demo2', joined: day(4), confirmed: true, last_active: day(2), days_seen: 2, source: 'instagram', from_kum: true, align_intro: true, align_days: 1, align_want: true, goals: 1, voice_seconds: 436, vip_goals: true, vip_shared: true, notes_sent: 1 },
@@ -1583,6 +1583,7 @@ function wSummary(list) {
 async function wMake(key, label, fresh) {
   const st = S.wpers[key] = { ...(S.wpers[key] || {}), busy: true, err: null }; render();
   try { let row = fresh ? null : await store.persona(key);
+    if (row && !row.persona?.now_head) row = null;   // made before the A to B overview: write it again
     if (!row) { const people = S.wview?.key === key ? S.wview.people : []; if (!people.length) throw new Error('No one in this view yet.'); row = await store.makePersona({ key, label, summary: wSummary(people) }); }
     S.wpers[key] = { row }; } catch (e) { console.error(e); S.wpers[key] = { ...st, busy: false, err: e.message || 'Please try again.' }; }
   render(); }
@@ -1593,11 +1594,20 @@ function wPersona(key, label) {
   if (!p) return `<section class="wp-card ${st?.err ? '' : 'wp-wait'}" aria-live="polite"><span class="eyebrow">${esc(label)}</span>
     ${st?.err ? `<p class="gate-msg">${esc(st.err)}</p><button class="w-more" data-act="wp-fresh">Try again</button>` : '<p class="w-sm">Mystica is imagining the one person who stands for everyone here…</p>'}</section>`;
   requestAnimationFrame(wPaintFaces);
-  return `<section class="wp-card fade" aria-label="${esc(label)} as one person"><span class="eyebrow">${esc(label)}</span>
-    <div class="wp-top"><span class="wp-face" data-face='${esc(JSON.stringify(p.face || {}))}' aria-hidden="true"></span>
-      <div><h2>${esc(p.name)}</h2><p class="wp-sum">${esc(p.summary)}</p></div></div>
-    <dl class="wp-abc">${W_ABC.map(([l, t, k]) => p[k] ? `<div><dt><b>${l}</b> ${t}</dt><dd>${esc(p[k])}</dd></div>` : '').join('')}</dl>
-    <p class="wp-foot">Made from ${r.size || 'these'} people${r.made_at ? `, ${wDay(String(r.made_at).slice(0, 10))}` : ''}${r.size && S.wview && Math.abs(S.wview.people.length - r.size) > Math.max(3, r.size * .1) ? ` (now ${S.wview.people.length})` : ''} · <button class="wp-again" data-act="wp-fresh"${st.busy ? ' disabled' : ''}>${st.busy ? 'Imagining…' : 'Fresh take'}</button></p></section>`;
+  const open = S.wpx === key, pick = open ? S.wpsel : null;
+  // mark, in the text, the phrases that speak to where they are (A) or where they want to go (B)
+  const marked = t => { let h = esc(t); [['now', p.now_marks], ['next', p.next_marks]].forEach(([c, list]) => wList(list).forEach(m => { const e = esc(m); if (e && h.includes(e)) h = h.split(e).join(`<mark class="wp-m ${c}${pick === c ? ' lit' : ''}">${e}</mark>`); })); return h; };
+  return `<section class="wp-card fade ${open ? 'open' : ''} ${pick ? 'pick-' + pick : ''}" aria-label="${esc(label)} as one person"><span class="eyebrow">${esc(label)}</span>
+    <button class="wp-top" data-act="wp-open" aria-expanded="${open}"><span class="wp-face" data-face='${esc(JSON.stringify(p.face || {}))}' aria-hidden="true"></span>
+      <span class="wp-tt"><h2>${esc(p.name)}</h2><span class="wp-sum">${open ? marked(p.summary) : esc(p.summary)}</span>
+      <span class="wp-tap">${open ? 'Show less' : 'Tap to see more'}<i aria-hidden="true">${open ? '↑' : '↓'}</i></span></span></button>
+    ${open ? `${p.now_head || p.next_head ? `<div class="wp-ab" role="group" aria-label="Where they are and where they want to go">
+        <button class="wp-pt now ${pick === 'now' ? 'on' : ''}" data-act="wp-pick" data-k="now" aria-pressed="${pick === 'now'}"><b>A</b><small>Where they are</small><span>${esc(p.now_head)}</span></button>
+        <i class="wp-arrow" aria-hidden="true">→</i>
+        <button class="wp-pt next ${pick === 'next' ? 'on' : ''}" data-act="wp-pick" data-k="next" aria-pressed="${pick === 'next'}"><b>B</b><small>Where they want to go</small><span>${esc(p.next_head)}</span></button></div>
+      <p class="wp-hint">${pick ? `Highlighted below: what speaks to ${pick === 'now' ? 'where they are' : 'where they want to go'}.` : 'Tap A or B to see what speaks to it below.'}</p>` : ''}
+    <dl class="wp-abc">${W_ABC.map(([l, t, k]) => p[k] ? `<div><dt><b>${l}</b> ${t}</dt><dd>${marked(p[k])}</dd></div>` : '').join('')}</dl>
+    <p class="wp-foot">Made from ${r.size || 'these'} people${r.made_at ? `, ${wDay(String(r.made_at).slice(0, 10))}` : ''}${r.size && S.wview && Math.abs(S.wview.people.length - r.size) > Math.max(3, r.size * .1) ? ` (now ${S.wview.people.length})` : ''} · <button class="wp-again" data-act="wp-fresh"${st.busy ? ' disabled' : ''}>${st.busy ? 'Imagining…' : 'Fresh take'}</button></p>` : ''}</section>`;
 }
 function wPaintFaces() { const els = app.querySelectorAll('.wp-face[data-face]:not(.done)'); if (!els.length) return;
   Promise.all([loadAv(), loadKit()]).then(([m, K]) => els.forEach(el => { try { el.innerHTML = m.avatarSvg(K.face(K.fit5(JSON.parse(el.dataset.face)))); el.classList.add('done'); } catch (e) { console.error(e); } })); }
@@ -1838,6 +1848,8 @@ document.addEventListener('click', async e => {
   if (act === 'w-open') { S.wp = el.dataset.id; render(); return scrollTo(0, 0); }
   if (act === 'w-back') { const id = S.wp; S.wp = null; render(); requestAnimationFrame(() => app.querySelector(`[data-id="${id}"]`)?.scrollIntoView({ block: 'center' })); return; }
   if (act === 'w-filter') { const k = el.dataset.f, on = Array.isArray(S.wf) ? S.wf : []; S.wf = k === 'all' ? [] : on.includes(k) ? on.filter(x => x !== k) : [...on, k]; S.wlim = 60; return render(); }
+  if (act === 'wp-open') { const k = S.wview?.key; S.wpx = S.wpx === k ? null : k; S.wpsel = null; return render(); }
+  if (act === 'wp-pick') { S.wpsel = S.wpsel === el.dataset.k ? null : el.dataset.k; return render(); }
   if (act === 'wp-fresh') { const v = S.wview; if (v) wMake(v.key, v.label, true); return; }
   if (act === 'w-more') { S.wlim = (S.wlim || 60) + 100; return render(); }
   if (act === 'p-open') { const u = el.dataset.uid, o = S.openP || (S.openP = new Set()); o.has(u) ? o.delete(u) : o.add(u); if (S.mysStep?.uid === u) S.mysStep = null; return render(); }
