@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.122';
+const VERSION = 'v1.123';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -502,7 +502,7 @@ function nudgeHtml() {
    Circles 1–3: a statement (“I am…”, “My relationships are…”, “The world sees me as…”) and up to five qualities, kept in circles.feelings.
    Circle 4 (Afterglow) and 5 (Kumara): one sentence each, kept in circles.deep.statement. Afterglow has no goals of its own.
    A goal: its title is what you’ll have, currents.practice is what you do, b_text is who you are, currents.qualities the circle’s qualities it serves. */
-const INTENT_PRE = ['I am', 'My relationships are', 'The world sees me as', 'In the world I leave behind', 'My purpose is'];
+const INTENT_PRE = ['I am', 'My relationships are', 'The world sees me as', 'In the world I leave behind', 'My purpose right now is'];
 const INTENT_WORDS = [
   ['Happy', 'Content', 'Fulfilled', 'At peace', 'Emotionally regulated', 'Confident', 'Free', 'Healthy', 'Joyful', 'Grounded', 'Creative', 'Alive', 'Strong', 'Calm', 'Playful', 'Present', 'Brave', 'Loving'],
   ['Loving', 'Rewarding', 'Fun', 'Inspirational', 'Honest', 'Supportive', 'Deep', 'Playful', 'Trusting', 'Close', 'Joyful', 'Generous', 'Easy', 'Nourishing', 'Respectful', 'Adventurous'],
@@ -4088,5 +4088,18 @@ setInterval(() => { if (!document.hidden) updCheck(); }, 30 * 60 * 1000);
 document.addEventListener('click', e => { if (upd.want && e.target.closest && e.target.closest('nav [data-act=tab]')) { if (updCalm()) { e.preventDefault(); e.stopImmediatePropagation(); updReload(e.target.closest('[data-tab]').dataset.tab); } } }, true);
 try { const t = sessionStorage.getItem('mm-upd-tab'); if (t) { sessionStorage.removeItem('mm-upd-tab'); if (TABS.some(x => x[0] === t)) S.tab = t; } } catch (e) {}
 
+/* v1.123: on staging, the first load of a new version says so, so there's no refreshing and checking the menu */
+function verNote() {
+  if (!/staging/.test(VERSION)) return;
+  const v = VERSION.replace(/\s*\(staging\)/, ''), K = 'mm-stage-ver';
+  let seen = null; try { seen = localStorage.getItem(K); localStorage.setItem(K, v); } catch (e) { return; }
+  if (seen === v) return;
+  const d = document.createElement('div'); d.className = 'vn';
+  d.innerHTML = `<div class="vn-card" role="dialog" aria-modal="true" aria-labelledby="vn-t"><p class="vn-k">Staging</p><h2 id="vn-t">You’re now on <em>${esc(v)}</em></h2>${seen ? `<p class="vn-was">You were on ${esc(seen)}.</p>` : ''}<button type="button" class="vn-ok">Got it</button></div>`;
+  const close = () => { d.classList.remove('in'); setTimeout(() => d.remove(), 220); };
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('.vn-ok')) close(); });
+  document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('in'));
+}
 start();
+setTimeout(verNote, 900);
 })();
