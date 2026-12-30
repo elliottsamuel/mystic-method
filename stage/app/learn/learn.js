@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.218';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.219';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* “this is me”: ?me marks this browser as Mystic’s own (mm-me=1, so his visits are left out of the reports), ?me=0 clears it */
 try { const m = new URLSearchParams(location.search).get('me'); if (m === '0') localStorage.removeItem('mm-me'); else if (m !== null) localStorage.setItem('mm-me', '1'); } catch (e) {}
@@ -187,8 +187,8 @@ let store = DEMO ? (() => {
     const acc = Object.fromEntries((c.data || []).map(r => [r.id, r])), byMail = Object.fromEntries((e.data || []).map(r => [r.email, r]));
     const kitById = Object.fromEntries(k.map(r => [r.kit_id, r])), kitByMail = Object.fromEntries(k.map(r => [String(r.email).toLowerCase(), r])), used = new Set();
     const people = (a.data || []).map(p => { const kr = (p.kit_id && kitById[p.kit_id]) || (p.email && kitByMail[p.email.toLowerCase()]) || null; if (kr) used.add(kr.kit_id); return { ...p, acct: acc[p.id] || {}, kit: kr }; });
-    // everyone else on the list: a light entry that fills in once they come to a call
-    k.filter(r => !used.has(r.kit_id)).forEach(r => { const m = byMail[String(r.email).toLowerCase()];
+    // everyone else still on the list (active), not those who unsubscribed or went inactive: a light entry that fills in once they come to a call
+    k.filter(r => !used.has(r.kit_id) && r.state === 'active').forEach(r => { const m = byMail[String(r.email).toLowerCase()];
       people.push({ id: 'k' + r.kit_id, light: true, name: r.first_name || r.email, first_name: r.first_name, email: r.email, calls: [], kit: r, acct: m ? { has_account: true, account_id: m.account_id, joined: m.joined } : {} }); });
     return { people, calls: Object.fromEntries((b.data || []).map(r => [r.date, r])) }; },
   async engagement() { const { data, error } = await client.rpc('admin_people'); if (error) throw error; return data || []; },
@@ -1537,7 +1537,7 @@ function world() {
   if (S.wp) { const p = S.world.people.find(x => x.id === S.wp); if (p) return worldPerson(p); S.wp = null; }
   const all = S.world.people, f = S.wf || 'all';
   const F = { all: ['Everyone', () => true], calls: ['On calls', p => wList(p.calls).length], opens: ['Opens most', p => wKitOk(p.kit) && p.kit.sent >= 3 && p.kit.opened / p.kit.sent >= .6],
-    clicks: ['Clicked', p => p.kit && p.kit.clicked], sales: ['Sales page', p => p.kit && p.kit.sales_click], acc: ['In the app', p => p.acct.has_account], gone: ['Unsubscribed', p => p.kit && p.kit.state === 'cancelled'] };
+    clicks: ['Clicked', p => p.kit && p.kit.clicked], sales: ['Sales page', p => p.kit && p.kit.sales_click], acc: ['In the app', p => p.acct.has_account] };
   const q = (S.wq || '').trim().toLowerCase();
   const shown = all.filter(F[f] ? F[f][1] : F.all[1]).filter(p => !q || [p.name, p.email, p.headline].some(t => String(t || '').toLowerCase().includes(q)))
     .sort((a, b) => (wRank(a) - wRank(b)) || (wScore(b) - wScore(a)) || String(a.name).localeCompare(b.name));   // clients first, then by overall fit
