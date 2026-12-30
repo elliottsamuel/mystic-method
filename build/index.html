@@ -2,6 +2,11 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="theme-color" content="#120f2b"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>Meet Mystica</title>
+<script>/* on a wide screen, Mystica’s page plays in a phone-sized frame in the middle, the way it was made to be seen; the page
+   itself loads only inside the frame (everything after this script is left as inert text out here) */
+(function(){try{if(window.self!==window.top||innerWidth<700||/[?&]full=1/.test(location.search))return;}catch(e){return;}
+document.write('<style>html,body{margin:0;height:100%;background:#0b0820;overflow:hidden}body{display:flex;align-items:center;justify-content:center}.mf-bg{position:fixed;inset:-40px;background:url(/img/comic/hello.webp) center/cover;filter:blur(36px) brightness(.45) saturate(1.2)}.mf{position:relative;width:430px;height:min(932px,calc(100vh - 48px));border:0;border-radius:32px;background:#120f2b;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 40px 120px -20px rgba(0,0,0,.9)}</style></head><body><i class="mf-bg"></i><iframe class="mf" title="Meet Mystica" allow="autoplay; microphone; clipboard-write; fullscreen" allowfullscreen></iframe><plaintext style="display:none">');
+document.querySelector('.mf').src=location.href;})();</script>
 <meta name="description" content="Five minutes with Mystica: get clear on what you want to build, who it’s for, and your very next step.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Jost:wght@400;500;600&family=Caveat:wght@500;700&family=Bangers&display=swap" rel="stylesheet">
