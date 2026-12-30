@@ -537,3 +537,7 @@ html.cv-on #fab{display:none}
 .cview .cv-hero{margin-top:70px}
 /* chips: the words sit in the middle of their button, however they wrap */
 .chip{display:inline-flex;align-items:center;justify-content:center;line-height:1.2;vertical-align:middle}
+/* v1.103: no gap under the bar */
+.cv-introw{margin-top:16px}
+.cview .cv-hero{margin-top:8px}
+.cv-art{height:min(52vh,440px)}
