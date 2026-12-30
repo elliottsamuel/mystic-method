@@ -9,7 +9,7 @@
   const ICON = 'stage/app/img/mystica-icon-132.webp', ICON_BIG = 'stage/app/img/mystica-icon-288.webp';
   const PANELS = [
     { img: 'img/comic/hello.webp', say: 'Hi, I’m <b>Mystica.</b> Welcome to my&nbsp;app.', sub: 'I’m so glad you found your way&nbsp;here.', you: 'Hi, Mystica!' },
-    { img: 'stage/app/img/kumara.webp', fade: 'stage/app/img/kumara-story.webp', cap: 'Far, far from here…', say: 'This is <b>Kumara,</b> my home&nbsp;planet.', sub: 'On Kumara, everyone remembers who they really are. Would you like to hear its&nbsp;story?', you: 'Maybe later', story: true },
+    { img: 'stage/app/img/kumara.webp', fade: 'stage/app/img/kumara-story.webp', cap: 'Far, far from here…', say: 'This is <b>Kumara,</b> my home&nbsp;planet.', sub: 'Would you like to hear its&nbsp;story?', you: 'Maybe later', story: true },
     { img: 'img/comic/ordinary.webp', say: 'Down here on Earth, it’s easy to&nbsp;forget.', sub: 'Busy days, other people’s plans, your light turned down to fit&nbsp;in.', you: 'That sounds familiar.' },
     { img: 'img/comic/you.webp', say: 'So I made this app to be a little piece of&nbsp;home.', sub: 'A place to become who you really are, and get done what you came here to do in the earth&nbsp;realm.', you: 'The earth realm?' },
     { img: 'img/comic/secret.webp', say: 'Between us, I don’t think you’re from around here <b>either.</b>', you: 'How did you know?' },
