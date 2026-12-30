@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.107';
+const VERSION = 'v1.108';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -555,7 +555,7 @@ function cvCard(g, i) {
   const k = cvCardTab[g.id] || 'kumara';
   return `<li class="cv-card" data-id="${g.id}" data-k="${k}"><i class="cv-card-art" aria-hidden="true">${Object.entries(CV_TABS).map(([x, T]) => `<b class="${x}${x === k ? ' on' : ''}" style="background-image:url(${T.art})"></b>`).join('')}</i>
     <button type="button" class="cv-card-h" data-act="cv-open" data-id="${g.id}"><span class="cv-n">${i + 1}</span><b class="cv-gname">${wordWrap(esc(g.title))}</b><span class="cv-go" aria-hidden="true">›</span></button>
-    <div class="cv-ct" role="tablist" aria-label="See this goal through" style="--i:${Object.keys(CV_TABS).indexOf(k)}"><i class="cv-thumb" aria-hidden="true"></i>${Object.entries(CV_TABS).map(([x, T]) => `<button type="button" role="tab" class="cv-ctb${x === k ? ' on' : ''}" data-act="cv-ctab" data-k="${x}" data-id="${g.id}" aria-selected="${x === k}">${T.name}</button>`).join('')}</div>
+    <div class="cv-ct" role="tablist" aria-label="See this goal through" style="--i:${Object.keys(CV_TABS).indexOf(k)}"><i class="cv-thumb" aria-hidden="true"></i>${Object.entries(CV_TABS).map(([x, T]) => `<button type="button" role="tab" class="cv-ctb${x === k ? ' on' : ''}" data-act="cv-ctab" data-k="${x}" data-id="${g.id}" aria-selected="${x === k}"><img src="${T.ico}" alt="" width="22" height="22" class="${x === 'kumara' ? 'round' : ''}"><span>${T.name}</span></button>`).join('')}</div>
     <div class="cv-cb">${cvCardBody(g, k)}</div></li>`;
 }
 try { cvTab = localStorage.getItem('mm-cv-tab') || 'kumara'; cvSide = localStorage.getItem('mm-cv-side') || 'b'; } catch (e) {}
