@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.124 (staging)';
+const VERSION = 'v1.125 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -502,7 +502,7 @@ function nudgeHtml() {
    Circles 1–3: a statement (“I am…”, “My relationships are…”, “The world sees me as…”) and up to five qualities, kept in circles.feelings.
    Circle 4 (Afterglow) and 5 (Kumara): one sentence each, kept in circles.deep.statement. Afterglow has no goals of its own.
    A goal: its title is what you’ll have, currents.practice is what you do, b_text is who you are, currents.qualities the circle’s qualities it serves. */
-const INTENT_PRE = ['I am', 'My relationships are', 'The world sees me as', 'In the world I leave behind', 'My purpose right now is'];
+const INTENT_PRE = ['I am', 'My relationships are', 'My presence in the world is', 'In the world I leave behind', 'My purpose right now is'];
 const INTENT_WORDS = [
   ['Happy', 'Content', 'Fulfilled', 'At peace', 'Emotionally regulated', 'Confident', 'Free', 'Healthy', 'Joyful', 'Grounded', 'Creative', 'Alive', 'Strong', 'Calm', 'Playful', 'Present', 'Brave', 'Loving'],
   ['Loving', 'Rewarding', 'Fun', 'Inspirational', 'Honest', 'Supportive', 'Deep', 'Playful', 'Trusting', 'Close', 'Joyful', 'Generous', 'Easy', 'Nourishing', 'Respectful', 'Adventurous'],
@@ -3967,7 +3967,7 @@ function kumGo(id, pos, rank) {
 /* v1.93.10: Kūm opens over the app, presented the way Mystica’s drawer is (it rises from the bottom with its rounded top, the app dimmed
    behind; pull it down by its top, the phone’s Back, Escape or Close put it away), so the app never reloads. kum/ calls
    parent.MMKum.done(handoff) when it has words to save, parent.MMKum.close() from its first screen’s Back */
-const kumUrl = () => new URL('kum/', location.origin + location.pathname).href + location.search;   // beside this page (stage/app/ too), whatever the <base>; ?demo travels with it
+const kumUrl = () => new URL(/\/stage\/app\//.test(location.pathname) ? '/kum/' : 'kum/', location.origin + location.pathname).href + location.search;   // v1.125: staging has no copy of Kūm, so it uses the live one   // beside this page (stage/app/ too), whatever the <base>; ?demo travels with it
 let kumEl = null;
 function kumOpen() {
   if (kumEl) return;
