@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.120';
+const VERSION = 'v1.121';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -724,10 +724,10 @@ function cvQPop(el) {
   requestAnimationFrame(() => dim.classList.add('in'));
   if (!CALM()) {
     m.style.transformOrigin = `${Math.round(wr.left + wr.width / 2 - left)}px 0`;
-    m.animate([{ opacity: 0, clipPath: 'inset(0 0 100% 0)', transform: 'translateY(-6px) scaleY(.94)' },
-      { opacity: 1, clipPath: 'inset(0 0 0% 0)', transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.16,1,.3,1)' });
-    [...m.children].forEach((r, i) => r.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }],
-      { duration: 280, delay: 70 + i * 50, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' }));
+    /* v1.121: no squash and stretch: it keeps its true shape and simply fades in, settling a few pixels into place */
+    m.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.7,.3,1)' });
+    [...m.children].forEach((r, i) => r.animate([{ opacity: 0 }, { opacity: 1 }],
+      { duration: 240, delay: 40 + i * 40, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' }));
   }
   m._back = window.mmOv ? window.mmOv(() => cvQClose(true)) : null;
   track('cv_qword', { n: gs.length });
