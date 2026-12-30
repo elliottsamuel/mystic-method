@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.123';
+const VERSION = 'v1.124';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -690,8 +690,7 @@ function qTagSheet(pos, w) {
 function qmAd(pos, w, n) {
   const noun = esc(qNoun(w));
   return `<div class="qm-ad"><h3>Turn your goals into <em>${noun}</em>.</h3>
-    <p>Link one, and every step on it brings more.</p>
-    ${n ? `<button class="qa-go" type="button" data-act="q-tag" data-q="${esc(w)}" data-pos="${pos}">Link a goal</button>` : `<p class="qa-n">Add a goal to Circle ${pos} first.</p>`}</div>`;
+    ${n ? `<button class="qa-go" type="button" data-act="q-tag" data-q="${esc(w)}" data-pos="${pos}">Link goals</button>` : `<p class="qa-n">Add a goal to Circle ${pos} first.</p>`}</div>`;
 }
 function cvQClose(fromBack) {
   const m = $('body > .gp-menu.qm'); if (!m) return; m.classList.remove('qm'); m.classList.add('qm-out');
@@ -710,7 +709,7 @@ function cvQPop(el) {
   m.classList.toggle('ad', !gs.length);
   m.innerHTML = (gs.length ? `<p class="qm-h">Supports ${esc(qNoun(w))}</p>` : '') + (gs.length
     ? gs.map(g => `<button class="gp-o" type="button" role="option" data-act="q-go" data-id="${g.id}" data-pos="${pos}"><b>#${all.indexOf(g) + 1}</b><span>${esc(g.title)}</span></button>`).join('')
-      + `<button class="qm-more" type="button" data-act="q-tag" data-q="${esc(w)}" data-pos="${pos}">Change which goals</button>`
+      + `<button class="qm-more" type="button" data-act="q-tag" data-q="${esc(w)}" data-pos="${pos}">Change goals</button>`
     : qmAd(pos, w, all.length));
   const rs = el.getClientRects(), wr = rs[rs.length - 1] || el.getBoundingClientRect(), nav = $('#nav');
   const floor = nav && !nav.hidden ? nav.getBoundingClientRect().top - 8 : innerHeight - 8;
@@ -729,7 +728,8 @@ function cvQPop(el) {
   m._back = window.mmOv ? window.mmOv(() => cvQClose(true)) : null;
   track('cv_qword', { n: gs.length });
 }
-document.addEventListener('click', e => { if ($('body > .gp-menu.qm') && !e.target.closest('.gp-menu.qm, .cv-qlink')) cvQClose(); }, true);
+/* v1.124: a tap outside only closes the menu; it never reaches what's underneath */
+document.addEventListener('click', e => { if ($('body > .gp-menu.qm') && !e.target.closest('.gp-menu.qm, .cv-qlink')) { e.preventDefault(); e.stopPropagation(); cvQClose(); } }, true);
 window.addEventListener('scroll', () => { if ($('body > .gp-menu.qm')) cvQClose(); }, { passive: true });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('body > .gp-menu.qm')) { e.preventDefault(); cvQClose(); } });
 function cvHtml(pos) {
@@ -1793,7 +1793,7 @@ function gpGo(el) {
   cardEl.replaceWith(fresh); const body = $('.gt-body', fresh);
   if (body && !CALM()) body.animate([{ opacity: 0, filter: 'blur(3px)' }, { opacity: 1, filter: 'blur(0px)' }], { duration: 220, easing: 'cubic-bezier(.2,.7,.3,1)' });
 }
-document.addEventListener('click', e => { if ($('body > .gp-menu') && !e.target.closest('.gp-menu, .gp-b')) gpClose(); }, true);
+document.addEventListener('click', e => { if ($('body > .gp-menu:not(.qm):not(.qm-out)') && !e.target.closest('.gp-menu, .gp-b')) { e.preventDefault(); e.stopPropagation(); gpClose(); } }, true);
 window.addEventListener('scroll', () => { if ($('body > .gp-menu')) gpClose(); }, { passive: true });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('body > .gp-menu')) { e.preventDefault(); gpClose(); } });
 /* words that cross over in place: a quick fade out, the new words in with a soft focus */
