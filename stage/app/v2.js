@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.141 (staging)';
+const VERSION = 'v1.142 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -764,10 +764,10 @@ function c45Html(pos) {
   if (pos === 4) {
     const feed = [1, 2, 3].map(p => ({ p, g: goalsOf(p).slice(0, 5) })).filter(x => x.g.length);
     return `<section class="cv-sec glow"><h2>What’s adding up to it</h2><p class="cv-sub">Everything you’re doing in your other circles leaves something behind.</p>
-      ${feed.map(x => `<div class="cv-feed"><small style="--c:${COL[x.p]}"><i></i>${esc(cname(x.p))}</small>${x.g.map(g => `<span>${esc(g.title)}</span>`).join('')}</div>`).join('') || '<p class="cv-sub">Your goals in circles 1 to 3 will show up here.</p>'}</section>`;
+      ${feed.map(x => `<div class="cv-feed" style="--fc:${COL[x.p]}"><small style="--c:${COL[x.p]}"><i></i>${esc(cname(x.p))}</small>${x.g.map(g => `<span>${esc(g.title)}</span>`).join('')}</div>`).join('') || '<p class="cv-sub">Your goals in circles 1 to 3 will show up here.</p>'}</section>`;
   }
   return `<section class="cv-sec"><h2>Flowing from it</h2><p class="cv-sub">Every circle is an expression of your Kumara.</p>
-      ${[1, 2, 3, 4].map(p => { const tt = intentText(p); return `<button class="cv-feed link" type="button" data-act="cview" data-pos="${p}"><small style="--c:${COL[p]}"><i></i>${esc(cname(p))}</small><span>${tt ? esc(tt) : 'Not set yet'}</span></button>`; }).join('')}</section>`;
+      ${[1, 2, 3, 4].map(p => { const tt = intentText(p); return `<button class="cv-feed link" type="button" data-act="cview" data-pos="${p}" style="--fc:${COL[p]}"><small style="--c:${COL[p]}"><i></i>${esc(cname(p))}</small><span>${tt ? esc(tt) : 'Not set yet'}</span></button>`; }).join('')}</section>`;
 }
 function cvOpen(pos, push = true) {
   cvPos = pos; let box = $('#cview');
@@ -855,15 +855,15 @@ const HOME5_SUB = [
   'Everything you’re doing in your other circles is adding up to it.',
   'Your purpose right now, and how it flows into every other circle.'];
 /* v1.139: each circle asks its question; the line under it ties the question to the goals below */
-const HOME5_Q = ['Who are you becoming?', 'What do you want to share with the people you love?', 'What difference are you here to make?', 'What will you leave behind?', 'What’s lighting your way right now?'];
+const HOME5_Q = ['Who are you becoming?', 'What do you want with your people?', 'What difference are you here to make?', 'What will you leave behind?', 'What’s your purpose right now?'];
 function belowHtml() {
   /* v1.97: swiping up on Home brings your top five priorities, whichever circle is showing (the circles live in their own view) */
   const sel = S.circle;
   if (S.tab === 'lake' || !sel) {
     /* v1.128: Home's top five are the selected circle's five, and they change with the circle; nothing else below them */
-    if (sel >= 4) return `<section class="sec" style="--c:${COL[sel]}"><p class="home5-k">Circle ${sel} · ${esc(cname(sel))}</p><h2 class="sec-h home5-q">${HOME5_Q[sel - 1]}</h2><p class="sec-sub home5-sub">${HOME5_SUB[sel - 1]}</p><div class="home45">${c45Html(sel)}</div><p class="ver">${VERSION}</p></section>`;
+    if (sel >= 4) return `<section class="sec" style="--c:${COL[sel]}"><p class="home5-k">Circle ${sel} · ${esc(cname(sel))}</p><h2 class="sec-h home5-q">${HOME5_Q[sel - 1]}</h2><div class="home45">${c45Html(sel)}</div><p class="ver">${VERSION}</p></section>`;
     const top = sel ? goalsOf(sel).slice(0, 5) : ranked().slice(0, 5);
-    return `<section class="sec"${sel ? ` style="--c:${COL[sel]}"` : ''}>${sel ? `<p class="home5-k">Circle ${sel} · ${esc(cname(sel))}</p><h2 class="sec-h home5-q">${HOME5_Q[sel - 1]}</h2><p class="sec-sub home5-sub">${HOME5_SUB[sel - 1]}</p>` : `<h2 class="sec-h">Your top 5</h2>`}
+    return `<section class="sec"${sel ? ` style="--c:${COL[sel]}"` : ''}>${sel ? `<p class="home5-k">Circle ${sel} · ${esc(cname(sel))}</p><h2 class="sec-h home5-q">${HOME5_Q[sel - 1]}</h2>` : `<h2 class="sec-h">Your top 5</h2>`}
       ${top.length ? `<ol class="cv-gs v5 home5">${top.map((c, i) => `<li class="cv-li5" data-id="${c.id}" style="--c:${sel ? COL[sel] : firstCol(c)}"><button type="button" data-act="${sel ? 'home-cf' : 'open'}" data-id="${c.id}"><i class="cv-row-art" aria-hidden="true" style="background-image:url(stage/app/img/kumara.webp)"></i><span class="cv-n">${i + 1}</span><span class="cv-row-t"><b>${wordWrap(esc(c.title))}</b></span><span class="cv-go" aria-hidden="true">›</span></button></li>`).join('')}</ol>`
         : `<button class="dash" data-act="new-current">+ Start your first current</button>`}
       ${sel && top.length < 5 ? `<button class="dash" data-act="new-current" data-circle="${sel}">+ Add a goal to ${esc(cname(sel))}</button>` : ''}
@@ -941,7 +941,7 @@ function riverView() {
     const more = list.filter(c => (c.circles || []).includes(pos) && !ids.has(c.id)).sort((a, b) => (a.priority ?? 999) - (b.priority ?? 999));
     const grip = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>';
     const item = (c, i) => `<li class="cv-li5 rvd-i${i < 5 ? ' in5' : ''}" data-id="${c.id}"${i === 5 ? ' style="margin-top:44px"' : ''}><button type="button" data-act="open" data-id="${c.id}"><i class="cv-row-art" aria-hidden="true" style="background-image:url(stage/app/img/kumara.webp)"></i><span class="cv-n">${i + 1}</span><span class="cv-row-t"><b>${wordWrap(esc(c.title))}</b>${c.priority ? `<small class="rvf-p">Overall #${c.priority}</small>` : ''}</span></button><span class="rvd-h" aria-hidden="true">${grip}</span></li>`;
-    body = ranked.length ? `<div class="rvd-wrap" style="--c:${COL[pos]}"><p class="rvd-k"><span>✦</span> Your top 5</p><p class="rvd-hint">Hold a grip and drag to change the order.</p>
+    body = ranked.length ? `<div class="rvd-wrap" style="--c:${COL[pos]}"><p class="rvd-k"><span>✦</span> Your top 5</p>
       <ol class="rvd" data-pos="${pos}"><i class="rvd-zone" aria-hidden="true"></i>${ranked.length > 5 ? '<i class="rvd-beyond" aria-hidden="true">Beyond your top 5</i>' : ''}${ranked.map(item).join('')}</ol></div>`
       : `<button class="dash" data-act="new-current" data-circle="${pos}">+ A goal in ${esc(cname(pos))}</button>`;
     setTimeout(() => rvdLayout($('.rvd')), 0);
