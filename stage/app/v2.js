@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.136 (staging)';
+const VERSION = 'v1.137 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -677,8 +677,7 @@ const qNoun = w => Q_NOUN[w.toLowerCase()] || lowerQ(w);
 function qTagSheet(pos, w) {
   const gs = goalsOf(pos).slice(0, 5); if (!gs.length) return toast('Add a goal to Circle ' + pos + ' first.');
   const has = g => (g.qualities || []).some(x => qNorm(x).toLowerCase() === w.toLowerCase());
-  openSheet(`<p class="eyebrow">Circle ${pos} · ${esc(cname(pos))}</p><h2>Which goals support ${esc(qNoun(w))}?</h2>
-    <p class="lede">Tap each goal that moves you toward feeling ${esc(lowerQ(w))}.</p>
+  openSheet(`<p class="eyebrow">Circle ${pos} · ${esc(cname(pos))}</p><h2>Which goals help you be ${esc(lowerQ(w))}?</h2>
     <div class="chips qtag" data-group="qt" style="--c:${COL[pos]}">${gs.map(g => `<button type="button" class="chip${has(g) ? ' on' : ''}" data-act="chip" data-id="${g.id}">${esc(g.title)}</button>`).join('')}</div>${btns()}`,
     async () => { for (const b of $$('[data-group="qt"] .chip', card)) { const g = byId(b.dataset.id); if (!g) continue;
         const keep = (g.qualities || []).filter(x => qNorm(x).toLowerCase() !== w.toLowerCase()), want = b.classList.contains('on');
