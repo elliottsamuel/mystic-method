@@ -1808,8 +1808,8 @@ html.mt-open{overflow:hidden}
 .w-more i{font-style:normal;opacity:.7;margin-left:6px}
 
 /* My world: each view as one person (persona card) */
-.wp-card{margin:18px 0 6px;padding:20px 20px 16px;border-radius:22px;background:linear-gradient(160deg,rgba(237,36,142,.16),rgba(79,41,124,.28));border:1px solid rgba(237,36,142,.35)}
-.wp-card .eyebrow{display:block;margin-bottom:12px}
+.wp-card{margin:18px 0 6px;padding:18px 20px 16px;border-radius:22px;background:linear-gradient(160deg,rgba(237,36,142,.16),rgba(79,41,124,.28));border:1px solid rgba(237,36,142,.35)}
+.wp-card .eyebrow{display:block;margin:0 0 12px}
 .wp-wait{opacity:.85}.wp-wait .w-sm{animation:wpPulse 1.6s ease-in-out infinite}
 @keyframes wpPulse{50%{opacity:.45}}
 .wp-top{display:flex;gap:16px;align-items:center}
@@ -1842,3 +1842,8 @@ html.mt-open{overflow:hidden}
 .wp-m{background:none;color:inherit;border-radius:4px;transition:background .25s,box-shadow .25s}
 .wp-m.lit.now{background:rgba(132,207,202,.42);box-shadow:0 0 0 2px rgba(132,207,202,.42);color:#fff}
 .wp-m.lit.next{background:rgba(244,236,75,.34);box-shadow:0 0 0 2px rgba(244,236,75,.34);color:#fff}
+
+.wp-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:14px 0 4px}
+.wp-bar i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#ED248E,#F4EC4B);animation:wpBar 16s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes wpBar{to{width:94%}}
+.wp-wait .w-sm{animation:none}
