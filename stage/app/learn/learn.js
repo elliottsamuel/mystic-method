@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.221';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.222';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* “this is me”: ?me marks this browser as Mystic’s own (mm-me=1, so his visits are left out of the reports), ?me=0 clears it */
 try { const m = new URLSearchParams(location.search).get('me'); if (m === '0') localStorage.removeItem('mm-me'); else if (m !== null) localStorage.setItem('mm-me', '1'); } catch (e) {}
@@ -1581,18 +1581,18 @@ function wSummary(list) {
     fit_of_call_people: { strong: fits[3], good: fits[2], possible: fits[1], not_known: fits[0] }, call_people: sample };
 }
 async function wMake(key, label, fresh) {
-  const st = S.wpers[key] = { ...(S.wpers[key] || {}), busy: true, err: null }; render();
+  const st = S.wpers[key] = { ...(S.wpers[key] || {}), busy: true, err: null }; if (app.querySelector('.wp-card')) wCardOnly();
   try { let row = fresh ? null : await store.persona(key);
     if (row && !row.persona?.now_head) row = null;   // made before the A to B overview: write it again
     if (!row) { const people = S.wview?.key === key ? S.wview.people : []; if (!people.length) throw new Error('No one in this view yet.'); row = await store.makePersona({ key, label, summary: wSummary(people) }); }
     S.wpers[key] = { row }; } catch (e) { console.error(e); S.wpers[key] = { ...st, busy: false, err: e.message || 'Please try again.' }; }
-  render(); }
+  if (S.wview?.key === key && app.querySelector('.wp-card')) wCardOnly(); else if (S.product === 'world') render(); }
 function wPersona(key, label) {
   const st = S.wpers[key];
   if (!st) { setTimeout(() => wMake(key, label), 0); S.wpers[key] = { busy: true }; }
   const r = st?.row, p = r?.persona;
   if (!p) return `<section class="wp-card ${st?.err ? '' : 'wp-wait'}" aria-live="polite"><span class="eyebrow">${esc(label)}</span>
-    ${st?.err ? `<p class="gate-msg">${esc(st.err)}</p><button class="w-more" data-act="wp-fresh">Try again</button>` : '<p class="w-sm">Mystica is imagining the one person who stands for everyone here…</p>'}</section>`;
+    ${st?.err ? `<p class="gate-msg">${esc(st.err)}</p><button class="w-more" data-act="wp-fresh">Try again</button>` : '<p class="w-sm">Mystica is imagining the one person who stands for everyone here…</p><div class="wp-bar" role="progressbar" aria-label="Making the persona"><i></i></div>'}</section>`;
   requestAnimationFrame(wPaintFaces);
   const open = S.wpx === key, pick = open ? S.wpsel : null;
   // mark, in the text, the phrases that speak to where they are (A) or where they want to go (B)
@@ -1609,6 +1609,10 @@ function wPersona(key, label) {
     <dl class="wp-abc">${W_ABC.map(([l, t, k]) => p[k] ? `<div><dt><b>${l}</b> ${t}</dt><dd>${marked(p[k])}</dd></div>` : '').join('')}</dl>
     <p class="wp-foot">Made from ${r.size || 'these'} people${r.made_at ? `, ${wDay(String(r.made_at).slice(0, 10))}` : ''}${r.size && S.wview && Math.abs(S.wview.people.length - r.size) > Math.max(3, r.size * .1) ? ` (now ${S.wview.people.length})` : ''} · <button class="wp-again" data-act="wp-fresh"${st.busy ? ' disabled' : ''}>${st.busy ? 'Imagining…' : 'Fresh take'}</button></p>` : ''}</section>`;
 }
+/* opening the card or tapping A or B redraws only the card, keeping its face, so the page doesn’t blink */
+function wCardOnly() { const c = app.querySelector('.wp-card'), v = S.wview; if (!c || !v) return render();
+  const face = c.querySelector('.wp-face.done'), t = document.createElement('div'); t.innerHTML = wPersona(v.key, v.label).replace('wp-card fade', 'wp-card');
+  const n = t.firstElementChild; if (face) n.querySelector('.wp-face')?.replaceWith(face); c.replaceWith(n); }
 function wPaintFaces() { const els = app.querySelectorAll('.wp-face[data-face]:not(.done)'); if (!els.length) return;
   Promise.all([loadAv(), loadKit()]).then(([m, K]) => els.forEach(el => { try { el.innerHTML = m.avatarSvg(K.face(K.fit5(JSON.parse(el.dataset.face)))); el.classList.add('done'); } catch (e) { console.error(e); } })); }
 function wRow(p) { const calls = wList(p.calls), last = calls[calls.length - 1], st = W_STATUS[p.status], why = wWhy(p);
@@ -1848,8 +1852,8 @@ document.addEventListener('click', async e => {
   if (act === 'w-open') { S.wp = el.dataset.id; render(); return scrollTo(0, 0); }
   if (act === 'w-back') { const id = S.wp; S.wp = null; render(); requestAnimationFrame(() => app.querySelector(`[data-id="${id}"]`)?.scrollIntoView({ block: 'center' })); return; }
   if (act === 'w-filter') { const k = el.dataset.f, on = Array.isArray(S.wf) ? S.wf : []; S.wf = k === 'all' ? [] : on.includes(k) ? on.filter(x => x !== k) : [...on, k]; S.wlim = 60; return render(); }
-  if (act === 'wp-open') { const k = S.wview?.key; S.wpx = S.wpx === k ? null : k; S.wpsel = null; return render(); }
-  if (act === 'wp-pick') { S.wpsel = S.wpsel === el.dataset.k ? null : el.dataset.k; return render(); }
+  if (act === 'wp-open') { const k = S.wview?.key; S.wpx = S.wpx === k ? null : k; S.wpsel = null; return wCardOnly(); }
+  if (act === 'wp-pick') { S.wpsel = S.wpsel === el.dataset.k ? null : el.dataset.k; return wCardOnly(); }
   if (act === 'wp-fresh') { const v = S.wview; if (v) wMake(v.key, v.label, true); return; }
   if (act === 'w-more') { S.wlim = (S.wlim || 60) + 100; return render(); }
   if (act === 'p-open') { const u = el.dataset.uid, o = S.openP || (S.openP = new Set()); o.has(u) ? o.delete(u) : o.add(u); if (S.mysStep?.uid === u) S.mysStep = null; return render(); }
