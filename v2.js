@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.135';
+const VERSION = 'v1.136';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -2978,8 +2978,40 @@ let shTouch = false, shDir = 0, shPrevY = 0, shIdle = 0, shAnim = null;
 /* v1.135: the moment a finger lets go, the sheet decides where it belongs and glides there; the phone's own coasting is stopped, so it
    never drifts on. The glide moves the sheet itself (a transform the phone animates off the main thread, so it stays smooth), and
    only at the end does the page's scroll catch up, in the same frame, so nothing jumps */
-addEventListener('touchstart', () => { shTouch = true; clearTimeout(shIdle); }, { passive: true });
-addEventListener('touchend', () => { shTouch = false; if (!shRelease()) shSettleSoon(); }, { passive: true });
+/* v1.136: on a phone the sheet follows the finger itself between the lake and the full screen, so the phone never adds its own
+   coasting there: let go and it glides to where the flick was heading. Taps are untouched, and inside a long list of goals the
+   phone scrolls as usual */
+let shDrag = null;
+addEventListener('touchstart', e => {
+  shTouch = true; clearTimeout(shIdle); shDrag = null;
+  if (e.touches.length !== 1 || shAnim || S.tab !== 'lake' || S.detail || !$('#lksheet') || document.querySelector('#cflip.in, #cview.in, body > .gp-menu, #ov:not([hidden])')) return;
+  const t = shTarget(), y = window.scrollY; if (!t || y > t + 2) return;
+  const y0 = e.touches[0].clientY; shDrag = { y0, s0: y, t, on: false, pts: [[performance.now(), y0]] };
+}, { passive: true });
+addEventListener('touchmove', e => {
+  const d = shDrag; if (!d) return;
+  const cy = e.touches[0].clientY, dy = d.y0 - cy;   // positive: the finger moves up, the sheet rises
+  if (!d.on) {
+    if (Math.abs(dy) < 6) return;
+    if (d.s0 >= d.t - 2 && dy > 0) { shDrag = null; return; }   // full screen, scrolling on into the list: the phone's own scroll
+    d.on = true; d.y0 = cy; d.s0 = window.scrollY;
+  }
+  e.preventDefault();
+  let to = d.s0 + (d.y0 - cy);
+  if (to > d.t) to = d.t + (to - d.t) * 0.25;   // a little give past the top, no more
+  window.scrollTo(0, Math.max(0, to));
+  d.pts.push([performance.now(), cy]); if (d.pts.length > 6) d.pts.shift();
+}, { passive: false });
+addEventListener('touchend', () => {
+  shTouch = false; const d = shDrag; shDrag = null;
+  if (d && d.on) {
+    const a = d.pts[0], b = d.pts[d.pts.length - 1], v = (a[1] - b[1]) / Math.max(1, b[0] - a[0]);   // px per ms, positive when flicking up
+    const y = window.scrollY, to = v > 0.25 ? d.t : v < -0.25 ? 0 : y > d.t * 0.45 ? d.t : 0;
+    return shGo(to);
+  }
+  if (!shRelease()) shSettleSoon();
+}, { passive: true });
+addEventListener('touchcancel', () => { shTouch = false; const d = shDrag; shDrag = null; if (d && d.on) shGo(window.scrollY > d.t * 0.45 ? d.t : 0); }, { passive: true });
 addEventListener('scroll', () => { const y = window.scrollY; if (Math.abs(y - shPrevY) > 1) shDir = y > shPrevY ? 1 : -1; shPrevY = y; if (!shAnim && !shTouch) shSettleSoon(); }, { passive: true });
 function shSettleSoon() { clearTimeout(shIdle); shIdle = setTimeout(() => shRelease(), 120); }
 function shTarget() { const sh = $('#lksheet'); return sh ? Math.max(0, sh.getBoundingClientRect().top + window.scrollY - 70) : 0; }
