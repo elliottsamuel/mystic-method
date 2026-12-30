@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.106';
+const VERSION = 'v1.107';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -541,6 +541,23 @@ const CV_TABS = {
     a: { label: 'Old self', ask: 'What feeling gets in the way?', get: g => g.a_lake, edit: g => `data-act="rl-edit" data-k="aramuk" data-id="${g.id}"` },
     b: { label: 'New self', ask: 'How does it feel to already have it?', get: g => g.b_lake, edit: g => `data-act="rl-edit" data-k="lake" data-id="${g.id}"` } } };
 let cvTab = 'kumara', cvSide = 'b', cvInfo = false, cvOpenInt = false;
+/* v1.107: one goal’s card. Its number and name on top (tap to open the goal). Under them, its own Kumara · River · Lake; the one
+   chosen shows the whole journey at once: point A, the old self, and point B, the new self, joined by the current between.
+   Each side opens its quick edit; an empty side asks its question. Every card remembers its own choice while you’re here */
+const cvCardTab = {};
+function cvCardBody(g, k) {
+  const T = CV_TABS[k] || CV_TABS.kumara;
+  const row = s2 => { const Sd = T[s2], v = String(Sd.get(g) || '').trim();
+    return `<button type="button" class="cv-pt ${s2}" ${Sd.edit(g)}><i>${s2.toUpperCase()}</i><span><small>${Sd.label}</small><em class="${v ? '' : 'empty'}">${v ? wordWrap(esc(v)) : esc(Sd.ask)}</em></span></button>`; };
+  return `<p class="cv-what"><img src="${T.ico}" alt="" width="16" height="16" class="${k === 'kumara' ? 'round' : ''}">${T.what}</p>${row('a')}<span class="cv-between" aria-hidden="true"></span>${row('b')}`;
+}
+function cvCard(g, i) {
+  const k = cvCardTab[g.id] || 'kumara';
+  return `<li class="cv-card" data-id="${g.id}" data-k="${k}"><i class="cv-card-art" aria-hidden="true">${Object.entries(CV_TABS).map(([x, T]) => `<b class="${x}${x === k ? ' on' : ''}" style="background-image:url(${T.art})"></b>`).join('')}</i>
+    <button type="button" class="cv-card-h" data-act="cv-open" data-id="${g.id}"><span class="cv-n">${i + 1}</span><b class="cv-gname">${wordWrap(esc(g.title))}</b><span class="cv-go" aria-hidden="true">›</span></button>
+    <div class="cv-ct" role="tablist" aria-label="See this goal through" style="--i:${Object.keys(CV_TABS).indexOf(k)}"><i class="cv-thumb" aria-hidden="true"></i>${Object.entries(CV_TABS).map(([x, T]) => `<button type="button" role="tab" class="cv-ctb${x === k ? ' on' : ''}" data-act="cv-ctab" data-k="${x}" data-id="${g.id}" aria-selected="${x === k}">${T.name}</button>`).join('')}</div>
+    <div class="cv-cb">${cvCardBody(g, k)}</div></li>`;
+}
 try { cvTab = localStorage.getItem('mm-cv-tab') || 'kumara'; cvSide = localStorage.getItem('mm-cv-side') || 'b'; } catch (e) {}
 /* the circle’s own full-screen view */
 let cvPos = 0;
@@ -552,17 +569,12 @@ function cvHtml(pos) {
     /* v1.102: the intention leads on one card (tap it to see and change your words), then the five, seen through Kumara, River or
        Lake. The painting behind is the tab you’re on: misty for point A, in full colour for point B */
     const gs = goalsOf(pos).slice(0, 5), tab = CV_TABS[cvTab] ? cvTab : 'kumara', T = CV_TABS[tab], side = cvSide === 'a' ? 'a' : 'b', Sd = T[side];
-    h += `<div class="cv-art ${side}" aria-hidden="true"><i style="background-image:url(${T.art})" class="cv-art-${tab}"></i></div>${bar}
+    h += `<div class="cv-art b" aria-hidden="true"><i style="background-image:url(img/lake.webp)"></i></div>${bar}
       <div class="cv-introw${cvOpenInt ? ' open' : ''}"><div class="cv-int"><button class="cv-int-t" type="button" data-act="cv-int" aria-expanded="${!!cvOpenInt}"><small>My intention</small><span class="cv-intt">${t ? wordWrap(esc(t)) : esc(INTENT_PRE[pos - 1]) + '…'}</span><i class="cv-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></i></button>
         <div class="cv-int-more"><div><div class="cv-q">${q.map(x => `<span class="cv-qw">${esc(x)}</span>`).join('')}<button class="cv-qadd" type="button" data-act="q-edit" data-pos="${pos}">${q.length ? 'Change' : '+ Choose your words'}</button></div><p class="cv-note">${INTENT_NOTE[pos - 1]}</p></div></div></div>
         <button class="in-mys" type="button" data-act="talk-circle" data-pos="${pos}" aria-label="Talk your ${esc(cname(pos))} intention through with Mystica"><img src="img/mystica-icon-88.webp" alt="" width="34" height="34"></button></div>
-      <div class="cv-tabs" role="tablist" aria-label="See your five through" style="--i:${Object.keys(CV_TABS).indexOf(tab)}"><i class="cv-thumb" aria-hidden="true"></i>${Object.entries(CV_TABS).map(([k, x]) => `<button type="button" role="tab" class="cv-tab${k === tab ? ' on' : ''}" data-act="cv-tab" data-k="${k}" aria-selected="${k === tab}"><img src="${x.ico}" alt="" width="26" height="26" class="${k === 'kumara' ? 'round' : ''}"><b>${x.name}</b></button>`).join('')}</div>
-      <div class="cv-badge"><img src="${T.art}" alt="" class="cv-bimg ${tab}"><div><b>${T.what}</b><span>${T.means}</span></div></div>
-      <div class="cv-ab ${side}" role="group" aria-label="Old self or new self"><i class="cv-abth" aria-hidden="true"></i><button type="button" class="cv-abb a${side === 'a' ? ' on' : ''}" data-act="cv-side" data-k="a" aria-pressed="${side === 'a'}"><i>A</i>${T.a.label}</button><button type="button" class="cv-abb b${side === 'b' ? ' on' : ''}" data-act="cv-side" data-k="b" aria-pressed="${side === 'b'}"><i>B</i>${T.b.label}</button></div>
-      <ol class="cv-gs v3">`;
-    h += gs.map((g, i) => { const v = String(Sd.get(g) || '').trim();
-      return `<li class="cv-g v3 ${side}" data-id="${g.id}"><button type="button" class="cv-gopen" data-act="cv-open" data-id="${g.id}"><span class="cv-n">${i + 1}</span><span class="cv-gb"><b class="cv-gname">${wordWrap(esc(g.title))}</b>
-        <span class="cv-gv${v ? '' : ' empty'}">${v ? wordWrap(esc(v)) : esc(Sd.ask)}</span></span><b class="cv-go" aria-hidden="true">›</b></button></li>`; }).join('');
+      <ol class="cv-gs v4">`;
+    h += gs.map((g, i) => cvCard(g, i)).join('');
     for (let i = gs.length; i < 5; i++) h += `<li class="cv-g v3 slot"><button type="button" data-act="new-current" data-circle="${pos}"><span class="cv-n">${i + 1}</span><span class="cv-gb"><span class="cv-add">+ Add a goal</span></span></button></li>`;
     h += `</ol>`;
     if (pos === 3) h += `<button class="cv-mlam" type="button" data-act="mlam">Shape how the world sees you ›</button>`;
@@ -2567,6 +2579,12 @@ document.addEventListener('click', async e => {
     case 'cv-close': return cvClose();
     case 'cv-tab': { if (el.dataset.k === cvTab) return; cvTab = el.dataset.k; try { localStorage.setItem('mm-cv-tab', cvTab); } catch (e) {} cvSwap('tab'); track('cv_tab', { tab: cvTab }); return; }
     case 'cv-side': { if (el.dataset.k === cvSide) return; cvSide = el.dataset.k; try { localStorage.setItem('mm-cv-side', cvSide); } catch (e) {} cvSwap('side'); track('cv_side', { side: cvSide }); return; }
+    case 'cv-ctab': { const card = el.closest('.cv-card'), g = byId(el.dataset.id), k = el.dataset.k; if (!card || !g || card.dataset.k === k) return;
+      cvCardTab[g.id] = k; card.dataset.k = k; const ct = $('.cv-ct', card); ct.style.setProperty('--i', Object.keys(CV_TABS).indexOf(k));
+      $$('.cv-ctb', ct).forEach(b => { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+      $$('.cv-card-art b', card).forEach(b => b.classList.toggle('on', b.classList.contains(k)));
+      const body = $('.cv-cb', card); if (CALM()) body.innerHTML = cvCardBody(g, k); else { body.classList.add('cv-out'); setTimeout(() => { body.innerHTML = cvCardBody(g, k); body.classList.remove('cv-out'); }, 170); }
+      track('cv_card_tab', { tab: k }); return; }
     case 'cv-int': { cvOpenInt = !cvOpenInt; const r = el.closest('.cv-introw'); r && r.classList.toggle('open', cvOpenInt); el.setAttribute('aria-expanded', cvOpenInt); return; }
     case 'cv-info': { cvInfo = !cvInfo; el.classList.toggle('open', cvInfo); el.setAttribute('aria-expanded', cvInfo); return; }
     case 'cv-open': { cvClose(true); return openCurrent(id); }
