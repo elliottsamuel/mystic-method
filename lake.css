@@ -936,3 +936,38 @@ html.lk-on #shbar .sh-x{opacity:var(--shp,0);transform:scale(calc(.7 + .3 * var(
 .rvd-i.settle{z-index:5;transition:transform .3s cubic-bezier(.2,1.2,.4,1)}
 .rvd.still .rvd-i,.rvd.still .rvd-zone,.rvd.still .rvd-beyond{transition:none!important}
 .rvd-more{margin-top:28px}
+/* v1.142: goal cards with more presence: a big outlined numeral, a sweep of the circle's colour, the art showing through on the right, and number one lit */
+.home5 .cv-li5,.rvd .cv-li5{margin-bottom:12px}
+.home5 .cv-li5 button,.rvd .cv-li5 button{min-height:92px;padding:16px 16px 16px 14px;gap:14px;border:0;border-radius:24px;
+  background:linear-gradient(112deg,color-mix(in srgb,var(--c) 30%,#0c1326) 0%,color-mix(in srgb,var(--c) 9%,#0c1326) 46%,#0b1122 100%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 38%,transparent),inset 0 1px 0 rgba(255,255,255,.10),0 14px 34px -20px var(--c)}
+.rvd .cv-li5 button{padding-right:60px}
+.home5 .cv-row-art,.rvd .cv-row-art{left:38%;opacity:.42;background-position:center 35%;mix-blend-mode:luminosity;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 55%);mask-image:linear-gradient(90deg,transparent,#000 55%)}
+.home5 .cv-row-art::after,.rvd .cv-row-art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--c) 30%,transparent));mix-blend-mode:color}
+.home5 .cv-n,.rvd .cv-n{width:auto;min-width:38px;height:auto;border:0!important;border-radius:0;background:none!important;
+  font:400 46px/0.9 var(--serif);letter-spacing:-.02em;color:transparent!important;-webkit-text-stroke:1.2px var(--c);text-shadow:0 0 22px color-mix(in srgb,var(--c) 45%,transparent)}
+.home5 .cv-row-t b,.rvd .cv-row-t b{font-size:19px;line-height:1.22;text-shadow:0 1px 12px rgba(0,0,0,.55)}
+.home5 .cv-li5 button::after,.rvd .cv-li5 button::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(70% 120% at 0% 0%,rgba(255,255,255,.10),transparent 60%)}
+/* number one: filled numeral, brighter edge, a slow light passing over it */
+.home5 .cv-li5:first-of-type button,.rvd .cv-li5:first-of-type button{min-height:108px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 75%,transparent),inset 0 1px 0 rgba(255,255,255,.16),0 18px 44px -16px var(--c)}
+.home5 .cv-li5:first-of-type .cv-n,.rvd .cv-li5:first-of-type .cv-n{font-size:58px;color:var(--c)!important;-webkit-text-stroke:0;
+  background:linear-gradient(180deg,#fff 0%,var(--c) 70%)!important;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.home5 .cv-li5:first-of-type .cv-row-t b,.rvd .cv-li5:first-of-type .cv-row-t b{font-size:21px}
+.home5 .cv-li5:first-of-type button::before,.rvd .cv-li5:first-of-type button::before{content:"";position:absolute;top:0;bottom:0;width:40%;left:-50%;pointer-events:none;z-index:1;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.14),transparent);animation:g5sheen 5.5s ease-in-out 1.2s infinite}
+@keyframes g5sheen{0%{left:-50%}28%,100%{left:120%}}
+@media (prefers-reduced-motion:reduce){.home5 .cv-li5:first-of-type button::before,.rvd .cv-li5:first-of-type button::before{animation:none;display:none}}
+.rvd .cv-li5:not(.in5) button{opacity:.72;box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)}
+.rvd .cv-li5:not(.in5) .cv-n{-webkit-text-stroke-color:rgba(255,255,255,.4);text-shadow:none}
+.rvd .cv-li5:first-of-type:not(.in5) .cv-n{background:none!important;-webkit-text-fill-color:transparent;-webkit-text-stroke:1.2px rgba(255,255,255,.4)}
+.home5 .cv-chev,.home5 .cv-li5 button>svg{opacity:.6}
+.home5 .cv-li5:first-of-type .cv-n,.rvd .cv-li5:first-of-type.in5 .cv-n{-webkit-background-clip:text!important;background-clip:text!important}
+/* circles 4 and 5 on Home and River: the same treatment for their cards */
+.home45 .cv-sec,.rvf45 .cv-sec{background:none;border:0;box-shadow:none;padding:0}
+.home45 .cv-feed,.rvf45 .cv-feed{position:relative;overflow:hidden;margin:0 0 12px;padding:16px 18px;border:0;border-radius:24px;text-align:left;width:100%;display:block;
+  background:linear-gradient(112deg,color-mix(in srgb,var(--fc,var(--c)) 26%,#0c1326) 0%,color-mix(in srgb,var(--fc,var(--c)) 8%,#0c1326) 50%,#0b1122 100%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fc,var(--c)) 36%,transparent),inset 0 1px 0 rgba(255,255,255,.10),0 14px 34px -20px var(--fc,var(--c))}
+.home45 .cv-feed span,.rvf45 .cv-feed span{display:block;border:0!important;padding:6px 0 0!important;margin:0!important;font:400 19px/1.25 var(--serif);text-wrap:balance}
+.home45 .cv-feed small,.rvf45 .cv-feed small{display:flex;align-items:center;gap:7px}
