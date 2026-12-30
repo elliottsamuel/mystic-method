@@ -1786,3 +1786,14 @@ html.mt-open{overflow:hidden}
 .w-calls b{font-weight:500}.w-calls p{color:var(--muted);font-size:.95rem}
 .w-care{border-color:rgba(244,236,75,.45)}.w-care h4{color:#F4EC4B}
 .w-notes p{color:var(--muted)}
+
+/* a new version, for admins: the same card as the Mystic Method app (lake.css .vn), in the Meadow’s type */
+.vn{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(6,10,22,.5);opacity:0;transition:opacity .22s ease}
+.vn.in{opacity:1}
+.vn-card{width:min(340px,100%);padding:26px 24px 20px;border-radius:10px;background:rgba(18,20,40,.98);border:1px solid rgba(237,36,142,.35);text-align:center;transform:translateY(8px);transition:transform .3s cubic-bezier(.2,.7,.3,1);box-shadow:0 30px 60px -20px rgba(0,0,0,.8)}
+.vn.in .vn-card{transform:none}
+.vn-k{margin:0 0 8px;font:500 11px/1 var(--body);letter-spacing:.18em;text-transform:uppercase;color:#ff8fc0}
+.vn-card h2{margin:0 0 6px;font:400 28px/1.15 var(--display);color:#fff;text-wrap:balance}
+.vn-card h2 em{color:#ff8fc0}
+.vn-was{margin:0 0 4px;font:400 14px/1.4 var(--body);color:rgba(238,241,247,.6)}
+.vn-ok{margin-top:16px;width:100%;min-height:48px;border:0;border-radius:6px;background:#ED248E;color:#fff;font:600 15px/1 var(--body);cursor:pointer}
