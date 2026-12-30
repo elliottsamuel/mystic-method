@@ -1806,3 +1806,21 @@ html.mt-open{overflow:hidden}
 .w-sec .w-sm{color:var(--soft);font-size:.85rem}
 .w-more{display:block;margin:18px auto 0;font:500 .95rem/1 var(--body);color:#16111B;background:#ED248E;border:0;border-radius:99px;padding:14px 22px;cursor:pointer}
 .w-more i{font-style:normal;opacity:.7;margin-left:6px}
+
+/* My world: each view as one person (persona card) */
+.wp-card{margin:18px 0 6px;padding:20px 20px 16px;border-radius:22px;background:linear-gradient(160deg,rgba(237,36,142,.16),rgba(79,41,124,.28));border:1px solid rgba(237,36,142,.35)}
+.wp-card .eyebrow{display:block;margin-bottom:12px}
+.wp-wait{opacity:.85}.wp-wait .w-sm{animation:wpPulse 1.6s ease-in-out infinite}
+@keyframes wpPulse{50%{opacity:.45}}
+.wp-top{display:flex;gap:16px;align-items:center}
+.wp-face{flex:0 0 92px;width:92px;height:92px;border-radius:50%;overflow:hidden;background:rgba(255,255,255,.08);box-shadow:0 0 0 3px #ED248E}
+.wp-face svg{width:100%;height:100%;display:block}
+.wp-top h2{font:400 1.45rem/1.15 var(--display);margin:0 0 6px;text-wrap:balance}
+.wp-sum{margin:0;color:var(--ink);font-size:.95rem;line-height:1.45;text-wrap:pretty}
+.wp-abc{margin:16px 0 0;display:grid;gap:10px}
+.wp-abc div{padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.18)}
+.wp-abc dt{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.wp-abc dt b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#ED248E;color:#16111B;font-weight:600;margin-right:6px;letter-spacing:0}
+.wp-abc dd{margin:0;font-size:.92rem;line-height:1.45;text-wrap:pretty}
+.wp-foot{margin:12px 0 0;color:var(--soft);font-size:.8rem}
+.wp-again{font:inherit;color:#ED248E;background:none;border:0;padding:6px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
