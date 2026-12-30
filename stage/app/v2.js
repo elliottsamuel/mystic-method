@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.96.0 (staging)';
+const VERSION = 'v1.121 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -302,7 +302,7 @@ const descendants = id => { const out = new Set([id]); let grew = true; while (g
 let navDir = '';
 const hdr = document.getElementById('hdr');
 const TK_STAR = '<img class="tk-ico" src="stage/app/img/mystica-icon-88.webp" alt="" width="22" height="22">';   // her icon: wherever it is, she’s a tap away
-const HDR = () => `<div class="top"><button type="button" class="brand" data-brand aria-haspopup="dialog" aria-expanded="false">Mystic <b>Method</b></button><span class="you"><button class="tk-hdr tk-color" data-act="talk" aria-label="Talk it through with Mystica"><img class="tk-ico" src="stage/app/img/mystica-icon-88.webp" alt="" width="22" height="22"><span>Talk</span></button><button class="beta" data-act="feedback" aria-label="Beta: send feedback">Beta</button><button class="me" data-act="me" aria-label="Menu" aria-expanded="false">${meFace()}</button></span></div>`;
+const HDR = () => `<div class="top"><button type="button" class="brand" data-brand aria-haspopup="dialog" aria-expanded="false">Mystic <b>Method</b></button><span class="you"><button class="tk-hdr" data-act="talk" aria-label="Talk it through with Mystica"><img class="tk-ico" src="stage/app/img/mystica-icon-88.webp" alt="" width="22" height="22"><span>Talk</span></button><button class="beta" data-act="feedback" aria-label="Beta: send feedback">Beta</button><button class="me" data-act="me" aria-label="Menu" aria-expanded="false">${meFace()}</button></span></div>`;
 /* a real magnifying glass: brass rim, a walnut handle, and glass that catches the light */
 const MAG = `<svg viewBox="0 0 96 96" width="84" height="84" overflow="visible"><defs>
   <linearGradient id="mgRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b5a44"/><stop offset=".5" stop-color="#2a221a"/><stop offset="1" stop-color="#4a3c2c"/></linearGradient>
@@ -352,7 +352,7 @@ function render() {
   /* one highlight that slides to the tab you tap (it has its own view-transition name, so it glides between the two pages) */
   paintNav(); navH();
   fab.hidden = S.tab === 'lake' && !S.detail; onScroll();   // the lake is for looking; adding lives on the River, Today and Drops
-  if (!hdr.firstChild) hdr.innerHTML = HDR(); hdr.hidden = false;
+  if (!hdr.firstChild) { hdr.innerHTML = HDR(); hdrPrime(); } hdr.hidden = false;
 }
 function paintNav() {
   if (nav.children.length !== TABS.length + 1) nav.innerHTML = TABS.map(([k, n]) => `<button data-act="tab" data-tab="${k}"><img src="img/nav-${k === 'ripples' ? 'seeds' : k}.png" alt="" width="26" height="26">${n}</button>`).join('') + `<i class="nav-pill" aria-hidden="true"><span class="lens-sh"><img src="img/lens.png" alt="" width="52" height="52"></span></i>`;
@@ -448,7 +448,7 @@ function lakeView() {
     <div class="lakecap" id="lakecap"><div class="cap-l">${capHtml()}</div></div>
     <div class="rings">${[1, 2, 3, 4, 5].map(p => { const n = active().filter(c => (c.circles || []).includes(p)).length;
       return `<button class="ring${sel === p ? ' sel' : ''}" data-act="circle" data-pos="${p}" style="--c:${COL[p]}" aria-pressed="${sel === p}" aria-label="Circle ${p}, ${esc(cname(p))}: ${n} current${n === 1 ? '' : 's'}"><span class="o">${p}</span><b>${esc(cname(p))}</b></button>`; }).join('')}</div>
-    <i class="lk-ref" aria-hidden="true"></i></section><div class="lk-sheet" id="lksheet"><button class="lk-peek" type="button" data-act="sheet-up" aria-expanded="false" aria-label="Your circles"><i class="lk-grab" aria-hidden="true"></i><span>Your circles</span><b class="lk-up" aria-hidden="true"></b></button>${keepAll().length ? `<div class="keep-go"><button class="pill keep-pill" data-act="keep-all">★ Keep close</button></div>` : ''}<div id="below">${belowHtml()}</div></div></div>`;
+    <i class="lk-ref" aria-hidden="true"></i></section><div class="lk-sheet" id="lksheet"><button class="lk-peek" type="button" data-act="sheet-up" aria-expanded="false" aria-label="Your top 5"><i class="lk-grab" aria-hidden="true"></i><span>Your top 5</span><b class="lk-up" aria-hidden="true"></b></button>${keepAll().length ? `<div class="keep-go"><button class="pill keep-pill" data-act="keep-all">★ Keep close</button></div>` : ''}<div id="below">${belowHtml()}</div></div></div>`;
 }
 function capHtml() {
   const sel = S.circle;
@@ -462,7 +462,7 @@ function capHtml() {
   const c = circle(sel) || {}, v = (c.vision_river || c.vision || '').trim(), nw = (c.vision_lake || '').trim(), old = (c.old_self || '').trim();
   const main = nw || v, sub = nw && v ? v : '';
   /* v1.93.7: no switch above the card any more: the circle’s name, then the card. Who I was now lives in the #1 goal’s River tab */
-  const k = `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>`;
+  const k = `<small class="cap-k" style="--c:${COL[sel]}"><i></i>Circle ${sel} · ${esc(cname(sel))}</small>`;
   if (sel === 1 && fiveOf().length) return oneCap();
   const started = !!(nw || v || old || goalsOf(sel).length);
   /* a circle with a #1 goal shows the goal itself (v1.92.0), with its River and Lake a tab away (v1.93.7) */
@@ -502,7 +502,7 @@ function nudgeHtml() {
    Circles 1–3: a statement (“I am…”, “My relationships are…”, “The world sees me as…”) and up to five qualities, kept in circles.feelings.
    Circle 4 (Afterglow) and 5 (Kumara): one sentence each, kept in circles.deep.statement. Afterglow has no goals of its own.
    A goal: its title is what you’ll have, currents.practice is what you do, b_text is who you are, currents.qualities the circle’s qualities it serves. */
-const INTENT_PRE = ['I am', 'My relationships are', 'The world sees me as', 'My Afterglow is', 'My Kumara is'];
+const INTENT_PRE = ['I am', 'My relationships are', 'The world sees me as', 'In the world I leave behind', 'My purpose is'];
 const INTENT_WORDS = [
   ['Happy', 'Content', 'Fulfilled', 'At peace', 'Emotionally regulated', 'Confident', 'Free', 'Healthy', 'Joyful', 'Grounded', 'Creative', 'Alive', 'Strong', 'Calm', 'Playful', 'Present', 'Brave', 'Loving'],
   ['Loving', 'Rewarding', 'Fun', 'Inspirational', 'Honest', 'Supportive', 'Deep', 'Playful', 'Trusting', 'Close', 'Joyful', 'Generous', 'Easy', 'Nourishing', 'Respectful', 'Adventurous'],
@@ -513,7 +513,8 @@ const INTENT_NOTE = [
   'The world is everyone you haven’t met, and might never meet: the people who know you through your work, your profile and your presence online. You can’t make anyone see you a certain way. You can define how you want to be seen, and draw it to you.',
   'Afterglow has no goals of its own. It’s what everything you do in your other circles adds up to, through the world you touch.',
   'Your Kumara is your river: how your purpose is expressing itself right now. It can take many forms, and it’s also a lens you choose to see your life through.'];
-const qualsOf = pos => ((circle(pos) || {}).feelings || []).slice(0, 5);
+const qNorm = w => String(w || '').replace(/[\s.,;:!…]+$/u, '').trim();
+const qualsOf = pos => ((circle(pos) || {}).feelings || []).map(qNorm).filter(Boolean).slice(0, 5);
 const stmtOf = pos => (((circle(pos) || {}).deep || {}).statement || '').trim();
 const andList = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 const lowerQ = q => /^[A-Z][a-z]/.test(q) ? q.charAt(0).toLowerCase() + q.slice(1) : q;
@@ -522,55 +523,290 @@ function intentText(pos) {
   const q = qualsOf(pos); return q.length ? `${INTENT_PRE[pos - 1]} ${andList(q.map(lowerQ))}.` : '';
 }
 function intentCap(sel) {
-  const t = intentText(sel), k = `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>`;
-  return k + `<button class="in-cap${t ? '' : ' empty'}" type="button" data-act="cview" data-pos="${sel}" style="--c:${COL[sel]}">${t ? `<span class="in-w">${wordWrap(esc(t))}</span>` : `<span class="in-w">${INTENT_PRE[sel - 1]}…</span><span class="in-s">Set your intention for this circle</span>`}<span class="in-go">Open ${esc(cname(sel))} ›</span></button>`;
+  const t = intentText(sel), k = `<small class="cap-k" style="--c:${COL[sel]}"><i></i>Circle ${sel} · ${esc(cname(sel))}</small>`;
+  return k + `<div class="in-wrap"><button class="in-cap${t ? '' : ' empty'}" type="button" data-act="cview" data-pos="${sel}" style="--c:${COL[sel]}">${t ? `<span class="in-w">${sel <= 3 && qualsOf(sel).length ? cvIntWords(sel) : sel >= 4 ? `<span class="q-pre">${esc(INTENT_PRE[sel - 1])}</span><span class="q-ws">${wordWrap(esc(stmtOf(sel)))}</span>` : wordWrap(esc(t))}</span>` : `<span class="in-w">${INTENT_PRE[sel - 1]}…</span><span class="in-s">Set your intention for this circle</span>`}<span class="in-go">View Circle ${sel} ›</span></button>`
+    + `<button class="in-mys" type="button" data-act="talk-circle" data-pos="${sel}" aria-label="Talk your ${esc(cname(sel))} statement through with Mystica"><img src="stage/app/img/mystica-icon-88.webp" alt="" width="34" height="34"></button></div>`;
 }
+/* v1.101: three ways to see a circle’s top five, each from point A (where you are) to point B (where you’re going).
+   Kumara is what you want; River is what you tell yourself (your thoughts and identity); Lake is how you feel.
+   All three use what each goal already holds: Kumara A is “where I am” (a_text) and B the goal itself; River is who I was / who I am
+   (a_river / b_river); Lake is the feeling in the way / the feeling of having it (a_lake / b_lake). Words are drafts for Mystic */
+const CV_TABS = {
+  kumara: { name: 'Kumara', what: 'What I want', art: 'stage/app/img/kumara.webp', ico: 'stage/app/img/kumara.webp', means: 'Your Kumara is what you want: where you are now, and what you’ll have.',
+    a: { label: 'Old self', ask: 'Where are you with this today?', get: g => g.a_text, edit: g => `data-act="ab" data-id="${g.id}"` },
+    b: { label: 'New self', ask: 'Where are you going with this?', get: g => g.b_text, edit: g => `data-act="ab" data-id="${g.id}"` } },
+  river: { name: 'River', what: 'What I tell myself', art: 'img/river.webp', ico: 'img/nav-river.png', means: 'Your river is what you tell yourself: your thoughts, and who you think you are.',
+    a: { label: 'Old self', ask: 'What have you been telling yourself?', get: g => String(g.a_river || '').trim() || wasText(wasView(g, (g.circles || [])[0] || 1)), edit: g => `data-act="rl-edit" data-k="river_was" data-id="${g.id}"` },
+    b: { label: 'New self', ask: 'What do you tell yourself now?', get: g => g.b_river, edit: g => `data-act="rl-edit" data-k="river" data-id="${g.id}"` } },
+  lake: { name: 'Lake', what: 'How I feel', art: 'img/lake.webp', ico: 'img/nav-lake.png', means: 'Your lake is how you feel: the feeling in the way, and the feeling of already having it.',
+    a: { label: 'Old self', ask: 'What feeling gets in the way?', get: g => g.a_lake, edit: g => `data-act="rl-edit" data-k="aramuk" data-id="${g.id}"` },
+    b: { label: 'New self', ask: 'How does it feel to already have it?', get: g => g.b_lake, edit: g => `data-act="rl-edit" data-k="lake" data-id="${g.id}"` } } };
+let cvTab = 'kumara', cvSide = 'b', cvInfo = false, cvOpenInt = false;
+/* v1.107: one goal’s card. Its number and name on top (tap to open the goal). Under them, its own Kumara · River · Lake; the one
+   chosen shows the whole journey at once: point A, the old self, and point B, the new self, joined by the current between.
+   Each side opens its quick edit; an empty side asks its question. Every card remembers its own choice while you’re here */
+const cvCardTab = {};
+function cvCardBody(g, k) {
+  const T = CV_TABS[k] || CV_TABS.kumara;
+  const row = s2 => { const Sd = T[s2], v = String(Sd.get(g) || '').trim();
+    return `<button type="button" class="cv-pt ${s2}" ${Sd.edit(g)}><i>${s2.toUpperCase()}</i><span><small>${Sd.label}</small><em class="${v ? '' : 'empty'}">${v ? wordWrap(esc(v)) : esc(Sd.ask)}</em></span></button>`; };
+  return `<p class="cv-what"><img src="${T.ico}" alt="" width="16" height="16" class="${k === 'kumara' ? 'round' : ''}">${T.what}</p>${row('a')}<span class="cv-between" aria-hidden="true"></span>${row('b')}`;
+}
+/* v1.109: the circle is a quiet list of your five. Tap one and it opens as a card you can feel: the front is who you’re
+   becoming, in full colour; flip it and the back is who you were, in grey mist. Kumara, River and Lake sit on the card */
+const cvLine = g => { for (const k of ['kumara', 'river', 'lake']) { const v = String(CV_TABS[k].b.get(g) || '').trim(); if (v) return v; } return ''; };
+function cvRow(g, i) {
+  const ln = cvLine(g);
+  return `<li class="cv-li5" data-id="${g.id}"><button type="button" data-act="cf-open" data-id="${g.id}"><i class="cv-row-art" aria-hidden="true" style="background-image:url(stage/app/img/kumara.webp)"></i><span class="cv-n">${i + 1}</span><span class="cv-row-t"><b>${wordWrap(esc(g.title))}</b></span><span class="cv-go" aria-hidden="true">›</span></button></li>`;
+}
+let cfId = null, cfSide = 'b';
+const CF_BACK = { kumara: 'img/lake.webp', river: 'stage/app/img/kumara.webp', lake: 'stage/app/img/kumara.webp' };
+function cfFace(g, k, s) {
+  const T = CV_TABS[k] || CV_TABS.kumara, Sd = T[s], v = String(Sd.get(g) || '').trim();
+  return `<div class="cf-face ${s}"><i class="cf-art" aria-hidden="true" style="background-image:url(${s === 'b' ? T.art : CF_BACK[k]})"></i><i class="cf-mist" aria-hidden="true"></i>
+    <div class="cf-txt"><p class="cf-eb"><i class="cf-ab">${s.toUpperCase()}</i>${Sd.label}</p>
+      <div class="cf-ed" data-f="title"><h2 class="cf-name">${wordWrap(esc(g.title))}</h2><button type="button" class="cf-pen" data-act="cf-edit" aria-label="Change the goal"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg></button></div>
+      <div class="cf-ed" data-f="${CF_F[k][s]}">${v ? `<p class="cf-say">${wordWrap(esc(v))}</p><button type="button" class="cf-pen" data-act="cf-edit" aria-label="Change these words"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg></button>` : `<div><p class="cf-ask">${esc(Sd.ask)}</p><button type="button" class="cf-write" data-act="cf-edit">+ Write it</button></div>`}</div>
+      <button type="button" class="cf-more" data-act="cv-open" data-id="${g.id}">Everything for this goal ›</button></div></div>`;
+}
+/* v1.114: what Kumara, River and Lake are, and how they fit, at the top of the card until you close it */
+let cfInfoOn = true; try { cfInfoOn = localStorage.getItem('mm-cf-info') !== '0'; } catch (e) {}
+const CF_SHORT = { kumara: 'What you want, from where you are to what you’ll&nbsp;have.', river: 'What you tell yourself, from the old story to the&nbsp;new.', lake: 'How you feel, from what’s in the way to already having&nbsp;it.' };
+const CF_REL = 'Three ways to see one goal: what you want, what you tell yourself, and how you feel. Each goes from your old self to your new self.';
+function cfInfoHtml(k) { const T = CV_TABS[k] || CV_TABS.kumara;
+  return `<div class="cf-info"><img src="${T.ico}" alt="" width="64" height="64" class="${k === 'kumara' ? 'round' : ''}"><div><b>${T.name}</b><p>${CF_SHORT[k] || ''}</p></div><button type="button" class="cf-info-x" data-act="cf-info-x" aria-label="Close this note"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`; }
+/* v1.116: each line on the card has a pencil: tap it and the line becomes a field right there, with Save and Cancel; the words move up
+   above where the keyboard will be. Tapping anywhere else still flips the card */
+const CF_F = { kumara: { a: 'a_text', b: 'b_text' }, river: { a: 'a_river', b: 'b_river' }, lake: { a: 'a_lake', b: 'b_lake' } };
+function cfEdit(btn) {
+  const ed = btn.closest('.cf-ed'), face = btn.closest('.cf-face'), card = btn.closest('.cf3d'), g = byId(cfId); if (!ed || !face || !card || !g) return;
+  const f = ed.dataset.f, k = cvCardTab[g.id] || 'kumara', s = face.classList.contains('a') ? 'a' : 'b';
+  const now = f === 'title' ? g.title : String(CV_TABS[k][s].get(g) || '');
+  const ask = f === 'title' ? 'Your goal' : CV_TABS[k][s].ask;
+  card.classList.add('editing'); ed.classList.add('on');
+  ed.innerHTML = `<textarea class="cf-ta" rows="${f === 'title' ? 2 : 3}" placeholder="${esc(ask)}" aria-label="${esc(ask)}">${esc(now)}</textarea><div class="cf-edb"><button type="button" class="cf-cancel" data-act="cf-ed-x">Cancel</button><button type="button" class="cf-save" data-act="cf-ed-ok">Save</button></div>`;
+  const ta = $('.cf-ta', ed), fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 220) + 'px'; }; fit();
+  ta.addEventListener('input', fit);
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); cfEdSave(ed); } else if (e.key === 'Escape') cfEdDone(); });
+  $$('.cf-edb button', ed).forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));   // the keyboard stays up while they tap Save
+  track('cf_edit', { f });
+}
+function cfEdDone() { const box = $('#cflip'), g = byId(cfId); if (!box || !g) return; const card = $('.cf3d', box), k = cvCardTab[g.id] || 'kumara';
+  card.classList.remove('editing'); card.innerHTML = cfFace(g, k, 'b') + cfFace(g, k, 'a');
+  if (!CALM()) $$('.cf-txt', card).forEach(t => t.animate && t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 })); }
+async function cfEdSave(ed) {
+  const g = byId(cfId), ta = $('.cf-ta', ed); if (!g || !ta) return; const f = ed.dataset.f, v = ta.value.replace(/\s+/g, ' ').trim();
+  if (f === 'title' && !v) { ta.animate && ta.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 260 }); return; }
+  ta.blur(); try { await patch('currents', g, { [f]: v }); } catch (e) { return; }
+  cfEdDone(); try { cvRefresh(); } catch (e) {} track('cf_edit_save', { f });
+}
+function cfCardHtml(g) {
+  const gs = goalsOf(cvPos).slice(0, 5), i = gs.findIndex(x => x.id === g.id), k = cvCardTab[g.id] || 'kumara';
+  return `<div class="cf-stage"><div class="cf-top"><button type="button" class="pill cf-flip${cfSide === 'a' ? ' a' : ''}" data-act="cf-flip"><span class="cf-ico">⟲</span><span class="cf-fl">${cfSide === 'b' ? 'Old self' : 'New self'}</span></button>
+    <span class="cf-tr"><button class="cf-i${cfInfoOn ? ' off' : ''}" type="button" data-act="cf-info" aria-label="What are Kumara, River and Lake?">i</button><button class="cf-x" type="button" data-act="cf-close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span></div>
+    <div class="cf-infow">${cfInfoOn ? cfInfoHtml(k) : ''}</div>
+    <div class="cf3d${cfSide === 'a' ? ' flipped' : ''}" data-act="cf-flip">${cfFace(g, k, 'b')}${cfFace(g, k, 'a')}</div>
+    <div class="cf-tabs" role="tablist" style="--i:${Object.keys(CV_TABS).indexOf(k)}"><i class="cv-thumb" aria-hidden="true"></i>${Object.entries(CV_TABS).map(([x, T]) => `<button type="button" role="tab" class="cv-ctb${x === k ? ' on' : ''}" data-act="cf-tab" data-k="${x}" aria-selected="${x === k}"><img src="${T.ico}" alt="" width="22" height="22" class="${x === 'kumara' ? 'round' : ''}"><span>${T.name}</span></button>`).join('')}</div></div>`;
+}
+function cfOpen(id, push = true) {
+  const g = byId(id); if (!g || !cvPos) return;
+  let box = $('#cflip');
+  if (!box) { box = document.createElement('div'); box.id = 'cflip'; box.className = 'cflip'; document.body.appendChild(box); cfSwipe(box); }
+  const cv = $('#cview'); ['--c', '--hdr-h', '--nav-h'].forEach(p => box.style.setProperty(p, cv.style.getPropertyValue(p)));
+  const was = cfId; cfId = id; if (!was) cfSide = 'b';
+  box.innerHTML = `<div class="cf-body">${cfCardHtml(g)}</div>`;
+  if (!box.classList.contains('in')) { cfGrow(box, id, true); requestAnimationFrame(() => box.classList.add('in')); if (push) try { history.pushState({ tab: S.tab, cv: cvPos, cf: id }, ''); } catch (e) {} }
+  track('cf_open', {});
+}
+/* v1.111: the card grows out of the goal you tapped, and goes back into it when you leave */
+function cfGrow(box, id, opening) {
+  const row = $(`#cview .cv-li5[data-id="${id}"] button`), st = $('.cf-stage', box); if (!row || !st || CALM() || !st.animate) return;
+  const a = row.getBoundingClientRect(), b = st.getBoundingClientRect(); if (!b.width || !b.height) return;
+  /* v1.112: no stretching: the card is full size all along, and a window opens out from the goal’s row to reveal it */
+  const ins = `inset(${Math.max(0, a.top - b.top)}px ${Math.max(0, b.right - a.right)}px ${Math.max(0, b.bottom - a.bottom)}px ${Math.max(0, a.left - b.left)}px round 20px)`;
+  const from = { clipPath: ins, opacity: .6 }, to = { clipPath: 'inset(0px 0px 0px 0px round 30px)', opacity: 1 };
+  st.animate(opening ? [from, to] : [to, from], { duration: opening ? 600 : 380, easing: opening ? 'cubic-bezier(.2,.85,.2,1)' : 'cubic-bezier(.4,0,.6,1)', fill: opening ? 'none' : 'forwards' });
+  $$('.cf-art', st).forEach(x => x.animate(opening ? [{ transform: 'scale(1.12)' }, { transform: 'none' }] : [{ transform: 'none' }, { transform: 'scale(1.06)' }], { duration: opening ? 900 : 380, easing: 'cubic-bezier(.2,.8,.2,1)' }));
+  $$('.cf-txt, .cf-tabs, .cf-top', box).forEach((x, i) => x.animate(opening ? [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 1 }, { opacity: 0 }],
+    opening ? { duration: 420, delay: 300 + i * 40, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' } : { duration: 140, fill: 'forwards' }));
+}
+function cfClose(fromPop) { const box = $('#cflip'); if (!box || !box.classList.contains('in')) return false; cfGrow(box, cfId, false); box.classList.remove('in'); cfId = null; cfSide = 'b';
+  if (!fromPop) try { history.back(); } catch (e) {} return true; }
+function cfRefresh() { const b = $('#cflip .cf-body'), g = cfId && byId(cfId); if (b && g) b.innerHTML = cfCardHtml(g); }
+function cfGo(d) {
+  const gs = goalsOf(cvPos).slice(0, 5), i = gs.findIndex(x => x.id === cfId), n = gs[i + d]; const b = $('#cflip .cf-body');
+  if (!n || !b) { b && b.animate && !CALM() && b.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-d * 14}px)` }, { transform: 'translateX(0)' }], { duration: 260 }); return; }
+  cfSide = 'b'; cfId = n.id; try { history.replaceState({ tab: S.tab, cv: cvPos, cf: n.id }, ''); } catch (e) {}
+  if (CALM()) { b.innerHTML = cfCardHtml(n); return; }
+  b.classList.add(d > 0 ? 'cf-outl' : 'cf-outr');
+  setTimeout(() => { b.innerHTML = cfCardHtml(n); b.classList.remove('cf-outl', 'cf-outr'); b.classList.add(d > 0 ? 'cf-inr' : 'cf-inl'); requestAnimationFrame(() => requestAnimationFrame(() => b.classList.remove('cf-inr', 'cf-inl'))); }, 200);
+}
+function cfSwipe(box) {
+  let x0 = null, y0 = 0;
+  box.addEventListener('touchstart', e => { if (e.touches.length !== 1 || !e.target.closest('.cf-stage')) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  box.addEventListener('touchend', e => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) { cfSwiped = Date.now(); cfGo(dx < 0 ? 1 : -1); } }, { passive: true });
+}
+let cfSwiped = 0;
+function cvCard(g, i) {
+  const k = cvCardTab[g.id] || 'kumara';
+  return `<li class="cv-card" data-id="${g.id}" data-k="${k}"><i class="cv-card-art" aria-hidden="true">${Object.entries(CV_TABS).map(([x, T]) => `<b class="${x}${x === k ? ' on' : ''}" style="background-image:url(${T.art})"></b>`).join('')}</i>
+    <button type="button" class="cv-card-h" data-act="cv-open" data-id="${g.id}"><span class="cv-n">${i + 1}</span><b class="cv-gname">${wordWrap(esc(g.title))}</b><span class="cv-go" aria-hidden="true">›</span></button>
+    <div class="cv-ct" role="tablist" aria-label="See this goal through" style="--i:${Object.keys(CV_TABS).indexOf(k)}"><i class="cv-thumb" aria-hidden="true"></i>${Object.entries(CV_TABS).map(([x, T]) => `<button type="button" role="tab" class="cv-ctb${x === k ? ' on' : ''}" data-act="cv-ctab" data-k="${x}" data-id="${g.id}" aria-selected="${x === k}"><img src="${T.ico}" alt="" width="22" height="22" class="${x === 'kumara' ? 'round' : ''}"><span>${T.name}</span></button>`).join('')}</div>
+    <div class="cv-cb">${cvCardBody(g, k)}</div></li>`;
+}
+try { cvTab = localStorage.getItem('mm-cv-tab') || 'kumara'; cvSide = localStorage.getItem('mm-cv-side') || 'b'; } catch (e) {}
 /* the circle’s own full-screen view */
 let cvPos = 0;
+/* v1.117: each word of the intention glows; tap it and a little card drops down with the goal or goals it carries, each one
+   opening its card. A word with no goal yet says how to give it one */
+const goalsForQ = (pos, w) => goalsOf(pos).filter(g => (g.qualities || []).some(x => qNorm(x).toLowerCase() === w.toLowerCase()));
+function cvIntWords(pos) {
+  const q = qualsOf(pos), b = w => { const n = goalsForQ(pos, w).length;
+    return `<span class="cv-qlink${n ? '' : ' none'}" role="button" tabindex="0" data-act="cv-qw" data-q="${esc(w)}" data-pos="${pos}">${esc(lowerQ(w))}</span>`; };
+  const parts = q.map(b), list = parts.length < 2 ? parts[0] : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1];
+  return `<span class="q-pre">${esc(INTENT_PRE[pos - 1])}</span><span class="q-ws">${list}.</span>`;
+}
+const Q_NOUN = { happy: 'happiness', content: 'contentment', fulfilled: 'fulfillment', 'at peace': 'peace', 'emotionally regulated': 'emotional regulation',
+  loving: 'love', rewarding: 'reward', fun: 'fun', inspirational: 'inspiration', enriching: 'enrichment', capable: 'capability', confident: 'confidence',
+  'self-assured': 'self-assurance', trustworthy: 'trust', peaceful: 'peace', alive: 'aliveness', calm: 'calm', free: 'freedom', strong: 'strength', abundant: 'abundance' };
+const qNoun = w => Q_NOUN[w.toLowerCase()] || lowerQ(w);
+/* v1.118: pick which of a circle’s goals carry a word (a first look at giving goals their words) */
+function qTagSheet(pos, w) {
+  const gs = goalsOf(pos).slice(0, 5); if (!gs.length) return toast('Add a goal to Circle ' + pos + ' first.');
+  const has = g => (g.qualities || []).some(x => qNorm(x).toLowerCase() === w.toLowerCase());
+  openSheet(`<p class="eyebrow">Circle ${pos} · ${esc(cname(pos))}</p><h2>Which goals support ${esc(qNoun(w))}?</h2>
+    <p class="lede">Tap each goal that moves you toward feeling ${esc(lowerQ(w))}.</p>
+    <div class="chips qtag" data-group="qt" style="--c:${COL[pos]}">${gs.map(g => `<button type="button" class="chip${has(g) ? ' on' : ''}" data-act="chip" data-id="${g.id}">${esc(g.title)}</button>`).join('')}</div>${btns()}`,
+    async () => { for (const b of $$('[data-group="qt"] .chip', card)) { const g = byId(b.dataset.id); if (!g) continue;
+        const keep = (g.qualities || []).filter(x => qNorm(x).toLowerCase() !== w.toLowerCase()), want = b.classList.contains('on');
+        if (want !== has(g)) await patch('currents', g, { qualities: want ? [...keep, w] : keep }); }
+      track('q_tag', { n: $$('[data-group="qt"] .chip.on', card).length }); setTimeout(() => { try { cvRefresh(); } catch (e) {} try { render(); } catch (e) {} }, 60); });
+}
+/* v1.119: the word’s menu is the same little menu as the goal picker (#1 ⌄): it opens right off the word, on the top layer, and lists
+   the circle’s goals that support it (#n and the name); tap one to go into it. With none, it says so and offers to choose some */
+/* v1.120: with nothing linked, the menu becomes a little ad: the word, the goals it could gather, and how it works (draft words) */
+function qmAd(pos, w, n) {
+  const noun = esc(qNoun(w)), word = esc(lowerQ(w));
+  const art = `<svg class="qa-art" viewBox="0 0 268 86" aria-hidden="true"><defs><linearGradient id="qaL" x1="0" x2="1"><stop offset="0" stop-color="#ED248E"/><stop offset="1" stop-color="#F4EC4B"/></linearGradient></defs>
+    <path d="M70 43 C110 43 120 18 158 18 M70 43 C110 43 120 43 158 43 M70 43 C110 43 120 68 158 68" fill="none" stroke="url(#qaL)" stroke-width="1.6" stroke-dasharray="3 4" class="qa-lines"/>
+    <rect x="6" y="28" width="66" height="30" rx="15" fill="rgba(237,36,142,.22)" stroke="#ED248E"/><text x="39" y="47.5" text-anchor="middle">${word.length > 11 ? word.slice(0, 10) + '…' : word}</text>
+    ${[18, 43, 68].map((y, i) => `<rect x="160" y="${y - 10}" width="${[100, 84, 92][i]}" height="20" rx="4" fill="rgba(255,255,255,.07)" stroke="rgba(255,255,255,.22)" class="qa-g"/><circle cx="171" cy="${y}" r="5" fill="${i ? 'rgba(255,255,255,.25)' : '#ED248E'}"/>`).join('')}</svg>`;
+  return `<div class="qm-ad">${art}<h3>Give ${noun} a path</h3>
+    <p>Your words are how you want to feel. Your goals are how you get there. Link a goal to <b>${word}</b>, and every step on it becomes a step toward ${noun}.</p>
+    ${n ? `<button class="qa-go" type="button" data-act="q-tag" data-q="${esc(w)}" data-pos="${pos}">Choose goals for ${noun}</button>` : `<p class="qa-n">Add a goal to Circle ${pos} first, then link it here.</p>`}</div>`;
+}
+function cvQClose(fromBack) {
+  const m = $('body > .gp-menu.qm'); if (!m) return; m.classList.remove('qm'); m.classList.add('qm-out');
+  $$('.qm-dim').forEach(d => { d.classList.remove('in'); setTimeout(() => d.parentNode && d.parentNode.removeChild(d), 260); });
+  const gone = () => m.parentNode && m.parentNode.removeChild(m);
+  if (CALM() || !m.animate) gone(); else m.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-6px)' }], { duration: 170, easing: 'ease-in' }).onfinish = gone;
+  $$('.cv-qlink.on').forEach(x => x.classList.remove('on'));
+  if (!fromBack && m._back) m._back();
+}
+function cvQPop(el) {
+  const w = el.dataset.q, pos = +el.dataset.pos, open = $('body > .gp-menu.qm');
+  if (open) { const same = open.dataset.q === w; cvQClose(); if (same) return; }
+  const gs = goalsForQ(pos, w), all = goalsOf(pos).slice(0, 5);
+  const m = document.createElement('div'); m.className = 'gp-menu qm'; m.dataset.q = w; m.setAttribute('role', 'listbox');
+  m.setAttribute('aria-label', `Circle ${pos} goals that support ${qNoun(w)}`);
+  m.classList.toggle('ad', !gs.length);
+  m.innerHTML = (gs.length ? `<p class="qm-h">Supports ${esc(qNoun(w))}</p>` : '') + (gs.length
+    ? gs.map(g => `<button class="gp-o" type="button" role="option" data-act="q-go" data-id="${g.id}" data-pos="${pos}"><b>#${all.indexOf(g) + 1}</b><span>${esc(g.title)}</span></button>`).join('')
+      + `<button class="qm-more" type="button" data-act="q-tag" data-q="${esc(w)}" data-pos="${pos}">Change which goals</button>`
+    : qmAd(pos, w, all.length));
+  const rs = el.getClientRects(), wr = rs[rs.length - 1] || el.getBoundingClientRect(), nav = $('#nav');
+  const floor = nav && !nav.hidden ? nav.getBoundingClientRect().top - 8 : innerHeight - 8;
+  const wdt = Math.min(300, innerWidth - 16), left = Math.max(8, Math.min(innerWidth - wdt - 8, Math.round(wr.left - 6))), top = Math.round(wr.bottom + 6);
+  m.style.top = top + 'px'; m.style.left = left + 'px'; m.style.width = wdt + 'px'; m.style.maxHeight = Math.max(120, floor - top) + 'px';
+  document.body.appendChild(m); el.classList.add('on');
+  const dim = document.createElement('div'); dim.className = 'qm-dim'; document.body.insertBefore(dim, m);
+  requestAnimationFrame(() => dim.classList.add('in'));
+  if (!CALM()) {
+    m.style.transformOrigin = `${Math.round(wr.left + wr.width / 2 - left)}px 0`;
+    /* v1.121: no squash and stretch: it keeps its true shape and simply fades in, settling a few pixels into place */
+    m.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.7,.3,1)' });
+    [...m.children].forEach((r, i) => r.animate([{ opacity: 0 }, { opacity: 1 }],
+      { duration: 240, delay: 40 + i * 40, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' }));
+  }
+  m._back = window.mmOv ? window.mmOv(() => cvQClose(true)) : null;
+  track('cv_qword', { n: gs.length });
+}
+document.addEventListener('click', e => { if ($('body > .gp-menu.qm') && !e.target.closest('.gp-menu.qm, .cv-qlink')) cvQClose(); }, true);
+window.addEventListener('scroll', () => { if ($('body > .gp-menu.qm')) cvQClose(); }, { passive: true });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('body > .gp-menu.qm')) { e.preventDefault(); cvQClose(); } });
 function cvHtml(pos) {
   const t = intentText(pos), q = qualsOf(pos), col = COL[pos];
-  let h = `<header class="cv-top"><button class="cv-back" type="button" data-act="cv-close">‹ Back</button><span class="cv-k"><i style="background:${col}"></i>Circle ${pos} · ${esc(cname(pos))}</span></header>
-  <section class="cv-hero"><p class="cv-eb">My intention</p>`;
+  const bar = `<div class="cv-bar"><button class="pill back" type="button" data-act="cv-close">‹ Back</button><span class="pill cv-k"><i style="background:${col}"></i>Circle ${pos} · ${esc(cname(pos))}</span></div>`;
+  let h = '';
   if (pos <= 3) {
-    h += `<h1 class="cv-st">${esc(INTENT_PRE[pos - 1])}…</h1><div class="cv-q">${q.map(x => `<span class="cv-qw">${esc(x)}</span>`).join('')}<button class="cv-qadd" type="button" data-act="q-edit" data-pos="${pos}">${q.length ? 'Change' : '+ Choose your words'}</button></div>`;
-  } else {
-    h += `<h1 class="cv-st">${esc(INTENT_PRE[pos - 1])}…</h1><button class="cv-one${stmtOf(pos) ? '' : ' empty'}" type="button" data-act="st-edit" data-pos="${pos}">${stmtOf(pos) ? esc(stmtOf(pos)) : 'Write it in a sentence'}${ICON.pen}</button>`;
-  }
-  h += `<p class="cv-note">${INTENT_NOTE[pos - 1]}</p>`;
-  if (pos === 3) h += `<button class="cv-mlam" type="button" data-act="mlam">Shape how the world sees you ›</button>`;
-  h += `</section>`;
-  if (pos <= 3) {
-    const gs = goalsOf(pos).slice(0, 5);
-    h += `<section class="cv-sec"><h2>My top five</h2><p class="cv-sub">What you want to have, each one moving you toward ${q.length ? 'being ' + esc(andList(q.map(lowerQ))) : 'your intention'}.</p><ol class="cv-gs">`;
-    h += gs.map((g, i) => { const gq = (g.qualities || []).filter(x => q.includes(x));
-      return `<li class="cv-g"><button type="button" data-act="hdb" data-id="${g.id}"><span class="cv-n">${i + 1}</span><span class="cv-gb">
-        ${gq.length ? `<span class="cv-tags">${gq.map(x => `<i>${esc(x)}</i>`).join('')}</span>` : ''}
-        <span class="cv-row h"><small>Have</small><b>${esc(g.title)}</b></span>
-        <span class="cv-row${(g.practice || '').trim() ? '' : ' empty'}"><small>Do</small><span>${esc((g.practice || '').trim() || 'What you’ll do to get there')}</span></span>
-        <span class="cv-row${(g.b_text || '').trim() ? '' : ' empty'}"><small>Be</small><span>${esc((g.b_text || '').trim() || 'Who it makes you')}</span></span></span></button></li>`; }).join('');
-    for (let i = gs.length; i < 5; i++) h += `<li class="cv-g slot"><button type="button" data-act="new-current" data-circle="${pos}"><span class="cv-n">${i + 1}</span><span class="cv-gb"><span class="cv-add">+ Add a goal</span></span></button></li>`;
-    h += `</ol></section>`;
+    /* v1.102: the intention leads on one card (tap it to see and change your words), then the five, seen through Kumara, River or
+       Lake. The painting behind is the tab you’re on: misty for point A, in full colour for point B */
+    const gs = goalsOf(pos).slice(0, 5), tab = CV_TABS[cvTab] ? cvTab : 'kumara', T = CV_TABS[tab], side = cvSide === 'a' ? 'a' : 'b', Sd = T[side];
+    h += `<div class="cv-art b" aria-hidden="true"><i style="background-image:url(img/lake.webp)"></i></div>${bar}
+      <div class="cv-introw${cvOpenInt ? ' open' : ''}"><div class="cv-int"><button class="cv-int-t" type="button" data-act="cv-int" aria-expanded="${!!cvOpenInt}"><small>My intention</small><span class="cv-intt">${q.length ? cvIntWords(pos) : t ? wordWrap(esc(t)) : esc(INTENT_PRE[pos - 1]) + '…'}</span><i class="cv-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></i></button>
+        <div class="cv-int-more"><div><div class="cv-q">${q.map(x => `<span class="cv-qw">${esc(x)}</span>`).join('')}<button class="cv-qadd" type="button" data-act="q-edit" data-pos="${pos}">${q.length ? 'Change' : '+ Choose your words'}</button></div><p class="cv-note">${INTENT_NOTE[pos - 1]}</p></div></div></div>
+        <button class="in-mys" type="button" data-act="talk-circle" data-pos="${pos}" aria-label="Talk your ${esc(cname(pos))} intention through with Mystica"><img src="stage/app/img/mystica-icon-88.webp" alt="" width="34" height="34"></button></div>
+      <ol class="cv-gs v5">`;
+    h += gs.map((g, i) => cvRow(g, i)).join('');
+    for (let i = gs.length; i < 5; i++) h += `<li class="cv-g v3 slot"><button type="button" data-act="new-current" data-circle="${pos}"><span class="cv-n">${i + 1}</span><span class="cv-gb"><span class="cv-add">+ Add a goal</span></span></button></li>`;
+    h += `</ol>`;
+    if (pos === 3) h += `<button class="cv-mlam" type="button" data-act="mlam">Shape how the world sees you ›</button>`;
   } else if (pos === 4) {
+    h += `<div class="cv-art b" aria-hidden="true"><i style="background-image:url(img/lake.webp)"></i></div>${bar}<section class="cv-hero"><p class="cv-eb">My intention</p><h1 class="cv-st">${esc(INTENT_PRE[pos - 1])}…</h1><button class="cv-one${stmtOf(pos) ? '' : ' empty'}" type="button" data-act="st-edit" data-pos="${pos}">${stmtOf(pos) ? esc(stmtOf(pos)) : 'Write it in a sentence'}${ICON.pen}</button><p class="cv-note">${INTENT_NOTE[pos - 1]}</p></section>`;
     const feed = [1, 2, 3].map(p => ({ p, g: goalsOf(p).slice(0, 5) })).filter(x => x.g.length);
     h += `<section class="cv-sec glow"><h2>What’s adding up to it</h2><p class="cv-sub">Everything you’re doing in your other circles leaves something behind.</p>
       ${feed.map(x => `<div class="cv-feed"><small style="--c:${COL[x.p]}"><i></i>${esc(cname(x.p))}</small>${x.g.map(g => `<span>${esc(g.title)}</span>`).join('')}</div>`).join('') || '<p class="cv-sub">Your goals in circles 1 to 3 will show up here.</p>'}</section>`;
   } else {
+    h += `<div class="cv-art b" aria-hidden="true"><i style="background-image:url(stage/app/img/kumara.webp)"></i></div>${bar}<section class="cv-hero"><p class="cv-eb">My intention</p><h1 class="cv-st">${esc(INTENT_PRE[pos - 1])}…</h1><button class="cv-one${stmtOf(pos) ? '' : ' empty'}" type="button" data-act="st-edit" data-pos="${pos}">${stmtOf(pos) ? esc(stmtOf(pos)) : 'Write it in a sentence'}${ICON.pen}</button></section>`;
     h += `<section class="cv-sec"><h2>Flowing from it</h2><p class="cv-sub">Every circle is an expression of your Kumara.</p>
       ${[1, 2, 3, 4].map(p => { const tt = intentText(p); return `<button class="cv-feed link" type="button" data-act="cview" data-pos="${p}"><small style="--c:${COL[p]}"><i></i>${esc(cname(p))}</small><span>${tt ? esc(tt) : 'Not set yet'}</span></button>`; }).join('')}</section>`;
   }
   return h + `<p class="ver">${VERSION}</p>`;
 }
-function cvOpen(pos) {
+function cvOpen(pos, push = true) {
   cvPos = pos; let box = $('#cview');
   if (!box) { box = document.createElement('div'); box.id = 'cview'; box.className = 'cview'; document.body.appendChild(box); }
-  box.style.setProperty('--c', COL[pos]); box.innerHTML = cvHtml(pos); box.scrollTop = 0;
-  if (!box.classList.contains('in')) { document.documentElement.classList.add('locked'); requestAnimationFrame(() => box.classList.add('in')); try { history.pushState({ tab: S.tab, cv: pos }, ''); } catch (e) {} }
+  box.style.setProperty('--c', COL[pos]);
+  box.style.setProperty('--hdr-h', ((hdr && !hdr.hidden && hdr.offsetHeight) || 64) + 'px');
+  box.style.setProperty('--nav-h', ((nav && !nav.hidden && nav.offsetHeight) || 84) + 'px');
+  box.innerHTML = cvHtml(pos); box.scrollTop = 0;
+  if (!box.classList.contains('in')) { document.documentElement.classList.add('locked', 'cv-on'); requestAnimationFrame(() => box.classList.add('in')); if (push) try { history.pushState({ tab: S.tab, cv: pos }, ''); } catch (e) {} }
   track('circle_view', { circle: pos });
 }
-function cvRefresh() { const box = $('#cview'); if (box && box.classList.contains('in')) box.innerHTML = cvHtml(cvPos); if ($('#lakecap') && S.circle) $('#lakecap').innerHTML = `<div class="cap-l">${capHtml()}</div>`; }
-function cvClose(fromPop) { const box = $('#cview'); if (!box || !box.classList.contains('in')) return false; box.classList.remove('in'); document.documentElement.classList.remove('locked'); cvPos = 0;
+function cvRefresh() { const box = $('#cview'); if (box && box.classList.contains('in')) box.innerHTML = cvHtml(cvPos); cfRefresh(); if ($('#lakecap') && S.circle) $('#lakecap').innerHTML = `<div class="cap-l">${capHtml()}</div>`; }
+function cvClose(fromPop) { const box = $('#cview'); if (!box || !box.classList.contains('in')) return false; cfClose(true); box.classList.remove('in'); document.documentElement.classList.remove('locked', 'cv-on'); cvPos = 0;
   if (!fromPop) try { history.back(); } catch (e) {} return true; }
-addEventListener('popstate', () => { cvClose(true); });
+addEventListener('popstate', () => { const st = history.state || {}; if (st.cv && !st.detail) { if (!$('#cview.in')) setTimeout(() => { cvOpen(st.cv, false); if (st.cf) cfOpen(st.cf, false); }, 0); else if (st.cf) { if (!$('#cflip.in')) setTimeout(() => cfOpen(st.cf, false), 0); } else cfClose(true); } else cvClose(true); });
+/* v1.104: switching tab or side changes only what changes, so the top stays still: the painting crossfades, the thumb slides,
+   the badge and the side labels fade across, and the five fade out and rise back in */
+function cvSwap(kind) {
+  const box = $('#cview'); if (!box || !cvPos) return;
+  const tmp = document.createElement('div'); tmp.innerHTML = cvHtml(cvPos);
+  const calm = CALM();
+  const art = $('.cv-art', box), na = $('.cv-art', tmp);
+  if (art && na) {
+    art.classList.toggle('a', cvSide === 'a'); art.classList.toggle('b', cvSide !== 'a');
+    if (kind === 'tab') { const ni = $('i', na); if (calm) art.replaceChildren(ni); else { ni.classList.add('cv-new'); art.appendChild(ni);
+      requestAnimationFrame(() => requestAnimationFrame(() => ni.classList.remove('cv-new')));
+      setTimeout(() => [...art.querySelectorAll('i')].slice(0, -1).forEach(x => x.remove()), 750); } }
+  }
+  const tabs = $('.cv-tabs', box); if (tabs) { tabs.style.setProperty('--i', Object.keys(CV_TABS).indexOf(cvTab));
+    $$('.cv-tab', tabs).forEach(b => { const on = b.dataset.k === cvTab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); }
+  const fadeSwap = (sel, after) => { const o = $(sel, box), n = $(sel, tmp); if (!o || !n) return;
+    if (calm) { o.innerHTML = n.innerHTML; after && after(o, n); return; }
+    o.classList.add('cv-out'); setTimeout(() => { o.innerHTML = n.innerHTML; after && after(o, n); o.classList.remove('cv-out'); }, 160); };
+  if (kind === 'tab') fadeSwap('.cv-badge');
+  { const ab = $('.cv-ab', box); if (ab) { ab.classList.toggle('a', cvSide === 'a'); ab.classList.toggle('b', cvSide !== 'a'); } }
+  $$('.cv-abb', box).forEach((b, i) => { const n = $$('.cv-abb', tmp)[i]; if (!n) return; const on = n.classList.contains('on');
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (b.innerHTML !== n.innerHTML) { if (calm) b.innerHTML = n.innerHTML; else { b.classList.add('cv-out'); setTimeout(() => { b.innerHTML = n.innerHTML; b.classList.remove('cv-out'); }, 160); } } });
+  const ol = $('.cv-gs', box), nl = $('.cv-gs', tmp);
+  if (ol && nl) { const oi = $$('li', ol), ni = $$('li', nl);
+    if (oi.length !== ni.length) ol.replaceWith(nl);
+    else oi.forEach((li, k) => { const n = ni[k]; li.className = n.className; const ov = $('.cv-gv', li), nv = $('.cv-gv', n); if (!ov || !nv) return;
+      if (calm) { ov.replaceWith(nv); return; }
+      ov.classList.add('cv-out'); setTimeout(() => { nv.classList.add('cv-in'); ov.replaceWith(nv); requestAnimationFrame(() => requestAnimationFrame(() => nv.classList.remove('cv-in'))); }, 170); }); }
+}
 function qualSheet(pos) {
   const c = circle(pos), on = qualsOf(pos), all = [...new Set([...INTENT_WORDS[pos - 1], ...on])];
   openSheet(`<p class="eyebrow">Circle ${pos} · ${esc(cname(pos))}</p><h2>${esc(INTENT_PRE[pos - 1])}…</h2><p class="lede">Choose up to five words, or add your own.</p>
@@ -588,7 +824,7 @@ function stmtSheet(pos) {
   async () => { const t = one(val('st')); await patch('circles', c, { deep: { ...(c.deep || {}), statement: t }, updated_at: nowIso() }); setTimeout(cvRefresh, 60); });
 }
 function hdbSheet(g) {
-  const pos = (g.circles || [])[0] || 1, q = qualsOf(pos), on = g.qualities || [];
+  const pos = (g.circles || [])[0] || 1, q = qualsOf(pos), on = (g.qualities || []).map(qNorm);
   openSheet(`<p class="eyebrow">Circle ${pos} · ${esc(cname(pos))}</p><h2>${esc(g.title)}</h2>
     ${q.length ? `<p class="lede">Which of your words does it move you toward?</p><div class="chips" data-group="gq" style="--c:${COL[pos]}">${q.map(f => `<button type="button" class="chip${on.includes(f) ? ' on' : ''}" data-act="chip" data-v="${esc(f)}">${esc(f)}</button>`).join('')}</div>` : ''}
     ${field({ name: 'have', label: 'Have: what you’ll have', value: g.title, ph: 'I’ve…' })}
@@ -607,11 +843,12 @@ function mlamSheet() {
 }
 
 function belowHtml() {
+  /* v1.97: swiping up on Home brings your top five priorities, whichever circle is showing (the circles live in their own view) */
   const sel = S.circle;
-  if (!sel) {
+  if (S.tab === 'lake' || !sel) {
     const top = ranked().slice(0, 5), topIds = new Set(top.map(c => c.id));
     const rest = active().filter(c => !topIds.has(c.id)).sort((a, b) => (a.priority ?? 999) - (b.priority ?? 999));
-    return `<section class="sec"><h2 class="sec-h">In the current</h2><p class="sec-sub">Your top 5, from where you are to where you’re going.</p>
+    return `<section class="sec"><h2 class="sec-h">Your top 5</h2><p class="sec-sub">Your priorities, from where you are to where you’re going.</p>
       ${top.length ? `<div class="flow">${top.map(c => `<div class="prio" style="--c:${firstCol(c)}"><span class="rank">${c.priority}</span>
         <button class="glass pcard" data-act="open" data-id="${c.id}"><h3>${esc(c.title)}</h3>${abBlock(c)}${metaOf(c)}</button></div>`).join('')}</div>`
         : `<button class="dash" data-act="new-current">+ Start your first current</button>`}
@@ -686,7 +923,7 @@ async function attLoad(data) {
 }
 async function apprLoad(data) {
   if (store.kind !== 'cloud') return data.approvals || [];
-  try { const { data: rows, error } = await client.from('approvals').select('*').order('created_at'); return error ? [] : rows || []; }
+  try { const { data: rows, error } = await client.from('approvals').select('*').order('created_at', { ascending: false }); return error ? [] : rows || []; }
   catch (e) { return []; }
 }
 const apprIcon = k => k === 'doc'
@@ -1210,7 +1447,7 @@ const CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" strok
 const hlLen = t => { const n = String(t || '').length; return n > 150 ? ' longer' : n > 90 ? ' long' : ''; };
 function oneCap() {
   const h = hlOf(), c = circle(1) || {};
-  const top = `<small class="cap-k" style="--c:${COL[1]}"><i></i>${esc(cname(1))}</small>`;
+  const top = `<small class="cap-k" style="--c:${COL[1]}"><i></i>Circle 1 · ${esc(cname(1))}</small>`;
   /* v1.93.7: no switch above the card; who they were (the headline of who they were, the five lines, old_self) shows in the
      #1 goal’s River tab, on its Who I was side, until the goal has its own (wasView) */
   const tg = topGoal(1); if (tg) return top + goalCapHtml(1, shownGoal(1));   // their #1 goal, in place of the headline (v1.92.0)
@@ -2361,6 +2598,8 @@ function meFace() {
   const a = S.avatar;
   if (a && a.photo) return `<img src="${esc(a.photo)}" alt="">`;
   if (a && S.avSvg) return S.avSvg;
+  /* v1.100: until the avatar arrives, the face from last time, so the top bar doesn’t swap an initial for a face */
+  try { const c = JSON.parse(localStorage.getItem('mm-me-face') || 'null'); if (c && S.user && c.u === S.user.id && !S.avReady) return c.h; } catch (e) {}
   return `<span class="me-init">${esc(((S.user && S.user.email) || 'M')[0].toUpperCase())}</span>`;
 }
 async function loadAvatar() {
@@ -2371,7 +2610,19 @@ async function loadAvatar() {
 async function paintMe() {
   S.avSvg = null;
   if (S.avatar && !S.avatar.photo) { try { const m = await loadAv(); S.avSvg = m.avatarSvg(S.avatar); } catch (e) { console.error(e); } }
-  $$('.me, .menu-me .face').forEach(el => (el.innerHTML = meFace()));
+  S.avReady = true; const h = meFace();
+  try { if (S.user) localStorage.setItem('mm-me-face', JSON.stringify({ u: S.user.id, h })); } catch (e) {}
+  $$('.me, .menu-me .face').forEach(el => { if (el.innerHTML !== h) el.innerHTML = h; });
+  hdrShow();
+}
+/* v1.100: the top bar appears once, whole: after its fonts, Mystica’s face and your avatar are ready (1.2 s at most) */
+function hdrShow() { if (hdr.classList.contains('hdr-wait') && hdr._ready) hdr.classList.remove('hdr-wait'); }
+function hdrPrime() {
+  if (hdr._primed) return; hdr._primed = true; hdr.classList.add('hdr-wait');
+  const imgs = [...hdr.querySelectorAll('img')].map(i => i.decode ? i.decode().catch(() => {}) : Promise.resolve());
+  const fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+  const face = new Promise(r => { if (S.avReady || !S.user) return r(); const t = setInterval(() => { if (S.avReady) { clearInterval(t); r(); } }, 60); setTimeout(() => { clearInterval(t); r(); }, 1200); });
+  Promise.race([Promise.all([...imgs, fonts, face]), new Promise(r => setTimeout(r, 1200))]).then(() => { hdr._ready = true; hdrShow(); });
 }
 /* the Meadow’s own sheet, opened over the app in a clear frame, so it’s the very same code */
 /* while the menu is open, the avatar maker loads out of sight, so Edit opens it straight away */
@@ -2471,7 +2722,7 @@ document.addEventListener('click', async e => {
       el.classList.toggle('on'); return;
     }
     case 'growth': $$('.gopt', card).forEach(x => x.classList.toggle('on', x === el)); return;
-    case 'tab': { const ti = k => TABS.findIndex(t => t[0] === k), from = ti(S.tab), to = ti(el.dataset.tab); if (!S.detail && to !== from) navDir = to > from ? 'right' : 'left'; } S.tab = el.dataset.tab; S.detail = null; if (S.tab === 'lake') { S.circle = null; S.goalIdx = 0; } history.replaceState({ tab: S.tab }, ''); return render();
+    case 'tab': { cvClose(true); } { const ti = k => TABS.findIndex(t => t[0] === k), from = ti(S.tab), to = ti(el.dataset.tab); if (!S.detail && to !== from) navDir = to > from ? 'right' : 'left'; } S.tab = el.dataset.tab; S.detail = null; if (S.tab === 'lake') { S.circle = null; S.goalIdx = 0; } history.replaceState({ tab: S.tab }, ''); return render();
     case 'circle': return selectCircle(+el.dataset.pos);
     case 'talk-circle': if (+el.dataset.pos === 1 && !named(1)) return fiveFlow({ talk: true }); return openTalk();
     case 'go-circle': S.tab = 'lake'; S.circle = +el.dataset.pos; S.detail = null; history.pushState({ tab: 'lake' }, ''); return render();
@@ -2500,6 +2751,51 @@ document.addEventListener('click', async e => {
     case 'feelings': return feelingsSheet(S.circle);
     case 'cview': closeSheet(true); return cvOpen(+el.dataset.pos || S.circle || 1);
     case 'cv-close': return cvClose();
+    case 'cv-tab': { if (el.dataset.k === cvTab) return; cvTab = el.dataset.k; try { localStorage.setItem('mm-cv-tab', cvTab); } catch (e) {} cvSwap('tab'); track('cv_tab', { tab: cvTab }); return; }
+    case 'cv-side': { if (el.dataset.k === cvSide) return; cvSide = el.dataset.k; try { localStorage.setItem('mm-cv-side', cvSide); } catch (e) {} cvSwap('side'); track('cv_side', { side: cvSide }); return; }
+    case 'cv-ctab': { const card = el.closest('.cv-card'), g = byId(el.dataset.id), k = el.dataset.k; if (!card || !g || card.dataset.k === k) return;
+      cvCardTab[g.id] = k; card.dataset.k = k; const ct = $('.cv-ct', card); ct.style.setProperty('--i', Object.keys(CV_TABS).indexOf(k));
+      $$('.cv-ctb', ct).forEach(b => { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+      $$('.cv-card-art b', card).forEach(b => b.classList.toggle('on', b.classList.contains(k)));
+      const body = $('.cv-cb', card); if (CALM()) body.innerHTML = cvCardBody(g, k); else { body.classList.add('cv-out'); setTimeout(() => { body.innerHTML = cvCardBody(g, k); body.classList.remove('cv-out'); }, 170); }
+      track('cv_card_tab', { tab: k }); return; }
+    case 'cv-int': { cvOpenInt = !cvOpenInt; const r = el.closest('.cv-introw'); r && r.classList.toggle('open', cvOpenInt); el.setAttribute('aria-expanded', cvOpenInt); return; }
+    case 'cv-info': { cvInfo = !cvInfo; el.classList.toggle('open', cvInfo); el.setAttribute('aria-expanded', cvInfo); return; }
+    case 'cv-open': { cvClose(true); return openCurrent(id); }
+    case 'cf-open': return cfOpen(id);
+    case 'cv-qw': return cvQPop(el);
+    /* closing the menu steps the history back first; what opens next waits for that, so Back isn’t spent on it */
+    case 'q-tag': { const p = +el.dataset.pos, q = el.dataset.q; cvQClose(); setTimeout(() => qTagSheet(p, q), 160); return; }
+    case 'q-go': { const p = +el.dataset.pos; cvQClose(); setTimeout(() => { if (!cvPos) { closeSheet(true); cvOpen(p); setTimeout(() => cfOpen(id), 450); } else cfOpen(id); }, 160); return; }
+    case 'cf-edit': return cfEdit(el);
+    case 'cf-ed-x': return cfEdDone();
+    case 'cf-ed-ok': return cfEdSave(el.closest('.cf-ed'));
+    case 'cf-info-x': case 'cf-info': { const box = $('#cflip'), w = box && $('.cf-infow', box), g = byId(cfId); if (!w || !g) return;
+      cfInfoOn = a === 'cf-info'; try { localStorage.setItem('mm-cf-info', cfInfoOn ? '1' : '0'); } catch (e) {}
+      $('.cf-i', box).classList.toggle('off', cfInfoOn);
+      if (cfInfoOn) { w.innerHTML = cfInfoHtml(cvCardTab[g.id] || 'kumara'); !CALM() && w.firstChild.animate && w.firstChild.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+      else { const n = w.firstChild; if (!n) return; if (CALM() || !n.animate) w.innerHTML = ''; else n.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 220, fill: 'forwards' }).onfinish = () => { w.innerHTML = ''; }; }
+      track('cf_info', { on: cfInfoOn }); return; }
+    case 'cf-close': return cfClose();
+    case 'cf-flip': { if (Date.now() - cfSwiped < 400) return; if (el.classList.contains('cf3d') && el.classList.contains('editing')) return; if ($('#cflip .cf3d.editing')) return; if (el.classList.contains('cf3d') && e && e.target.closest('.cf-say')) return;
+      cfSide = cfSide === 'b' ? 'a' : 'b'; const box = $('#cflip'); if (!box) return;
+      $('.cf3d', box).classList.toggle('flipped', cfSide === 'a');
+      const fl = $('.cf-fl', box);
+      setTimeout(() => { fl.textContent = cfSide === 'b' ? 'Old self' : 'New self'; $('.cf-flip', box).classList.toggle('a', cfSide === 'a'); }, 250);
+      track('cf_flip', { side: cfSide }); return; }
+    case 'cf-tab': { const g = byId(cfId), k = el.dataset.k, box = $('#cflip'); if (!g || !box || (cvCardTab[g.id] || 'kumara') === k) return;
+      cvCardTab[g.id] = k; const tb = $('.cf-tabs', box); tb.style.setProperty('--i', Object.keys(CV_TABS).indexOf(k));
+      $$('.cv-ctb', tb).forEach(b => { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+      const iw = $('.cf-infow .cf-info', box); if (iw) { const nw = document.createElement('div'); nw.innerHTML = cfInfoHtml(k); const ni = nw.firstChild; iw.replaceWith(ni); !CALM() && ni.animate && ni.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 380 }); }
+      const card = $('.cf3d', box);
+      if (CALM() || !card.animate) { card.innerHTML = cfFace(g, k, 'b') + cfFace(g, k, 'a'); }
+      else { $$('.cf-face.gone', card).forEach(f => f.remove());
+        const old = [...card.children]; old.forEach(f => { f.classList.add('gone'); const t = $('.cf-txt', f); t && t.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }); });
+        card.insertAdjacentHTML('beforeend', cfFace(g, k, 'b') + cfFace(g, k, 'a'));
+        [...card.children].filter(f => !f.classList.contains('gone')).forEach(f => { f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 520, easing: 'ease' });
+          const t = $('.cf-txt', f); t && t.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 160, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }); });
+        setTimeout(() => old.forEach(f => f.remove()), 540); }
+      track('cf_tab', { tab: k }); return; }
     case 'q-edit': return qualSheet(+el.dataset.pos);
     case 'qchip': { const g = el.parentElement; if (!el.classList.contains('on') && $$('.chip.on', g).length >= 5) { toast('Up to five words', 1600); return; } el.classList.toggle('on'); return; }
     case 'st-edit': return stmtSheet(+el.dataset.pos);
