@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.126';
+const VERSION = 'v1.127';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -845,9 +845,8 @@ function belowHtml() {
   if (S.tab === 'lake' || !sel) {
     const top = ranked().slice(0, 5), topIds = new Set(top.map(c => c.id));
     const rest = active().filter(c => !topIds.has(c.id)).sort((a, b) => (a.priority ?? 999) - (b.priority ?? 999));
-    return `<section class="sec"><h2 class="sec-h">Your top 5</h2><p class="sec-sub">Your priorities, from where you are to where you’re going.</p>
-      ${top.length ? `<div class="flow">${top.map(c => `<div class="prio" style="--c:${firstCol(c)}"><span class="rank">${c.priority}</span>
-        <button class="glass pcard" data-act="open" data-id="${c.id}"><h3>${esc(c.title)}</h3>${abBlock(c)}${metaOf(c)}</button></div>`).join('')}</div>`
+    return `<section class="sec"><h2 class="sec-h">Your top 5</h2>
+      ${top.length ? `<ol class="cv-gs v5 home5">${top.map((c, i) => `<li class="cv-li5" data-id="${c.id}" style="--c:${firstCol(c)}"><button type="button" data-act="open" data-id="${c.id}"><i class="cv-row-art" aria-hidden="true" style="background-image:url(img/kumara.webp)"></i><span class="cv-n">${i + 1}</span><span class="cv-row-t"><b>${wordWrap(esc(c.title))}</b></span><span class="cv-go" aria-hidden="true">›</span></button></li>`).join('')}</ol>`
         : `<button class="dash" data-act="new-current">+ Start your first current</button>`}
       ${rest.length ? `<h2 class="h2">Also flowing</h2><div class="list">${rest.map(c => row(c)).join('')}</div>` : ''}
       <p class="ver">${VERSION}</p></section>`;
