@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.114';
+const VERSION = 'v1.115';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -570,9 +570,10 @@ function cfFace(g, k, s) {
 }
 /* v1.114: what Kumara, River and Lake are, and how they fit, at the top of the card until you close it */
 let cfInfoOn = true; try { cfInfoOn = localStorage.getItem('mm-cf-info') !== '0'; } catch (e) {}
+const CF_SHORT = { kumara: 'What you want, from where you are to what you’ll&nbsp;have.', river: 'What you tell yourself, from the old story to the&nbsp;new.', lake: 'How you feel, from what’s in the way to already having&nbsp;it.' };
 const CF_REL = 'Three ways to see one goal: what you want, what you tell yourself, and how you feel. Each goes from your old self to your new self.';
 function cfInfoHtml(k) { const T = CV_TABS[k] || CV_TABS.kumara;
-  return `<div class="cf-info"><img src="${T.ico}" alt="" width="34" height="34" class="${k === 'kumara' ? 'round' : ''}"><div><b>${T.name} <span>· ${T.what}</span></b><p>${esc(T.means)}</p><small>${CF_REL}</small></div><button type="button" class="cf-info-x" data-act="cf-info-x" aria-label="Close this note"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`; }
+  return `<div class="cf-info"><img src="${T.ico}" alt="" width="64" height="64" class="${k === 'kumara' ? 'round' : ''}"><div><b>${T.name}</b><p>${CF_SHORT[k] || ''}</p></div><button type="button" class="cf-info-x" data-act="cf-info-x" aria-label="Close this note"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`; }
 function cfCardHtml(g) {
   const gs = goalsOf(cvPos).slice(0, 5), i = gs.findIndex(x => x.id === g.id), k = cvCardTab[g.id] || 'kumara';
   return `<div class="cf-stage"><div class="cf-top"><button type="button" class="pill cf-flip${cfSide === 'a' ? ' a' : ''}" data-act="cf-flip"><span class="cf-ico">⟲</span><span class="cf-fl">${cfSide === 'b' ? 'Old self' : 'New self'}</span></button>
