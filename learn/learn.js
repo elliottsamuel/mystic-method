@@ -129,6 +129,7 @@ let store = DEMO ? (() => {
               { user_id: 'demo2', email: 'friend@example.com', role: 'member', created_at: day(4), products: d.friend || [] },
               { user_id: 'demo3', email: 'new@example.com', role: 'member', created_at: day(1), products: [] }].filter(p => !gone.includes(p.user_id)); },
     /* sample engagement: you use everything; a friend came from Instagram and is on Day 1; someone new hasn’t signed in */
+    async world() { return { people: [], calls: {} }; },
     async engagement() { const day = n => new Date(Date.now() - n * 864e5).toISOString(), z = { from_kum: false, from_app: false, source: null, align_intro: false, align_days: 0, align_want: false, course_started: false, course_days: 0, course_finished: false, goals: 0, app_steps: 0, app_done: 0, app_other: 0, app_last: null, mystica_msgs: 0, voice_seconds: 0, voice_calls: 0, vip_goals: false, vip_shared: false, notes_sent: 0, updates: true };
       return [{ ...z, user_id: 'demo', joined: day(6), confirmed: true, last_active: day(0), days_seen: 5, source: 'direct', align_intro: true, align_days: 1, align_want: true, course_started: true, course_days: 2, goals: 4, app_steps: 20, app_done: 2, app_other: 9, app_last: day(0), mystica_msgs: 14 },
         { ...z, user_id: 'demo2', joined: day(4), confirmed: true, last_active: day(2), days_seen: 2, source: 'instagram', from_kum: true, align_intro: true, align_days: 1, align_want: true, goals: 1, voice_seconds: 436, vip_goals: true, vip_shared: true, notes_sent: 1 },
@@ -178,6 +179,12 @@ let store = DEMO ? (() => {
   async mystica() { const { data, error } = await client.rpc('admin_mystica'); if (error) throw error; return data || []; },
   async mysticaReset(uid, trial, minutes) { const { error } = await client.rpc('admin_mystica_reset', { target: uid, trial, minutes }); if (error) throw error; },
   /* how each person is engaging (counts and dates only), minutes with Mystica, and deleting an account (supabase/031_admin_people.sql) */
+  /* Admin · My world: everyone in Mystic’s world, account or not, and what we know about them. Admins only (supabase/039_world.sql) */
+  async world() {
+    const [a, b, c] = await Promise.all([client.from('world_people').select('*').order('name'), client.from('world_calls').select('*'), client.rpc('admin_world')]);
+    if (a.error || b.error || c.error) throw a.error || b.error || c.error;
+    const acc = Object.fromEntries((c.data || []).map(r => [r.id, r]));
+    return { people: (a.data || []).map(p => ({ ...p, acct: acc[p.id] || {} })), calls: Object.fromEntries((b.data || []).map(r => [r.date, r])) }; },
   async engagement() { const { data, error } = await client.rpc('admin_people'); if (error) throw error; return data || []; },
   async giveMinutes(uid, minutes) { const { error } = await client.rpc('admin_give_minutes', { target: uid, minutes }); if (error) throw error; },
   async deleteUser(uid, withMystica) { const { error } = await client.rpc('admin_delete_user', { target: uid, with_mystica: !!withMystica }); if (error) throw error; },
@@ -269,7 +276,7 @@ function top() {
       <div class="dprog">
         <button class="dprog-btn ${PRODUCTS[S.product] ? 'on' : ''}" data-act="dmenu" aria-haspopup="menu" aria-expanded="false" style="--pc:${PRODUCTS[S.product]?.c || 'var(--orange)'}"><span>Programs</span><i class="chev" aria-hidden="true"></i></button>
         <div class="dmenu" role="menu" aria-label="Programs">${yours.length ? `<p class="dm-h">Your programs</p>${yours.map(dopt).join('')}` : ''}${more.length ? `<p class="dm-h">More programs</p><div class="dm-more">${more.map(dopt).join('')}</div>` : ''}${secret.length ? `<p class="dm-h">Just for you</p>${secret.map(dopt).join('')}` : ''}</div>
-      </div>${isAdmin() ? dtab('admin', { name: 'Admin', c: 'var(--lav)' }) : ''}</nav>
+      </div>${isAdmin() ? dtab('world', { name: 'My world', c: '#ED248E' }) + dtab('admin', { name: 'Admin', c: 'var(--lav)' }) : ''}</nav>
     <button class="cur" data-act="menu" aria-haspopup="menu" aria-expanded="false" style="--pc:${cur.c}"><b>${label}</b><span class="chev" aria-hidden="true"></span></button>
     <button class="tb fb-open" data-act="feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.6.5-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z"/></svg><span>Feedback</span></button>
     <button class="tb up-open ${updSeen() ? '' : 'dot'}" data-act="updates" aria-label="Updates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.4 15.4A1 1 0 0 0 5.3 17h13.4a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6zM9.5 19a2.5 2.5 0 0 0 5 0"/></svg><span class="tb-l">Updates</span></button>
@@ -283,7 +290,7 @@ function top() {
       <ul class="ads more">${more.map(([k, p]) => ad(k, p)).join('')}</ul>` : ''}
       ${secret.length ? `<div class="mhead mine"><span>Just for you</span></div>
       <ul class="ads">${secret.map(([k, p]) => ad(k, p)).join('')}</ul>` : ''}
-      ${isAdmin() ? `<button class="opt madmin ${S.product === 'admin' ? 'on' : ''}" role="menuitem" data-act="product" data-p="admin">Admin · People and access</button>` : ''}</div></div>`;
+      ${isAdmin() ? `<button class="opt madmin ${S.product === 'world' ? 'on' : ''}" role="menuitem" data-act="product" data-p="world">Admin · Everyone in my world</button><button class="opt madmin ${S.product === 'admin' ? 'on' : ''}" role="menuitem" data-act="product" data-p="admin">Admin · People and access</button>` : ''}</div></div>`;
 }
 
 /* the meadow, alive: fireflies drift and blink in the grass, stars twinkle, the five stones glow like embers and now and then
@@ -1487,6 +1494,57 @@ function admin() {
           <div class="row">${me ? (S.as ? '<button class="viewas" data-act="view-exit">View as</button>' : '') + '<button class="viewas" data-act="me-reset">Restart my courses</button>' : `<button class="viewas" data-act="view-as" data-uid="${p.user_id}">View as</button>`}</div>
           ${canDelete(p) ? `<div class="p-danger"><button class="delbtn" data-act="p-delete" data-uid="${p.user_id}">Delete account</button></div>` : ''}</div>` : ''}</li>`; }).join('')}</ul>`;
 }
+/* ---------- Admin · Everyone in my world ----------
+   Like a great hotel’s guest book: everyone who’s been on a call or in the Meadow, whether or not they have an account yet,
+   and what draws them to Mystic’s work. Only admins can read it; it never leaves the database (supabase/039_world.sql) */
+const W_STATUS = { client: ['Client', '#F4EC4B'], 'signed up': ['Signed up', '#F4EC4B'], interested: ['Interested', '#84CFCA'], seminar: ['5-day seminar', 'var(--lav)'], 'call guest': ['Call guest', 'var(--lav)'], 'named only': ['Mentioned', 'var(--soft)'] };
+const W_HUES = ['#ED248E', '#F4EC4B', '#84CFCA', '#A795FF', '#FF9A57', '#6FD3A0'];
+const wHue = n => W_HUES[[...String(n)].reduce((a, c) => a + c.charCodeAt(0), 0) % W_HUES.length];
+const wDay = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const wList = a => Array.isArray(a) ? a.filter(Boolean) : [];
+async function loadWorld() { try { S.world = await store.world(); S.worldErr = null; } catch (e) { console.error(e); S.world = { people: [], calls: {} }; S.worldErr = e.message || 'Please try again.'; } render(); }
+function world() {
+  setTheme('#ED248E');
+  if (!S.world) { loadWorld(); return `<span class="eyebrow">Admin</span><h1>Everyone in <em>my world</em></h1><p class="lede">Loading…</p>`; }
+  if (S.wp) { const p = S.world.people.find(x => x.id === S.wp); if (p) return worldPerson(p); S.wp = null; }
+  const all = S.world.people, withAcc = all.filter(p => p.acct.has_account).length, f = S.wf || 'all';
+  const shown = all.filter(p => f === 'all' || (f === 'acc') === !!p.acct.has_account)
+    .sort((a, b) => (wList(b.calls).length - wList(a.calls).length) || String(a.name).localeCompare(b.name));
+  const chip = (k, t, n) => `<button class="w-chip ${f === k ? 'on' : ''}" data-act="w-filter" data-f="${k}" aria-pressed="${f === k}">${t} <i>${n}</i></button>`;
+  return `<div class="world fade"><span class="eyebrow">Admin</span><h1>Everyone in <em>my world</em></h1>
+    <p class="lede">Everyone who’s been on one of your calls, with or without an app account. Tap anyone to see what draws them to your work.</p>
+    ${S.worldErr ? `<p class="gate-msg">That didn’t load: ${esc(S.worldErr)}</p>` : ''}
+    <div class="w-chips" role="group" aria-label="Show">${chip('all', 'Everyone', all.length)}${chip('acc', 'In the app', withAcc)}${chip('none', 'Not yet', all.length - withAcc)}</div>
+    <ul class="w-list">${shown.map(p => { const calls = wList(p.calls), last = calls[calls.length - 1], st = W_STATUS[p.status];
+      return `<li><button class="w-row" data-act="w-open" data-id="${p.id}" style="--h:${wHue(p.name)}">
+        <span class="w-av" aria-hidden="true">${esc((p.first_name || p.name || '?')[0].toUpperCase())}</span>
+        <span class="w-tx"><b>${esc(p.name)}</b>${p.headline ? `<span class="w-hl">${esc(p.headline)}</span>` : ''}
+          <small>${calls.length ? `${calls.length} call${calls.length > 1 ? 's' : ''} · last ${wDay(last.date)}` : 'No calls yet'}</small>
+          <span class="w-badges">${p.acct.has_account ? '<span class="w-b acc">In the app</span>' : '<span class="w-b no">No account yet</span>'}${st ? `<span class="w-b" style="--bc:${st[1]}">${st[0]}</span>` : ''}</span></span>
+        <i class="arr" aria-hidden="true">→</i></button></li>`; }).join('')}</ul>
+    ${all.length ? '' : '<p class="lede">No one here yet.</p>'}</div>`;
+}
+function worldPerson(p) {
+  const calls = wList(p.calls), sec = (h, b, cls = '') => b ? `<section class="w-sec ${cls}"><h4>${h}</h4>${b}</section>` : '', para = t => t ? `<p>${esc(t)}</p>` : '';
+  const st = W_STATUS[p.status], acct = p.acct.has_account ? `<span class="w-b acc">In the app${p.acct.joined ? ` since ${wDay(String(p.acct.joined).slice(0, 10))}` : ''}</span>` : '<span class="w-b no">No account yet</span>';
+  return `<div class="world w-person fade" style="--h:${wHue(p.name)}">
+    <button class="w-back" data-act="w-back"><span aria-hidden="true">←</span> Everyone</button>
+    <div class="w-top"><span class="w-av big" aria-hidden="true">${esc((p.first_name || p.name || '?')[0].toUpperCase())}</span>
+      <div><h1>${esc(p.name)}</h1>${p.headline ? `<p class="w-head">${esc(p.headline)}</p>` : ''}
+      <div class="w-badges">${acct}${st ? `<span class="w-b" style="--bc:${st[1]}">${st[0]}</span>` : ''}</div></div></div>
+    ${sec('What draws them to your work', para(p.draws), 'w-draws')}
+    ${p.where_now || p.wants ? `<div class="w-path">${p.where_now ? `<section class="w-sec"><h4>Where they are</h4>${para(p.where_now)}</section>` : ''}${p.wants ? `<section class="w-sec w-want"><h4>Where they want to go</h4>${para(p.wants)}</section>` : ''}</div>` : ''}
+    ${sec('What’s in the way', para(p.in_way))}
+    ${sec('What they’re working on', para(p.working_on))}
+    ${sec('Little things to remember', wList(p.remember).length ? `<ul class="w-rem">${wList(p.remember).map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '')}
+    ${sec('In their words', wList(p.words).map(t => `<blockquote>${esc(t)}</blockquote>`).join(''), 'w-words')}
+    ${sec('Calls', calls.length ? `<ol class="w-calls">${calls.map(c => { const k = S.world.calls[c.date]; return `<li><time>${wDay(c.date)}</time><div><b>${esc(c.role || k?.title || 'Call')}</b>${c.note ? `<p>${esc(c.note)}</p>` : ''}</div></li>`; }).join('')}</ol>` : '')}
+    ${sec('About your programs', para(p.offers))}
+    ${sec('Open threads', wList(p.threads).length ? `<ul class="w-rem">${wList(p.threads).map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '')}
+    ${sec('Handle with care', para(p.care), 'w-care')}
+    ${sec('Notes', para(p.notes), 'w-notes')}
+    <button class="w-back end" data-act="w-back"><span aria-hidden="true">←</span> Everyone</button></div>`;
+}
 async function loadMystica() { try { S.mys = Object.fromEntries((await store.mystica()).map(r => [r.user_id, r])); S.mysErr = null; } catch (e) { console.error(e); S.mysErr = e.message || 'Please try again.'; } }
 async function loadEng() { try { S.eng = Object.fromEntries((await store.engagement()).map(r => [r.user_id, r])); S.engErr = null; } catch (e) { console.error(e); S.engErr = e.message || 'Please try again.'; } }
 async function loadPeople() { try { S.people = await store.people(); } catch (e) { console.error(e); S.people = []; } render(); await Promise.all([loadMystica(), loadEng()]); if (S.product === 'admin') render(); }
@@ -1554,7 +1612,7 @@ function render() {
   if (!S.user) { app.innerHTML = auth(); meadowLife(); return; }
   const p = S.product;
   if (p !== 'strategy' && PRODUCTS[p]?.hidden && !has(p)) { S.product = 'home'; return render(); }   // a hidden product nobody switched on: there’s nothing to see
-  const body = p === 'admin' && isAdmin() ? admin() : p === 'love' ? lovePage() : p === 'home' ? home() : p === 'strategy' ? strategyPage() : p === 'kumara' ? kumara() : p === 'cosmic' ? cosmicPage() : !has(p) ? locked(p) : p === 'mystic-method' ? course() : mlam();
+  const body = p === 'world' && isAdmin() ? world() : p === 'admin' && isAdmin() ? admin() : p === 'love' ? lovePage() : p === 'home' ? home() : p === 'strategy' ? strategyPage() : p === 'kumara' ? kumara() : p === 'cosmic' ? cosmicPage() : !has(p) ? locked(p) : p === 'mystic-method' ? course() : mlam();
   app.innerHTML = (S.as ? `<div class="asbar"><span>Viewing as ${esc(S.as)}</span><button data-act="view-exit">Back to admin</button></div>` : '') + top() + body;
   app.querySelectorAll('textarea').forEach(fit);
   if (p === 'home') { meadowLife(); kpPaint(); }
@@ -1689,6 +1747,9 @@ document.addEventListener('click', async e => {
     flash('The test customer is starting fresh.'); });
   if (act === 'view-as') return viewAs(true, el.dataset.uid ? S.people.find(x => x.user_id === el.dataset.uid) : null);
   if (act === 'view-exit') return viewAs(false);
+  if (act === 'w-open') { S.wp = el.dataset.id; render(); return scrollTo(0, 0); }
+  if (act === 'w-back') { const id = S.wp; S.wp = null; render(); requestAnimationFrame(() => app.querySelector(`[data-id="${id}"]`)?.scrollIntoView({ block: 'center' })); return; }
+  if (act === 'w-filter') { S.wf = el.dataset.f; return render(); }
   if (act === 'p-open') { const u = el.dataset.uid, o = S.openP || (S.openP = new Set()); o.has(u) ? o.delete(u) : o.add(u); if (S.mysStep?.uid === u) S.mysStep = null; return render(); }
   /* Mystica: each action opens a one-line question in place, with Back */
   if (act === 'mys-step') { S.mysStep = { uid: el.dataset.uid, k: el.dataset.k, n: el.dataset.k === 'give' ? 30 : 0 }; return render(); }
@@ -1836,7 +1897,7 @@ async function enter(user) {
   let p = location.hash.slice(1);
   try { const f = (location.search.match(/[?&]for=([^&]+)/) || [])[1] || localStorage.getItem('mm-gate-for'); if (!PRODUCTS[p] && (PRODUCTS[f] || f === 'strategy') && f !== 'kumara') p = f; localStorage.removeItem('mm-gate-for'); } catch (e) {}   // they came for something: open it
   if (location.search) history.replaceState(null, '', location.pathname + (PRODUCTS[p] || p === 'strategy' ? '#' + p : ''));
-  S.product = PRODUCTS[p] || (p === 'admin' && isAdmin()) || p === 'strategy' ? p : 'home';
+  S.product = PRODUCTS[p] || ((p === 'admin' || p === 'world') && isAdmin()) || p === 'strategy' ? p : 'home';
   if (EMBED) return openEmbed();
   render(); if (PRODUCTS[S.product]?.beta && !betaSeen()) betaNote(); else preview();
   try { if (sessionStorage.getItem('mm-as') && isAdmin()) viewAs(true); } catch (e) {}
