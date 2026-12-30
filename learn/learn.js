@@ -1502,7 +1502,8 @@ const W_HUES = ['#ED248E', '#F4EC4B', '#84CFCA', '#A795FF', '#FF9A57', '#6FD3A0'
 const wHue = n => W_HUES[[...String(n)].reduce((a, c) => a + c.charCodeAt(0), 0) % W_HUES.length];
 const wDay = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const wList = a => Array.isArray(a) ? a.filter(Boolean) : [];
-async function loadWorld() { try { S.world = await store.world(); S.worldErr = null; } catch (e) { console.error(e); S.world = { people: [], calls: {} }; S.worldErr = e.message || 'Please try again.'; } render(); }
+const wClean = p => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === 'string' && /^not said\.?$/i.test(v.trim()) ? '' : v]));
+async function loadWorld() { try { S.world = await store.world(); S.world.people = S.world.people.map(wClean); S.worldErr = null; } catch (e) { console.error(e); S.world = { people: [], calls: {} }; S.worldErr = e.message || 'Please try again.'; } render(); }
 function world() {
   setTheme('#ED248E');
   if (!S.world) { loadWorld(); return `<span class="eyebrow">Admin</span><h1>Everyone in <em>my world</em></h1><p class="lede">Loading…</p>`; }
@@ -1525,7 +1526,7 @@ function world() {
     ${all.length ? '' : '<p class="lede">No one here yet.</p>'}</div>`;
 }
 function worldPerson(p) {
-  const calls = wList(p.calls), sec = (h, b, cls = '') => b ? `<section class="w-sec ${cls}"><h4>${h}</h4>${b}</section>` : '', para = t => t ? `<p>${esc(t)}</p>` : '';
+  const calls = wList(p.calls), sec = (h, b, cls = '') => b ? `<section class="w-sec ${cls}"><h4>${h}</h4>${b}</section>` : '', para = t => t && !/^not said\.?$/i.test(String(t).trim()) ? `<p>${esc(t)}</p>` : '';
   const st = W_STATUS[p.status], acct = p.acct.has_account ? `<span class="w-b acc">In the app${p.acct.joined ? ` since ${wDay(String(p.acct.joined).slice(0, 10))}` : ''}</span>` : '<span class="w-b no">No account yet</span>';
   return `<div class="world w-person fade" style="--h:${wHue(p.name)}">
     <button class="w-back" data-act="w-back"><span aria-hidden="true">←</span> Everyone</button>
