@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.129';
+const VERSION = 'v1.130';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -2074,7 +2074,7 @@ let capTimer = 0;
 function selectCircle(pos) {
   if (S.circle === pos) return; const from = S.circle || 0; S.circle = pos; S.cardTab = 'goal'; S.side = { river: 'one', lake: 'one' }; S.goalIdx = 0;
   $$('#hero .ring-hl').forEach(g => { g.classList.toggle('on', +g.dataset.ring === S.circle); g.classList.toggle('under', !!S.circle && +g.dataset.ring < S.circle); }); moveBadge(S.circle);
-  $$('#hero .ring').forEach(r => { const on = +r.dataset.pos === S.circle; r.classList.toggle('sel', on); r.setAttribute('aria-pressed', on); });
+  $$('#hero .ring, #shbar .ring').forEach(r => { const on = +r.dataset.pos === S.circle; r.classList.toggle('sel', on); r.setAttribute('aria-pressed', on); });
   const dir = pos > from ? 1 : -1;
   circleSwap($('#lakecap'), `<div class="cap-l">${capHtml()}</div>`, dir); lakeRipple(pos); ringSettle($(`#hero .ring[data-pos="${pos}"]`));
   crossfade($('#below'), belowHtml());
@@ -2745,6 +2745,7 @@ document.addEventListener('click', async e => {
     case 'kum-new': return kumGo('', +el.dataset.pos);
     case 'rl-edit': { const g = byId(id); return g && rlSheet(g, el.dataset.k, /^(lake|aramuk)$/.test(el.dataset.k) ? 'Lake' : 'River'); }
     case 'sheet-up': return sheetUp();
+    case 'sh-close': return window.scrollTo({ top: 0, behavior: CALM() ? 'auto' : 'smooth' });
     case 'cflow': return circleFlow(+el.dataset.pos || S.circle);
     case 'g5-tog': return g5Toggle(el);
     case 'g5-mv': return g5Move(el);
@@ -2925,7 +2926,7 @@ let lsRaf = 0;
 function lakeSheet() { if (!lsRaf) lsRaf = requestAnimationFrame(lakeSheetNow); }
 function lakeSheetNow() {
   lsRaf = 0; navH();
-  const hero = document.querySelector('#app #hero'), sh = hero && document.querySelector('#app #lksheet'); if (!sh) return;
+  const hero = document.querySelector('#app #hero'), sh = hero && document.querySelector('#app #lksheet'); if (!sh) return shFull(false);
   if (!hero._ro && window.ResizeObserver) { hero._ro = new ResizeObserver(() => fitLake(hero)); hero._ro.observe(hero); const cap = hero.querySelector('#lakecap'); if (cap) hero._ro.observe(cap); fitLake(hero);
     /* v1.93.6: the card keeps its size now, so new words don’t resize anything: look for words that need “More” whenever they change */
     if (cap) new MutationObserver(() => fitLake(hero)).observe(cap, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-tab'] }); }
@@ -2939,10 +2940,24 @@ function lakeSheetNow() {
   hero.style.opacity = (1 - 0.65 * p).toFixed(3);
   hero.style.transform = p && !calm ? `scale(${s.toFixed(4)})` : '';
   hero.classList.toggle('lk-under', p > 0.85);
-  const up = p > 0.9; if (sh.classList.contains('up') !== up) { sh.classList.toggle('up', up); const pk = sh.querySelector('.lk-peek'); if (pk) pk.setAttribute('aria-expanded', up); if (up) g5Follow('up'); }
+  const up = p > 0.9; shFull(up); if (sh.classList.contains('up') !== up) { sh.classList.toggle('up', up); const pk = sh.querySelector('.lk-peek'); if (pk) pk.setAttribute('aria-expanded', up); if (up) g5Follow('up'); }
   if (p > 0.97) hero.setAttribute('inert', ''); else hero.removeAttribute('inert');
 }
 addEventListener('resize', lakeSheet);
+/* v1.130: once the top five are all the way up they become their own full screen: the header slides away, the tab bar gives way
+   to a bar of the five circles (a tap swaps the circle), and a close button takes the sheet back down to the lake */
+function shFull(on) {
+  const h = document.documentElement; on = !!on && S.tab === 'lake' && !S.detail;
+  if (h.classList.contains('sh-full') === on) return;
+  h.classList.toggle('sh-full', on);
+  let bar = document.getElementById('shbar');
+  if (on) {
+    if (!bar) { bar = document.createElement('div'); bar.id = 'shbar'; document.body.appendChild(bar); }
+    bar.innerHTML = `<div class="sh-top"><button class="sh-x" type="button" data-act="sh-close" aria-label="Close, back to the lake"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="sh-rings" role="group" aria-label="Your circles">${[1, 2, 3, 4, 5].map(p => `<button class="ring${S.circle === p ? ' sel' : ''}" type="button" data-act="circle" data-pos="${p}" style="--c:${COL[p]}" aria-pressed="${S.circle === p}" aria-label="Circle ${p}, ${esc(cname(p))}"><span class="o">${p}</span><b>${esc(cname(p))}</b></button>`).join('')}</div>`;
+    requestAnimationFrame(() => bar.classList.add('in'));
+  } else if (bar) { bar.classList.remove('in'); setTimeout(() => { if (!h.classList.contains('sh-full')) bar.remove(); }, 380); }
+}
 /* v1.93.6: the peek (“Your circles”) is a real button too: a tap brings the sheet up, and from up there takes it back down */
 function sheetUp() {
   const sh = $('#lksheet'); if (!sh) return;
