@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.217';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.218';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* “this is me”: ?me marks this browser as Mystic’s own (mm-me=1, so his visits are left out of the reports), ?me=0 clears it */
 try { const m = new URLSearchParams(location.search).get('me'); if (m === '0') localStorage.removeItem('mm-me'); else if (m !== null) localStorage.setItem('mm-me', '1'); } catch (e) {}
@@ -181,10 +181,16 @@ let store = DEMO ? (() => {
   /* how each person is engaging (counts and dates only), minutes with Mystica, and deleting an account (supabase/031_admin_people.sql) */
   /* Admin · My world: everyone in Mystic’s world, account or not, and what we know about them. Admins only (supabase/039_world.sql) */
   async world() {
-    const [a, b, c] = await Promise.all([client.from('world_people').select('*').order('name'), client.from('world_calls').select('*'), client.rpc('admin_world')]);
-    if (a.error || b.error || c.error) throw a.error || b.error || c.error;
-    const acc = Object.fromEntries((c.data || []).map(r => [r.id, r]));
-    return { people: (a.data || []).map(p => ({ ...p, acct: acc[p.id] || {} })), calls: Object.fromEntries((b.data || []).map(r => [r.date, r])) }; },
+    const kitAll = async () => { let out = []; for (let i = 0; ; i += 1000) { const { data, error } = await client.from('world_kit').select('*').range(i, i + 999); if (error) throw error; out = out.concat(data || []); if (!data || data.length < 1000) return out; } };
+    const [a, b, c, k, e] = await Promise.all([client.from('world_people').select('*').order('name'), client.from('world_calls').select('*'), client.rpc('admin_world'), kitAll(), client.rpc('admin_world_accounts')]);
+    if (a.error || b.error || c.error || e.error) throw a.error || b.error || c.error || e.error;
+    const acc = Object.fromEntries((c.data || []).map(r => [r.id, r])), byMail = Object.fromEntries((e.data || []).map(r => [r.email, r]));
+    const kitById = Object.fromEntries(k.map(r => [r.kit_id, r])), kitByMail = Object.fromEntries(k.map(r => [String(r.email).toLowerCase(), r])), used = new Set();
+    const people = (a.data || []).map(p => { const kr = (p.kit_id && kitById[p.kit_id]) || (p.email && kitByMail[p.email.toLowerCase()]) || null; if (kr) used.add(kr.kit_id); return { ...p, acct: acc[p.id] || {}, kit: kr }; });
+    // everyone else on the list: a light entry that fills in once they come to a call
+    k.filter(r => !used.has(r.kit_id)).forEach(r => { const m = byMail[String(r.email).toLowerCase()];
+      people.push({ id: 'k' + r.kit_id, light: true, name: r.first_name || r.email, first_name: r.first_name, email: r.email, calls: [], kit: r, acct: m ? { has_account: true, account_id: m.account_id, joined: m.joined } : {} }); });
+    return { people, calls: Object.fromEntries((b.data || []).map(r => [r.date, r])) }; },
   async engagement() { const { data, error } = await client.rpc('admin_people'); if (error) throw error; return data || []; },
   async giveMinutes(uid, minutes) { const { error } = await client.rpc('admin_give_minutes', { target: uid, minutes }); if (error) throw error; },
   async deleteUser(uid, withMystica) { const { error } = await client.rpc('admin_delete_user', { target: uid, with_mystica: !!withMystica }); if (error) throw error; },
@@ -1510,6 +1516,15 @@ function verNote() {
    and what draws them to Mystic’s work. Only admins can read it; it never leaves the database (supabase/039_world.sql) */
 const W_STATUS = { client: ['Client', '#F4EC4B'], 'signed up': ['Signed up', '#F4EC4B'], interested: ['Interested', '#84CFCA'], seminar: ['5-day seminar', 'var(--lav)'], 'call guest': ['Call guest', 'var(--lav)'], 'named only': ['Mentioned', 'var(--soft)'] };
 const W_ORDER = ['client', 'signed up', 'interested'], wRank = p => { const i = W_ORDER.indexOf(p.status); return i < 0 ? 9 : i; };
+/* Overall fit for Mystic’s paid work: what we understand about who they are (fit, rated from the calls), plus what they do:
+   calls, opening and clicking his emails, clicking through to the sales page, being in the app. Clients always come first. */
+const W_FIT = ['', 'Possible', 'Good fit', 'Strong fit'];
+const wKitOk = k => k && k.state === 'active';
+function wScore(p) { const k = p.kit, n = wList(p.calls).length; let s = (p.fit || 0) * 25 + Math.min(n, 5) * 6 + (p.acct.has_account ? 5 : 0);
+  if (k) { s += (k.sent ? k.opened / k.sent : 0) * Math.min(k.sent, 10) * 2 + Math.min(k.clicked, 10) * 2 + (k.sales_click ? 15 : 0); if (!wKitOk(k)) s -= 20; }
+  return s; }
+const wMail = k => !k ? '' : [k.sent ? `opened ${k.opened} of ${k.sent} emails` : '', k.clicked ? `clicked in ${k.clicked}` : '', k.sales_click ? 'clicked the sales page' : '', k.state && k.state !== 'active' ? (k.state === 'cancelled' ? 'unsubscribed' : k.state) : ''].filter(Boolean).join(' · ');
+const wWhy = p => p.fit_why || (wMail(p.kit) ? wMail(p.kit)[0].toUpperCase() + wMail(p.kit).slice(1) : '');
 const W_HUES = ['#ED248E', '#F4EC4B', '#84CFCA', '#A795FF', '#FF9A57', '#6FD3A0'];
 const wHue = n => W_HUES[[...String(n)].reduce((a, c) => a + c.charCodeAt(0), 0) % W_HUES.length];
 const wDay = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -1520,23 +1535,31 @@ function world() {
   setTheme('#ED248E');
   if (!S.world) { loadWorld(); return `<span class="eyebrow">Admin</span><h1>Everyone in <em>my world</em></h1><p class="lede">Loading…</p>`; }
   if (S.wp) { const p = S.world.people.find(x => x.id === S.wp); if (p) return worldPerson(p); S.wp = null; }
-  const all = S.world.people, withAcc = all.filter(p => p.acct.has_account).length, f = S.wf || 'all';
-  const shown = all.filter(p => f === 'all' || (f === 'acc') === !!p.acct.has_account)
-    .sort((a, b) => (wRank(a) - wRank(b)) || (wList(b.calls).length - wList(a.calls).length) || String(a.name).localeCompare(b.name));   // clients first, then signed up, interested, the rest; then most calls
-  const chip = (k, t, n) => `<button class="w-chip ${f === k ? 'on' : ''}" data-act="w-filter" data-f="${k}" aria-pressed="${f === k}">${t} <i>${n}</i></button>`;
+  const all = S.world.people, f = S.wf || 'all';
+  const F = { all: ['Everyone', () => true], calls: ['On calls', p => wList(p.calls).length], opens: ['Opens most', p => wKitOk(p.kit) && p.kit.sent >= 3 && p.kit.opened / p.kit.sent >= .6],
+    clicks: ['Clicked', p => p.kit && p.kit.clicked], sales: ['Sales page', p => p.kit && p.kit.sales_click], acc: ['In the app', p => p.acct.has_account], gone: ['Unsubscribed', p => p.kit && p.kit.state === 'cancelled'] };
+  const q = (S.wq || '').trim().toLowerCase();
+  const shown = all.filter(F[f] ? F[f][1] : F.all[1]).filter(p => !q || [p.name, p.email, p.headline].some(t => String(t || '').toLowerCase().includes(q)))
+    .sort((a, b) => (wRank(a) - wRank(b)) || (wScore(b) - wScore(a)) || String(a.name).localeCompare(b.name));   // clients first, then by overall fit
+  const lim = S.wlim || 60;
+  const chip = (k) => `<button class="w-chip ${f === k ? 'on' : ''}" data-act="w-filter" data-f="${k}" aria-pressed="${f === k}">${F[k][0]} <i>${all.filter(F[k][1]).length}</i></button>`;
   return `<div class="world fade"><span class="eyebrow">Admin</span><h1>Everyone in <em>my world</em></h1>
-    <p class="lede">Everyone who’s been on one of your calls, with or without an app account. Tap anyone to see what draws them to your work.</p>
+    <p class="lede">Everyone who’s been on your calls or is on your email list, best fit for your paid work first. Tap anyone to see why.</p>
     ${S.worldErr ? `<p class="gate-msg">That didn’t load: ${esc(S.worldErr)}</p>` : ''}
-    <div class="w-chips" role="group" aria-label="Show">${chip('all', 'Everyone', all.length)}${chip('acc', 'In the app', withAcc)}${chip('none', 'Not yet', all.length - withAcc)}</div>
-    <ul class="w-list">${shown.map(p => { const calls = wList(p.calls), last = calls[calls.length - 1], st = W_STATUS[p.status];
-      return `<li><button class="w-row" data-act="w-open" data-id="${p.id}" style="--h:${wHue(p.name)}">
-        <span class="w-av" aria-hidden="true">${esc((p.first_name || p.name || '?')[0].toUpperCase())}</span>
-        <span class="w-tx"><b>${esc(p.name)}</b>${p.headline ? `<span class="w-hl">${esc(p.headline)}</span>` : ''}
-          <small>${calls.length ? `${calls.length} call${calls.length > 1 ? 's' : ''} · last ${wDay(last.date)}` : 'No calls yet'}</small>
-          <span class="w-badges">${p.acct.has_account ? '<span class="w-b acc">In the app</span>' : '<span class="w-b no">No account yet</span>'}${st ? `<span class="w-b" style="--bc:${st[1]}">${st[0]}</span>` : ''}</span></span>
-        <i class="arr" aria-hidden="true">→</i></button></li>`; }).join('')}</ul>
-    ${all.length ? '' : '<p class="lede">No one here yet.</p>'}</div>`;
+    <input class="w-q" id="w-q" type="search" inputmode="search" autocomplete="off" placeholder="Find someone" aria-label="Find someone by name or email" value="${esc(S.wq || '')}">
+    <div class="w-chips" role="group" aria-label="Show">${Object.keys(F).map(chip).join('')}</div>
+    <ul class="w-list">${shown.slice(0, lim).map(wRow).join('')}</ul>
+    ${shown.length > lim ? `<button class="w-more" data-act="w-more">Show more <i>${shown.length - lim} left</i></button>` : ''}
+    ${shown.length ? '' : `<p class="lede">${all.length ? 'No one matches that.' : 'No one here yet.'}</p>`}</div>`;
 }
+function wRow(p) { const calls = wList(p.calls), last = calls[calls.length - 1], st = W_STATUS[p.status], why = wWhy(p);
+  return `<li><button class="w-row" data-act="w-open" data-id="${p.id}" style="--h:${wHue(p.name)}">
+    <span class="w-av" aria-hidden="true">${esc((p.first_name || p.name || '?')[0].toUpperCase())}</span>
+    <span class="w-tx"><b>${esc(p.name)}</b>${p.headline ? `<span class="w-hl">${esc(p.headline)}</span>` : ''}
+      ${why ? `<span class="w-why">${esc(why)}</span>` : ''}
+      <small>${calls.length ? `${calls.length} call${calls.length > 1 ? 's' : ''} · last ${wDay(last.date)}` : p.kit ? `On your list since ${wDay(String(p.kit.subscribed_at).slice(0, 10))}` : 'No calls yet'}</small>
+      <span class="w-badges">${p.fit ? `<span class="w-b fit f${p.fit}">${W_FIT[p.fit]}</span>` : ''}${p.acct.has_account ? '<span class="w-b acc">In the app</span>' : ''}${st ? `<span class="w-b" style="--bc:${st[1]}">${st[0]}</span>` : ''}</span></span>
+    <i class="arr" aria-hidden="true">→</i></button></li>`; }
 function worldPerson(p) {
   const calls = wList(p.calls), sec = (h, b, cls = '') => b ? `<section class="w-sec ${cls}"><h4>${h}</h4>${b}</section>` : '', para = t => t && !/^not said\.?$/i.test(String(t).trim()) ? `<p>${esc(t)}</p>` : '';
   const st = W_STATUS[p.status], acct = p.acct.has_account ? `<span class="w-b acc">In the app${p.acct.joined ? ` since ${wDay(String(p.acct.joined).slice(0, 10))}` : ''}</span>` : '<span class="w-b no">No account yet</span>';
@@ -1544,7 +1567,10 @@ function worldPerson(p) {
     <button class="w-back" data-act="w-back"><span aria-hidden="true">←</span> Everyone</button>
     <div class="w-top"><span class="w-av big" aria-hidden="true">${esc((p.first_name || p.name || '?')[0].toUpperCase())}</span>
       <div><h1>${esc(p.name)}</h1>${p.headline ? `<p class="w-head">${esc(p.headline)}</p>` : ''}
-      <div class="w-badges">${acct}${st ? `<span class="w-b" style="--bc:${st[1]}">${st[0]}</span>` : ''}</div></div></div>
+      <div class="w-badges">${p.fit ? `<span class="w-b fit f${p.fit}">${W_FIT[p.fit]}</span>` : ''}${acct}${st ? `<span class="w-b" style="--bc:${st[1]}">${st[0]}</span>` : ''}</div></div></div>
+    ${p.journey || p.fit_why ? `<section class="w-sec w-fit"><h4>Where they are in their journey</h4>${para(p.journey)}${p.fit_why ? `<p class="w-why">${esc(p.fit_why)}</p>` : ''}</section>` : ''}
+    ${p.light ? `<section class="w-sec"><h4>Not on a call yet</h4><p>${esc(p.email)}</p></section>` : ''}
+    ${p.kit ? sec('With your emails', `<p>${esc(wMail(p.kit)[0].toUpperCase() + wMail(p.kit).slice(1)) || 'Nothing sent yet'}.</p><p class="w-sm">On your list since ${wDay(String(p.kit.subscribed_at).slice(0, 10))}${p.kit.last_opened ? ` · last opened ${wDay(String(p.kit.last_opened).slice(0, 10))}` : ''}${p.kit.last_clicked ? ` · last clicked ${wDay(String(p.kit.last_clicked).slice(0, 10))}` : ''}${p.kit.source ? ` · signed up from ${esc(String(p.kit.source).replace(/_/g, ' '))}` : ''}</p>`) : ''}
     ${sec('What draws them to your work', para(p.draws), 'w-draws')}
     ${p.where_now || p.wants ? `<div class="w-path">${p.where_now ? `<section class="w-sec"><h4>Where they are</h4>${para(p.where_now)}</section>` : ''}${p.wants ? `<section class="w-sec w-want"><h4>Where they want to go</h4>${para(p.wants)}</section>` : ''}</div>` : ''}
     ${sec('What’s in the way', para(p.in_way))}
@@ -1762,7 +1788,8 @@ document.addEventListener('click', async e => {
   if (act === 'view-exit') return viewAs(false);
   if (act === 'w-open') { S.wp = el.dataset.id; render(); return scrollTo(0, 0); }
   if (act === 'w-back') { const id = S.wp; S.wp = null; render(); requestAnimationFrame(() => app.querySelector(`[data-id="${id}"]`)?.scrollIntoView({ block: 'center' })); return; }
-  if (act === 'w-filter') { S.wf = el.dataset.f; return render(); }
+  if (act === 'w-filter') { S.wf = el.dataset.f; S.wlim = 60; return render(); }
+  if (act === 'w-more') { S.wlim = (S.wlim || 60) + 100; return render(); }
   if (act === 'p-open') { const u = el.dataset.uid, o = S.openP || (S.openP = new Set()); o.has(u) ? o.delete(u) : o.add(u); if (S.mysStep?.uid === u) S.mysStep = null; return render(); }
   /* Mystica: each action opens a one-line question in place, with Back */
   if (act === 'mys-step') { S.mysStep = { uid: el.dataset.uid, k: el.dataset.k, n: el.dataset.k === 'give' ? 30 : 0 }; return render(); }
@@ -1788,6 +1815,7 @@ document.addEventListener('click', async e => {
 });
 function flashAdmin(uid, msg) { const b = app.querySelector(`.pm-mys[data-uid="${uid}"]`); if (!b) return; const n = document.createElement('p'); n.className = 'pm-done'; n.textContent = msg; b.append(n); setTimeout(() => n.remove(), 4000); }
 /* the custom minutes field: the question under it follows what they type, without redrawing the card (the keyboard stays up) */
+app.addEventListener('input', e => { if (e.target.id !== 'w-q') return; S.wq = e.target.value; S.wlim = 60; const at = e.target.selectionStart; render(); const i = document.getElementById('w-q'); if (i) { i.focus(); i.setSelectionRange(at, at); } });
 app.addEventListener('input', e => { const f = e.target.closest('[data-own]'); if (!f || !S.mysStep) return;
   f.value = f.value.replace(/\D/g, ''); const n = parseInt(f.value, 10) || 0, box = f.closest('.pm-ask');
   S.mysStep = { ...S.mysStep, n, own: true }; f.closest('.pm-own').classList.add('on');
