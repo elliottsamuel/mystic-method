@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.130 (staging)';
+const VERSION = 'v1.131 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -559,7 +559,7 @@ function cvRow(g, i) {
   const ln = cvLine(g);
   return `<li class="cv-li5" data-id="${g.id}"><button type="button" data-act="cf-open" data-id="${g.id}"><i class="cv-row-art" aria-hidden="true" style="background-image:url(stage/app/img/kumara.webp)"></i><span class="cv-n">${i + 1}</span><span class="cv-row-t"><b>${wordWrap(esc(g.title))}</b></span><span class="cv-go" aria-hidden="true">›</span></button></li>`;
 }
-let cfId = null, cfSide = 'b';
+let cfId = null, cfSide = 'b', cfHome = 0;   // v1.131: cfHome is the circle when the card was opened from Home's top five
 const CF_BACK = { kumara: 'img/lake.webp', river: 'stage/app/img/kumara.webp', lake: 'stage/app/img/kumara.webp' };
 function cfFace(g, k, s) {
   const T = CV_TABS[k] || CV_TABS.kumara, Sd = T[s], v = String(Sd.get(g) || '').trim();
@@ -601,7 +601,7 @@ async function cfEdSave(ed) {
   cfEdDone(); try { cvRefresh(); } catch (e) {} track('cf_edit_save', { f });
 }
 function cfCardHtml(g) {
-  const gs = goalsOf(cvPos).slice(0, 5), i = gs.findIndex(x => x.id === g.id), k = cvCardTab[g.id] || 'kumara';
+  const gs = goalsOf(cvPos || cfHome).slice(0, 5), i = gs.findIndex(x => x.id === g.id), k = cvCardTab[g.id] || 'kumara';
   return `<div class="cf-stage"><div class="cf-top"><button type="button" class="pill cf-flip${cfSide === 'a' ? ' a' : ''}" data-act="cf-flip"><span class="cf-ico">⟲</span><span class="cf-fl">${cfSide === 'b' ? 'Old self' : 'New self'}</span></button>
     <span class="cf-tr"><button class="cf-i${cfInfoOn ? ' off' : ''}" type="button" data-act="cf-info" aria-label="What are Kumara, River and Lake?">i</button><button class="cf-x" type="button" data-act="cf-close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span></div>
     <div class="cf-infow">${cfInfoOn ? cfInfoHtml(k) : ''}</div>
@@ -609,18 +609,20 @@ function cfCardHtml(g) {
     <div class="cf-tabs" role="tablist" style="--i:${Object.keys(CV_TABS).indexOf(k)}"><i class="cv-thumb" aria-hidden="true"></i>${Object.entries(CV_TABS).map(([x, T]) => `<button type="button" role="tab" class="cv-ctb${x === k ? ' on' : ''}" data-act="cf-tab" data-k="${x}" aria-selected="${x === k}"><img src="${T.ico}" alt="" width="22" height="22" class="${x === 'kumara' ? 'round' : ''}"><span>${T.name}</span></button>`).join('')}</div></div>`;
 }
 function cfOpen(id, push = true) {
-  const g = byId(id); if (!g || !cvPos) return;
+  const g = byId(id); if (!g || !(cvPos || cfHome)) return;
   let box = $('#cflip');
   if (!box) { box = document.createElement('div'); box.id = 'cflip'; box.className = 'cflip'; document.body.appendChild(box); cfSwipe(box); }
-  const cv = $('#cview'); ['--c', '--hdr-h', '--nav-h'].forEach(p => box.style.setProperty(p, cv.style.getPropertyValue(p)));
+  const cv = cvPos && $('#cview');
+  if (cv) ['--c', '--hdr-h', '--nav-h'].forEach(p => box.style.setProperty(p, cv.style.getPropertyValue(p)));
+  else { box.style.setProperty('--c', COL[cfHome]); box.style.setProperty('--hdr-h', ((hdr && !hdr.hidden && hdr.offsetHeight) || 64) + 'px'); box.style.setProperty('--nav-h', ((nav && !nav.hidden && nav.offsetHeight) || 84) + 'px'); }
   const was = cfId; cfId = id; if (!was) cfSide = 'b';
   box.innerHTML = `<div class="cf-body">${cfCardHtml(g)}</div>`;
-  if (!box.classList.contains('in')) { cfGrow(box, id, true); requestAnimationFrame(() => box.classList.add('in')); if (push) try { history.pushState({ tab: S.tab, cv: cvPos, cf: id }, ''); } catch (e) {} }
-  track('cf_open', {});
+  if (!box.classList.contains('in')) { cfGrow(box, id, true); requestAnimationFrame(() => box.classList.add('in')); if (push) try { history.pushState(cvPos ? { tab: S.tab, cv: cvPos, cf: id } : { tab: S.tab, hcf: id }, ''); } catch (e) {} }
+  track('cf_open', { from: cvPos ? 'circle' : 'home' });
 }
 /* v1.111: the card grows out of the goal you tapped, and goes back into it when you leave */
 function cfGrow(box, id, opening) {
-  const row = $(`#cview .cv-li5[data-id="${id}"] button`), st = $('.cf-stage', box); if (!row || !st || CALM() || !st.animate) return;
+  const row = $(`${cvPos ? '#cview' : '#below'} .cv-li5[data-id="${id}"] button`), st = $('.cf-stage', box); if (!row || !st || CALM() || !st.animate) return;
   const a = row.getBoundingClientRect(), b = st.getBoundingClientRect(); if (!b.width || !b.height) return;
   /* v1.112: no stretching: the card is full size all along, and a window opens out from the goal’s row to reveal it */
   const ins = `inset(${Math.max(0, a.top - b.top)}px ${Math.max(0, b.right - a.right)}px ${Math.max(0, b.bottom - a.bottom)}px ${Math.max(0, a.left - b.left)}px round 20px)`;
@@ -630,13 +632,13 @@ function cfGrow(box, id, opening) {
   $$('.cf-txt, .cf-tabs, .cf-top', box).forEach((x, i) => x.animate(opening ? [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 1 }, { opacity: 0 }],
     opening ? { duration: 420, delay: 300 + i * 40, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' } : { duration: 140, fill: 'forwards' }));
 }
-function cfClose(fromPop) { const box = $('#cflip'); if (!box || !box.classList.contains('in')) return false; cfGrow(box, cfId, false); box.classList.remove('in'); cfId = null; cfSide = 'b';
+function cfClose(fromPop) { const box = $('#cflip'); if (!box || !box.classList.contains('in')) return false; cfGrow(box, cfId, false); box.classList.remove('in'); cfId = null; cfSide = 'b'; cfHome = 0;
   if (!fromPop) try { history.back(); } catch (e) {} return true; }
 function cfRefresh() { const b = $('#cflip .cf-body'), g = cfId && byId(cfId); if (b && g) b.innerHTML = cfCardHtml(g); }
 function cfGo(d) {
-  const gs = goalsOf(cvPos).slice(0, 5), i = gs.findIndex(x => x.id === cfId), n = gs[i + d]; const b = $('#cflip .cf-body');
+  const gs = goalsOf(cvPos || cfHome).slice(0, 5), i = gs.findIndex(x => x.id === cfId), n = gs[i + d]; const b = $('#cflip .cf-body');
   if (!n || !b) { b && b.animate && !CALM() && b.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-d * 14}px)` }, { transform: 'translateX(0)' }], { duration: 260 }); return; }
-  cfSide = 'b'; cfId = n.id; try { history.replaceState({ tab: S.tab, cv: cvPos, cf: n.id }, ''); } catch (e) {}
+  cfSide = 'b'; cfId = n.id; try { history.replaceState(cvPos ? { tab: S.tab, cv: cvPos, cf: n.id } : { tab: S.tab, hcf: n.id }, ''); } catch (e) {}
   if (CALM()) { b.innerHTML = cfCardHtml(n); return; }
   b.classList.add(d > 0 ? 'cf-outl' : 'cf-outr');
   setTimeout(() => { b.innerHTML = cfCardHtml(n); b.classList.remove('cf-outl', 'cf-outr'); b.classList.add(d > 0 ? 'cf-inr' : 'cf-inl'); requestAnimationFrame(() => requestAnimationFrame(() => b.classList.remove('cf-inr', 'cf-inl'))); }, 200);
@@ -774,7 +776,7 @@ function cvOpen(pos, push = true) {
 function cvRefresh() { const box = $('#cview'); if (box && box.classList.contains('in')) box.innerHTML = cvHtml(cvPos); cfRefresh(); if ($('#lakecap') && S.circle) $('#lakecap').innerHTML = `<div class="cap-l">${capHtml()}</div>`; }
 function cvClose(fromPop) { const box = $('#cview'); if (!box || !box.classList.contains('in')) return false; cfClose(true); box.classList.remove('in'); document.documentElement.classList.remove('locked', 'cv-on'); cvPos = 0;
   if (!fromPop) try { history.back(); } catch (e) {} return true; }
-addEventListener('popstate', () => { const st = history.state || {}; if (st.cv && !st.detail) { if (!$('#cview.in')) setTimeout(() => { cvOpen(st.cv, false); if (st.cf) cfOpen(st.cf, false); }, 0); else if (st.cf) { if (!$('#cflip.in')) setTimeout(() => cfOpen(st.cf, false), 0); } else cfClose(true); } else cvClose(true); });
+addEventListener('popstate', () => { const st = history.state || {}; if (st.cv && !st.detail) { if (!$('#cview.in')) setTimeout(() => { cvOpen(st.cv, false); if (st.cf) cfOpen(st.cf, false); }, 0); else if (st.cf) { if (!$('#cflip.in')) setTimeout(() => cfOpen(st.cf, false), 0); } else cfClose(true); } else { cvClose(true); if (cfHome && !st.hcf) cfClose(true); } });
 /* v1.104: switching tab or side changes only what changes, so the top stays still: the painting crossfades, the thumb slides,
    the badge and the side labels fade across, and the five fade out and rise back in */
 function cvSwap(kind) {
@@ -841,19 +843,19 @@ function mlamSheet() {
 
 /* v1.129: under Home's top five, what each circle is (Mystic's words) */
 const HOME5_SUB = [
-  'Circle 1 is Self. These are your goals that are just for you.',
-  'Circle 2 is Ohana: all of your relationships. This is what you want to experience in your personal and professional relationships.',
-  'Circle 3 is Collective. This is about how you want to show up in the world and the impact you want to have.',
-  'Circle 4 is Afterglow, your legacy. This is about what you want to leave behind.',
-  'Circle 5 is Kumara: your purpose, your guiding light. Our purpose changes as we move through life, so this captures the way your purpose is being expressed right now, at the highest level.'];
+  'These are your goals that are just for you.',
+  'All of your relationships: what you want to experience in your personal and professional relationships.',
+  'How you want to show up in the world, and the impact you want to have.',
+  'Your legacy: what you want to leave behind.',
+  'Your purpose, your guiding light. Our purpose changes as we move through life, so this captures how yours is being expressed right now, at the highest level.'];
 function belowHtml() {
   /* v1.97: swiping up on Home brings your top five priorities, whichever circle is showing (the circles live in their own view) */
   const sel = S.circle;
   if (S.tab === 'lake' || !sel) {
     /* v1.128: Home's top five are the selected circle's five, and they change with the circle; nothing else below them */
     const top = sel ? goalsOf(sel).slice(0, 5) : ranked().slice(0, 5);
-    return `<section class="sec"${sel ? ` style="--c:${COL[sel]}"` : ''}>${sel ? `<h2 class="sec-h">Your top 5 Circle ${sel} goals</h2><p class="sec-sub home5-sub">${HOME5_SUB[sel - 1]}</p>` : `<h2 class="sec-h">Your top 5</h2>`}
-      ${top.length ? `<ol class="cv-gs v5 home5">${top.map((c, i) => `<li class="cv-li5" data-id="${c.id}" style="--c:${sel ? COL[sel] : firstCol(c)}"><button type="button" data-act="open" data-id="${c.id}"><i class="cv-row-art" aria-hidden="true" style="background-image:url(stage/app/img/kumara.webp)"></i><span class="cv-n">${i + 1}</span><span class="cv-row-t"><b>${wordWrap(esc(c.title))}</b></span><span class="cv-go" aria-hidden="true">›</span></button></li>`).join('')}</ol>`
+    return `<section class="sec"${sel ? ` style="--c:${COL[sel]}"` : ''}>${sel ? `<p class="home5-k">Circle ${sel} · ${esc(cname(sel))}</p><h2 class="sec-h">Your top 5 goals</h2><p class="sec-sub home5-sub">${HOME5_SUB[sel - 1]}</p>` : `<h2 class="sec-h">Your top 5</h2>`}
+      ${top.length ? `<ol class="cv-gs v5 home5">${top.map((c, i) => `<li class="cv-li5" data-id="${c.id}" style="--c:${sel ? COL[sel] : firstCol(c)}"><button type="button" data-act="${sel ? 'home-cf' : 'open'}" data-id="${c.id}"><i class="cv-row-art" aria-hidden="true" style="background-image:url(stage/app/img/kumara.webp)"></i><span class="cv-n">${i + 1}</span><span class="cv-row-t"><b>${wordWrap(esc(c.title))}</b></span><span class="cv-go" aria-hidden="true">›</span></button></li>`).join('')}</ol>`
         : `<button class="dash" data-act="new-current">+ Start your first current</button>`}
       ${sel && top.length < 5 ? `<button class="dash" data-act="new-current" data-circle="${sel}">+ Add a goal to ${esc(cname(sel))}</button>` : ''}
       <p class="ver">${VERSION}</p></section>`;
@@ -2781,6 +2783,7 @@ document.addEventListener('click', async e => {
       else { const n = w.firstChild; if (!n) return; if (CALM() || !n.animate) w.innerHTML = ''; else n.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 220, fill: 'forwards' }).onfinish = () => { w.innerHTML = ''; }; }
       track('cf_info', { on: cfInfoOn }); return; }
     case 'cf-close': return cfClose();
+    case 'home-cf': cfHome = S.circle; return cfOpen(id);
     case 'cf-flip': { if (Date.now() - cfSwiped < 400) return; if (el.classList.contains('cf3d') && el.classList.contains('editing')) return; if ($('#cflip .cf3d.editing')) return; if (el.classList.contains('cf3d') && e && e.target.closest('.cf-say')) return;
       cfSide = cfSide === 'b' ? 'a' : 'b'; const box = $('#cflip'); if (!box) return;
       $('.cf3d', box).classList.toggle('flipped', cfSide === 'a');
