@@ -908,3 +908,9 @@ html.sh-full #below{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))
 .rvf45{margin-top:10px}
 .home5-q{text-wrap:balance}
 .home45 .cv-sec>h2,.home45 .cv-sec>.cv-sub{display:none}
+/* v1.140: on the lake everything moves as one with the sheet: header up, tab bar down, circle bar and close button in, all by how far it has risen */
+html.lk-on #hdr{transform:translateY(calc(var(--shp,0) * -110%))!important;transition:background .35s,box-shadow .35s!important}
+html.lk-on #nav{transform:translateY(calc(var(--shp,0) * (100% + 14px)))!important;transition:none!important}
+html.lk-on #shbar .sh-rings{transform:translateY(calc((1 - var(--shp,0)) * (100% + 28px)))!important;transition:none!important}
+html.lk-on #shbar .sh-top{transform:translateY(calc((1 - var(--shp,0)) * -100%))!important;transition:none!important}
+html.lk-on #shbar .sh-x{opacity:var(--shp,0);transform:scale(calc(.7 + .3 * var(--shp,0)))}

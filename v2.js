@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.139';
+const VERSION = 'v1.140';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -2955,13 +2955,14 @@ let lsRaf = 0;
 function lakeSheet() { if (!lsRaf) lsRaf = requestAnimationFrame(lakeSheetNow); }
 function lakeSheetNow() {
   lsRaf = 0; navH();
-  const hero = document.querySelector('#app #hero'), sh = hero && document.querySelector('#app #lksheet'); if (!sh) return shFull(false);
+  const hero = document.querySelector('#app #hero'), sh = hero && document.querySelector('#app #lksheet');
+  if (!sh) { document.documentElement.classList.remove('lk-on'); document.documentElement.style.setProperty('--shp', '0'); return shFull(false); }
   if (!hero._ro && window.ResizeObserver) { hero._ro = new ResizeObserver(() => fitLake(hero)); hero._ro.observe(hero); const cap = hero.querySelector('#lakecap'); if (cap) hero._ro.observe(cap); fitLake(hero);
     /* v1.93.6: the card keeps its size now, so new words don’t resize anything: look for words that need “More” whenever they change */
     if (cap) new MutationObserver(() => fitLake(hero)).observe(cap, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-tab'] }); }
   const vh = window.innerHeight, top = Math.min(0, vh - hero.offsetHeight);
   if (hero._top !== top) { hero._top = top; hero.style.setProperty('--hero-top', top + 'px'); }
-  const st = sh.getBoundingClientRect().top, rest = st + window.scrollY, end = 70, p = Math.min(1, Math.max(0, (rest - st) / Math.max(1, rest - end)));
+  const st = sh.getBoundingClientRect().top, rest = st + shEffY(), end = 70, p = Math.min(1, Math.max(0, (rest - st) / Math.max(1, rest - end)));
   const p0 = lakeSheetNow.p || 0; lakeSheetNow.p = p;   // kept across renders, so a re-render with the sheet up isn’t a new rise
   if (p0 === 0 && p > 0) g5Follow('rise'); else if (p === 0 && p0 > 0) g5Follow('down');
   if (hero._p === p) return; hero._p = p;   // v1.93.12: Your circles opens on the circle at the top
@@ -2969,7 +2970,8 @@ function lakeSheetNow() {
   hero.style.opacity = (1 - 0.65 * p).toFixed(3);
   hero.style.transform = p && !calm ? `scale(${s.toFixed(4)})` : '';
   hero.classList.toggle('lk-under', p > 0.85);
-  const up = p > 0.9; shFull(up); if (sh.classList.contains('up') !== up) { sh.classList.toggle('up', up); const pk = sh.querySelector('.lk-peek'); if (pk) pk.setAttribute('aria-expanded', up); if (up) g5Follow('up'); }
+  document.documentElement.style.setProperty('--shp', p.toFixed(4)); document.documentElement.classList.add('lk-on');
+  const up = p > 0.9; shFull(p > 0.01); if (sh.classList.contains('up') !== up) { sh.classList.toggle('up', up); const pk = sh.querySelector('.lk-peek'); if (pk) pk.setAttribute('aria-expanded', up); if (up) g5Follow('up'); }
   if (p > 0.97) hero.setAttribute('inert', ''); else hero.removeAttribute('inert');
 }
 addEventListener('resize', lakeSheet);
@@ -3017,6 +3019,7 @@ addEventListener('touchend', () => {
 addEventListener('touchcancel', () => { shTouch = false; const d = shDrag; shDrag = null; if (d && d.on) shGo(window.scrollY > d.t * 0.45 ? d.t : 0); }, { passive: true });
 addEventListener('scroll', () => { const y = window.scrollY; if (Math.abs(y - shPrevY) > 1) shDir = y > shPrevY ? 1 : -1; shPrevY = y; if (!shAnim && !shTouch) shSettleSoon(); }, { passive: true });
 function shSettleSoon() { clearTimeout(shIdle); shIdle = setTimeout(() => shRelease(), 120); }
+function shEffY() { const a = shAnim; if (!a || !a._d) return window.scrollY; const k = a.effect && a.effect.getComputedTiming().progress; return a._y0 + a._d * (k == null ? 1 : k); }
 function shTarget() { const sh = $('#lksheet'); return sh ? Math.max(0, sh.getBoundingClientRect().top + window.scrollY - 70) : 0; }
 /* where the sheet belongs now: the lake (0), the full screen (t), or, when the five are short, back down to t if pushed past it */
 function shWhere() {
@@ -3038,7 +3041,7 @@ function shGo(to) {
   if (Math.abs(d) < 2 || CALM() || !sh.animate) { window.scrollTo(0, to); h.style.overflow = ''; lakeSheet(); return; }
   const T = Math.round(Math.min(520, 320 + Math.abs(d) * 0.3));
   const an = sh.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-d}px)` }], { duration: T, easing: 'cubic-bezier(.22,.9,.25,1)', fill: 'forwards' });
-  shAnim = an;
+  shAnim = an; an._y0 = y0; an._d = d;
   const tick = () => { if (shAnim !== an) return; lakeSheetNow(); requestAnimationFrame(tick); };   // the lake dims and the bars move along with it
   requestAnimationFrame(tick);
   an.onfinish = () => { if (shAnim !== an) return; window.scrollTo(0, to); an.cancel(); shAnim = null; h.style.overflow = ''; shPrevY = window.scrollY; lakeSheetNow(); };
