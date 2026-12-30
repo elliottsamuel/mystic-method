@@ -863,3 +863,5 @@ html.sh-full #below{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))
 #shbar .ring.sel .o{background:var(--c);color:#0b1222;box-shadow:0 0 22px -2px var(--c)}
 #shbar .ring.sel b{color:var(--c)}
 @media (prefers-reduced-motion:reduce){#shbar .sh-top,#shbar .sh-rings{transition:none}}
+/* v1.131: the circle as a small label over Your top 5 goals */
+.home5-k{margin:0 0 2px}
