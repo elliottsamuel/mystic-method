@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.131';
+const VERSION = 'v1.132';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -876,7 +876,13 @@ function riverView() {
   /* a branch sits as high as the highest priority flowing within it */
   const best = c => Math.min(c.priority ?? 999, ...kids(c.id).map(best)), byBest = (a, b) => best(a) - best(b);
   const walk = c => `<div>${row(c)}${kids(c.id).length ? `<div class="kids">${kids(c.id).sort(byBest).map(walk).join('')}</div>` : ''}</div>`;
-  if (mode === 'circles') {
+  if (mode === 'circles' && S.riverCircle) {
+    /* v1.132: one circle picked: every goal in it on one level, in the order it has in that circle; a quiet tag gives its overall priority */
+    const pos = S.riverCircle, all = list.filter(c => (c.circles || []).includes(pos))
+      .sort((a, b) => byGoal(a, b) || (a.priority ?? 999) - (b.priority ?? 999) || String(a.title).localeCompare(String(b.title)));
+    body = all.length ? `<ol class="cv-gs v5 rvf" style="--c:${COL[pos]}">${all.map((c, i) => `${i === 5 ? '<li class="rvf-sep" aria-hidden="true">Beyond your top 5</li>' : ''}<li class="cv-li5" data-id="${c.id}"><button type="button" data-act="open" data-id="${c.id}"><i class="cv-row-art" aria-hidden="true" style="background-image:url(img/kumara.webp)"></i><span class="cv-n">${i + 1}</span><span class="cv-row-t"><b>${wordWrap(esc(c.title))}</b>${c.priority ? `<small class="rvf-p">Overall #${c.priority}</small>` : ''}</span><span class="cv-go" aria-hidden="true">›</span></button></li>`).join('')}</ol>`
+      : `<button class="dash" data-act="new-current" data-circle="${pos}">+ A goal in ${esc(cname(pos))}</button>`;
+  } else if (mode === 'circles') {
     /* each circle in turn: its number, its vision’s headline (or an invitation to write one), then what flows in it */
     const tops = list.filter(isTop);
     body = [1, 2, 3, 4, 5].map(pos => {
@@ -913,6 +919,7 @@ function riverView() {
   const arrived = S.currents.filter(c => c.status === 'complete');
   return `<div><header class="phead" style="background-position:15% 58%"><div class="ttl"><h1>The River</h1><p>${mode === 'circles' ? 'Everything in flight, circle by circle.' : 'Everything in flight, by what matters most.'}</p></div></header>
     <section class="sec"><div class="seg seg-sl" data-i="${S.segFrom ?? (mode === 'circles' ? 0 : 1)}"><i class="seg-thumb" aria-hidden="true"></i><button class="${mode === 'circles' ? 'on' : ''}" data-act="river-mode" data-mode="circles">Circles</button><button class="${mode !== 'circles' ? 'on' : ''}" data-act="river-mode" data-mode="nested">Priorities</button></div>
+    ${mode === 'circles' ? `<div class="rvc" role="group" aria-label="Show one circle">${[1, 2, 3, 4, 5].map(p => `<button type="button" class="rvc-b${S.riverCircle === p ? ' on' : ''}" data-act="river-circle" data-pos="${p}" style="--c:${COL[p]}" aria-pressed="${S.riverCircle === p}"><span>${p}</span>${esc(cname(p))}</button>`).join('')}</div>${S.riverCircle ? `<p class="rvc-note">Everything in ${esc(cname(S.riverCircle))}, in its order. Tap ${esc(cname(S.riverCircle))} again to see all five circles.</p>` : ''}` : ''}
     <div class="rv-body${S.segFrom != null ? ' swap ' + (mode === 'circles' ? 'from-r' : 'from-l') : ''}">${body || '<p class="empty-note">Nothing in the river yet.</p>'}</div>
     <button class="dash" style="margin-top:14px" data-act="new-current">+ A new current</button>
     ${arrived.length ? `<h2 class="h2">Arrived</h2><div class="list">${arrived.map(c => row(c, { sub: false })).join('')}</div>` : ''}</section></div>`;
@@ -2837,6 +2844,7 @@ document.addEventListener('click', async e => {
     case 'link-remove': { const r = S.resources.find(x => x.id === id); await removeRow('resources', r); closeSheet(); return render(); }
     case 'relate': return relateSheet(byId(id));
     case 'relate-pick': await insert('links', { from_id: el.dataset.from, to_id: id, kind: 'related' }); closeSheet(); return render();
+    case 'river-circle': { const p = +el.dataset.pos; S.riverCircle = S.riverCircle === p ? null : p; track('river_circle', { circle: S.riverCircle || 0 }); return render(); }
     case 'river-mode': { if (S.riverMode === el.dataset.mode) return;
       /* the highlight slides across, and the list eases in from that side */
       S.segFrom = S.riverMode === 'circles' ? 0 : 1; S.riverMode = el.dataset.mode; render(); S.segFrom = null;
