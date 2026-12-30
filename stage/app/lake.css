@@ -971,3 +971,14 @@ html.lk-on #shbar .sh-x{opacity:var(--shp,0);transform:scale(calc(.7 + .3 * var(
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fc,var(--c)) 36%,transparent),inset 0 1px 0 rgba(255,255,255,.10),0 14px 34px -20px var(--fc,var(--c))}
 .home45 .cv-feed span,.rvf45 .cv-feed span{display:block;border:0!important;padding:6px 0 0!important;margin:0!important;font:400 19px/1.25 var(--serif);text-wrap:balance}
 .home45 .cv-feed small,.rvf45 .cv-feed small{display:flex;align-items:center;gap:7px}
+/* v1.143: an approval with versions: A, B, C as big tabs, the chosen one plays below */
+.ap-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin:2px 0 14px}
+.ap-opt{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px 11px;border-radius:18px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:var(--ink,#f3eee6);font:inherit;cursor:pointer;transition:background .2s,border-color .2s,transform .15s}
+.ap-opt b{font:400 28px/1 var(--serif);color:rgba(255,255,255,.75)}
+.ap-opt span{font-size:12.5px;line-height:1.25;text-align:center;color:rgba(243,238,230,.7);text-wrap:balance}
+.ap-opt.on{border-color:#ED248E;background:rgba(237,36,142,.16);box-shadow:0 0 0 3px rgba(237,36,142,.18)}
+.ap-opt.on b{color:#ED248E}.ap-opt.on span{color:#fff}
+.ap-opt:active{transform:scale(.97)}
+.ap-optv.in{animation:apIn .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes apIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.ap-optn{margin:10px 2px 16px;font-size:14.5px;line-height:1.45;color:rgba(243,238,230,.8);text-wrap:pretty}
