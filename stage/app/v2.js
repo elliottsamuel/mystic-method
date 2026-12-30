@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.140 (staging)';
+const VERSION = 'v1.141 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -879,6 +879,53 @@ function belowHtml() {
     <p class="ver">${VERSION}</p></section>`;
 }
 
+function rvdLayout(ol) {
+  if (!ol) return; const lis = $$('.rvd-i', ol); if (!lis.length) return;
+  lis.forEach((li, k) => (li.style.marginTop = k === 5 ? '44px' : ''));
+  const n = Math.min(5, lis.length), last = lis[n - 1], z = $('.rvd-zone', ol), bz = $('.rvd-beyond', ol), top = lis[0].offsetTop;
+  if (z) { z.style.top = (top - 10) + 'px'; z.style.height = (last.offsetTop + last.offsetHeight - top + 20) + 'px'; }
+  if (bz && lis[5]) bz.style.top = (lis[5].offsetTop - 34) + 'px';
+}
+/* the drag: the held goal follows the finger, the others slide to make room, the frame and the numbers follow the new order, and
+   the page scrolls along at the edges. On release it settles into its place and the order is saved */
+let rvd = null;
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest && e.target.closest('.rvd-h'); if (!h || rvd) return; const li = h.closest('.rvd-i'), ol = li.closest('.rvd'); e.preventDefault();
+  const lis = $$('.rvd-i', ol), H = lis.map(x => x.offsetHeight), Y = lis.map(x => x.offsetTop);
+  const GAP = lis[1] ? Y[1] - Y[0] - H[0] : 10, G = lis[5] ? Y[5] - Y[4] - H[4] - GAP : 0;
+  rvd = { li, ol, lis, H, Y, GAP, G, i0: lis.indexOf(li), order: lis.map((_, k) => k), pid: e.pointerId, cy: e.clientY, sy: window.scrollY, y: e.clientY, raf: 0 };
+  li.classList.add('lift'); ol.classList.add('dragging'); try { h.setPointerCapture(e.pointerId); } catch (er) {}
+  if (navigator.vibrate) try { navigator.vibrate(8); } catch (er) {}
+  const loop = () => { if (!rvd) return; const m = 90, v = rvd.y > innerHeight - m - 70 ? 9 : rvd.y < m + 40 ? -9 : 0; if (v) { window.scrollBy(0, v); rvdMove(); } rvd.raf = requestAnimationFrame(loop); };
+  rvd.raf = requestAnimationFrame(loop);
+}, { passive: false });
+document.addEventListener('pointermove', e => { if (!rvd || e.pointerId !== rvd.pid) return; e.preventDefault(); rvd.y = e.clientY; rvdMove(); }, { passive: false });
+function rvdSlots(order, d = rvd) { const out = []; let y = d.Y[0]; order.forEach((k, j) => { if (j === 5) y += d.G; out[k] = y; y += d.H[k] + d.GAP; }); return out; }
+function rvdMove() {
+  const d = rvd, i = d.i0, want = d.Y[i] + (d.y - d.cy) + (window.scrollY - d.sy), mid = want + d.H[i] / 2;
+  const rest = d.order.filter(k => k !== i), cur = rvdSlots(d.order);
+  let j = 0; for (const k of rest) { if (cur[k] + d.H[k] / 2 < mid) j++; }
+  const order = [...rest.slice(0, j), i, ...rest.slice(j)];
+  if (order.join() !== d.order.join()) { d.order = order; if (navigator.vibrate) try { navigator.vibrate(4); } catch (er) {} }
+  const slot = rvdSlots(d.order);
+  d.lis.forEach((li, k) => { const n = d.order.indexOf(k); $('.cv-n', li).textContent = n + 1; li.classList.toggle('in5', n < 5);
+    if (k !== i) li.style.transform = `translateY(${slot[k] - d.Y[k]}px)`; });
+  d.li.style.transform = `translateY(${want - d.Y[i]}px) scale(1.03)`;
+  const last = d.order[Math.min(5, d.order.length) - 1], z = $('.rvd-zone', d.ol), bz = $('.rvd-beyond', d.ol);
+  if (z) z.style.height = (slot[last] + d.H[last] - d.Y[0] + 20) + 'px';
+  if (bz && d.order[5] != null) bz.style.top = (slot[d.order[5]] - 34) + 'px';
+}
+const rvdDrop = e => {
+  const d = rvd; if (!d || (e && e.pointerId !== d.pid)) return; rvd = null; cancelAnimationFrame(d.raf);
+  const slot = rvdSlots(d.order, d), i = d.i0; d.li.classList.remove('lift'); d.li.classList.add('settle');
+  d.li.style.transform = `translateY(${slot[i] - d.Y[i]}px)`;
+  setTimeout(() => {
+    d.ol.classList.add('still'); d.order.forEach(k => d.ol.appendChild(d.lis[k])); d.lis.forEach(li => { li.style.transform = ''; li.classList.remove('settle'); });
+    rvdLayout(d.ol); void d.ol.offsetWidth; d.ol.classList.remove('still', 'dragging');
+    const ids = d.order.map(k => d.lis[k].dataset.id); if (d.order.some((k, j) => k !== j)) { track('river_reorder', { circle: +d.ol.dataset.pos }); g5Save(+d.ol.dataset.pos, ids); }
+  }, 300);
+};
+document.addEventListener('pointerup', rvdDrop); document.addEventListener('pointercancel', rvdDrop);
 function riverView() {
   const mode = S.riverMode, list = active();
   let body;
@@ -888,11 +935,17 @@ function riverView() {
   if (mode === 'circles' && S.riverCircle >= 4) {
     body = `<div class="rvf45" style="--c:${COL[S.riverCircle]}">${c45Html(S.riverCircle)}</div>`;
   } else if (mode === 'circles' && S.riverCircle) {
-    /* v1.132: one circle picked: every goal in it on one level, in the order it has in that circle; a quiet tag gives its overall priority */
-    const pos = S.riverCircle, all = list.filter(c => (c.circles || []).includes(pos))
-      .sort((a, b) => byGoal(a, b) || (a.priority ?? 999) - (b.priority ?? 999) || String(a.title).localeCompare(String(b.title)));
-    body = all.length ? `<ol class="cv-gs v5 rvf" style="--c:${COL[pos]}">${all.map((c, i) => `${i === 5 ? '<li class="rvf-sep" aria-hidden="true">Beyond your top 5</li>' : ''}<li class="cv-li5" data-id="${c.id}"><button type="button" data-act="open" data-id="${c.id}"><i class="cv-row-art" aria-hidden="true" style="background-image:url(stage/app/img/kumara.webp)"></i><span class="cv-n">${i + 1}</span><span class="cv-row-t"><b>${wordWrap(esc(c.title))}</b>${c.priority ? `<small class="rvf-p">Overall #${c.priority}</small>` : ''}</span><span class="cv-go" aria-hidden="true">›</span></button></li>`).join('')}</ol>`
+    /* v1.141: one circle picked: its goals in order, each with a grip. The top five sit together in a lit frame; drag one in from
+       below and the one it replaces slides down out of the frame. What else flows in the circle is listed after, quieter */
+    const pos = S.riverCircle, ranked = goalsOf(pos), ids = new Set(ranked.map(c => c.id));
+    const more = list.filter(c => (c.circles || []).includes(pos) && !ids.has(c.id)).sort((a, b) => (a.priority ?? 999) - (b.priority ?? 999));
+    const grip = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>';
+    const item = (c, i) => `<li class="cv-li5 rvd-i${i < 5 ? ' in5' : ''}" data-id="${c.id}"${i === 5 ? ' style="margin-top:44px"' : ''}><button type="button" data-act="open" data-id="${c.id}"><i class="cv-row-art" aria-hidden="true" style="background-image:url(stage/app/img/kumara.webp)"></i><span class="cv-n">${i + 1}</span><span class="cv-row-t"><b>${wordWrap(esc(c.title))}</b>${c.priority ? `<small class="rvf-p">Overall #${c.priority}</small>` : ''}</span></button><span class="rvd-h" aria-hidden="true">${grip}</span></li>`;
+    body = ranked.length ? `<div class="rvd-wrap" style="--c:${COL[pos]}"><p class="rvd-k"><span>✦</span> Your top 5</p><p class="rvd-hint">Hold a grip and drag to change the order.</p>
+      <ol class="rvd" data-pos="${pos}"><i class="rvd-zone" aria-hidden="true"></i>${ranked.length > 5 ? '<i class="rvd-beyond" aria-hidden="true">Beyond your top 5</i>' : ''}${ranked.map(item).join('')}</ol></div>`
       : `<button class="dash" data-act="new-current" data-circle="${pos}">+ A goal in ${esc(cname(pos))}</button>`;
+    setTimeout(() => rvdLayout($('.rvd')), 0);
+    if (more.length) body += `<h2 class="h2 rvd-more">Also flowing in ${esc(cname(pos))}</h2><div class="list">${more.map(c => row(c)).join('')}</div>`;
   } else if (mode === 'circles') {
     /* each circle in turn: its number, its vision’s headline (or an invitation to write one), then what flows in it */
     const tops = list.filter(isTop);
