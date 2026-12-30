@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.216';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.217';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* “this is me”: ?me marks this browser as Mystic’s own (mm-me=1, so his visits are left out of the reports), ?me=0 clears it */
 try { const m = new URLSearchParams(location.search).get('me'); if (m === '0') localStorage.removeItem('mm-me'); else if (m !== null) localStorage.setItem('mm-me', '1'); } catch (e) {}
@@ -1509,6 +1509,7 @@ function verNote() {
    Like a great hotel’s guest book: everyone who’s been on a call or in the Meadow, whether or not they have an account yet,
    and what draws them to Mystic’s work. Only admins can read it; it never leaves the database (supabase/039_world.sql) */
 const W_STATUS = { client: ['Client', '#F4EC4B'], 'signed up': ['Signed up', '#F4EC4B'], interested: ['Interested', '#84CFCA'], seminar: ['5-day seminar', 'var(--lav)'], 'call guest': ['Call guest', 'var(--lav)'], 'named only': ['Mentioned', 'var(--soft)'] };
+const W_ORDER = ['client', 'signed up', 'interested'], wRank = p => { const i = W_ORDER.indexOf(p.status); return i < 0 ? 9 : i; };
 const W_HUES = ['#ED248E', '#F4EC4B', '#84CFCA', '#A795FF', '#FF9A57', '#6FD3A0'];
 const wHue = n => W_HUES[[...String(n)].reduce((a, c) => a + c.charCodeAt(0), 0) % W_HUES.length];
 const wDay = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -1521,7 +1522,7 @@ function world() {
   if (S.wp) { const p = S.world.people.find(x => x.id === S.wp); if (p) return worldPerson(p); S.wp = null; }
   const all = S.world.people, withAcc = all.filter(p => p.acct.has_account).length, f = S.wf || 'all';
   const shown = all.filter(p => f === 'all' || (f === 'acc') === !!p.acct.has_account)
-    .sort((a, b) => (wList(b.calls).length - wList(a.calls).length) || String(a.name).localeCompare(b.name));
+    .sort((a, b) => (wRank(a) - wRank(b)) || (wList(b.calls).length - wList(a.calls).length) || String(a.name).localeCompare(b.name));   // clients first, then signed up, interested, the rest; then most calls
   const chip = (k, t, n) => `<button class="w-chip ${f === k ? 'on' : ''}" data-act="w-filter" data-f="${k}" aria-pressed="${f === k}">${t} <i>${n}</i></button>`;
   return `<div class="world fade"><span class="eyebrow">Admin</span><h1>Everyone in <em>my world</em></h1>
     <p class="lede">Everyone who’s been on one of your calls, with or without an app account. Tap anyone to see what draws them to your work.</p>
