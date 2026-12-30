@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.117';
+const VERSION = 'v1.118';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -462,7 +462,7 @@ function capHtml() {
   const c = circle(sel) || {}, v = (c.vision_river || c.vision || '').trim(), nw = (c.vision_lake || '').trim(), old = (c.old_self || '').trim();
   const main = nw || v, sub = nw && v ? v : '';
   /* v1.93.7: no switch above the card any more: the circle’s name, then the card. Who I was now lives in the #1 goal’s River tab */
-  const k = `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>`;
+  const k = `<small class="cap-k" style="--c:${COL[sel]}"><i></i>Circle ${sel} · ${esc(cname(sel))}</small>`;
   if (sel === 1 && fiveOf().length) return oneCap();
   const started = !!(nw || v || old || goalsOf(sel).length);
   /* a circle with a #1 goal shows the goal itself (v1.92.0), with its River and Lake a tab away (v1.93.7) */
@@ -523,8 +523,8 @@ function intentText(pos) {
   const q = qualsOf(pos); return q.length ? `${INTENT_PRE[pos - 1]} ${andList(q.map(lowerQ))}.` : '';
 }
 function intentCap(sel) {
-  const t = intentText(sel), k = `<small class="cap-k" style="--c:${COL[sel]}"><i></i>${esc(cname(sel))}</small>`;
-  return k + `<div class="in-wrap"><button class="in-cap${t ? '' : ' empty'}" type="button" data-act="cview" data-pos="${sel}" style="--c:${COL[sel]}">${t ? `<span class="in-w">${wordWrap(esc(t))}</span>` : `<span class="in-w">${INTENT_PRE[sel - 1]}…</span><span class="in-s">Set your intention for this circle</span>`}<span class="in-go">Open ${esc(cname(sel))} ›</span></button>`
+  const t = intentText(sel), k = `<small class="cap-k" style="--c:${COL[sel]}"><i></i>Circle ${sel} · ${esc(cname(sel))}</small>`;
+  return k + `<div class="in-wrap"><button class="in-cap${t ? '' : ' empty'}" type="button" data-act="cview" data-pos="${sel}" style="--c:${COL[sel]}">${t ? `<span class="in-w">${sel <= 3 && qualsOf(sel).length ? cvIntWords(sel) : wordWrap(esc(t))}</span>` : `<span class="in-w">${INTENT_PRE[sel - 1]}…</span><span class="in-s">Set your intention for this circle</span>`}<span class="in-go">View Circle ${sel} ›</span></button>`
     + `<button class="in-mys" type="button" data-act="talk-circle" data-pos="${sel}" aria-label="Talk your ${esc(cname(sel))} statement through with Mystica"><img src="img/mystica-icon-88.webp" alt="" width="34" height="34"></button></div>`;
 }
 /* v1.101: three ways to see a circle’s top five, each from point A (where you are) to point B (where you’re going).
@@ -665,18 +665,36 @@ function cvIntWords(pos) {
   const q = qualsOf(pos), b = w => { const n = goalsForQ(pos, w).length;
     return `<span class="cv-qlink${n ? '' : ' none'}" role="button" tabindex="0" data-act="cv-qw" data-q="${esc(w)}" data-pos="${pos}">${esc(lowerQ(w))}</span>`; };
   const parts = q.map(b), list = parts.length < 2 ? parts[0] : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1];
-  return `<span class="w">${esc(INTENT_PRE[pos - 1])}</span> ${list}.`;
+  return `<span class="q-pre">${esc(INTENT_PRE[pos - 1])}</span><span class="q-ws">${list}.</span>`;
+}
+const Q_NOUN = { happy: 'happiness', content: 'contentment', fulfilled: 'fulfillment', 'at peace': 'peace', 'emotionally regulated': 'emotional regulation',
+  loving: 'love', rewarding: 'reward', fun: 'fun', inspirational: 'inspiration', enriching: 'enrichment', capable: 'capability', confident: 'confidence',
+  'self-assured': 'self-assurance', trustworthy: 'trust', peaceful: 'peace', alive: 'aliveness', calm: 'calm', free: 'freedom', strong: 'strength', abundant: 'abundance' };
+const qNoun = w => Q_NOUN[w.toLowerCase()] || lowerQ(w);
+/* v1.118: pick which of a circle’s goals carry a word (a first look at giving goals their words) */
+function qTagSheet(pos, w) {
+  const gs = goalsOf(pos).slice(0, 5); if (!gs.length) return toast('Add a goal to Circle ' + pos + ' first.');
+  const has = g => (g.qualities || []).some(x => qNorm(x).toLowerCase() === w.toLowerCase());
+  openSheet(`<p class="eyebrow">Circle ${pos} · ${esc(cname(pos))}</p><h2>Which goals support ${esc(qNoun(w))}?</h2>
+    <p class="lede">Tap each goal that moves you toward feeling ${esc(lowerQ(w))}.</p>
+    <div class="chips qtag" data-group="qt" style="--c:${COL[pos]}">${gs.map(g => `<button type="button" class="chip${has(g) ? ' on' : ''}" data-act="chip" data-id="${g.id}">${esc(g.title)}</button>`).join('')}</div>${btns()}`,
+    async () => { for (const b of $$('[data-group="qt"] .chip', card)) { const g = byId(b.dataset.id); if (!g) continue;
+        const keep = (g.qualities || []).filter(x => qNorm(x).toLowerCase() !== w.toLowerCase()), want = b.classList.contains('on');
+        if (want !== has(g)) await patch('currents', g, { qualities: want ? [...keep, w] : keep }); }
+      track('q_tag', { n: $$('[data-group="qt"] .chip.on', card).length }); setTimeout(() => { try { cvRefresh(); } catch (e) {} try { render(); } catch (e) {} }, 60); });
 }
 function cvQPop(el) {
-  const box = el.closest('.cv-int'); if (!box) return;
+  const box = el.closest('.cv-int, .in-wrap'); if (!box) return;
   const old = $('.cv-qpop', box), w = el.dataset.q, pos = +el.dataset.pos;
   $$('.cv-qlink.on', box).forEach(x => x.classList.remove('on'));
   if (old) { const same = old.dataset.q === w; old.classList.remove('in'); setTimeout(() => old.remove(), 260); if (same) return; }
   const gs = goalsForQ(pos, w), all = goalsOf(pos).slice(0, 5);
   const row = g => `<button type="button" class="cv-qg" data-act="cf-open" data-id="${g.id}"><span class="cv-n">${all.indexOf(g) + 1}</span><span>${wordWrap(esc(g.title))}</span><i aria-hidden="true">›</i></button>`;
   const pop = document.createElement('div'); pop.className = 'cv-qpop'; pop.dataset.q = w;
-  pop.innerHTML = `<div><small>${esc(w)}</small>${gs.length ? gs.map(row).join('') : (all.length ? `<p>No goal carries this word yet. Which one moves you toward it?</p>${all.map(g => row(g).replace('data-act="cf-open"', 'data-act="hdb"')).join('')}` : `<p>No goal carries this word yet. Add a goal below, then give it this word.</p>`)}</div>`;
-  $('.cv-int-t', box).after(pop); el.classList.add('on');
+  const tag = (label, cls = '') => `<button type="button" class="cv-qtag${cls}" data-act="q-tag" data-q="${esc(w)}" data-pos="${pos}">${label}</button>`;
+  pop.innerHTML = `<div><small>Circle ${pos} goals that support ${esc(qNoun(w))}</small>${gs.length ? gs.map(row).join('') + tag('Change which goals ›', ' quiet')
+    : `<p>No Circle ${pos} goals point to ${esc(qNoun(w))} yet. Let’s change that.</p>${all.length ? tag(`Choose goals for ${esc(qNoun(w))} ›`) : ''}`}</div>`;
+  $('.cv-int-t, .in-cap', box).after(pop); el.classList.add('on');
   requestAnimationFrame(() => requestAnimationFrame(() => pop.classList.add('in')));
   track('cv_qword', { n: gs.length });
 }
@@ -1392,7 +1410,7 @@ const CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" strok
 const hlLen = t => { const n = String(t || '').length; return n > 150 ? ' longer' : n > 90 ? ' long' : ''; };
 function oneCap() {
   const h = hlOf(), c = circle(1) || {};
-  const top = `<small class="cap-k" style="--c:${COL[1]}"><i></i>${esc(cname(1))}</small>`;
+  const top = `<small class="cap-k" style="--c:${COL[1]}"><i></i>Circle 1 · ${esc(cname(1))}</small>`;
   /* v1.93.7: no switch above the card; who they were (the headline of who they were, the five lines, old_self) shows in the
      #1 goal’s River tab, on its Who I was side, until the goal has its own (wasView) */
   const tg = topGoal(1); if (tg) return top + goalCapHtml(1, shownGoal(1));   // their #1 goal, in place of the headline (v1.92.0)
@@ -2709,6 +2727,7 @@ document.addEventListener('click', async e => {
     case 'cv-open': { cvClose(true); return openCurrent(id); }
     case 'cf-open': return cfOpen(id);
     case 'cv-qw': return cvQPop(el);
+    case 'q-tag': return qTagSheet(+el.dataset.pos, el.dataset.q);
     case 'cf-edit': return cfEdit(el);
     case 'cf-ed-x': return cfEdDone();
     case 'cf-ed-ok': return cfEdSave(el.closest('.cf-ed'));
