@@ -795,3 +795,33 @@ html.cv-on #fab{display:none}
 .q-pre{font-size:.74em;margin-bottom:6px}
 .in-wrap .in-cap{position:relative;padding-bottom:44px}
 .in-cap .in-go{position:absolute;right:18px;bottom:14px;margin:0}
+
+/* v1.120: the word’s menu: square corners, segmented rows, the screen dimmed behind it, the word lit as its trigger */
+.qm-dim{position:fixed;inset:0;z-index:44;background:rgba(6,10,22,.42);opacity:0;transition:opacity .26s ease;pointer-events:none}
+.qm-dim.in{opacity:1}
+.gp-menu.qm,.gp-menu.qm-out{z-index:46;padding:0;border-radius:6px;background:rgba(16,22,40,.97);border:1px solid rgba(255,255,255,.14);box-shadow:0 24px 50px -14px rgba(0,0,0,.8);overflow:hidden}
+.gp-menu.qm-out{pointer-events:none}
+.qm .qm-h{margin:0;padding:12px 16px 10px;border-bottom:1px solid rgba(255,255,255,.09)}
+.qm .gp-o{border-radius:0;min-height:54px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08);color:rgba(238,241,247,.9)}
+.qm .gp-o:active{background:rgba(237,36,142,.14)}
+.qm .gp-o::after{content:"›";margin-left:auto;padding-left:10px;font-size:18px;color:rgba(255,143,192,.7)}
+.qm-none{margin:0;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.08);font:400 15px/1.35 var(--sans);color:rgba(238,241,247,.78)}
+.qm-more{display:block;width:100%;min-height:46px;padding:0 16px;border:0;background:none;text-align:left;font:400 14px/1 var(--sans);color:rgba(238,241,247,.55);cursor:pointer}
+.qm-more.pink{color:#ff8fc0;font-weight:500}
+.qm-more:active{background:rgba(255,255,255,.06)}
+.cv-qlink.on{position:relative;z-index:47;color:#fff;background:linear-gradient(transparent 86%,#ED248E 86%)}
+
+/* v1.120: the empty state is its own little ad */
+.gp-menu.qm.ad,.gp-menu.qm-out.ad{background:radial-gradient(120% 90% at 0% 0%,rgba(237,36,142,.28),transparent 60%),radial-gradient(90% 80% at 100% 100%,rgba(244,236,75,.12),transparent 60%),rgba(20,18,42,.98);border-color:rgba(237,36,142,.4)}
+.qm-ad{padding:16px 16px 16px}
+.qa-art{display:block;width:100%;height:auto;margin:0 0 10px}
+.qa-art text{font:italic 400 14px var(--serif);fill:#fff}
+.qa-lines{stroke-dashoffset:0;animation:qaFlow 1.6s linear infinite}
+@keyframes qaFlow{to{stroke-dashoffset:-14}}
+.qm-ad h3{margin:0 0 6px;font:400 22px/1.15 var(--serif);color:#fff;text-wrap:balance}
+.qm-ad p{margin:0 0 14px;font:400 14.5px/1.45 var(--sans);color:rgba(238,241,247,.8);text-wrap:pretty}
+.qm-ad p b{font-weight:500;color:#ff8fc0}
+.qa-go{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;border:0;border-radius:6px;background:#ED248E;color:#fff;font:600 15px/1 var(--sans);cursor:pointer;box-shadow:0 12px 26px -12px rgba(237,36,142,.9)}
+.qa-go:active{transform:scale(.98)}
+.qa-n{margin:0!important;font-size:13.5px!important;color:rgba(238,241,247,.6)!important}
+@media (prefers-reduced-motion:reduce){.qa-lines{animation:none}}

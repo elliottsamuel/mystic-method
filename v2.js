@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.119';
+const VERSION = 'v1.120';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -685,8 +685,22 @@ function qTagSheet(pos, w) {
 }
 /* v1.119: the word’s menu is the same little menu as the goal picker (#1 ⌄): it opens right off the word, on the top layer, and lists
    the circle’s goals that support it (#n and the name); tap one to go into it. With none, it says so and offers to choose some */
+/* v1.120: with nothing linked, the menu becomes a little ad: the word, the goals it could gather, and how it works (draft words) */
+function qmAd(pos, w, n) {
+  const noun = esc(qNoun(w)), word = esc(lowerQ(w));
+  const art = `<svg class="qa-art" viewBox="0 0 268 86" aria-hidden="true"><defs><linearGradient id="qaL" x1="0" x2="1"><stop offset="0" stop-color="#ED248E"/><stop offset="1" stop-color="#F4EC4B"/></linearGradient></defs>
+    <path d="M70 43 C110 43 120 18 158 18 M70 43 C110 43 120 43 158 43 M70 43 C110 43 120 68 158 68" fill="none" stroke="url(#qaL)" stroke-width="1.6" stroke-dasharray="3 4" class="qa-lines"/>
+    <rect x="6" y="28" width="66" height="30" rx="15" fill="rgba(237,36,142,.22)" stroke="#ED248E"/><text x="39" y="47.5" text-anchor="middle">${word.length > 11 ? word.slice(0, 10) + '…' : word}</text>
+    ${[18, 43, 68].map((y, i) => `<rect x="160" y="${y - 10}" width="${[100, 84, 92][i]}" height="20" rx="4" fill="rgba(255,255,255,.07)" stroke="rgba(255,255,255,.22)" class="qa-g"/><circle cx="171" cy="${y}" r="5" fill="${i ? 'rgba(255,255,255,.25)' : '#ED248E'}"/>`).join('')}</svg>`;
+  return `<div class="qm-ad">${art}<h3>Give ${noun} a path</h3>
+    <p>Your words are how you want to feel. Your goals are how you get there. Link a goal to <b>${word}</b>, and every step on it becomes a step toward ${noun}.</p>
+    ${n ? `<button class="qa-go" type="button" data-act="q-tag" data-q="${esc(w)}" data-pos="${pos}">Choose goals for ${noun}</button>` : `<p class="qa-n">Add a goal to Circle ${pos} first, then link it here.</p>`}</div>`;
+}
 function cvQClose(fromBack) {
-  const m = $('body > .gp-menu.qm'); if (!m) return; m.remove();
+  const m = $('body > .gp-menu.qm'); if (!m) return; m.classList.remove('qm'); m.classList.add('qm-out');
+  $$('.qm-dim').forEach(d => { d.classList.remove('in'); setTimeout(() => d.parentNode && d.parentNode.removeChild(d), 260); });
+  const gone = () => m.parentNode && m.parentNode.removeChild(m);
+  if (CALM() || !m.animate) gone(); else m.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-6px)' }], { duration: 170, easing: 'ease-in' }).onfinish = gone;
   $$('.cv-qlink.on').forEach(x => x.classList.remove('on'));
   if (!fromBack && m._back) m._back();
 }
@@ -696,16 +710,25 @@ function cvQPop(el) {
   const gs = goalsForQ(pos, w), all = goalsOf(pos).slice(0, 5);
   const m = document.createElement('div'); m.className = 'gp-menu qm'; m.dataset.q = w; m.setAttribute('role', 'listbox');
   m.setAttribute('aria-label', `Circle ${pos} goals that support ${qNoun(w)}`);
-  m.innerHTML = `<p class="qm-h">Supports ${esc(qNoun(w))}</p>` + (gs.length
+  m.classList.toggle('ad', !gs.length);
+  m.innerHTML = (gs.length ? `<p class="qm-h">Supports ${esc(qNoun(w))}</p>` : '') + (gs.length
     ? gs.map(g => `<button class="gp-o" type="button" role="option" data-act="q-go" data-id="${g.id}" data-pos="${pos}"><b>#${all.indexOf(g) + 1}</b><span>${esc(g.title)}</span></button>`).join('')
-      + `<div class="gp-o gp-empty qm-f"><button class="gp-def" type="button" data-act="q-tag" data-q="${esc(w)}" data-pos="${pos}">Change</button></div>`
-    : `<div class="gp-o gp-empty qm-none"><span>No Circle ${pos} goals point to ${esc(qNoun(w))} yet.</span>${all.length ? `<button class="gp-def" type="button" data-act="q-tag" data-q="${esc(w)}" data-pos="${pos}">Choose</button>` : ''}</div>`);
+      + `<button class="qm-more" type="button" data-act="q-tag" data-q="${esc(w)}" data-pos="${pos}">Change which goals</button>`
+    : qmAd(pos, w, all.length));
   const rs = el.getClientRects(), wr = rs[rs.length - 1] || el.getBoundingClientRect(), nav = $('#nav');
   const floor = nav && !nav.hidden ? nav.getBoundingClientRect().top - 8 : innerHeight - 8;
   const wdt = Math.min(300, innerWidth - 16), left = Math.max(8, Math.min(innerWidth - wdt - 8, Math.round(wr.left - 6))), top = Math.round(wr.bottom + 6);
   m.style.top = top + 'px'; m.style.left = left + 'px'; m.style.width = wdt + 'px'; m.style.maxHeight = Math.max(120, floor - top) + 'px';
   document.body.appendChild(m); el.classList.add('on');
-  if (!CALM()) m.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.7,.3,1)' });
+  const dim = document.createElement('div'); dim.className = 'qm-dim'; document.body.insertBefore(dim, m);
+  requestAnimationFrame(() => dim.classList.add('in'));
+  if (!CALM()) {
+    m.style.transformOrigin = `${Math.round(wr.left + wr.width / 2 - left)}px 0`;
+    m.animate([{ opacity: 0, clipPath: 'inset(0 0 100% 0)', transform: 'translateY(-6px) scaleY(.94)' },
+      { opacity: 1, clipPath: 'inset(0 0 0% 0)', transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.16,1,.3,1)' });
+    [...m.children].forEach((r, i) => r.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 280, delay: 70 + i * 50, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' }));
+  }
   m._back = window.mmOv ? window.mmOv(() => cvQClose(true)) : null;
   track('cv_qword', { n: gs.length });
 }
