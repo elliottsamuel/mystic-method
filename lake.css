@@ -739,3 +739,21 @@ html.cv-on #fab{display:none}
 .cf-info img{width:64px;height:64px;margin:0}
 .cf-info b{font-size:24px}
 .cf-info p{margin:4px 0 0;font:400 18px/1.32 var(--serif)}
+
+/* v1.116: pencils on the card, and editing in place */
+.cf-ed{display:flex;align-items:flex-start;gap:10px}
+.cf-ed>h2,.cf-ed>.cf-say,.cf-ed>div{flex:1;min-width:0}
+.cf-pen{flex:none;display:grid;place-items:center;width:34px;height:34px;margin-top:2px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(10,16,32,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:rgba(243,238,230,.85);cursor:pointer}
+.cf-ed[data-f="title"] .cf-pen{margin-top:4px}
+.cf-ed+.cf-ed .cf-pen{margin-top:14px}
+.cf-say{margin-top:14px;padding:0;font:400 20px/1.35 var(--serif);color:rgba(243,238,230,.92);text-wrap:pretty}
+.cf3d.editing .cf-txt{bottom:auto;top:72px}
+.cf3d.editing~.cf-tabs,.cf3d.editing~.cf-infow,.cf-stage:has(.cf3d.editing) .cf-infow,.cf-stage:has(.cf3d.editing) .cf-tabs{opacity:0;pointer-events:none}
+.cf-infow,.cf-tabs{transition:opacity .25s ease}
+.cf-ed.on{flex-direction:column;align-items:stretch;gap:10px;margin-top:12px}
+.cf-ta{width:100%;box-sizing:border-box;min-height:56px;padding:12px 14px;border-radius:16px;border:1.5px solid rgba(237,36,142,.6);background:rgba(10,16,32,.7);color:var(--ink);font:400 18px/1.35 var(--serif);resize:none;outline:none;box-shadow:0 0 0 4px rgba(237,36,142,.15)}
+.cf-ta::placeholder{color:rgba(243,238,230,.45);font-style:italic}
+.cf-edb{display:flex;justify-content:flex-end;gap:10px}
+.cf-cancel{height:48px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(10,16,32,.5);color:var(--ink);font:500 15px/1 var(--sans,inherit);cursor:pointer}
+.cf-save{height:48px;padding:0 26px;border-radius:999px;border:0;background:#ED248E;color:#fff;font:600 15px/1 var(--sans,inherit);box-shadow:0 10px 24px -10px rgba(237,36,142,.8);cursor:pointer}
+.cf3d.editing .cf-mist{background:rgba(10,14,26,.74);transition:background .3s ease}

@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.115';
+const VERSION = 'v1.116';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -564,8 +564,8 @@ function cfFace(g, k, s) {
   const T = CV_TABS[k] || CV_TABS.kumara, Sd = T[s], v = String(Sd.get(g) || '').trim();
   return `<div class="cf-face ${s}"><i class="cf-art" aria-hidden="true" style="background-image:url(${s === 'b' ? T.art : CF_BACK[k]})"></i><i class="cf-mist" aria-hidden="true"></i>
     <div class="cf-txt"><p class="cf-eb"><i class="cf-ab">${s.toUpperCase()}</i>${Sd.label}</p>
-      <h2 class="cf-name">${wordWrap(esc(g.title))}</h2>
-      ${v ? `<button type="button" class="cf-say" ${Sd.edit(g)}>${wordWrap(esc(v))}</button>` : `<p class="cf-ask">${esc(Sd.ask)}</p><button type="button" class="cf-write" ${Sd.edit(g)}>+ Write it</button>`}
+      <div class="cf-ed" data-f="title"><h2 class="cf-name">${wordWrap(esc(g.title))}</h2><button type="button" class="cf-pen" data-act="cf-edit" aria-label="Change the goal"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg></button></div>
+      <div class="cf-ed" data-f="${CF_F[k][s]}">${v ? `<p class="cf-say">${wordWrap(esc(v))}</p><button type="button" class="cf-pen" data-act="cf-edit" aria-label="Change these words"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg></button>` : `<div><p class="cf-ask">${esc(Sd.ask)}</p><button type="button" class="cf-write" data-act="cf-edit">+ Write it</button></div>`}</div>
       <button type="button" class="cf-more" data-act="cv-open" data-id="${g.id}">Everything for this goal ›</button></div></div>`;
 }
 /* v1.114: what Kumara, River and Lake are, and how they fit, at the top of the card until you close it */
@@ -574,6 +574,31 @@ const CF_SHORT = { kumara: 'What you want, from where you are to what you’ll&n
 const CF_REL = 'Three ways to see one goal: what you want, what you tell yourself, and how you feel. Each goes from your old self to your new self.';
 function cfInfoHtml(k) { const T = CV_TABS[k] || CV_TABS.kumara;
   return `<div class="cf-info"><img src="${T.ico}" alt="" width="64" height="64" class="${k === 'kumara' ? 'round' : ''}"><div><b>${T.name}</b><p>${CF_SHORT[k] || ''}</p></div><button type="button" class="cf-info-x" data-act="cf-info-x" aria-label="Close this note"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`; }
+/* v1.116: each line on the card has a pencil: tap it and the line becomes a field right there, with Save and Cancel; the words move up
+   above where the keyboard will be. Tapping anywhere else still flips the card */
+const CF_F = { kumara: { a: 'a_text', b: 'b_text' }, river: { a: 'a_river', b: 'b_river' }, lake: { a: 'a_lake', b: 'b_lake' } };
+function cfEdit(btn) {
+  const ed = btn.closest('.cf-ed'), face = btn.closest('.cf-face'), card = btn.closest('.cf3d'), g = byId(cfId); if (!ed || !face || !card || !g) return;
+  const f = ed.dataset.f, k = cvCardTab[g.id] || 'kumara', s = face.classList.contains('a') ? 'a' : 'b';
+  const now = f === 'title' ? g.title : String(CV_TABS[k][s].get(g) || '');
+  const ask = f === 'title' ? 'Your goal' : CV_TABS[k][s].ask;
+  card.classList.add('editing'); ed.classList.add('on');
+  ed.innerHTML = `<textarea class="cf-ta" rows="${f === 'title' ? 2 : 3}" placeholder="${esc(ask)}" aria-label="${esc(ask)}">${esc(now)}</textarea><div class="cf-edb"><button type="button" class="cf-cancel" data-act="cf-ed-x">Cancel</button><button type="button" class="cf-save" data-act="cf-ed-ok">Save</button></div>`;
+  const ta = $('.cf-ta', ed), fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 220) + 'px'; }; fit();
+  ta.addEventListener('input', fit);
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); cfEdSave(ed); } else if (e.key === 'Escape') cfEdDone(); });
+  $$('.cf-edb button', ed).forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));   // the keyboard stays up while they tap Save
+  track('cf_edit', { f });
+}
+function cfEdDone() { const box = $('#cflip'), g = byId(cfId); if (!box || !g) return; const card = $('.cf3d', box), k = cvCardTab[g.id] || 'kumara';
+  card.classList.remove('editing'); card.innerHTML = cfFace(g, k, 'b') + cfFace(g, k, 'a');
+  if (!CALM()) $$('.cf-txt', card).forEach(t => t.animate && t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 })); }
+async function cfEdSave(ed) {
+  const g = byId(cfId), ta = $('.cf-ta', ed); if (!g || !ta) return; const f = ed.dataset.f, v = ta.value.replace(/\s+/g, ' ').trim();
+  if (f === 'title' && !v) { ta.animate && ta.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 260 }); return; }
+  ta.blur(); try { await patch('currents', g, { [f]: v }); } catch (e) { return; }
+  cfEdDone(); try { cvRefresh(); } catch (e) {} track('cf_edit_save', { f });
+}
 function cfCardHtml(g) {
   const gs = goalsOf(cvPos).slice(0, 5), i = gs.findIndex(x => x.id === g.id), k = cvCardTab[g.id] || 'kumara';
   return `<div class="cf-stage"><div class="cf-top"><button type="button" class="pill cf-flip${cfSide === 'a' ? ' a' : ''}" data-act="cf-flip"><span class="cf-ico">⟲</span><span class="cf-fl">${cfSide === 'b' ? 'Old self' : 'New self'}</span></button>
@@ -2660,6 +2685,9 @@ document.addEventListener('click', async e => {
     case 'cv-info': { cvInfo = !cvInfo; el.classList.toggle('open', cvInfo); el.setAttribute('aria-expanded', cvInfo); return; }
     case 'cv-open': { cvClose(true); return openCurrent(id); }
     case 'cf-open': return cfOpen(id);
+    case 'cf-edit': return cfEdit(el);
+    case 'cf-ed-x': return cfEdDone();
+    case 'cf-ed-ok': return cfEdSave(el.closest('.cf-ed'));
     case 'cf-info-x': case 'cf-info': { const box = $('#cflip'), w = box && $('.cf-infow', box), g = byId(cfId); if (!w || !g) return;
       cfInfoOn = a === 'cf-info'; try { localStorage.setItem('mm-cf-info', cfInfoOn ? '1' : '0'); } catch (e) {}
       $('.cf-i', box).classList.toggle('off', cfInfoOn);
@@ -2667,7 +2695,7 @@ document.addEventListener('click', async e => {
       else { const n = w.firstChild; if (!n) return; if (CALM() || !n.animate) w.innerHTML = ''; else n.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 220, fill: 'forwards' }).onfinish = () => { w.innerHTML = ''; }; }
       track('cf_info', { on: cfInfoOn }); return; }
     case 'cf-close': return cfClose();
-    case 'cf-flip': { if (Date.now() - cfSwiped < 400) return; if (el.classList.contains('cf3d') && e && e.target.closest('.cf-say')) return;
+    case 'cf-flip': { if (Date.now() - cfSwiped < 400) return; if (el.classList.contains('cf3d') && el.classList.contains('editing')) return; if ($('#cflip .cf3d.editing')) return; if (el.classList.contains('cf3d') && e && e.target.closest('.cf-say')) return;
       cfSide = cfSide === 'b' ? 'a' : 'b'; const box = $('#cflip'); if (!box) return;
       $('.cf3d', box).classList.toggle('flipped', cfSide === 'a');
       const fl = $('.cf-fl', box);
