@@ -843,3 +843,6 @@ html.cv-on #fab{display:none}
 .vn-card h2 em{color:#ff8fc0}
 .vn-was{margin:0 0 4px;font:400 14px/1.4 var(--sans);color:rgba(238,241,247,.6)}
 .vn-ok{margin-top:16px;width:100%;min-height:48px;border:0;border-radius:6px;background:#ED248E;color:#fff;font:600 15px/1 var(--sans);cursor:pointer}
+
+/* v1.126: the intention card has no outline; it sits in the scene like the rest (the Circle badge above keeps its) */
+.in-cap,.cv-int{border-color:transparent!important;box-shadow:0 18px 40px -26px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.08)}
