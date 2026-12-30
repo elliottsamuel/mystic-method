@@ -7,7 +7,7 @@
 'use strict';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
-const VERSION = 'v1.219';   // the library’s version: bump with every push, shown small in the account window
+const VERSION = 'v1.220';   // the library’s version: bump with every push, shown small in the account window
 const DEMO = /[?&]demo\b/.test(location.search);
 /* “this is me”: ?me marks this browser as Mystic’s own (mm-me=1, so his visits are left out of the reports), ?me=0 clears it */
 try { const m = new URLSearchParams(location.search).get('me'); if (m === '0') localStorage.removeItem('mm-me'); else if (m !== null) localStorage.setItem('mm-me', '1'); } catch (e) {}
@@ -130,6 +130,8 @@ let store = DEMO ? (() => {
               { user_id: 'demo3', email: 'new@example.com', role: 'member', created_at: day(1), products: [] }].filter(p => !gone.includes(p.user_id)); },
     /* sample engagement: you use everything; a friend came from Instagram and is on Day 1; someone new hasn’t signed in */
     async world() { return { people: [], calls: {} }; },
+    async persona() { return null; },
+    async makePersona() { await new Promise(r => setTimeout(r, 600)); return { size: 3, made_at: new Date().toISOString(), persona: { name: 'Ruth, the quiet reader', summary: 'A sample persona for the demo.', a_who: 'Who they are.', b_what: 'What they’re after.', c_where: 'Where they are.', face: { hair: 'variant24', eyes: 'variant04', eyebrows: 'variant03', mouth: 'happy05', extra: 'glasses', skin: 'e0ac83', hairC: '4a2c1c', bg: 'a795ff' } } }; },
     async engagement() { const day = n => new Date(Date.now() - n * 864e5).toISOString(), z = { from_kum: false, from_app: false, source: null, align_intro: false, align_days: 0, align_want: false, course_started: false, course_days: 0, course_finished: false, goals: 0, app_steps: 0, app_done: 0, app_other: 0, app_last: null, mystica_msgs: 0, voice_seconds: 0, voice_calls: 0, vip_goals: false, vip_shared: false, notes_sent: 0, updates: true };
       return [{ ...z, user_id: 'demo', joined: day(6), confirmed: true, last_active: day(0), days_seen: 5, source: 'direct', align_intro: true, align_days: 1, align_want: true, course_started: true, course_days: 2, goals: 4, app_steps: 20, app_done: 2, app_other: 9, app_last: day(0), mystica_msgs: 14 },
         { ...z, user_id: 'demo2', joined: day(4), confirmed: true, last_active: day(2), days_seen: 2, source: 'instagram', from_kum: true, align_intro: true, align_days: 1, align_want: true, goals: 1, voice_seconds: 436, vip_goals: true, vip_shared: true, notes_sent: 1 },
@@ -191,6 +193,9 @@ let store = DEMO ? (() => {
     k.filter(r => !used.has(r.kit_id) && r.state === 'active').forEach(r => { const m = byMail[String(r.email).toLowerCase()];
       people.push({ id: 'k' + r.kit_id, light: true, name: r.first_name || r.email, first_name: r.first_name, email: r.email, calls: [], kit: r, acct: m ? { has_account: true, account_id: m.account_id, joined: m.joined } : {} }); });
     return { people, calls: Object.fromEntries((b.data || []).map(r => [r.date, r])) }; },
+  /* one persona per filtered view, made once by the world-persona function and kept (supabase/041_world_personas.sql) */
+  async persona(key) { const { data, error } = await client.from('world_personas').select('*').eq('key', key).maybeSingle(); if (error) throw error; return data; },
+  async makePersona(body) { const { data, error } = await client.functions.invoke('world-persona', { body }); if (error) { let m = ''; try { m = (await error.context.json()).error; } catch (e) {} throw new Error(m || error.message); } return { persona: data.persona, size: data.size, made_at: new Date().toISOString() }; },
   async engagement() { const { data, error } = await client.rpc('admin_people'); if (error) throw error; return data || []; },
   async giveMinutes(uid, minutes) { const { error } = await client.rpc('admin_give_minutes', { target: uid, minutes }); if (error) throw error; },
   async deleteUser(uid, withMystica) { const { error } = await client.rpc('admin_delete_user', { target: uid, with_mystica: !!withMystica }); if (error) throw error; },
@@ -1535,23 +1540,67 @@ function world() {
   setTheme('#ED248E');
   if (!S.world) { loadWorld(); return `<span class="eyebrow">Admin</span><h1>Everyone in <em>my world</em></h1><p class="lede">Loading…</p>`; }
   if (S.wp) { const p = S.world.people.find(x => x.id === S.wp); if (p) return worldPerson(p); S.wp = null; }
-  const all = S.world.people, f = S.wf || 'all';
+  const me = String(S.user?.email || '').toLowerCase();   // Mystic himself (whoever is signed in) isn’t one of his people
+  const all = S.world.people.filter(p => !(me && [p.email, p.kit?.email].some(e => String(e || '').toLowerCase() === me)) && !(S.user && p.acct.account_id === S.user.id));
+  const on = Array.isArray(S.wf) ? S.wf : [];
   const F = { all: ['Everyone', () => true], calls: ['On calls', p => wList(p.calls).length], opens: ['Opens most', p => wKitOk(p.kit) && p.kit.sent >= 3 && p.kit.opened / p.kit.sent >= .6],
     clicks: ['Clicked', p => p.kit && p.kit.clicked], sales: ['Sales page', p => p.kit && p.kit.sales_click], acc: ['In the app', p => p.acct.has_account] };
   const q = (S.wq || '').trim().toLowerCase();
-  const shown = all.filter(F[f] ? F[f][1] : F.all[1]).filter(p => !q || [p.name, p.email, p.headline].some(t => String(t || '').toLowerCase().includes(q)))
+  const shown = all.filter(p => on.every(k => F[k] && F[k][1](p))).filter(p => !q || [p.name, p.email, p.headline].some(t => String(t || '').toLowerCase().includes(q)))
     .sort((a, b) => (wRank(a) - wRank(b)) || (wScore(b) - wScore(a)) || String(a.name).localeCompare(b.name));   // clients first, then by overall fit
   const lim = S.wlim || 60;
-  const chip = (k) => `<button class="w-chip ${f === k ? 'on' : ''}" data-act="w-filter" data-f="${k}" aria-pressed="${f === k}">${F[k][0]} <i>${all.filter(F[k][1]).length}</i></button>`;
+  const sel = k => k === 'all' ? !on.length : on.includes(k);
+  const chip = (k) => `<button class="w-chip ${sel(k) ? 'on' : ''}" data-act="w-filter" data-f="${k}" aria-pressed="${sel(k)}">${F[k][0]} <i>${all.filter(F[k][1]).length}</i></button>`;
+  const key = on.length ? [...on].sort().join('+') : 'all', label = on.length ? on.map(k => F[k][0]).join(' · ') : 'Everyone';
+  S.wview = { key, label, people: all.filter(p => on.every(k => F[k] && F[k][1](p))) };
   return `<div class="world fade"><span class="eyebrow">Admin</span><h1>Everyone in <em>my world</em></h1>
     <p class="lede">Everyone who’s been on your calls or is on your email list, best fit for your paid work first. Tap anyone to see why.</p>
     ${S.worldErr ? `<p class="gate-msg">That didn’t load: ${esc(S.worldErr)}</p>` : ''}
     <input class="w-q" id="w-q" type="search" inputmode="search" autocomplete="off" placeholder="Find someone" aria-label="Find someone by name or email" value="${esc(S.wq || '')}">
-    <div class="w-chips" role="group" aria-label="Show">${Object.keys(F).map(chip).join('')}</div>
+    <div class="w-chips" role="group" aria-label="Show (choose more than one to narrow it)">${Object.keys(F).map(chip).join('')}</div>
+    ${wPersona(key, label)}
     <ul class="w-list">${shown.slice(0, lim).map(wRow).join('')}</ul>
     ${shown.length > lim ? `<button class="w-more" data-act="w-more">Show more <i>${shown.length - lim} left</i></button>` : ''}
     ${shown.length ? '' : `<p class="lede">${all.length ? 'No one matches that.' : 'No one here yet.'}</p>`}</div>`;
 }
+/* ---------- one persona for each view: the whole filtered group as one person, with a face from the avatar maker ----------
+   Made once per view (a short reply from the world-persona function) and kept, so opening a view again costs nothing.
+   A is who, B is what, C is where: Mystic is still defining these, so the labels live here, in one place. */
+const W_ABC = [['A', 'Who', 'a_who'], ['B', 'What', 'b_what'], ['C', 'Where', 'c_where']];
+S.wpers = S.wpers || {};
+function wSummary(list) {
+  const n = list.length, k = list.map(p => p.kit).filter(Boolean), act = k.filter(x => x.state === 'active'), callers = list.filter(p => wList(p.calls).length);
+  const rate = act.filter(x => x.sent).map(x => x.opened / x.sent), avg = rate.length ? rate.reduce((a, b) => a + b, 0) / rate.length : 0;
+  const src = {}; k.forEach(x => { if (x.source) src[x.source] = (src[x.source] || 0) + 1; });
+  const fits = [0, 1, 2, 3].map(f => callers.filter(p => (p.fit || 0) === f).length);
+  const sample = [...callers].sort((a, b) => wScore(b) - wScore(a)).slice(0, 25).map(p => ({ calls: wList(p.calls).length, status: p.status, fit: p.fit, why: p.fit_why, journey: p.journey,
+    headline: p.headline, draws: p.draws, where_now: p.where_now, wants: p.wants, in_way: p.in_way, working_on: p.working_on }));
+  return { people: n, on_calls: callers.length, in_app: list.filter(p => p.acct.has_account).length, on_email_list: act.length,
+    avg_open_rate: Math.round(avg * 100) + '%', opened_most_emails: rate.filter(r => r >= .6).length, opened_none: rate.filter(r => r === 0).length,
+    clicked_any: k.filter(x => x.clicked).length, clicked_sales_page: k.filter(x => x.sales_click).length, signed_up_from: src,
+    fit_of_call_people: { strong: fits[3], good: fits[2], possible: fits[1], not_known: fits[0] }, call_people: sample };
+}
+async function wMake(key, label, fresh) {
+  const st = S.wpers[key] = { ...(S.wpers[key] || {}), busy: true, err: null }; render();
+  try { let row = fresh ? null : await store.persona(key);
+    if (!row) { const people = S.wview?.key === key ? S.wview.people : []; if (!people.length) throw new Error('No one in this view yet.'); row = await store.makePersona({ key, label, summary: wSummary(people) }); }
+    S.wpers[key] = { row }; } catch (e) { console.error(e); S.wpers[key] = { ...st, busy: false, err: e.message || 'Please try again.' }; }
+  render(); }
+function wPersona(key, label) {
+  const st = S.wpers[key];
+  if (!st) { setTimeout(() => wMake(key, label), 0); S.wpers[key] = { busy: true }; }
+  const r = st?.row, p = r?.persona;
+  if (!p) return `<section class="wp-card ${st?.err ? '' : 'wp-wait'}" aria-live="polite"><span class="eyebrow">${esc(label)}</span>
+    ${st?.err ? `<p class="gate-msg">${esc(st.err)}</p><button class="w-more" data-act="wp-fresh">Try again</button>` : '<p class="w-sm">Mystica is imagining the one person who stands for everyone here…</p>'}</section>`;
+  requestAnimationFrame(wPaintFaces);
+  return `<section class="wp-card fade" aria-label="${esc(label)} as one person"><span class="eyebrow">${esc(label)}</span>
+    <div class="wp-top"><span class="wp-face" data-face='${esc(JSON.stringify(p.face || {}))}' aria-hidden="true"></span>
+      <div><h2>${esc(p.name)}</h2><p class="wp-sum">${esc(p.summary)}</p></div></div>
+    <dl class="wp-abc">${W_ABC.map(([l, t, k]) => p[k] ? `<div><dt><b>${l}</b> ${t}</dt><dd>${esc(p[k])}</dd></div>` : '').join('')}</dl>
+    <p class="wp-foot">Made from ${r.size || 'these'} people${r.made_at ? `, ${wDay(String(r.made_at).slice(0, 10))}` : ''}${r.size && S.wview && Math.abs(S.wview.people.length - r.size) > Math.max(3, r.size * .1) ? ` (now ${S.wview.people.length})` : ''} · <button class="wp-again" data-act="wp-fresh"${st.busy ? ' disabled' : ''}>${st.busy ? 'Imagining…' : 'Fresh take'}</button></p></section>`;
+}
+function wPaintFaces() { const els = app.querySelectorAll('.wp-face[data-face]:not(.done)'); if (!els.length) return;
+  Promise.all([loadAv(), loadKit()]).then(([m, K]) => els.forEach(el => { try { el.innerHTML = m.avatarSvg(K.face(K.fit5(JSON.parse(el.dataset.face)))); el.classList.add('done'); } catch (e) { console.error(e); } })); }
 function wRow(p) { const calls = wList(p.calls), last = calls[calls.length - 1], st = W_STATUS[p.status], why = wWhy(p);
   return `<li><button class="w-row" data-act="w-open" data-id="${p.id}" style="--h:${wHue(p.name)}">
     <span class="w-av" aria-hidden="true">${esc((p.first_name || p.name || '?')[0].toUpperCase())}</span>
@@ -1788,7 +1837,8 @@ document.addEventListener('click', async e => {
   if (act === 'view-exit') return viewAs(false);
   if (act === 'w-open') { S.wp = el.dataset.id; render(); return scrollTo(0, 0); }
   if (act === 'w-back') { const id = S.wp; S.wp = null; render(); requestAnimationFrame(() => app.querySelector(`[data-id="${id}"]`)?.scrollIntoView({ block: 'center' })); return; }
-  if (act === 'w-filter') { S.wf = el.dataset.f; S.wlim = 60; return render(); }
+  if (act === 'w-filter') { const k = el.dataset.f, on = Array.isArray(S.wf) ? S.wf : []; S.wf = k === 'all' ? [] : on.includes(k) ? on.filter(x => x !== k) : [...on, k]; S.wlim = 60; return render(); }
+  if (act === 'wp-fresh') { const v = S.wview; if (v) wMake(v.key, v.label, true); return; }
   if (act === 'w-more') { S.wlim = (S.wlim || 60) + 100; return render(); }
   if (act === 'p-open') { const u = el.dataset.uid, o = S.openP || (S.openP = new Set()); o.has(u) ? o.delete(u) : o.add(u); if (S.mysStep?.uid === u) S.mysStep = null; return render(); }
   /* Mystica: each action opens a one-line question in place, with Back */
