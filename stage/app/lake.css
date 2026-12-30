@@ -906,3 +906,5 @@ html.sh-full #below{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))
 .home45 .cv-sec,.rvf45 .cv-sec{margin-top:6px}
 .home45 .cv-sec h2{font:400 30px/1.15 var(--serif,Fraunces,serif);text-wrap:balance}
 .rvf45{margin-top:10px}
+.home5-q{text-wrap:balance}
+.home45 .cv-sec>h2,.home45 .cv-sec>.cv-sub{display:none}

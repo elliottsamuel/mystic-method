@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.138 (staging)';
+const VERSION = 'v1.139 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -849,19 +849,21 @@ function mlamSheet() {
 
 /* v1.129: under Home's top five, what each circle is (Mystic's words) */
 const HOME5_SUB = [
-  'These are your goals that are just for you.',
-  'All of your relationships: what you want to experience in your personal and professional relationships.',
-  'How you want to show up in the world, and the impact you want to have.',
-  'Your legacy: what you want to leave behind.',
-  'Your purpose, your guiding light. Our purpose changes as we move through life, so this captures how yours is being expressed right now, at the highest level.'];
+  'These goals are how you grow into that person.',
+  'These goals are how you’ll build it, at home and at work.',
+  'These goals are how you’ll make it.',
+  'Everything you’re doing in your other circles is adding up to it.',
+  'Your purpose right now, and how it flows into every other circle.'];
+/* v1.139: each circle asks its question; the line under it ties the question to the goals below */
+const HOME5_Q = ['Who are you becoming?', 'What do you want to share with the people you love?', 'What difference are you here to make?', 'What will you leave behind?', 'What’s lighting your way right now?'];
 function belowHtml() {
   /* v1.97: swiping up on Home brings your top five priorities, whichever circle is showing (the circles live in their own view) */
   const sel = S.circle;
   if (S.tab === 'lake' || !sel) {
     /* v1.128: Home's top five are the selected circle's five, and they change with the circle; nothing else below them */
-    if (sel >= 4) return `<section class="sec" style="--c:${COL[sel]}"><p class="home5-k">Circle ${sel} · ${esc(cname(sel))}</p><div class="home45">${c45Html(sel)}</div><p class="ver">${VERSION}</p></section>`;
+    if (sel >= 4) return `<section class="sec" style="--c:${COL[sel]}"><p class="home5-k">Circle ${sel} · ${esc(cname(sel))}</p><h2 class="sec-h home5-q">${HOME5_Q[sel - 1]}</h2><p class="sec-sub home5-sub">${HOME5_SUB[sel - 1]}</p><div class="home45">${c45Html(sel)}</div><p class="ver">${VERSION}</p></section>`;
     const top = sel ? goalsOf(sel).slice(0, 5) : ranked().slice(0, 5);
-    return `<section class="sec"${sel ? ` style="--c:${COL[sel]}"` : ''}>${sel ? `<p class="home5-k">Circle ${sel} · ${esc(cname(sel))}</p><h2 class="sec-h">Your top 5 goals</h2><p class="sec-sub home5-sub">${HOME5_SUB[sel - 1]}</p>` : `<h2 class="sec-h">Your top 5</h2>`}
+    return `<section class="sec"${sel ? ` style="--c:${COL[sel]}"` : ''}>${sel ? `<p class="home5-k">Circle ${sel} · ${esc(cname(sel))}</p><h2 class="sec-h home5-q">${HOME5_Q[sel - 1]}</h2><p class="sec-sub home5-sub">${HOME5_SUB[sel - 1]}</p>` : `<h2 class="sec-h">Your top 5</h2>`}
       ${top.length ? `<ol class="cv-gs v5 home5">${top.map((c, i) => `<li class="cv-li5" data-id="${c.id}" style="--c:${sel ? COL[sel] : firstCol(c)}"><button type="button" data-act="${sel ? 'home-cf' : 'open'}" data-id="${c.id}"><i class="cv-row-art" aria-hidden="true" style="background-image:url(stage/app/img/kumara.webp)"></i><span class="cv-n">${i + 1}</span><span class="cv-row-t"><b>${wordWrap(esc(c.title))}</b></span><span class="cv-go" aria-hidden="true">›</span></button></li>`).join('')}</ol>`
         : `<button class="dash" data-act="new-current">+ Start your first current</button>`}
       ${sel && top.length < 5 ? `<button class="dash" data-act="new-current" data-circle="${sel}">+ Add a goal to ${esc(cname(sel))}</button>` : ''}
