@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.109';
+const VERSION = 'v1.110';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -556,7 +556,7 @@ function cvCardBody(g, k) {
 const cvLine = g => { for (const k of ['kumara', 'river', 'lake']) { const v = String(CV_TABS[k].b.get(g) || '').trim(); if (v) return v; } return ''; };
 function cvRow(g, i) {
   const ln = cvLine(g);
-  return `<li class="cv-li5" data-id="${g.id}"><button type="button" data-act="cf-open" data-id="${g.id}"><i class="cv-row-art" aria-hidden="true" style="background-image:url(img/kumara.webp)"></i><span class="cv-n">${i + 1}</span><span class="cv-row-t"><b>${wordWrap(esc(g.title))}</b><small class="${ln ? '' : 'empty'}">${ln ? wordWrap(esc(ln)) : 'Tap to meet who you’re becoming'}</small></span><span class="cv-go" aria-hidden="true">›</span></button></li>`;
+  return `<li class="cv-li5" data-id="${g.id}"><button type="button" data-act="cf-open" data-id="${g.id}"><i class="cv-row-art" aria-hidden="true" style="background-image:url(img/kumara.webp)"></i><span class="cv-n">${i + 1}</span><span class="cv-row-t"><b>${wordWrap(esc(g.title))}</b></span><span class="cv-go" aria-hidden="true">›</span></button></li>`;
 }
 let cfId = null, cfSide = 'b';
 const CF_BACK = { kumara: 'img/lake.webp', river: 'img/kumara.webp', lake: 'img/kumara.webp' };
@@ -568,10 +568,10 @@ function cfFace(g, k, s) {
 }
 function cfCardHtml(g) {
   const gs = goalsOf(cvPos).slice(0, 5), i = gs.findIndex(x => x.id === g.id), k = cvCardTab[g.id] || 'kumara';
-  return `<div class="cf-top"><span class="pill cf-of">${i + 1} of ${gs.length}</span><span class="cf-dots" aria-hidden="true">${gs.map((x, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</span>
+  return `<div class="cf-top"><button class="pill back" type="button" data-act="cf-close">‹ Back</button><span class="cf-dots" aria-label="${i + 1} of ${gs.length}">${gs.map((x, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</span>
     <button type="button" class="pill cf-flip" data-act="cf-flip"><span class="cf-ico">⟲</span><span class="cf-fl">${cfSide === 'b' ? 'Old self' : 'New self'}</span></button></div>
-    <div class="cf-stage"><div class="cf3d${cfSide === 'a' ? ' flipped' : ''}" data-act="cf-flip">${cfFace(g, k, 'b')}${cfFace(g, k, 'a')}</div></div>
-    <div class="cf-tabs" role="tablist" style="--i:${Object.keys(CV_TABS).indexOf(k)}"><i class="cv-thumb" aria-hidden="true"></i>${Object.entries(CV_TABS).map(([x, T]) => `<button type="button" role="tab" class="cv-ctb${x === k ? ' on' : ''}" data-act="cf-tab" data-k="${x}" aria-selected="${x === k}"><img src="${T.ico}" alt="" width="22" height="22" class="${x === 'kumara' ? 'round' : ''}"><span>${T.name}</span></button>`).join('')}</div>
+    <div class="cf-stage"><div class="cf3d${cfSide === 'a' ? ' flipped' : ''}" data-act="cf-flip">${cfFace(g, k, 'b')}${cfFace(g, k, 'a')}</div>
+    <div class="cf-tabs" role="tablist" style="--i:${Object.keys(CV_TABS).indexOf(k)}"><i class="cv-thumb" aria-hidden="true"></i>${Object.entries(CV_TABS).map(([x, T]) => `<button type="button" role="tab" class="cv-ctb${x === k ? ' on' : ''}" data-act="cf-tab" data-k="${x}" aria-selected="${x === k}"><img src="${T.ico}" alt="" width="22" height="22" class="${x === 'kumara' ? 'round' : ''}"><span>${T.name}</span></button>`).join('')}</div></div>
     <p class="cf-hint">${cfSide === 'b' ? 'Tap the card to flip it and see who you were' : 'Tap to flip back to who you’re becoming'}</p>
     <button type="button" class="cf-more" data-act="cv-open" data-id="${g.id}">Everything for this goal ›</button>`;
 }
@@ -581,7 +581,7 @@ function cfOpen(id, push = true) {
   if (!box) { box = document.createElement('div'); box.id = 'cflip'; box.className = 'cflip'; document.body.appendChild(box); cfSwipe(box); }
   const cv = $('#cview'); ['--c', '--hdr-h', '--nav-h'].forEach(p => box.style.setProperty(p, cv.style.getPropertyValue(p)));
   const was = cfId; cfId = id; if (!was) cfSide = 'b';
-  box.innerHTML = `<div class="cv-bar"><button class="pill back" type="button" data-act="cf-close">‹ Back</button><span class="pill cv-k"><i style="background:${COL[cvPos]}"></i>Circle ${cvPos} · ${esc(cname(cvPos))}</span></div><div class="cf-body">${cfCardHtml(g)}</div>`;
+  box.innerHTML = `<div class="cf-body">${cfCardHtml(g)}</div>`;
   if (!box.classList.contains('in')) { requestAnimationFrame(() => box.classList.add('in')); if (push) try { history.pushState({ tab: S.tab, cv: cvPos, cf: id }, ''); } catch (e) {} }
   track('cf_open', {});
 }

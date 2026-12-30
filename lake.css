@@ -684,3 +684,14 @@ html.cv-on #fab{display:none}
 .cf-hint{margin:10px 0 0;text-align:center;font-size:13px;color:rgba(243,238,230,.6)}
 .cf-more{align-self:center;margin:4px 0 0;padding:6px 10px;border:0;background:none;color:#ff7fbf;font:500 13.5px/1 inherit;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.cf3d{transition:none}.cflip{transition:opacity .2s}}
+
+/* v1.110: the five all the same size; the card goes truly full screen, over the top bar and the tabs */
+.cv-li5 button{min-height:78px}
+.cv-li5 .cv-row-t b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cflip{z-index:40;padding:calc(env(safe-area-inset-top,0px) + 12px) 0 calc(env(safe-area-inset-bottom,0px) + 10px)}
+.cflip>.cf-body{max-width:520px;padding:0 14px}
+.cf-top{margin:0 0 12px}
+.cf-dots{flex:1;justify-content:center}
+.cf-tabs{position:absolute;left:14px;right:14px;bottom:14px;margin:0;z-index:3;background:rgba(10,16,32,.5)}
+.cf-txt{bottom:84px}
+.cf-hint{margin:12px 0 0}
