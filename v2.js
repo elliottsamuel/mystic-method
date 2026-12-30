@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.104';
+const VERSION = 'v1.106';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -533,7 +533,7 @@ function intentCap(sel) {
 const CV_TABS = {
   kumara: { name: 'Kumara', what: 'What I want', art: 'img/kumara.webp', ico: 'img/kumara.webp', means: 'Your Kumara is what you want: where you are now, and what you’ll have.',
     a: { label: 'Old self', ask: 'Where are you with this today?', get: g => g.a_text, edit: g => `data-act="ab" data-id="${g.id}"` },
-    b: { label: 'New self', ask: 'What will you have?', get: g => g.title, edit: g => `data-act="hdb" data-id="${g.id}"` } },
+    b: { label: 'New self', ask: 'Where are you going with this?', get: g => g.b_text, edit: g => `data-act="ab" data-id="${g.id}"` } },
   river: { name: 'River', what: 'What I tell myself', art: 'img/river.webp', ico: 'img/nav-river.png', means: 'Your river is what you tell yourself: your thoughts, and who you think you are.',
     a: { label: 'Old self', ask: 'What have you been telling yourself?', get: g => String(g.a_river || '').trim() || wasText(wasView(g, (g.circles || [])[0] || 1)), edit: g => `data-act="rl-edit" data-k="river_was" data-id="${g.id}"` },
     b: { label: 'New self', ask: 'What do you tell yourself now?', get: g => g.b_river, edit: g => `data-act="rl-edit" data-k="river" data-id="${g.id}"` } },
@@ -557,11 +557,11 @@ function cvHtml(pos) {
         <div class="cv-int-more"><div><div class="cv-q">${q.map(x => `<span class="cv-qw">${esc(x)}</span>`).join('')}<button class="cv-qadd" type="button" data-act="q-edit" data-pos="${pos}">${q.length ? 'Change' : '+ Choose your words'}</button></div><p class="cv-note">${INTENT_NOTE[pos - 1]}</p></div></div></div>
         <button class="in-mys" type="button" data-act="talk-circle" data-pos="${pos}" aria-label="Talk your ${esc(cname(pos))} intention through with Mystica"><img src="img/mystica-icon-88.webp" alt="" width="34" height="34"></button></div>
       <div class="cv-tabs" role="tablist" aria-label="See your five through" style="--i:${Object.keys(CV_TABS).indexOf(tab)}"><i class="cv-thumb" aria-hidden="true"></i>${Object.entries(CV_TABS).map(([k, x]) => `<button type="button" role="tab" class="cv-tab${k === tab ? ' on' : ''}" data-act="cv-tab" data-k="${k}" aria-selected="${k === tab}"><img src="${x.ico}" alt="" width="26" height="26" class="${k === 'kumara' ? 'round' : ''}"><b>${x.name}</b></button>`).join('')}</div>
-      <button type="button" class="cv-badge${cvInfo ? ' open' : ''}" data-act="cv-info" aria-expanded="${!!cvInfo}"><b>${T.what}</b><span>${T.means}</span><i aria-hidden="true">i</i></button>
-      <div class="cv-ab" role="group" aria-label="Old self or new self"><button type="button" class="cv-abb a${side === 'a' ? ' on' : ''}" data-act="cv-side" data-k="a" aria-pressed="${side === 'a'}"><i>A</i>${T.a.label}</button><span class="cv-abline" aria-hidden="true"></span><button type="button" class="cv-abb b${side === 'b' ? ' on' : ''}" data-act="cv-side" data-k="b" aria-pressed="${side === 'b'}"><i>B</i>${T.b.label}</button></div>
+      <div class="cv-badge"><img src="${T.art}" alt="" class="cv-bimg ${tab}"><div><b>${T.what}</b><span>${T.means}</span></div></div>
+      <div class="cv-ab ${side}" role="group" aria-label="Old self or new self"><i class="cv-abth" aria-hidden="true"></i><button type="button" class="cv-abb a${side === 'a' ? ' on' : ''}" data-act="cv-side" data-k="a" aria-pressed="${side === 'a'}"><i>A</i>${T.a.label}</button><button type="button" class="cv-abb b${side === 'b' ? ' on' : ''}" data-act="cv-side" data-k="b" aria-pressed="${side === 'b'}"><i>B</i>${T.b.label}</button></div>
       <ol class="cv-gs v3">`;
-    h += gs.map((g, i) => { const v = String(Sd.get(g) || '').trim(), sub = tab === 'kumara' && side === 'b' ? '' : esc(g.title);
-      return `<li class="cv-g v3 ${side}"><button type="button" class="cv-gopen" data-act="cv-open" data-id="${g.id}"><span class="cv-n">${i + 1}</span><span class="cv-gb">${sub ? `<small class="cv-gt">${sub}</small>` : ''}
+    h += gs.map((g, i) => { const v = String(Sd.get(g) || '').trim();
+      return `<li class="cv-g v3 ${side}" data-id="${g.id}"><button type="button" class="cv-gopen" data-act="cv-open" data-id="${g.id}"><span class="cv-n">${i + 1}</span><span class="cv-gb"><b class="cv-gname">${wordWrap(esc(g.title))}</b>
         <span class="cv-gv${v ? '' : ' empty'}">${v ? wordWrap(esc(v)) : esc(Sd.ask)}</span></span><b class="cv-go" aria-hidden="true">›</b></button></li>`; }).join('');
     for (let i = gs.length; i < 5; i++) h += `<li class="cv-g v3 slot"><button type="button" data-act="new-current" data-circle="${pos}"><span class="cv-n">${i + 1}</span><span class="cv-gb"><span class="cv-add">+ Add a goal</span></span></button></li>`;
     h += `</ol>`;
@@ -611,10 +611,15 @@ function cvSwap(kind) {
     if (calm) { o.innerHTML = n.innerHTML; after && after(o, n); return; }
     o.classList.add('cv-out'); setTimeout(() => { o.innerHTML = n.innerHTML; after && after(o, n); o.classList.remove('cv-out'); }, 160); };
   if (kind === 'tab') fadeSwap('.cv-badge');
+  { const ab = $('.cv-ab', box); if (ab) { ab.classList.toggle('a', cvSide === 'a'); ab.classList.toggle('b', cvSide !== 'a'); } }
   $$('.cv-abb', box).forEach((b, i) => { const n = $$('.cv-abb', tmp)[i]; if (!n) return; const on = n.classList.contains('on');
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (b.innerHTML !== n.innerHTML) { if (calm) b.innerHTML = n.innerHTML; else { b.classList.add('cv-out'); setTimeout(() => { b.innerHTML = n.innerHTML; b.classList.remove('cv-out'); }, 160); } } });
   const ol = $('.cv-gs', box), nl = $('.cv-gs', tmp);
-  if (ol && nl) { if (calm) ol.replaceWith(nl); else { ol.classList.add('cv-out'); setTimeout(() => { nl.classList.add('cv-rise'); ol.replaceWith(nl); }, 170); } }
+  if (ol && nl) { const oi = $$('li', ol), ni = $$('li', nl);
+    if (oi.length !== ni.length) ol.replaceWith(nl);
+    else oi.forEach((li, k) => { const n = ni[k]; li.className = n.className; const ov = $('.cv-gv', li), nv = $('.cv-gv', n); if (!ov || !nv) return;
+      if (calm) { ov.replaceWith(nv); return; }
+      ov.classList.add('cv-out'); setTimeout(() => { nv.classList.add('cv-in'); ov.replaceWith(nv); requestAnimationFrame(() => requestAnimationFrame(() => nv.classList.remove('cv-in'))); }, 170); }); }
 }
 function qualSheet(pos) {
   const c = circle(pos), on = qualsOf(pos), all = [...new Set([...INTENT_WORDS[pos - 1], ...on])];
