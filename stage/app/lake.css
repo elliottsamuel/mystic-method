@@ -825,3 +825,10 @@ html.cv-on #fab{display:none}
 .qa-go:active{transform:scale(.98)}
 .qa-n{margin:0!important;font-size:13.5px!important;color:rgba(238,241,247,.6)!important}
 @media (prefers-reduced-motion:reduce){.qa-lines{animation:none}}
+
+/* v1.122: the empty state as a billboard */
+.gp-menu.qm.ad,.gp-menu.qm-out.ad{background:linear-gradient(160deg,rgba(237,36,142,.22),rgba(18,20,40,.98) 55%);border-color:rgba(237,36,142,.35)}
+.qm-ad{padding:22px 20px 18px}
+.qm-ad h3{margin:0 0 8px;font:400 30px/1.08 var(--serif);color:#fff;text-wrap:balance}
+.qm-ad h3 em{font-style:italic;color:#ff8fc0}
+.qm-ad p{margin:0 0 18px;font:400 14.5px/1.4 var(--sans);color:rgba(238,241,247,.72);text-wrap:pretty}
