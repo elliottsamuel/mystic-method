@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.110';
+const VERSION = 'v1.111';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -563,17 +563,17 @@ const CF_BACK = { kumara: 'img/lake.webp', river: 'img/kumara.webp', lake: 'img/
 function cfFace(g, k, s) {
   const T = CV_TABS[k] || CV_TABS.kumara, Sd = T[s], v = String(Sd.get(g) || '').trim();
   return `<div class="cf-face ${s}"><i class="cf-art" aria-hidden="true" style="background-image:url(${s === 'b' ? T.art : CF_BACK[k]})"></i><i class="cf-mist" aria-hidden="true"></i>
-    <div class="cf-txt"><h2 class="cf-name">${wordWrap(esc(g.title))}</h2>
-      <div class="cf-line"><i class="cf-ab">${s.toUpperCase()}</i><div><small>${Sd.label} · ${T.what}</small><button type="button" class="cf-say${v ? '' : ' empty'}" ${Sd.edit(g)}>${v ? wordWrap(esc(v)) : esc(Sd.ask)}</button></div></div></div></div>`;
+    <div class="cf-txt"><p class="cf-eb"><i class="cf-ab">${s.toUpperCase()}</i>${Sd.label}<span>·</span>${T.what}</p>
+      <h2 class="cf-name">${wordWrap(esc(g.title))}</h2>
+      ${v ? `<button type="button" class="cf-say" ${Sd.edit(g)}>${wordWrap(esc(v))}</button>` : `<p class="cf-ask">${esc(Sd.ask)}</p><button type="button" class="cf-write" ${Sd.edit(g)}>+ Write it</button>`}
+      <button type="button" class="cf-more" data-act="cv-open" data-id="${g.id}">Everything for this goal ›</button></div></div>`;
 }
 function cfCardHtml(g) {
   const gs = goalsOf(cvPos).slice(0, 5), i = gs.findIndex(x => x.id === g.id), k = cvCardTab[g.id] || 'kumara';
-  return `<div class="cf-top"><button class="pill back" type="button" data-act="cf-close">‹ Back</button><span class="cf-dots" aria-label="${i + 1} of ${gs.length}">${gs.map((x, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</span>
-    <button type="button" class="pill cf-flip" data-act="cf-flip"><span class="cf-ico">⟲</span><span class="cf-fl">${cfSide === 'b' ? 'Old self' : 'New self'}</span></button></div>
-    <div class="cf-stage"><div class="cf3d${cfSide === 'a' ? ' flipped' : ''}" data-act="cf-flip">${cfFace(g, k, 'b')}${cfFace(g, k, 'a')}</div>
-    <div class="cf-tabs" role="tablist" style="--i:${Object.keys(CV_TABS).indexOf(k)}"><i class="cv-thumb" aria-hidden="true"></i>${Object.entries(CV_TABS).map(([x, T]) => `<button type="button" role="tab" class="cv-ctb${x === k ? ' on' : ''}" data-act="cf-tab" data-k="${x}" aria-selected="${x === k}"><img src="${T.ico}" alt="" width="22" height="22" class="${x === 'kumara' ? 'round' : ''}"><span>${T.name}</span></button>`).join('')}</div></div>
-    <p class="cf-hint">${cfSide === 'b' ? 'Tap the card to flip it and see who you were' : 'Tap to flip back to who you’re becoming'}</p>
-    <button type="button" class="cf-more" data-act="cv-open" data-id="${g.id}">Everything for this goal ›</button>`;
+  return `<div class="cf-stage"><div class="cf-top"><button class="pill back" type="button" data-act="cf-close">‹ Back</button><span class="cf-dots" aria-label="${i + 1} of ${gs.length}">${gs.map((x, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</span>
+    <button type="button" class="pill cf-flip${cfSide === 'a' ? ' a' : ''}" data-act="cf-flip"><span class="cf-ico">⟲</span><span class="cf-fl">${cfSide === 'b' ? 'Old self' : 'New self'}</span></button></div>
+    <div class="cf3d${cfSide === 'a' ? ' flipped' : ''}" data-act="cf-flip">${cfFace(g, k, 'b')}${cfFace(g, k, 'a')}</div>
+    <div class="cf-tabs" role="tablist" style="--i:${Object.keys(CV_TABS).indexOf(k)}"><i class="cv-thumb" aria-hidden="true"></i>${Object.entries(CV_TABS).map(([x, T]) => `<button type="button" role="tab" class="cv-ctb${x === k ? ' on' : ''}" data-act="cf-tab" data-k="${x}" aria-selected="${x === k}"><img src="${T.ico}" alt="" width="22" height="22" class="${x === 'kumara' ? 'round' : ''}"><span>${T.name}</span></button>`).join('')}</div></div>`;
 }
 function cfOpen(id, push = true) {
   const g = byId(id); if (!g || !cvPos) return;
@@ -582,10 +582,20 @@ function cfOpen(id, push = true) {
   const cv = $('#cview'); ['--c', '--hdr-h', '--nav-h'].forEach(p => box.style.setProperty(p, cv.style.getPropertyValue(p)));
   const was = cfId; cfId = id; if (!was) cfSide = 'b';
   box.innerHTML = `<div class="cf-body">${cfCardHtml(g)}</div>`;
-  if (!box.classList.contains('in')) { requestAnimationFrame(() => box.classList.add('in')); if (push) try { history.pushState({ tab: S.tab, cv: cvPos, cf: id }, ''); } catch (e) {} }
+  if (!box.classList.contains('in')) { cfGrow(box, id, true); requestAnimationFrame(() => box.classList.add('in')); if (push) try { history.pushState({ tab: S.tab, cv: cvPos, cf: id }, ''); } catch (e) {} }
   track('cf_open', {});
 }
-function cfClose(fromPop) { const box = $('#cflip'); if (!box || !box.classList.contains('in')) return false; box.classList.remove('in'); cfId = null; cfSide = 'b';
+/* v1.111: the card grows out of the goal you tapped, and goes back into it when you leave */
+function cfGrow(box, id, opening) {
+  const row = $(`#cview .cv-li5[data-id="${id}"] button`), st = $('.cf-stage', box); if (!row || !st || CALM() || !st.animate) return;
+  const a = row.getBoundingClientRect(), b = st.getBoundingClientRect(); if (!b.width || !b.height) return;
+  const from = { transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width},${a.height / b.height})`, borderRadius: '60px', opacity: .5 }, to = { transform: 'none', borderRadius: '0px', opacity: 1 };
+  st.style.transformOrigin = '0 0';
+  st.animate(opening ? [from, to] : [to, from], { duration: opening ? 560 : 360, easing: opening ? 'cubic-bezier(.2,.85,.2,1)' : 'cubic-bezier(.4,0,.6,1)', fill: opening ? 'none' : 'forwards' });
+  $$('.cf-txt, .cf-tabs, .cf-top', box).forEach((x, i) => x.animate(opening ? [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 1 }, { opacity: 0 }],
+    opening ? { duration: 420, delay: 300 + i * 40, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' } : { duration: 140, fill: 'forwards' }));
+}
+function cfClose(fromPop) { const box = $('#cflip'); if (!box || !box.classList.contains('in')) return false; cfGrow(box, cfId, false); box.classList.remove('in'); cfId = null; cfSide = 'b';
   if (!fromPop) try { history.back(); } catch (e) {} return true; }
 function cfRefresh() { const b = $('#cflip .cf-body'), g = cfId && byId(cfId); if (b && g) b.innerHTML = cfCardHtml(g); }
 function cfGo(d) {
@@ -2645,8 +2655,8 @@ document.addEventListener('click', async e => {
     case 'cf-flip': { if (Date.now() - cfSwiped < 400) return; if (el.classList.contains('cf3d') && e && e.target.closest('.cf-say')) return;
       cfSide = cfSide === 'b' ? 'a' : 'b'; const box = $('#cflip'); if (!box) return;
       $('.cf3d', box).classList.toggle('flipped', cfSide === 'a');
-      const fl = $('.cf-fl', box), hint = $('.cf-hint', box);
-      setTimeout(() => { fl.textContent = cfSide === 'b' ? 'Old self' : 'New self'; hint.textContent = cfSide === 'b' ? 'Tap the card to flip it and see who you were' : 'Tap to flip back to who you’re becoming'; $('.cf-flip', box).classList.toggle('a', cfSide === 'a'); }, 250);
+      const fl = $('.cf-fl', box);
+      setTimeout(() => { fl.textContent = cfSide === 'b' ? 'Old self' : 'New self'; $('.cf-flip', box).classList.toggle('a', cfSide === 'a'); }, 250);
       track('cf_flip', { side: cfSide }); return; }
     case 'cf-tab': { const g = byId(cfId), k = el.dataset.k, box = $('#cflip'); if (!g || !box || (cvCardTab[g.id] || 'kumara') === k) return;
       cvCardTab[g.id] = k; const tb = $('.cf-tabs', box); tb.style.setProperty('--i', Object.keys(CV_TABS).indexOf(k));

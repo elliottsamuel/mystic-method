@@ -695,3 +695,23 @@ html.cv-on #fab{display:none}
 .cf-tabs{position:absolute;left:14px;right:14px;bottom:14px;margin:0;z-index:3;background:rgba(10,16,32,.5)}
 .cf-txt{bottom:84px}
 .cf-hint{margin:12px 0 0}
+
+/* v1.111: the card is the whole screen: Back and the flip ride on it, the goal’s words lead, an empty side asks softly */
+.cv-gs.v5{margin-top:18px}
+.cflip{transform:none!important;padding:calc(env(safe-area-inset-top,0px) + 8px) 0 calc(env(safe-area-inset-bottom,0px) + 8px);transition:opacity .4s ease}
+.cflip>.cf-body{padding:0 8px;max-width:560px}
+.cf-top{position:absolute;top:14px;left:14px;right:14px;z-index:4;margin:0;pointer-events:none}
+.cf-top>*{pointer-events:auto}
+.cf-top .pill{background:rgba(10,16,32,.45)}
+.cf-face{border-radius:30px}
+.cf-txt{left:22px;right:22px;bottom:90px}
+.cf-eb{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#84CFCA}
+.cf-eb span{opacity:.6}
+.cf-face.a .cf-eb{color:#ff8fc4}
+.cf-eb .cf-ab{width:22px;height:22px;margin:0;font-size:10.5px}
+.cf-name{font-size:clamp(28px,8vw,34px);line-height:1.12}
+.cf-say{margin-top:14px;font-size:20px;line-height:1.35;color:rgba(243,238,230,.92)}
+.cf-ask{margin:14px 0 0;font:italic 400 19px/1.35 var(--serif);color:rgba(243,238,230,.62);text-wrap:pretty}
+.cf-write{margin-top:14px;padding:11px 18px;border-radius:999px;border:0;background:#ED248E;color:#fff;font:600 15px/1 var(--sans,inherit);box-shadow:0 10px 24px -10px rgba(237,36,142,.8);cursor:pointer}
+.cf-more{display:block;margin:16px 0 0;padding:0;align-self:auto;font-size:13px;color:rgba(243,238,230,.6)}
+.cf-hint{display:none}
