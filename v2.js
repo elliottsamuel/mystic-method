@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.103';
+const VERSION = 'v1.104';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -540,7 +540,7 @@ const CV_TABS = {
   lake: { name: 'Lake', what: 'How I feel', art: 'img/lake.webp', ico: 'img/nav-lake.png', means: 'Your lake is how you feel: the feeling in the way, and the feeling of already having it.',
     a: { label: 'Old self', ask: 'What feeling gets in the way?', get: g => g.a_lake, edit: g => `data-act="rl-edit" data-k="aramuk" data-id="${g.id}"` },
     b: { label: 'New self', ask: 'How does it feel to already have it?', get: g => g.b_lake, edit: g => `data-act="rl-edit" data-k="lake" data-id="${g.id}"` } } };
-let cvTab = 'kumara', cvSide = 'b', cvInfo = false;
+let cvTab = 'kumara', cvSide = 'b', cvInfo = false, cvOpenInt = false;
 try { cvTab = localStorage.getItem('mm-cv-tab') || 'kumara'; cvSide = localStorage.getItem('mm-cv-side') || 'b'; } catch (e) {}
 /* the circle’s own full-screen view */
 let cvPos = 0;
@@ -553,9 +553,10 @@ function cvHtml(pos) {
        Lake. The painting behind is the tab you’re on: misty for point A, in full colour for point B */
     const gs = goalsOf(pos).slice(0, 5), tab = CV_TABS[cvTab] ? cvTab : 'kumara', T = CV_TABS[tab], side = cvSide === 'a' ? 'a' : 'b', Sd = T[side];
     h += `<div class="cv-art ${side}" aria-hidden="true"><i style="background-image:url(${T.art})" class="cv-art-${tab}"></i></div>${bar}
-      <div class="cv-introw"><button class="cv-int" type="button" data-act="q-edit" data-pos="${pos}"><small>My intention</small><span class="cv-intt">${t ? wordWrap(esc(t)) : esc(INTENT_PRE[pos - 1]) + '…'}</span><em>${q.length ? 'See my words' : 'Choose my words'} ›</em></button>
+      <div class="cv-introw${cvOpenInt ? ' open' : ''}"><div class="cv-int"><button class="cv-int-t" type="button" data-act="cv-int" aria-expanded="${!!cvOpenInt}"><small>My intention</small><span class="cv-intt">${t ? wordWrap(esc(t)) : esc(INTENT_PRE[pos - 1]) + '…'}</span><i class="cv-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></i></button>
+        <div class="cv-int-more"><div><div class="cv-q">${q.map(x => `<span class="cv-qw">${esc(x)}</span>`).join('')}<button class="cv-qadd" type="button" data-act="q-edit" data-pos="${pos}">${q.length ? 'Change' : '+ Choose your words'}</button></div><p class="cv-note">${INTENT_NOTE[pos - 1]}</p></div></div></div>
         <button class="in-mys" type="button" data-act="talk-circle" data-pos="${pos}" aria-label="Talk your ${esc(cname(pos))} intention through with Mystica"><img src="img/mystica-icon-88.webp" alt="" width="34" height="34"></button></div>
-      <div class="cv-tabs" role="tablist" aria-label="See your five through">${Object.entries(CV_TABS).map(([k, x]) => `<button type="button" role="tab" class="cv-tab${k === tab ? ' on' : ''}" data-act="cv-tab" data-k="${k}" aria-selected="${k === tab}"><img src="${x.ico}" alt="" width="26" height="26" class="${k === 'kumara' ? 'round' : ''}"><b>${x.name}</b></button>`).join('')}</div>
+      <div class="cv-tabs" role="tablist" aria-label="See your five through" style="--i:${Object.keys(CV_TABS).indexOf(tab)}"><i class="cv-thumb" aria-hidden="true"></i>${Object.entries(CV_TABS).map(([k, x]) => `<button type="button" role="tab" class="cv-tab${k === tab ? ' on' : ''}" data-act="cv-tab" data-k="${k}" aria-selected="${k === tab}"><img src="${x.ico}" alt="" width="26" height="26" class="${k === 'kumara' ? 'round' : ''}"><b>${x.name}</b></button>`).join('')}</div>
       <button type="button" class="cv-badge${cvInfo ? ' open' : ''}" data-act="cv-info" aria-expanded="${!!cvInfo}"><b>${T.what}</b><span>${T.means}</span><i aria-hidden="true">i</i></button>
       <div class="cv-ab" role="group" aria-label="Old self or new self"><button type="button" class="cv-abb a${side === 'a' ? ' on' : ''}" data-act="cv-side" data-k="a" aria-pressed="${side === 'a'}"><i>A</i>${T.a.label}</button><span class="cv-abline" aria-hidden="true"></span><button type="button" class="cv-abb b${side === 'b' ? ' on' : ''}" data-act="cv-side" data-k="b" aria-pressed="${side === 'b'}"><i>B</i>${T.b.label}</button></div>
       <ol class="cv-gs v3">`;
@@ -591,11 +592,29 @@ function cvRefresh() { const box = $('#cview'); if (box && box.classList.contain
 function cvClose(fromPop) { const box = $('#cview'); if (!box || !box.classList.contains('in')) return false; box.classList.remove('in'); document.documentElement.classList.remove('locked', 'cv-on'); cvPos = 0;
   if (!fromPop) try { history.back(); } catch (e) {} return true; }
 addEventListener('popstate', () => { const st = history.state || {}; if (st.cv && !st.detail) { if (!$('#cview.in')) setTimeout(() => cvOpen(st.cv, false), 0); } else cvClose(true); });
-/* v1.102: switching tab or side glides: the painting crossfades and the five rise into place */
-function cvSwap(fn) {
-  const box = $('#cview'), y = box ? box.scrollTop : 0;
-  const run = () => { fn(); const b = $('#cview'); if (b) { b.scrollTop = y; const l = $('.cv-gs', b); if (l && !document.startViewTransition) { l.classList.remove('cv-rise'); void l.offsetWidth; l.classList.add('cv-rise'); } } };
-  if (document.startViewTransition && !CALM()) document.startViewTransition(run); else run();
+/* v1.104: switching tab or side changes only what changes, so the top stays still: the painting crossfades, the thumb slides,
+   the badge and the side labels fade across, and the five fade out and rise back in */
+function cvSwap(kind) {
+  const box = $('#cview'); if (!box || !cvPos) return;
+  const tmp = document.createElement('div'); tmp.innerHTML = cvHtml(cvPos);
+  const calm = CALM();
+  const art = $('.cv-art', box), na = $('.cv-art', tmp);
+  if (art && na) {
+    art.classList.toggle('a', cvSide === 'a'); art.classList.toggle('b', cvSide !== 'a');
+    if (kind === 'tab') { const ni = $('i', na); if (calm) art.replaceChildren(ni); else { ni.classList.add('cv-new'); art.appendChild(ni);
+      requestAnimationFrame(() => requestAnimationFrame(() => ni.classList.remove('cv-new')));
+      setTimeout(() => [...art.querySelectorAll('i')].slice(0, -1).forEach(x => x.remove()), 750); } }
+  }
+  const tabs = $('.cv-tabs', box); if (tabs) { tabs.style.setProperty('--i', Object.keys(CV_TABS).indexOf(cvTab));
+    $$('.cv-tab', tabs).forEach(b => { const on = b.dataset.k === cvTab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); }
+  const fadeSwap = (sel, after) => { const o = $(sel, box), n = $(sel, tmp); if (!o || !n) return;
+    if (calm) { o.innerHTML = n.innerHTML; after && after(o, n); return; }
+    o.classList.add('cv-out'); setTimeout(() => { o.innerHTML = n.innerHTML; after && after(o, n); o.classList.remove('cv-out'); }, 160); };
+  if (kind === 'tab') fadeSwap('.cv-badge');
+  $$('.cv-abb', box).forEach((b, i) => { const n = $$('.cv-abb', tmp)[i]; if (!n) return; const on = n.classList.contains('on');
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (b.innerHTML !== n.innerHTML) { if (calm) b.innerHTML = n.innerHTML; else { b.classList.add('cv-out'); setTimeout(() => { b.innerHTML = n.innerHTML; b.classList.remove('cv-out'); }, 160); } } });
+  const ol = $('.cv-gs', box), nl = $('.cv-gs', tmp);
+  if (ol && nl) { if (calm) ol.replaceWith(nl); else { ol.classList.add('cv-out'); setTimeout(() => { nl.classList.add('cv-rise'); ol.replaceWith(nl); }, 170); } }
 }
 function qualSheet(pos) {
   const c = circle(pos), on = qualsOf(pos), all = [...new Set([...INTENT_WORDS[pos - 1], ...on])];
@@ -2541,8 +2560,9 @@ document.addEventListener('click', async e => {
     case 'feelings': return feelingsSheet(S.circle);
     case 'cview': closeSheet(true); return cvOpen(+el.dataset.pos || S.circle || 1);
     case 'cv-close': return cvClose();
-    case 'cv-tab': { if (el.dataset.k === cvTab) return; cvTab = el.dataset.k; try { localStorage.setItem('mm-cv-tab', cvTab); } catch (e) {} cvSwap(cvRefresh); track('cv_tab', { tab: cvTab }); return; }
-    case 'cv-side': { if (el.dataset.k === cvSide) return; cvSide = el.dataset.k; try { localStorage.setItem('mm-cv-side', cvSide); } catch (e) {} cvSwap(cvRefresh); track('cv_side', { side: cvSide }); return; }
+    case 'cv-tab': { if (el.dataset.k === cvTab) return; cvTab = el.dataset.k; try { localStorage.setItem('mm-cv-tab', cvTab); } catch (e) {} cvSwap('tab'); track('cv_tab', { tab: cvTab }); return; }
+    case 'cv-side': { if (el.dataset.k === cvSide) return; cvSide = el.dataset.k; try { localStorage.setItem('mm-cv-side', cvSide); } catch (e) {} cvSwap('side'); track('cv_side', { side: cvSide }); return; }
+    case 'cv-int': { cvOpenInt = !cvOpenInt; const r = el.closest('.cv-introw'); r && r.classList.toggle('open', cvOpenInt); el.setAttribute('aria-expanded', cvOpenInt); return; }
     case 'cv-info': { cvInfo = !cvInfo; el.classList.toggle('open', cvInfo); el.setAttribute('aria-expanded', cvInfo); return; }
     case 'cv-open': { cvClose(true); return openCurrent(id); }
     case 'q-edit': return qualSheet(+el.dataset.pos);

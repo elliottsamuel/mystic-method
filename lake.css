@@ -541,3 +541,32 @@ html.cv-on #fab{display:none}
 .cv-introw{margin-top:16px}
 .cview .cv-hero{margin-top:8px}
 .cv-art{height:min(52vh,440px)}
+/* v1.104: the intention card expands in place; switching moves only what changes */
+.cv-art,.cv-gs.v3{view-transition-name:none}
+.cv-art i{transition:filter .7s ease,transform 1.4s ease,opacity .65s ease}
+.cv-art i.cv-new{opacity:0}
+.cv-int{padding:0;cursor:default}
+.cv-int-t{display:block;width:100%;text-align:left;padding:18px 66px 16px 20px;border:0;background:none;color:inherit;font:inherit;cursor:pointer;position:relative}
+.cv-int-t small{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--c);margin-bottom:6px}
+.cv-chev{position:absolute;right:22px;bottom:16px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.2);color:var(--ink);transition:transform .45s cubic-bezier(.16,1,.3,1),background .3s}
+.cv-introw.open .cv-chev{transform:rotate(180deg);background:rgba(255,255,255,.1)}
+.cv-int-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s cubic-bezier(.16,1,.3,1)}
+.cv-int-more>div{overflow:hidden;padding:0 20px;opacity:0;transition:opacity .35s ease,padding .5s cubic-bezier(.16,1,.3,1)}
+.cv-introw.open .cv-int-more{grid-template-rows:1fr}
+.cv-introw.open .cv-int-more>div{opacity:1;padding:2px 20px 18px}
+.cv-int-more .cv-q{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.cv-int-more .cv-qw{display:inline-flex;align-items:center;font:400 16px/1.2 var(--serif);padding:6px 13px}
+.cv-int-more .cv-qadd{display:inline-flex;align-items:center;line-height:1.2}
+.cv-int-more .cv-note{font-size:14px}
+.cv-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px - 8px) / 3);border-radius:999px;background:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);transform:translateX(calc(var(--i,0) * (100% + 4px)));transition:transform .5s cubic-bezier(.16,1,.3,1)}
+.cview .cv-tabs{position:relative}
+.cview .cv-tab{position:relative;z-index:1}
+.cview .cv-tab.on{background:none;box-shadow:none}
+.cv-badge>*,.cv-abb{transition:opacity .16s ease}
+.cv-badge.cv-out>*,.cv-abb.cv-out{opacity:0}
+.cv-gs.v3{transition:opacity .17s ease,transform .17s ease}
+.cv-gs.v3.cv-out{opacity:0;transform:translateY(-4px)}
+.cv-gs.v3.cv-rise>li{animation:cvRise .5s cubic-bezier(.16,1,.3,1) both}
+.cv-gs.v3.cv-rise>li:nth-child(2){animation-delay:.04s}.cv-gs.v3.cv-rise>li:nth-child(3){animation-delay:.08s}.cv-gs.v3.cv-rise>li:nth-child(4){animation-delay:.12s}.cv-gs.v3.cv-rise>li:nth-child(5){animation-delay:.16s}
+.cv-gs.v3.cv-rise{animation:none}
+@media (prefers-reduced-motion:reduce){.cv-thumb,.cv-art i,.cv-int-more,.cv-int-more>div{transition:none}}
