@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.133';
+const VERSION = 'v1.134';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -559,7 +559,7 @@ function cvRow(g, i) {
   const ln = cvLine(g);
   return `<li class="cv-li5" data-id="${g.id}"><button type="button" data-act="cf-open" data-id="${g.id}"><i class="cv-row-art" aria-hidden="true" style="background-image:url(img/kumara.webp)"></i><span class="cv-n">${i + 1}</span><span class="cv-row-t"><b>${wordWrap(esc(g.title))}</b></span><span class="cv-go" aria-hidden="true">›</span></button></li>`;
 }
-let cfId = null, cfSide = 'b', cfHome = 0;   // v1.131: cfHome is the circle when the card was opened from Home's top five
+let cfId = null, cfSide = 'b', cfHome = 0, cfSkipPop = false;   // v1.131: cfHome is the circle when the card was opened from Home's top five
 const CF_BACK = { kumara: 'img/lake.webp', river: 'img/kumara.webp', lake: 'img/kumara.webp' };
 function cfFace(g, k, s) {
   const T = CV_TABS[k] || CV_TABS.kumara, Sd = T[s], v = String(Sd.get(g) || '').trim();
@@ -632,7 +632,7 @@ function cfGrow(box, id, opening) {
   $$('.cf-txt, .cf-tabs, .cf-top', box).forEach((x, i) => x.animate(opening ? [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 1 }, { opacity: 0 }],
     opening ? { duration: 420, delay: 300 + i * 40, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' } : { duration: 140, fill: 'forwards' }));
 }
-function cfClose(fromPop) { const box = $('#cflip'); if (!box || !box.classList.contains('in')) return false; cfGrow(box, cfId, false); box.classList.remove('in'); cfId = null; cfSide = 'b'; cfHome = 0;
+function cfClose(fromPop) { const box = $('#cflip'); if (!box || !box.classList.contains('in')) return false; if (cfHome && !fromPop) cfSkipPop = true; cfGrow(box, cfId, false); box.classList.remove('in'); cfId = null; cfSide = 'b'; cfHome = 0;
   if (!fromPop) try { history.back(); } catch (e) {} return true; }
 function cfRefresh() { const b = $('#cflip .cf-body'), g = cfId && byId(cfId); if (b && g) b.innerHTML = cfCardHtml(g); }
 function cfGo(d) {
@@ -753,15 +753,22 @@ function cvHtml(pos) {
     if (pos === 3) h += `<button class="cv-mlam" type="button" data-act="mlam">Shape how the world sees you ›</button>`;
   } else if (pos === 4) {
     h += `<div class="cv-art b" aria-hidden="true"><i style="background-image:url(img/lake.webp)"></i></div>${bar}<section class="cv-hero"><p class="cv-eb">My intention</p><h1 class="cv-st">${esc(INTENT_PRE[pos - 1])}…</h1><button class="cv-one${stmtOf(pos) ? '' : ' empty'}" type="button" data-act="st-edit" data-pos="${pos}">${stmtOf(pos) ? esc(stmtOf(pos)) : 'Write it in a sentence'}${ICON.pen}</button><p class="cv-note">${INTENT_NOTE[pos - 1]}</p></section>`;
-    const feed = [1, 2, 3].map(p => ({ p, g: goalsOf(p).slice(0, 5) })).filter(x => x.g.length);
-    h += `<section class="cv-sec glow"><h2>What’s adding up to it</h2><p class="cv-sub">Everything you’re doing in your other circles leaves something behind.</p>
-      ${feed.map(x => `<div class="cv-feed"><small style="--c:${COL[x.p]}"><i></i>${esc(cname(x.p))}</small>${x.g.map(g => `<span>${esc(g.title)}</span>`).join('')}</div>`).join('') || '<p class="cv-sub">Your goals in circles 1 to 3 will show up here.</p>'}</section>`;
+    h += c45Html(4);
   } else {
     h += `<div class="cv-art b" aria-hidden="true"><i style="background-image:url(img/kumara.webp)"></i></div>${bar}<section class="cv-hero"><p class="cv-eb">My intention</p><h1 class="cv-st">${esc(INTENT_PRE[pos - 1])}…</h1><button class="cv-one${stmtOf(pos) ? '' : ' empty'}" type="button" data-act="st-edit" data-pos="${pos}">${stmtOf(pos) ? esc(stmtOf(pos)) : 'Write it in a sentence'}${ICON.pen}</button></section>`;
-    h += `<section class="cv-sec"><h2>Flowing from it</h2><p class="cv-sub">Every circle is an expression of your Kumara.</p>
-      ${[1, 2, 3, 4].map(p => { const tt = intentText(p); return `<button class="cv-feed link" type="button" data-act="cview" data-pos="${p}"><small style="--c:${COL[p]}"><i></i>${esc(cname(p))}</small><span>${tt ? esc(tt) : 'Not set yet'}</span></button>`; }).join('')}</section>`;
+    h += c45Html(5);
   }
   return h + `<p class="ver">${VERSION}</p>`;
+}
+/* v1.134: Afterglow shows what’s adding up to it, Kumara what’s flowing from it, the same wherever the circle is shown */
+function c45Html(pos) {
+  if (pos === 4) {
+    const feed = [1, 2, 3].map(p => ({ p, g: goalsOf(p).slice(0, 5) })).filter(x => x.g.length);
+    return `<section class="cv-sec glow"><h2>What’s adding up to it</h2><p class="cv-sub">Everything you’re doing in your other circles leaves something behind.</p>
+      ${feed.map(x => `<div class="cv-feed"><small style="--c:${COL[x.p]}"><i></i>${esc(cname(x.p))}</small>${x.g.map(g => `<span>${esc(g.title)}</span>`).join('')}</div>`).join('') || '<p class="cv-sub">Your goals in circles 1 to 3 will show up here.</p>'}</section>`;
+  }
+  return `<section class="cv-sec"><h2>Flowing from it</h2><p class="cv-sub">Every circle is an expression of your Kumara.</p>
+      ${[1, 2, 3, 4].map(p => { const tt = intentText(p); return `<button class="cv-feed link" type="button" data-act="cview" data-pos="${p}"><small style="--c:${COL[p]}"><i></i>${esc(cname(p))}</small><span>${tt ? esc(tt) : 'Not set yet'}</span></button>`; }).join('')}</section>`;
 }
 function cvOpen(pos, push = true) {
   cvPos = pos; let box = $('#cview');
@@ -776,7 +783,7 @@ function cvOpen(pos, push = true) {
 function cvRefresh() { const box = $('#cview'); if (box && box.classList.contains('in')) box.innerHTML = cvHtml(cvPos); cfRefresh(); if ($('#lakecap') && S.circle) $('#lakecap').innerHTML = `<div class="cap-l">${capHtml()}</div>`; }
 function cvClose(fromPop) { const box = $('#cview'); if (!box || !box.classList.contains('in')) return false; cfClose(true); box.classList.remove('in'); document.documentElement.classList.remove('locked', 'cv-on'); cvPos = 0;
   if (!fromPop) try { history.back(); } catch (e) {} return true; }
-addEventListener('popstate', () => { const st = history.state || {}; if (st.cv && !st.detail) { if (!$('#cview.in')) setTimeout(() => { cvOpen(st.cv, false); if (st.cf) cfOpen(st.cf, false); }, 0); else if (st.cf) { if (!$('#cflip.in')) setTimeout(() => cfOpen(st.cf, false), 0); } else cfClose(true); } else { cvClose(true); if (cfHome && !st.hcf) cfClose(true); } });
+addEventListener('popstate', () => { const st = history.state || {}; if (st.cv && !st.detail) { if (!$('#cview.in')) setTimeout(() => { cvOpen(st.cv, false); if (st.cf) cfOpen(st.cf, false); }, 0); else if (st.cf) { if (!$('#cflip.in')) setTimeout(() => cfOpen(st.cf, false), 0); } else cfClose(true); } else { cvClose(true); if (cfHome && !st.hcf) { cfSkipPop = true; cfClose(true); } } });
 /* v1.104: switching tab or side changes only what changes, so the top stays still: the painting crossfades, the thumb slides,
    the badge and the side labels fade across, and the five fade out and rise back in */
 function cvSwap(kind) {
@@ -853,6 +860,7 @@ function belowHtml() {
   const sel = S.circle;
   if (S.tab === 'lake' || !sel) {
     /* v1.128: Home's top five are the selected circle's five, and they change with the circle; nothing else below them */
+    if (sel >= 4) return `<section class="sec" style="--c:${COL[sel]}"><p class="home5-k">Circle ${sel} · ${esc(cname(sel))}</p><div class="home45">${c45Html(sel)}</div><p class="ver">${VERSION}</p></section>`;
     const top = sel ? goalsOf(sel).slice(0, 5) : ranked().slice(0, 5);
     return `<section class="sec"${sel ? ` style="--c:${COL[sel]}"` : ''}>${sel ? `<p class="home5-k">Circle ${sel} · ${esc(cname(sel))}</p><h2 class="sec-h">Your top 5 goals</h2><p class="sec-sub home5-sub">${HOME5_SUB[sel - 1]}</p>` : `<h2 class="sec-h">Your top 5</h2>`}
       ${top.length ? `<ol class="cv-gs v5 home5">${top.map((c, i) => `<li class="cv-li5" data-id="${c.id}" style="--c:${sel ? COL[sel] : firstCol(c)}"><button type="button" data-act="${sel ? 'home-cf' : 'open'}" data-id="${c.id}"><i class="cv-row-art" aria-hidden="true" style="background-image:url(img/kumara.webp)"></i><span class="cv-n">${i + 1}</span><span class="cv-row-t"><b>${wordWrap(esc(c.title))}</b></span><span class="cv-go" aria-hidden="true">›</span></button></li>`).join('')}</ol>`
@@ -876,7 +884,9 @@ function riverView() {
   /* a branch sits as high as the highest priority flowing within it */
   const best = c => Math.min(c.priority ?? 999, ...kids(c.id).map(best)), byBest = (a, b) => best(a) - best(b);
   const walk = c => `<div>${row(c)}${kids(c.id).length ? `<div class="kids">${kids(c.id).sort(byBest).map(walk).join('')}</div>` : ''}</div>`;
-  if (mode === 'circles' && S.riverCircle) {
+  if (mode === 'circles' && S.riverCircle >= 4) {
+    body = `<div class="rvf45" style="--c:${COL[S.riverCircle]}">${c45Html(S.riverCircle)}</div>`;
+  } else if (mode === 'circles' && S.riverCircle) {
     /* v1.132: one circle picked: every goal in it on one level, in the order it has in that circle; a quiet tag gives its overall priority */
     const pos = S.riverCircle, all = list.filter(c => (c.circles || []).includes(pos))
       .sort((a, b) => byGoal(a, b) || (a.priority ?? 999) - (b.priority ?? 999) || String(a.title).localeCompare(String(b.title)));
@@ -919,7 +929,7 @@ function riverView() {
   const arrived = S.currents.filter(c => c.status === 'complete');
   return `<div><header class="phead" style="background-position:15% 58%"><div class="ttl"><h1>The River</h1><p>${mode === 'circles' ? 'Everything in flight, circle by circle.' : 'Everything in flight, by what matters most.'}</p></div></header>
     <section class="sec"><div class="seg seg-sl" data-i="${S.segFrom ?? (mode === 'circles' ? 0 : 1)}"><i class="seg-thumb" aria-hidden="true"></i><button class="${mode === 'circles' ? 'on' : ''}" data-act="river-mode" data-mode="circles">Circles</button><button class="${mode !== 'circles' ? 'on' : ''}" data-act="river-mode" data-mode="nested">Priorities</button></div>
-    ${mode === 'circles' ? `<div class="rvc" role="group" aria-label="Show one circle">${[1, 2, 3, 4, 5].map(p => `<button type="button" class="rvc-b${S.riverCircle === p ? ' on' : ''}" data-act="river-circle" data-pos="${p}" style="--c:${COL[p]}" aria-pressed="${S.riverCircle === p}"><span>${p}</span>${esc(cname(p))}</button>`).join('')}</div>${S.riverCircle ? `<p class="rvc-note">Everything in ${esc(cname(S.riverCircle))}, in its order. Tap ${esc(cname(S.riverCircle))} again to see all five circles.</p>` : ''}` : ''}
+    ${mode === 'circles' ? `<div class="rvc2${S.rvcJust ? ' just' : ''}" role="group" aria-label="Show one circle">${[1, 2, 3, 4, 5].map(p => `<button type="button" class="ring${S.riverCircle === p ? ' sel' : ''}" data-act="river-circle" data-pos="${p}" style="--c:${COL[p]}" aria-pressed="${S.riverCircle === p}"><span class="o">${p}</span><b>${esc(cname(p))}</b></button>`).join('')}</div>${S.riverCircle ? `<p class="rvc-note">${S.riverCircle < 4 ? `Everything in ${esc(cname(S.riverCircle))}, in its order. ` : ''}Tap ${esc(cname(S.riverCircle))} again to see all five circles.</p>` : ''}` : ''}
     <div class="rv-body${S.segFrom != null ? ' swap ' + (mode === 'circles' ? 'from-r' : 'from-l') : ''}">${body || '<p class="empty-note">Nothing in the river yet.</p>'}</div>
     <button class="dash" style="margin-top:14px" data-act="new-current">+ A new current</button>
     ${arrived.length ? `<h2 class="h2">Arrived</h2><div class="list">${arrived.map(c => row(c, { sub: false })).join('')}</div>` : ''}</section></div>`;
@@ -2192,7 +2202,7 @@ function ovOpen(close) { const ent = { close }; OV.push(ent); history.pushState(
   return () => { const i = OV.indexOf(ent); if (i < 0) return; OV.splice(i, 1); ovSkip++; history.back(); }; }
 window.mmOv = ovOpen;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && OV.length) { e.preventDefault(); e.stopImmediatePropagation(); OV[OV.length - 1].close(); } }, true);
-window.addEventListener('popstate', e => { if (ovSkip) { ovSkip--; return; } if (OV.length) { OV.pop().close(); return; }
+window.addEventListener('popstate', e => { if (cfSkipPop) { cfSkipPop = false; return; } if (ovSkip) { ovSkip--; return; } if (OV.length) { OV.pop().close(); return; }
   const st = e.state || {}; navDir = 'back'; render.back = true; setTimeout(() => (render.back = false), 400); S.detail = st.detail || null; if (st.tab) S.tab = st.tab; closeSheet(true); render(); });
 
 /* ---------- the modal ---------- */
@@ -2851,7 +2861,7 @@ document.addEventListener('click', async e => {
     case 'link-remove': { const r = S.resources.find(x => x.id === id); await removeRow('resources', r); closeSheet(); return render(); }
     case 'relate': return relateSheet(byId(id));
     case 'relate-pick': await insert('links', { from_id: el.dataset.from, to_id: id, kind: 'related' }); closeSheet(); return render();
-    case 'river-circle': { const p = +el.dataset.pos; S.riverCircle = S.riverCircle === p ? null : p; track('river_circle', { circle: S.riverCircle || 0 }); return render(); }
+    case 'river-circle': { const p = +el.dataset.pos; S.riverCircle = S.riverCircle === p ? null : p; track('river_circle', { circle: S.riverCircle || 0 }); S.rvcJust = true; render(); S.rvcJust = false; return; }
     case 'river-mode': { if (S.riverMode === el.dataset.mode) return;
       /* the highlight slides across, and the list eases in from that side */
       S.segFrom = S.riverMode === 'circles' ? 0 : 1; S.riverMode = el.dataset.mode; render(); S.segFrom = null;

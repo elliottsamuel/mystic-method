@@ -888,3 +888,21 @@ html.sh-full #below{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))
 #shbar .ring .o{transition:background .25s,color .25s,box-shadow .25s,transform .25s cubic-bezier(.3,1.4,.5,1)}
 #shbar .ring.sel .o{transform:scale(1.08)}
 html.sh-full #below{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))}
+/* v1.134: River's circles are the same rings as Home's; a picked one pops, and what it holds rises in */
+.rvc2{display:flex;justify-content:space-around;margin:18px -4px 6px}
+.rvc2 .ring{background:none;border:0;padding:0;color:var(--ink);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rvc2 .ring .o{font:500 17px var(--sans);transition:transform .35s cubic-bezier(.3,1.5,.5,1),background .3s,box-shadow .3s}
+.rvc2 .ring:active .o{transform:scale(.92)}
+.rvc2.just .ring.sel .o{animation:rvcPop .55s cubic-bezier(.3,1.5,.5,1)}
+@keyframes rvcPop{0%{transform:scale(.85)}55%{transform:scale(1.2)}100%{transform:scale(1.12)}}
+.rvc2.just ~ .rv-body .rvf li,.rvc2.just ~ .rv-body .rvf45,.rvc2.just ~ .rv-body .rc{animation:rvfIn .5s cubic-bezier(.16,1,.3,1) backwards}
+.rvc2.just ~ .rv-body .rvf li:nth-child(2),.rvc2.just ~ .rv-body .rc:nth-child(2){animation-delay:.05s}
+.rvc2.just ~ .rv-body .rvf li:nth-child(3),.rvc2.just ~ .rv-body .rc:nth-child(3){animation-delay:.1s}
+.rvc2.just ~ .rv-body .rvf li:nth-child(4),.rvc2.just ~ .rv-body .rc:nth-child(4){animation-delay:.15s}
+.rvc2.just ~ .rv-body .rvf li:nth-child(n+5),.rvc2.just ~ .rv-body .rc:nth-child(n+5){animation-delay:.2s}
+.rvc2.just ~ .rvc-note{animation:rvfIn .4s ease backwards}
+@keyframes rvfIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rvc2.just .ring.sel .o,.rvc2.just ~ .rv-body *,.rvc2.just ~ .rvc-note{animation:none!important}}
+.home45 .cv-sec,.rvf45 .cv-sec{margin-top:6px}
+.home45 .cv-sec h2{font:400 30px/1.15 var(--serif,Fraunces,serif);text-wrap:balance}
+.rvf45{margin-top:10px}
