@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.137';
+const VERSION = 'v1.138';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -2990,12 +2990,14 @@ addEventListener('touchstart', e => {
 addEventListener('touchmove', e => {
   const d = shDrag; if (!d) return;
   const cy = e.touches[0].clientY, dy = d.y0 - cy;   // positive: the finger moves up, the sheet rises
+  /* v1.138: take the drag from its very first move: once the phone starts its own scroll it can't be stopped, and its coasting
+     fights the glide (the jumping past the top) */
   if (!d.on) {
-    if (Math.abs(dy) < 6) return;
     if (d.s0 >= d.t - 2 && dy > 0) { shDrag = null; return; }   // full screen, scrolling on into the list: the phone's own scroll
-    d.on = true; d.y0 = cy; d.s0 = window.scrollY;
+    if (!e.cancelable) { shDrag = null; return; }
+    d.on = true;
   }
-  e.preventDefault();
+  if (e.cancelable) e.preventDefault();
   let to = d.s0 + (d.y0 - cy);
   if (to > d.t) to = d.t + (to - d.t) * 0.25;   // a little give past the top, no more
   window.scrollTo(0, Math.max(0, to));
