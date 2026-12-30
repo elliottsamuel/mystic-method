@@ -38,12 +38,13 @@ Rules:
 - summary: 2–3 sentences, the persona at a high level.
 - a_who: who they are (A). b_what: what they’re after, what they do and what’s in their way (B). c_where: where they are in their journey, and how near they are to Mystic’s paid work (C). Each 1–2 sentences.
 - now_head: a headline (under 10 words) that sums up where they are right now (their A).
-- next_head: a headline (under 10 words) that sums up where they want to go (their B).
+- next_head: a headline (under 10 words) for their B: their most ambitious, high-level goal, as far as everything known about them suggests (big, but true to them).
+- steps: exactly 5 steps of inner transformation that take them from their A to that B, in order. Each step is its own small A to B: {"from": "who they are or how they feel before this step", "to": "who they become or how they feel after it"}, each under 12 words. Think of the shifts within them (beliefs, feelings, identity, courage, how they show up), not tasks or tactics; step 1 starts at their A, step 5 arrives at their B.
 - now_marks: 2–5 short phrases copied EXACTLY, word for word, from your summary, a_who, b_what or c_where, that speak to where they are right now.
-- next_marks: 2–5 short phrases copied EXACTLY from those same texts that speak to where they want to go.
+- next_marks: 2–5 short phrases copied EXACTLY from those same texts that speak to where they want to go (their B).
 - face: pick from the allowed choices only, to suit the persona.
 
-Reply with JSON only: {"name": "", "summary": "", "now_head": "", "next_head": "", "a_who": "", "b_what": "", "c_where": "", "now_marks": [""], "next_marks": [""], "face": {"hair": "", "eyes": "", "eyebrows": "", "mouth": "", "extra": "", "skin": "", "hairC": "", "bg": ""}}
+Reply with JSON only: {"name": "", "summary": "", "now_head": "", "next_head": "", "steps": [{"from": "", "to": ""}], "a_who": "", "b_what": "", "c_where": "", "now_marks": [""], "next_marks": [""], "face": {"hair": "", "eyes": "", "eyebrows": "", "mouth": "", "extra": "", "skin": "", "hairC": "", "bg": ""}}
 Allowed face choices: ${JSON.stringify(FACE)}`;
 
 Deno.serve(async req => {
@@ -82,6 +83,7 @@ Deno.serve(async req => {
   let p: Record<string, unknown>;
   try { p = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch { return out({ error: "Try again." }, 502); }
   for (const k of ["name", "summary", "now_head", "next_head", "a_who", "b_what", "c_where"]) p[k] = curly(String(p[k] || ""));
+  p.steps = (Array.isArray(p.steps) ? p.steps : []).slice(0, 5).map((x: { from?: unknown; to?: unknown }) => ({ from: curly(String(x?.from || "")), to: curly(String(x?.to || "")) })).filter((x: { from: string; to: string }) => x.from && x.to);
   // keep only highlights that really appear in the text, so tapping A or B always marks something real
   const all = ["summary", "a_who", "b_what", "c_where"].map(k => p[k]).join(" \n ");
   for (const k of ["now_marks", "next_marks"]) p[k] = (Array.isArray(p[k]) ? p[k] : []).map(x => curly(String(x || "")).trim()).filter(x => x.length > 2 && all.includes(x)).slice(0, 6);
