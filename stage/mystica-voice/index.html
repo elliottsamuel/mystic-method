@@ -195,12 +195,12 @@ button{font:inherit}
     <p class="c-say"><span class="c-t"></span></p>
     <div class="c-foot"><button class="mt-o pink" type="button" data-a="unglitch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to Mystica</button></div>
   </div>
-  <div class="ver">Mystica voice v0.4</div>
+  <div class="ver">Mystica voice v0.5</div>
 </div>
 
 <script>
 (() => {
-  const VERSION = 'v0.4', TS = '202612312230';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
+  const VERSION = 'v0.5', TS = '202612312345';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
   const AGENT = 'agent_3901mb6wj3nfej9bd0kqx5p6k559';
   const SDK_ESM = 'https://esm.sh/@elevenlabs/client@1.45.0';
   const SDK_IIFE = 'https://unpkg.com/@elevenlabs/client@1.45.0/dist/lib.iife.js';
@@ -272,8 +272,9 @@ button{font:inherit}
       : k === 'name' ? `<form class="nm" novalidate autocomplete="on"><label class="vh" for="nmIn">Your name</label>
           <div class="nm-f"><input id="nmIn" name="given-name" type="text" autocomplete="given-name" autocapitalize="words" enterkeyhint="go" maxlength="40" placeholder="Your name" value="${esc(you)}"></div>
           <div class="nm-foot"><button class="mt-o quiet" type="button" data-a="skip">Skip</button><button class="mt-o pink" type="submit">Next</button></div></form>`
-      : k === 'read' ? `<button class="mt-o pink" type="button" data-a="talk">${EAR}<span>Listen</span></button>`
-      : k === 'ended' ? `<button class="mt-o pink" type="button" data-a="talk">${MIC}<span>Talk again</span></button>`
+      : k === 'mic' ? `<button class="mt-o pink" type="button" data-a="talk">${MIC}<span>Turn on my mic</span></button>`
+      : k === 'read' ? `<button class="mt-o pink" type="button" data-a="listen-now">${EAR}<span>Listen</span></button>`
+      : k === 'ended' ? `<button class="mt-o pink" type="button" data-a="listen-now">${MIC}<span>Talk again</span></button>`
       : `<button class="fc mute" type="button" data-a="mute" aria-pressed="false"><i>${MIC}</i><span>Mute</span></button><button class="fc end" type="button" data-a="end"><i>${HANG}</i><span>End</span></button>`;
     if (k === 'call') muteBtn();
   }
@@ -316,7 +317,16 @@ button{font:inherit}
   }
   function nameDone(v) {   // Next with nothing written does the same as Skip
     setName(v); const i = $('#nmIn'); if (i) i.blur();
-    mode === 'read' ? read() : talk();
+    mode === 'read' ? read() : listen();
+  }
+  /* the microphone: asked for only when it’s your turn to talk, and she tells you first, so the browser’s prompt isn’t a surprise */
+  async function micGranted() {
+    try { return navigator.permissions && (await navigator.permissions.query({ name: 'microphone' })).state === 'granted'; } catch (e) { return false; }
+  }
+  async function listen() {
+    if (window.__MV_SDK || await micGranted()) return talk();
+    go('mic'); clearLog(); setState('idle');
+    sayLines([(named('Okay', ',') || 'Okay,') + ' so I can hear you, I’ll need your microphone.', 'Your browser will ask in a second. Just tap <b>Allow</b>.']);
   }
 
   let sdkP = null;
@@ -363,7 +373,7 @@ button{font:inherit}
   function back() {
     if (mv.classList.contains('cosmic')) return unGlitch();
     const s = mv.dataset.step;
-    if (s === 'call') endCall(); else if (s === 'read' || s === 'ended') askName(); else if (s === 'name') intro();
+    if (s === 'call') endCall(); else if (s === 'read' || s === 'ended' || s === 'mic') askName(); else if (s === 'name') intro();
   }
 
   /* the keyboard: the sheet fits the space above it, so her question and your field stay in view (forms-on-phones rule 8) */
@@ -476,7 +486,7 @@ button{font:inherit}
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'talk') talk(); else if (a === 'end') endCall(); else if (a === 'back') back(); else if (a === 'unglitch') unGlitch();
-    else if (a === 'listen' || a === 'read') askName(a); else if (a === 'skip') nameDone(''); else if (a === 'mute') toggleMute();
+    else if (a === 'listen-now') listen(); else if (a === 'listen' || a === 'read') askName(a); else if (a === 'skip') nameDone(''); else if (a === 'mute') toggleMute();
   });
   document.addEventListener('submit', e => { e.preventDefault(); const i = $('#nmIn'); nameDone(i ? i.value : ''); });   // Next, or Go on the keyboard
   opts.addEventListener('mousedown', e => { if (e.target.closest('.nm button')) e.preventDefault(); });   // tapping Skip or Next keeps the keyboard up until the tap lands (rule 2)
