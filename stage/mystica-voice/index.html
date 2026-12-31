@@ -125,6 +125,8 @@ button{font:inherit}
   .cosmos,.mv.cosmic .cosmos{clip-path:none;opacity:0;transition:opacity 1.2s ease,visibility 0s 1.2s}
   .mv.cosmic .cosmos{opacity:1;transition:opacity 1.2s ease,visibility 0s}
 }
+/* beta badge, the same module as the Meadow’s (learn.css v1.46) */
+.beta{display:inline-block;padding:3px 6px 2px;border-radius:999px;font:600 .52rem/1 var(--body);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:#0f1a14;background:linear-gradient(135deg,#C8F07A,#7BD88F);flex:none}
 </style>
 </head>
 <body>
@@ -135,7 +137,7 @@ button{font:inherit}
       <h1 class="vh">Talk with Mystica</h1>
       <div class="mt-bg" aria-hidden="true"><div class="mt-her" id="her"></div></div>
       <div class="mt-top"><button class="mt-x" type="button" data-a="back">Back</button>
-        <span class="mt-r"><span class="mt-st" role="status"><i></i><span class="st-t"></span></span></span></div>
+        <span class="mt-r"><span class="mt-st" role="status"><i></i><span class="st-t"></span></span><i class="beta">Beta</i></span></div>
       <div class="mt-head"><b>Mystica</b></div>
       <div class="mt-log" aria-live="polite"></div>
       <div class="mt-opts"></div>
@@ -148,12 +150,12 @@ button{font:inherit}
     <p class="c-say"><span class="c-t"></span></p>
     <div class="c-foot"><button class="mt-o pink" type="button" data-a="unglitch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to Mystica</button></div>
   </div>
-  <div class="ver">Mystica voice v1.1</div>
+  <div class="ver">Mystica voice v0.2</div>
 </div>
 
 <script>
 (() => {
-  const VERSION = 'v1.1', TS = '202612312130';   // bump the second number with every push (v1.2, v1.3 … v1.10); TS keeps phones from showing an old copy
+  const VERSION = 'v0.2', TS = '202612312140';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
   const AGENT = 'agent_3901mb6wj3nfej9bd0kqx5p6k559';
   const SDK_ESM = 'https://esm.sh/@elevenlabs/client@1.45.0';
   const SDK_IIFE = 'https://unpkg.com/@elevenlabs/client@1.45.0/dist/lib.iife.js';
