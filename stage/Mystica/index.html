@@ -235,6 +235,23 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
 .ks.on{opacity:1;visibility:visible;transition:opacity .8s ease}
 .ks iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 .ks .mt-x{position:absolute;z-index:2;left:16px;top:calc(16px + env(safe-area-inset-top))}
+
+/* ---------- v0.10: calm. Her name, her balloons and the buttons each keep a fixed place, so nothing jumps;
+   balloons arrive softly (fade, a small rise, a little focus) and leave by fading where they are ---------- */
+.mv:not(.ft):not([data-step="text"]) .mt-log{flex:none;height:min(36vh,320px);max-height:none;justify-content:flex-start}
+.mv:not(.ft):not([data-step="text"]) .mt-opts{min-height:calc(132px + env(safe-area-inset-bottom));align-content:flex-end}
+.mt-log>*{opacity:0;transform:translateY(8px);transition:opacity .8s cubic-bezier(.22,1,.36,1),transform 1s cubic-bezier(.22,1,.36,1),filter .8s cubic-bezier(.22,1,.36,1)}
+.mv:not(.ft) .mt-log>*{filter:blur(5px)}
+.mt-log>.in,.mv:not(.ft) .mt-log>.in{opacity:1;transform:none;filter:none}
+.mt-log>.out,.mv:not(.ft) .mt-log>.out{opacity:0;transform:none;filter:none;pointer-events:none;transition:opacity .45s cubic-bezier(.4,0,.2,1)}
+.mt-opts>*,.mt-o,.nm,.cmp{animation:mtSoft .7s cubic-bezier(.22,1,.36,1) .22s backwards}
+.mt-o[style*="animation-delay"]{animation-delay:.3s!important}
+@keyframes mtSoft{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.opts-ghost{position:absolute!important;margin:0!important;z-index:1;pointer-events:none;transition:opacity .32s cubic-bezier(.4,0,.2,1)}
+.opts-ghost *{animation:none!important}
+.opts-ghost.gone{opacity:0}
+.mt-head{transition:opacity .6s ease,transform .8s cubic-bezier(.22,1,.36,1)}
+@media (prefers-reduced-motion:reduce){.mt-log>*,.mv:not(.ft) .mt-log>*{transform:none;filter:none}.mt-opts>*,.mt-o,.nm,.cmp{animation:none}}
 </style>
 </head>
 <body>
@@ -271,12 +288,12 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     <div class="c-foot"><button class="mt-o pink" type="button" data-a="unglitch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to Mystica</button></div>
   </div>
   <div class="ks" aria-hidden="true"><button class="mt-x" type="button" data-a="story-back">Back</button></div>
-  <div class="ver">Mystica v0.9</div>
+  <div class="ver">Mystica v0.10</div>
 </div>
 
 <script>
 (() => {
-  const VERSION = 'v0.9', TS = '202701010100';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
+  const VERSION = 'v0.10', TS = '202701010150';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
   const AGENT = 'agent_3901mb6wj3nfej9bd0kqx5p6k559';
   const SDK_ESM = 'https://esm.sh/@elevenlabs/client@1.45.0';
   const SDK_IIFE = 'https://unpkg.com/@elevenlabs/client@1.45.0/dist/lib.iife.js';
@@ -353,6 +370,11 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
   function drawOpts() {
     const k = mv.dataset.step, key = k + (k === 'call' || k === 'prime' || k === 'ended' ? via : '');
     if (opts.dataset.k === key) { if (k === 'call') muteBtn(); return; } opts.dataset.k = key;
+    if (opts.children.length && !STILL) {   // v0.10: the old buttons fade where they are while the new ones arrive
+      const g = opts.cloneNode(true); g.removeAttribute('data-k'); g.classList.add('opts-ghost'); g.setAttribute('aria-hidden', 'true'); g.inert = true;
+      Object.assign(g.style, { top: opts.offsetTop + 'px', left: opts.offsetLeft + 'px', width: opts.offsetWidth + 'px', height: opts.offsetHeight + 'px' });
+      opts.parentNode.appendChild(g); requestAnimationFrame(() => g.classList.add('gone')); setTimeout(() => g.remove(), 450);
+    }
     opts.classList.toggle('three', k === 'call' && via === 'text');
     const textBtn = `<button class="mt-o quiet sw" type="button" data-a="to-text">${EYE}<span>Text</span></button>`;
     opts.innerHTML = k === 'intro' ? `<button class="mt-o" type="button" data-a="read">${EYE}<span>Read</span></button><button class="mt-o pink" type="button" data-a="listen" style="animation-delay:.08s">${EARI}<span>Talk</span></button>`
@@ -392,7 +414,9 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
   let helloT = [];
   function clearLog() {   // her balloons drift up and away before the next ones arrive
     helloT.forEach(clearTimeout); helloT = []; typingOff();
-    const old = [...log.children]; old.forEach(p => { p.classList.remove('in'); p.classList.add('out'); });
+    const old = [...log.children];
+    const at = old.map(p => [p.offsetTop - log.scrollTop, p.offsetLeft, p.offsetWidth]);   // v0.10: lift them out of the flow where they are, then let them fade
+    old.forEach((p, i) => { Object.assign(p.style, { position: 'absolute', top: at[i][0] + 'px', left: at[i][1] + 'px', width: at[i][2] + 'px', margin: 0 }); p.classList.remove('in'); p.classList.add('out'); });
     setTimeout(() => old.forEach(p => p.remove()), STILL ? 0 : 620);
   }
   /* reading pace: about 1.2–1.9 s between balloons, by length */
@@ -466,7 +490,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     helloT.push(setTimeout(() => bubble('m', `So… what are you up to ${w}?`), w === 'today' ? 3250 : 3300));
     helloT.push(setTimeout(fin, 9000));   // never stuck
   }
-  function stopGreet() { greetTok++; try { greetA.pause(); } catch (e) {} greetA.onended = null; }
+  function stopGreet() { greetTok++; greetA.onended = null; try { greetA.pause(); } catch (e) {} greetA.onended = null; }
   async function afterGreet() {
     setState('listening');
     const o = { first: '', greeted: 'yes', switched: 'none' };   // she’s asked her question: she waits for their answer
@@ -477,8 +501,17 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     try { return !!(navigator.permissions && (await navigator.permissions.query({ name: 'microphone' })).state === 'granted'); } catch (e) { return false; }
   }
   function prime(o, keepLog) {
-    pend = o; go('prime'); if (!keepLog) clearLog(); setState('listening');
-    helloT.push(setTimeout(() => bubble('m', 'Your browser will ask for your mic so I can hear you. Just tap <b>Allow</b>.'), keepLog ? 500 : 300));
+    pend = o; go('prime'); if (!keepLog) clearLog();
+    /* v0.10: she says it out loud too, with the caption, then waits for the tap */
+    const tok = ++greetTok; let said = false;
+    const spoke = () => { if (said || tok !== greetTok) return; said = true; if (mv.dataset.step === 'prime') setState('listening'); };
+    helloT.push(setTimeout(() => {
+      if (tok !== greetTok || mv.dataset.step !== 'prime') return;
+      bubble('m', 'Okay, your browser’s going to ask for your mic, so I can hear you. Just tap <b>Allow</b>.');
+      try { greetA.onended = spoke; greetA.src = media['prime'] || IMG('prime.mp3'); setState('speaking');
+        const pr = greetA.play(); if (pr && pr.catch) pr.catch(spoke); } catch (e) { spoke(); }
+      helloT.push(setTimeout(spoke, 7000));
+    }, keepLog ? 700 : 500));
   }
   async function voice(o) {   // Talk again, or switching from the chat: a call, with the priming only if the mic isn’t allowed yet
     go('call'); clearLog(); setState('idle');
@@ -806,6 +839,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     grab('poster', IMG('mystica-poster.jpg'), 174000, 'image/jpeg'),
     grab('greet-today', IMG('greet-today.mp3'), 103000, 'audio/mpeg'),
     grab('greet-tonight', IMG('greet-tonight.mp3'), 105000, 'audio/mpeg'),
+    grab('prime', IMG('prime.mp3'), 104000, 'audio/mpeg'),
     after(fontsP, 90000), after(sdk(), 220000), after(authP, 20000)
   ]);
   let shown = 0, ready = false, revealed = false;
