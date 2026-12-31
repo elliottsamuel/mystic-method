@@ -24,14 +24,14 @@ button{font:inherit}
   --ml-dots:radial-gradient(rgba(18,15,43,.07) 1px,transparent 1.5px) 0 0/4px 4px;--ml-pinkdots:radial-gradient(rgba(170,0,80,.22) 1px,transparent 1.6px) 0 0/4px 4px;--ml-darkdots:radial-gradient(rgba(0,0,0,.3) 1px,transparent 1.6px) 0 0/4px 4px}
 .mt-wrap{position:fixed;inset:0;z-index:60}
 /* on a computer, beside her column: her, softly out of focus */
-.mt-dim{position:absolute;inset:-60px;background:#120f2b url(/stage/mystica-voice/img/mystica-poster.jpg?v=202612312200) center 30%/cover;filter:blur(40px) brightness(.4) saturate(1.2)}
+.mt-dim{position:absolute;inset:-60px;background:#120f2b url(/stage/mystica-voice/img/mystica-poster.jpg?v=202612312230) center 30%/cover;filter:blur(40px) brightness(.4) saturate(1.2)}
 .mt{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;color:var(--ml-paper);font-family:var(--body);
   background:var(--ml-night);opacity:0;transform:translateY(24px);
   transition:opacity .7s ease,transform .8s cubic-bezier(.16,1,.3,1),filter 1.6s cubic-bezier(.65,0,.35,1),scale 1.6s cubic-bezier(.65,0,.35,1)}
 .mt-wrap.up .mt{opacity:1;transform:none}
 .mt-bg{position:absolute;inset:0;overflow:hidden;background:var(--ml-night)}
 /* her, head to toe: two loops of the same still, one for listening, one for talking, crossfading on her turn */
-.mt-her{position:absolute;inset:0;overflow:hidden;background:#2a1458 url(/stage/mystica-voice/img/mystica-poster.jpg?v=202612312200) 50% 0/cover}
+.mt-her{position:absolute;inset:0;overflow:hidden;background:#2a1458 url(/stage/mystica-voice/img/mystica-poster.jpg?v=202612312230) 50% 0/cover}
 .mt-her video,.mt-her canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block;pointer-events:none}
 .mt-her .vid{opacity:0;transition:opacity .32s ease}
 .mt-her .vid.on{opacity:1}
@@ -51,7 +51,7 @@ button{font:inherit}
 .mt-x{height:40px;padding:0 16px 0 32px;border-radius:99px;border:2px solid var(--ml-pink);color:var(--ml-paper);font:500 14.5px/1 var(--body);box-shadow:3px 3px 0 var(--ml-ink);cursor:pointer;
   background:rgba(18,15,43,.78) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff6fb5' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E") 10px center/15px no-repeat;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
   transition:opacity .4s ease,transform .5s cubic-bezier(.16,1,.3,1)}
-.mv[data-step="start"] .mt-top .mt-x{opacity:0;transform:translateX(-8px);pointer-events:none}
+.mv[data-step="intro"] .mt-top .mt-x{opacity:0;transform:translateX(-8px);pointer-events:none}
 .mt-x:active,.mt-o:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ml-ink)}
 .mt-r{margin-left:auto;display:flex;align-items:center;gap:8px}
 /* where the call is, like the app’s minutes pill */
@@ -122,12 +122,58 @@ button{font:inherit}
   .cosmos,.mv.cosmic .cosmos{clip-path:none;opacity:0;transition:opacity 1.2s ease,visibility 0s 1.2s}
   .mv.cosmic .cosmos{opacity:1;transition:opacity 1.2s ease,visibility 0s}
 }
+/* ---------- v0.4: meeting her. Intro, her question (a name), then read or listen ---------- */
+.mt-log>.out{opacity:0;transform:translateY(-8px);transition:opacity .3s ease,transform .36s cubic-bezier(.32,.72,0,1)}
+.mv:not(.ft) .mt-log{max-height:52%;-webkit-mask-image:linear-gradient(transparent 0,#000 18px);mask-image:linear-gradient(transparent 0,#000 18px)}
+.mt-log .m small{display:block;margin-top:5px;font:400 14.5px/1.35 var(--body);opacity:.68}
+.mt-o.quiet{background:rgba(18,15,43,.55);border-color:rgba(254,241,248,.5);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.nm{width:100%;display:flex;flex-direction:column;gap:12px;animation:mtOpt .55s cubic-bezier(.16,1,.3,1) backwards}
+.nm-f{height:48px;border:3px solid var(--ml-ink);border-radius:14px;overflow:hidden;background:var(--ml-paper);box-shadow:3px 3px 0 var(--ml-ink);transition:box-shadow .3s ease}
+.nm-f:focus-within{box-shadow:3px 3px 0 var(--ml-ink),0 0 0 3px rgba(237,36,142,.6)}
+.nm-f input{display:block;width:100%;height:100%;margin:0;border:0;border-radius:inherit;padding:0 15px;background:transparent;color:var(--ml-text);font:400 18px/1 var(--display);outline:none;-webkit-appearance:none;appearance:none}
+.nm-f input::placeholder{color:rgba(26,16,51,.42)}
+.nm-f input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #FEF1F8 inset;-webkit-text-fill-color:#1a1033;transition:background-color 99999s}
+.nm-foot{display:flex;justify-content:flex-end;gap:8px}
+.nm-foot .mt-o{animation:none}
+
+/* ---------- the call: like FaceTime. She fills the screen, close; you in a small tile; mute and end ---------- */
+.mt-her{transform-origin:49% 17.5%;transition:transform 1.5s cubic-bezier(.32,.72,0,1)}
+.mv.ft .mt-her{transform:translateY(var(--ft-y,15%)) scale(var(--ft-s,2.25))}
+.mt-head,.pip,.ft-top{transition:opacity .5s ease,transform .7s cubic-bezier(.32,.72,0,1)}
+.mv.ft .mt-head{opacity:0;transform:translateY(8px);pointer-events:none}
+.mv.ft .mt-top .mt-st{display:none}
+.ft-top{position:absolute;z-index:3;left:112px;right:112px;top:calc(16px + env(safe-area-inset-top));min-height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;pointer-events:none;opacity:0;transform:translateY(-8px);text-shadow:0 1px 12px rgba(0,0,0,.45)}
+.ft-top b{font:450 21px/1 var(--display);letter-spacing:-.005em}
+.ft-time{font:400 13.5px/1 var(--body);font-variant-numeric:tabular-nums;opacity:.8}
+.pip{position:absolute;z-index:3;right:16px;top:calc(70px + env(safe-area-inset-top));width:88px;height:122px;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  background:radial-gradient(120% 90% at 30% 10%,#6a3aa6 0,#2a1458 62%,#1a0f3a 100%);border:1.5px solid rgba(254,241,248,.28);box-shadow:0 12px 32px rgba(0,0,0,.5);
+  opacity:0;transform:translateY(-10px) scale(.86);transform-origin:100% 0;pointer-events:none}
+.pip b{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--pink);color:#fff;font:500 23px/1 var(--display)}
+.pip span{max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 12px/1 var(--body);color:var(--ml-paper);opacity:.85}
+.mv.ft .ft-top{opacity:1;transform:none;transition-delay:.45s}
+.mv.ft .pip{opacity:1;transform:none;transition-delay:.7s}
+/* her words become captions */
+.mv.ft .mt-log{max-height:28%;align-items:center;gap:8px;padding:0 22px 14px;-webkit-mask-image:linear-gradient(transparent 0,#000 24px);mask-image:linear-gradient(transparent 0,#000 24px)}
+.mv.ft .mt-log>*:not(:nth-last-child(-n+2)){display:none}
+.mv.ft .mt-log .m,.mv.ft .mt-log .u{align-self:center;max-width:100%;margin:0;padding:8px 14px 9px;border:0;border-radius:12px;background:rgba(11,8,32,.52);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:none;color:var(--ml-paper);font:400 16.5px/1.4 var(--body);text-align:center;text-wrap:pretty}
+.mv.ft .mt-log .u{color:rgba(254,241,248,.7);font-style:italic}
+.mv.ft .mt-log .m::before{display:none}
+.mv.ft .mt-log>.in:nth-last-child(2){opacity:.5}
+.mv.ft .mt-opts{justify-content:center;gap:44px;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+.fc{display:flex;flex-direction:column;align-items:center;gap:8px;padding:0;border:0;background:none;color:var(--ml-paper);font:500 12.5px/1 var(--body);cursor:pointer;animation:mtOpt .6s cubic-bezier(.16,1,.3,1) .5s backwards}
+.fc i{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:rgba(254,241,248,.18);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);transition:background .25s ease,color .25s ease,transform .15s ease}
+.fc:active i{transform:scale(.93)}
+.fc[aria-pressed="true"] i{background:var(--blush);color:var(--ml-ink)}
+.fc.end i{background:var(--pink);color:#fff;box-shadow:0 8px 26px rgba(237,36,142,.5)}
+.fc.end{animation-delay:.58s}
+@media (prefers-reduced-motion:reduce){.mt-her,.mt-head,.pip,.ft-top{transition:opacity .4s ease}.fc{animation:none}}
+
 /* beta badge, the same module as the Meadow’s (learn.css v1.46) */
 .beta{display:inline-block;padding:3px 6px 2px;border-radius:999px;font:600 .52rem/1 var(--body);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:#0f1a14;background:linear-gradient(135deg,#C8F07A,#7BD88F);flex:none}
 </style>
 </head>
 <body>
-<div class="mv" data-s="idle" data-step="start">
+<div class="mv" data-s="idle" data-step="intro">
   <div class="mt-wrap">
     <div class="mt-dim" aria-hidden="true"></div>
     <section class="mt" aria-label="Mystica">
@@ -135,6 +181,8 @@ button{font:inherit}
       <div class="mt-bg" aria-hidden="true"><div class="mt-her" id="her"></div></div>
       <div class="mt-top"><button class="mt-x" type="button" data-a="back">Back</button>
         <span class="mt-r"><span class="mt-st" role="status"><i></i><span class="st-t"></span></span><i class="beta">Beta</i></span></div>
+      <div class="ft-top" aria-hidden="true"><b>Mystica</b><span class="ft-time"></span></div>
+      <div class="pip" aria-hidden="true"><b></b><span></span></div>
       <div class="mt-head"><b>Mystica</b></div>
       <div class="mt-log" aria-live="polite"></div>
       <div class="mt-opts"></div>
@@ -147,12 +195,12 @@ button{font:inherit}
     <p class="c-say"><span class="c-t"></span></p>
     <div class="c-foot"><button class="mt-o pink" type="button" data-a="unglitch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to Mystica</button></div>
   </div>
-  <div class="ver">Mystica voice v0.3</div>
+  <div class="ver">Mystica voice v0.4</div>
 </div>
 
 <script>
 (() => {
-  const VERSION = 'v0.3', TS = '202612312200';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
+  const VERSION = 'v0.4', TS = '202612312230';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
   const AGENT = 'agent_3901mb6wj3nfej9bd0kqx5p6k559';
   const SDK_ESM = 'https://esm.sh/@elevenlabs/client@1.45.0';
   const SDK_IIFE = 'https://unpkg.com/@elevenlabs/client@1.45.0/dist/lib.iife.js';
@@ -178,9 +226,24 @@ button{font:inherit}
   const wake = () => { play(vIdle); play(vSpeak); };   // iPhones in low-power mode wait for a tap
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 
-  /* ---------- steps: her start screen, then the call. Back always returns to the step before ---------- */
-  let conv = null, state = 'idle', ending = false;
+  /* ---------- steps: meet her (intro), her question (your name), then read or listen; listening is a call.
+     intro → name → read | call → ended. Back always returns to what they were asked before ---------- */
+  const NAME_KEY = 'mystica-name';
+  let you = ''; try { you = (localStorage.getItem(NAME_KEY) || '').trim(); } catch (e) {}
+  let conv = null, state = 'idle', ending = false, mode = 'listen', muted = false;
   const ST = { connecting: 'Connecting…', listening: 'Listening', speaking: 'Speaking', idle: 'Call ended' };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const smart = s => String(s).replace(/(^|[\s(\[{“‘—-])"/g, '$1“').replace(/"/g, '”').replace(/(^|[\s(\[{“—-])'/g, '$1‘').replace(/'/g, '’');
+  const named = (pre, post) => you ? `${pre} <b>${esc(smart(you))}</b>${post}` : null;
+  function go(step) {
+    mv.dataset.step = step; mv.classList.toggle('ft', step === 'call');
+    if (step === 'call') {   // your tile: your initial and name (no camera)
+      const pip = $('.pip'); pip.querySelector('b').innerHTML = you ? esc(you.charAt(0).toUpperCase())
+        : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.5-4 4.3-5.5 7.5-5.5s6 1.5 7.5 5.5"/></svg>';
+      pip.querySelector('span').textContent = you || 'You';
+    }
+    $('meta[name=theme-color]').content = '#120f2b'; drawOpts();
+  }
   function setState(s) {
     state = s; mv.dataset.s = s;
     if (s === 'speaking') showLoop('speak'); else { if (showing === 'speak') speakAt = performance.now(); showLoop('idle'); }
@@ -188,31 +251,72 @@ button{font:inherit}
       el.querySelector('.st-t').textContent = ST[s];
       el.classList.toggle('on', mv.dataset.step === 'call');
     });
+    if (s === 'connecting') tm.textContent = 'Connecting…';
     drawOpts();
   }
-  const MIC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-  const HANG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 14.5c4.7-4.2 12.3-4.2 17 0l-2.2 2.4-3.4-1.3v-2.5a10 10 0 0 0-5.8 0v2.5l-3.4 1.3z"/></svg>';
+  /* the call’s clock, at the top like FaceTime */
+  const tm = $('.ft-time'); let t0 = 0, tick = 0;
+  const paint = () => { const s = Math.floor((Date.now() - t0) / 1000); tm.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  function startClock() { if (t0) return; t0 = Date.now(); paint(); tick = setInterval(paint, 1000); }
+  function stopClock() { clearInterval(tick); t0 = 0; }
+
+  const MIC = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  const MICOFF = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 9.5V6a3 3 0 0 0-5.6-1.5M9 9v2a3 3 0 0 0 4.8 2.4M5 11a7 7 0 0 0 11 5.7M19 11a7 7 0 0 1-.6 2.8M12 18v3M4 4l16 16"/></svg>';
+  const HANG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 14.5c4.7-4.2 12.3-4.2 17 0l-2.2 2.4-3.4-1.3v-2.5a10 10 0 0 0-5.8 0v2.5l-3.4 1.3z"/></svg>';
+  const EAR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
+  const PAGE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 6h14M5 11h14M5 16h9"/></svg>';
   function drawOpts() {
-    const k = state === 'connecting' ? 'wait' : state === 'idle' ? (mv.dataset.step === 'call' ? 'again' : 'go') : 'end';
-    if (opts.dataset.k === k) return; opts.dataset.k = k;
-    opts.innerHTML = k === 'go' ? `<button class="mt-o pink" type="button" data-a="talk">${MIC}<span>Tap to talk</span></button>`
-      : k === 'again' ? `<button class="mt-o pink" type="button" data-a="talk">${MIC}<span>Talk again</span></button>`
-      : k === 'wait' ? `<button class="mt-o pink" type="button" disabled><i class="spin"></i><span>Connecting…</span></button>`
-      : `<button class="mt-o pink" type="button" data-a="end">${HANG}<span>End call</span></button>`;
+    const step = mv.dataset.step, k = step === 'call' ? 'call' : step;
+    if (opts.dataset.k === k) { if (k === 'call') muteBtn(); return; } opts.dataset.k = k;
+    opts.innerHTML = k === 'intro' ? `<button class="mt-o" type="button" data-a="read">${PAGE}<span>Read</span></button><button class="mt-o pink" type="button" data-a="listen" style="animation-delay:.08s">${EAR}<span>Listen</span></button>`
+      : k === 'name' ? `<form class="nm" novalidate autocomplete="on"><label class="vh" for="nmIn">Your name</label>
+          <div class="nm-f"><input id="nmIn" name="given-name" type="text" autocomplete="given-name" autocapitalize="words" enterkeyhint="go" maxlength="40" placeholder="Your name" value="${esc(you)}"></div>
+          <div class="nm-foot"><button class="mt-o quiet" type="button" data-a="skip">Skip</button><button class="mt-o pink" type="submit">Next</button></div></form>`
+      : k === 'read' ? `<button class="mt-o pink" type="button" data-a="talk">${EAR}<span>Listen</span></button>`
+      : k === 'ended' ? `<button class="mt-o pink" type="button" data-a="talk">${MIC}<span>Talk again</span></button>`
+      : `<button class="fc mute" type="button" data-a="mute" aria-pressed="false"><i>${MIC}</i><span>Mute</span></button><button class="fc end" type="button" data-a="end"><i>${HANG}</i><span>End</span></button>`;
+    if (k === 'call') muteBtn();
   }
+  function muteBtn() { const b = opts.querySelector('.mute'); if (!b) return; b.setAttribute('aria-pressed', muted); b.querySelector('i').innerHTML = muted ? MICOFF : MIC; b.querySelector('span').textContent = muted ? 'Unmute' : 'Mute'; }
+  function toggleMute() { muted = !muted; if (conv && conv.setMicMuted) try { conv.setMicMuted(muted); } catch (e) {} muteBtn(); }
+
   function bubble(cls, html) {
     const p = document.createElement('p'); p.className = cls; p.innerHTML = html;
     log.appendChild(p); requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add('in')));
     while (log.children.length > 6) log.firstElementChild.remove();
     requestAnimationFrame(() => log.scrollTop = log.scrollHeight); return p;
   }
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const smart = s => String(s).replace(/(^|[\s(\[{“‘—-])"/g, '$1“').replace(/"/g, '”').replace(/(^|[\s(\[{“—-])'/g, '$1‘').replace(/'/g, '’');
   let helloT = [];
-  function start() {   // her start screen
-    helloT.forEach(clearTimeout); log.innerHTML = ''; mv.dataset.step = 'start'; setState('idle');
-    helloT = [setTimeout(() => bubble('m', 'Hi, I’m <b>Mystica.</b>'), STILL ? 50 : 520),
-      setTimeout(() => bubble('m', 'Tap below and just talk with me, like you would with a friend. I’ll ask to use your microphone.'), STILL ? 80 : 1100)];
+  function clearLog() {   // her balloons drift up and away before the next ones arrive
+    helloT.forEach(clearTimeout); helloT = [];
+    const old = [...log.children]; old.forEach(p => { p.classList.remove('in'); p.classList.add('out'); });
+    setTimeout(() => old.forEach(p => p.remove()), STILL ? 0 : 320);
+  }
+  function sayLines(lines, first) {
+    let t = STILL ? 30 : (first || 420);
+    lines.forEach(l => { helloT.push(setTimeout(() => bubble('m', l), t)); t += STILL ? 30 : 620; });
+  }
+  function intro() {   // meet her: a very short introduction, then read or listen
+    go('intro'); clearLog(); setState('idle');
+    sayLines(['Hi, I’m <b>Mystica.</b>', 'A marketing coach, from the Mystic Method. You can listen to me, or just read.'], 560);
+  }
+  function askName(m) {
+    if (m) mode = m; go('name'); clearLog();
+    sayLines(['First, what should I call you?<small>You can skip this.</small>']);
+  }
+  function read() {
+    go('read'); clearLog();
+    sayLines([(named('Hey', '.') || 'Hey there.') + ' I’m Mystica, a marketing coach from the Mystic Method.',
+      'Bring me one real thing you’re working on. We’ll get clear on where you want to go, and who you want to reach.', 'Whenever you’d rather hear me, tap Listen.']);
+  }
+  function ended(msg) { stopClock(); go('ended'); setState('idle'); clearLog(); sayLines([msg], 760); }
+  function setName(v) {   // remembered on this device, so she knows you next time
+    you = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    try { you ? localStorage.setItem(NAME_KEY, you) : localStorage.removeItem(NAME_KEY); } catch (e) {}
+  }
+  function nameDone(v) {   // Next with nothing written does the same as Skip
+    setName(v); const i = $('#nmIn'); if (i) i.blur();
+    mode === 'read' ? read() : talk();
   }
 
   let sdkP = null;
@@ -226,8 +330,8 @@ button{font:inherit}
 
   async function talk() {
     if (state !== 'idle') return;
-    wake(); ending = false; helloT.forEach(clearTimeout);
-    if (mv.dataset.step !== 'call') { mv.dataset.step = 'call'; log.innerHTML = ''; }
+    wake(); ending = false; muted = false;
+    if (mv.dataset.step !== 'call') { go('call'); clearLog(); }   // she comes close: head and shoulders, like FaceTime
     setState('connecting');
     try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { const a = new AC(); a.resume().then(() => a.close()).catch(() => {}); } } catch (e) {}   // wakes the phone’s audio inside the tap
     try {
@@ -236,26 +340,40 @@ button{font:inherit}
       if (ending) return;
       const c = await Conversation.startSession({
         agentId: AGENT,
+        dynamicVariables: { user_name: you || 'there' },   // her first words greet you by name (“Hey {{user_name}}.”); the agent’s own default is “there” too
         clientTools: { big_glitch: () => { bigGlitch(); return 'The screen glitched into the cosmos. Apologize lightly and breathe with them.'; } },
-        onConnect: () => { if (state === 'connecting') setState('listening'); },
-        onDisconnect: () => { const was = state; conv = null; if (ending || was === 'idle') return; setState('idle'); bubble('m', 'I lost you for a second. Tap to talk again, and we’ll pick it up.'); },
+        onConnect: () => { startClock(); if (state === 'connecting') setState('listening'); },
+        onDisconnect: () => { const was = state; conv = null; if (ending || was === 'idle') return; ending = true; unGlitch(); ended('I lost you for a second. Tap to talk again, and we’ll pick it up.'); ending = false; },
         onError: () => {},
         onModeChange: ({ mode }) => { if (ending || state === 'idle') return; setState(mode === 'speaking' ? 'speaking' : 'listening'); },
         onMessage: m => { if (ending) return; const who = m.role || (m.source === 'ai' ? 'agent' : 'user'); if (m.message) bubble(who === 'user' ? 'u' : 'm', esc(smart(m.message))); },
       });
       if (ending) { try { c.endSession(); } catch (e) {} return; }
-      conv = c; if (state === 'connecting') setState('listening');
+      conv = c; startClock(); if (muted && c.setMicMuted) try { c.setMicMuted(true); } catch (e) {}
+      if (state === 'connecting') setState('listening');
     } catch (e) {
-      conv = null; if (ending) return; setState('idle');
-      bubble('m', e && /denied|NotAllowed|Permission/i.test((e.name || '') + (e.message || '')) ? 'I need your microphone to hear you. Allow it in your browser, then tap to talk again.' : 'I couldn’t connect just now. Tap to talk again.');
+      conv = null; if (ending) return;
+      ended(e && /denied|NotAllowed|Permission/i.test((e.name || '') + (e.message || '')) ? 'I need your microphone to hear you. Allow it in your browser, then tap to talk again.' : 'I couldn’t connect just now. Tap to talk again.');
     }
   }
-  async function hangUp() { ending = true; const c = conv; conv = null; unGlitch(); setState('idle'); if (c) try { await c.endSession(); } catch (e) {} }
-  async function endCall() { await hangUp(); ending = false; bubble('m', 'Thank you for talking with me. I’m here whenever you want to pick it up again.'); }
+  function hangUp() { ending = true; const c = conv; conv = null; unGlitch(); stopClock(); setState('idle'); if (c) try { Promise.resolve(c.endSession()).catch(() => {}); } catch (e) {} }
+  function endCall() {   // end (or Back) steps out of the call, back to her full view
+    hangUp(); ended((named('Thank you for talking with me,', '.') || 'Thank you for talking with me.') + ' I’m here whenever you want to pick it up again.'); ending = false;
+  }
   function back() {
     if (mv.classList.contains('cosmic')) return unGlitch();
-    if (mv.dataset.step === 'call') { hangUp(); start(); }
+    const s = mv.dataset.step;
+    if (s === 'call') endCall(); else if (s === 'read' || s === 'ended') askName(); else if (s === 'name') intro();
   }
+
+  /* the keyboard: the sheet fits the space above it, so her question and your field stay in view (forms-on-phones rule 8) */
+  const vv = window.visualViewport, wrap = $('.mt-wrap');
+  function fit() {
+    if (!vv) return; const kb = innerHeight - vv.height;
+    if (kb > 90) { wrap.style.top = vv.offsetTop + 'px'; wrap.style.height = vv.height + 'px'; wrap.style.bottom = 'auto'; }
+    else { wrap.style.top = wrap.style.height = wrap.style.bottom = ''; }
+  }
+  if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
 
   /* ---------- small glitches: now and then, 150–400ms, one at a time, never flashing ---------- */
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -358,14 +476,17 @@ button{font:inherit}
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'talk') talk(); else if (a === 'end') endCall(); else if (a === 'back') back(); else if (a === 'unglitch') unGlitch();
+    else if (a === 'listen' || a === 'read') askName(a); else if (a === 'skip') nameDone(''); else if (a === 'mute') toggleMute();
   });
+  document.addEventListener('submit', e => { e.preventDefault(); const i = $('#nmIn'); nameDone(i ? i.value : ''); });   // Next, or Go on the keyboard
+  opts.addEventListener('mousedown', e => { if (e.target.closest('.nm button')) e.preventDefault(); });   // tapping Skip or Next keeps the keyboard up until the tap lands (rule 2)
   addEventListener('keydown', e => { if (e.key === 'Escape') back(); });
   addEventListener('pagehide', () => { if (conv) try { conv.endSession(); } catch (e) {} });
 
-  start();
+  intro();
   requestAnimationFrame(() => requestAnimationFrame(() => $('.mt-wrap').classList.add('up')));
   if (q.get('glitch') === '1') setTimeout(bigGlitch, 2400);
-  window.__mv = { bigGlitch, unGlitch, smallGlitch, version: VERSION, state: () => state, showing: () => showing };
+  window.__mv = { name: () => you, step: () => mv.dataset.step, bigGlitch, unGlitch, smallGlitch, version: VERSION, state: () => state, showing: () => showing };
 })();
 </script>
 </body>
