@@ -195,12 +195,12 @@ button{font:inherit}
     <p class="c-say"><span class="c-t"></span></p>
     <div class="c-foot"><button class="mt-o pink" type="button" data-a="unglitch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to Mystica</button></div>
   </div>
-  <div class="ver">Mystica voice v0.6</div>
+  <div class="ver">Mystica voice v0.7</div>
 </div>
 
 <script>
 (() => {
-  const VERSION = 'v0.6', TS = '202612312355';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
+  const VERSION = 'v0.7', TS = '202612312359';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
   const AGENT = 'agent_3901mb6wj3nfej9bd0kqx5p6k559';
   const SDK_ESM = 'https://esm.sh/@elevenlabs/client@1.45.0';
   const SDK_IIFE = 'https://unpkg.com/@elevenlabs/client@1.45.0/dist/lib.iife.js';
@@ -264,16 +264,18 @@ button{font:inherit}
   const MICOFF = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 9.5V6a3 3 0 0 0-5.6-1.5M9 9v2a3 3 0 0 0 4.8 2.4M5 11a7 7 0 0 0 11 5.7M19 11a7 7 0 0 1-.6 2.8M12 18v3M4 4l16 16"/></svg>';
   const HANG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 14.5c4.7-4.2 12.3-4.2 17 0l-2.2 2.4-3.4-1.3v-2.5a10 10 0 0 0-5.8 0v2.5l-3.4 1.3z"/></svg>';
   const EAR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
+  const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EARI = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 3.5-3 4.5-3 7.5A3.5 3.5 0 0 1 8.5 20"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-1.5 2-1.5 3.5"/></svg>';
   const PAGE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 6h14M5 11h14M5 16h9"/></svg>';
   function drawOpts() {
     const step = mv.dataset.step, k = step === 'call' ? 'call' : step;
     if (opts.dataset.k === k) { if (k === 'call') muteBtn(); return; } opts.dataset.k = k;
-    opts.innerHTML = k === 'intro' ? `<button class="mt-o" type="button" data-a="read">${PAGE}<span>Read</span></button><button class="mt-o pink" type="button" data-a="listen" style="animation-delay:.08s">${MIC}<span>Talk</span></button>`
+    opts.innerHTML = k === 'intro' ? `<button class="mt-o" type="button" data-a="read">${EYE}<span>Read</span></button><button class="mt-o pink" type="button" data-a="listen" style="animation-delay:.08s">${EARI}<span>Talk</span></button>`
       : k === 'name' ? `<form class="nm" novalidate autocomplete="on"><label class="vh" for="nmIn">Your name</label>
           <div class="nm-f"><input id="nmIn" name="given-name" type="text" autocomplete="given-name" autocapitalize="words" enterkeyhint="go" maxlength="40" placeholder="Your name" value="${esc(you)}"></div>
           <div class="nm-foot"><button class="mt-o quiet" type="button" data-a="skip">Skip</button><button class="mt-o pink" type="submit">Next</button></div></form>`
       : k === 'mic' ? `<button class="mt-o pink" type="button" data-a="talk">${MIC}<span>Turn on my mic</span></button>`
-      : k === 'read' ? `<button class="mt-o pink" type="button" data-a="listen-now">${MIC}<span>Talk</span></button>`
+      : k === 'read' ? `<button class="mt-o pink" type="button" data-a="listen-now">${EARI}<span>Talk</span></button>`
       : k === 'ended' ? `<button class="mt-o pink" type="button" data-a="listen-now">${MIC}<span>Talk again</span></button>`
       : `<button class="fc mute" type="button" data-a="mute" aria-pressed="false"><i>${MIC}</i><span>Mute</span></button><button class="fc end" type="button" data-a="end"><i>${HANG}</i><span>End</span></button>`;
     if (k === 'call') muteBtn();
