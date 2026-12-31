@@ -24,28 +24,27 @@ button{font:inherit}
   --ml-dots:radial-gradient(rgba(18,15,43,.07) 1px,transparent 1.5px) 0 0/4px 4px;--ml-pinkdots:radial-gradient(rgba(170,0,80,.22) 1px,transparent 1.6px) 0 0/4px 4px;--ml-darkdots:radial-gradient(rgba(0,0,0,.3) 1px,transparent 1.6px) 0 0/4px 4px}
 .mt-wrap{position:fixed;inset:0;z-index:60}
 /* on a computer, beside her column: her, softly out of focus */
-.mt-dim{position:absolute;inset:-60px;background:#120f2b url(/img/mystica-call.webp?v=202612312130) center 30%/cover;filter:blur(40px) brightness(.4) saturate(1.2)}
+.mt-dim{position:absolute;inset:-60px;background:#120f2b url(/stage/mystica-voice/img/mystica-poster.jpg?v=202612312200) center 30%/cover;filter:blur(40px) brightness(.4) saturate(1.2)}
 .mt{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;color:var(--ml-paper);font-family:var(--body);
   background:var(--ml-night);opacity:0;transform:translateY(24px);
   transition:opacity .7s ease,transform .8s cubic-bezier(.16,1,.3,1),filter 1.6s cubic-bezier(.65,0,.35,1),scale 1.6s cubic-bezier(.65,0,.35,1)}
 .mt-wrap.up .mt{opacity:1;transform:none}
 .mt-bg{position:absolute;inset:0;overflow:hidden;background:var(--ml-night)}
-/* her picture: the still, with a mouth that moves with her voice. Every layer is the same 600×1058 picture, so only the mouth ever moves */
-.mt-her{position:absolute;left:0;top:0;width:100%;height:64%;overflow:hidden}
-.stack{position:absolute;inset:0}
-.stack img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block;-webkit-user-drag:none;user-select:none}
-.stack .f{opacity:0;transition:opacity 60ms linear}
-.stack[data-f="1"] .f1,.stack[data-f="2"] .f2,.stack[data-f="3"] .f3,.stack[data-f="4"] .f4,.stack[data-f="5"] .f5{opacity:1}
-/* small glitches: a slice slips sideways, or a soft colour shimmer; a few hundred ms, no flashing */
-.stack.slice{clip-path:inset(var(--y0) 0 var(--y1) 0);transform:translateX(var(--dx));opacity:0;pointer-events:none}
-.stack.slice.on{opacity:1}
-.stack.ghost{opacity:0;mix-blend-mode:screen;transition:opacity .18s ease,transform .3s ease;pointer-events:none}
-.stack.ghost.g1{filter:sepia(1) saturate(5) hue-rotate(285deg)}
-.stack.ghost.g2{filter:sepia(1) saturate(4) hue-rotate(130deg)}
-.stack.ghost.on{opacity:.2}
-.stack.ghost.g1.on{transform:translateX(3px)}
-.stack.ghost.g2.on{transform:translateX(-3px)}
-.mt-bg::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(rgba(0,0,0,.28) 1px,transparent 1.4px) 0 0/5px 5px,linear-gradient(180deg,rgba(18,15,43,.55) 0,rgba(18,15,43,0) 14%,rgba(18,15,43,0) 40%,rgba(18,15,43,.88) 58%,var(--ml-night) 66%)}
+/* her, head to toe: two loops of the same still, one for listening, one for talking, crossfading on her turn */
+.mt-her{position:absolute;inset:0;overflow:hidden;background:#2a1458 url(/stage/mystica-voice/img/mystica-poster.jpg?v=202612312200) 50% 0/cover}
+.mt-her video,.mt-her canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block;pointer-events:none}
+.mt-her .vid{opacity:0;transition:opacity .32s ease}
+.mt-her .vid.on{opacity:1}
+/* small glitches: a slice of her slips sideways, or a soft colour shimmer; a few hundred ms, no flashing */
+.mt-her .slice{clip-path:inset(var(--y0) 0 var(--y1) 0);transform:translateX(var(--dx));opacity:0}
+.mt-her .slice.on{opacity:1}
+.mt-her .ghost{opacity:0;mix-blend-mode:screen;transition:opacity .18s ease,transform .3s ease}
+.mt-her .ghost.g1{filter:sepia(1) saturate(5) hue-rotate(285deg)}
+.mt-her .ghost.g2{filter:sepia(1) saturate(4) hue-rotate(130deg)}
+.mt-her .ghost.on{opacity:.2}
+.mt-her .ghost.g1.on{transform:translateX(3px)}
+.mt-her .ghost.g2.on{transform:translateX(-3px)}
+.mt-bg::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(rgba(0,0,0,.28) 1px,transparent 1.4px) 0 0/5px 5px,linear-gradient(180deg,rgba(18,15,43,.5) 0,rgba(18,15,43,0) 12%,rgba(18,15,43,0) 52%,rgba(18,15,43,.62) 78%,rgba(18,15,43,.9) 100%)}
 
 .mt-top{position:relative;z-index:2;flex:none;display:flex;align-items:center;gap:10px;min-height:40px;padding:calc(16px + env(safe-area-inset-top)) 16px 0;box-sizing:content-box}
 /* the way back: pink */
@@ -103,9 +102,8 @@ button{font:inherit}
 .orb-face{position:absolute;inset:0;border-radius:50%;overflow:hidden;-webkit-mask-image:radial-gradient(circle,#000 60%,transparent 71%);mask-image:radial-gradient(circle,#000 60%,transparent 71%);
   opacity:0;transform:scale(.9);transition:opacity 1.8s ease .5s,transform 2.4s cubic-bezier(.16,1,.3,1) .4s}
 .mv.cosmic .orb-face{opacity:1;transform:none}
-/* the face centred in the circle: the picture is 600×1058 and her face sits at about 50%, 44% */
-.orb-face .stack{inset:auto;width:calc(var(--o) * 1.55);height:calc(var(--o) * 1.55 * 1058 / 600);left:calc(var(--o) * -.275);top:calc(var(--o) * (.5 - 1.55 * 1058 / 600 * .445))}
-.orb-face .stack img{object-fit:fill}
+/* her face centred in the circle: the loop is 720×1294 and her face sits at about 49%, 17.5% */
+.orb-face video{position:absolute;width:calc(var(--o) * 2.6);height:calc(var(--o) * 2.6 * 1294 / 720);left:calc(var(--o) * (.5 - 2.6 * .49));top:calc(var(--o) * (.5 - 2.6 * 1294 / 720 * .175));object-fit:fill;background:#2a1458}
 .breath{position:absolute;inset:-14%;border-radius:50%;border:2px solid rgba(254,241,248,.55);box-shadow:0 0 40px rgba(237,36,142,.35),inset 0 0 40px rgba(132,207,202,.25);
   transform:scale(.86);opacity:0;transition:opacity 1.2s ease}
 .breath.on{opacity:1}
@@ -121,7 +119,6 @@ button{font:inherit}
 @media (min-width:760px){.mt{left:calc(50% - 250px);right:auto;width:500px;box-shadow:0 0 0 3px var(--ml-ink),0 30px 80px rgba(0,0,0,.6)}}
 @media (prefers-reduced-motion:reduce){
   .mt,.mt-log>*{transition:none}.mt-o{animation:none}.mt-o .spin,.mt-st i{animation:none!important}
-  .stack .f{transition:opacity .16s ease}
   .cosmos,.mv.cosmic .cosmos{clip-path:none;opacity:0;transition:opacity 1.2s ease,visibility 0s 1.2s}
   .mv.cosmic .cosmos{opacity:1;transition:opacity 1.2s ease,visibility 0s}
 }
@@ -150,33 +147,43 @@ button{font:inherit}
     <p class="c-say"><span class="c-t"></span></p>
     <div class="c-foot"><button class="mt-o pink" type="button" data-a="unglitch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to Mystica</button></div>
   </div>
-  <div class="ver">Mystica voice v0.2</div>
+  <div class="ver">Mystica voice v0.3</div>
 </div>
 
 <script>
 (() => {
-  const VERSION = 'v0.2', TS = '202612312140';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
+  const VERSION = 'v0.3', TS = '202612312200';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
   const AGENT = 'agent_3901mb6wj3nfej9bd0kqx5p6k559';
   const SDK_ESM = 'https://esm.sh/@elevenlabs/client@1.45.0';
   const SDK_IIFE = 'https://unpkg.com/@elevenlabs/client@1.45.0/dist/lib.iife.js';
   const q = new URLSearchParams(location.search);
   const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = s => document.querySelector(s), mv = $('.mv'), log = $('.mt-log'), opts = $('.mt-opts');
-  const BASE = '/img/mystica-call.webp?v=' + TS, FR = n => `/stage/mystica-voice/img/m${n}.webp?v=` + TS;
+  const IMG = n => `/stage/mystica-voice/img/${n}?v=` + TS, POSTER = IMG('mystica-poster.jpg');
+  const vidHTML = (cls, n) => `<video class="${cls}" muted playsinline loop autoplay preload="auto" poster="${POSTER}" disablepictureinpicture aria-hidden="true"><source src="${IMG(n + '.webm')}" type="video/webm"><source src="${IMG(n + '.mp4')}" type="video/mp4"></video>`;
 
-  /* ---------- her picture: one stack per place she appears, all showing the same mouth ---------- */
-  const stackHTML = cls => `<div class="stack ${cls}" data-f="0"><img src="${BASE}" alt="">${[1, 2, 3, 4, 5].map(n => `<img class="f f${n}" src="${FR(n)}" alt="">`).join('')}</div>`;
-  $('#her').innerHTML = stackHTML('main') + (STILL ? '' : stackHTML('ghost g1') + stackHTML('ghost g2') + stackHTML('slice'));
-  $('#orbFace').innerHTML = stackHTML('orbst');
-  const stacks = [...document.querySelectorAll('.stack')];
-  let frame = 0;
-  const setFrame = n => { if (n === frame) return; frame = n; stacks.forEach(s => s.dataset.f = n); };
+  /* ---------- her, head to toe: a listening loop and a talking loop, crossfading (~300ms) when her turn changes ---------- */
+  $('#her').innerHTML = vidHTML('vid idle on', 'mystica-idle') + vidHTML('vid speak', 'mystica-speak') + (STILL ? '' : '<canvas class="ghost g1"></canvas><canvas class="ghost g2"></canvas><canvas class="slice"></canvas>');
+  $('#orbFace').innerHTML = vidHTML('', 'mystica-idle').replace(' autoplay', '');
+  const vIdle = $('.vid.idle'), vSpeak = $('.vid.speak'), vOrb = $('#orbFace video');
+  if (STILL) [vIdle, vSpeak, vOrb].forEach(v => { v.removeAttribute('autoplay'); v.pause(); });   // less motion: she holds still
+  const play = v => { if (STILL) return; const p = v.play(); if (p && p.catch) p.catch(() => {}); };
+  let showing = 'idle', speakAt = 0;
+  function showLoop(k) {
+    if (k === showing) return; showing = k;
+    if (k === 'speak') { if (performance.now() - speakAt > 1200) try { vSpeak.currentTime = 0; } catch (e) {} play(vSpeak); }   // a fresh turn starts from her settled pose, so the crossfade is clean
+    else play(vIdle);
+    vSpeak.classList.toggle('on', k === 'speak'); vIdle.classList.toggle('on', k === 'idle');
+  }
+  const wake = () => { play(vIdle); play(vSpeak); };   // iPhones in low-power mode wait for a tap
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 
   /* ---------- steps: her start screen, then the call. Back always returns to the step before ---------- */
   let conv = null, state = 'idle', ending = false;
   const ST = { connecting: 'Connecting…', listening: 'Listening', speaking: 'Speaking', idle: 'Call ended' };
   function setState(s) {
     state = s; mv.dataset.s = s;
+    if (s === 'speaking') showLoop('speak'); else { if (showing === 'speak') speakAt = performance.now(); showLoop('idle'); }
     document.querySelectorAll('.mt-st').forEach(el => {
       el.querySelector('.st-t').textContent = ST[s];
       el.classList.toggle('on', mv.dataset.step === 'call');
@@ -219,7 +226,7 @@ button{font:inherit}
 
   async function talk() {
     if (state !== 'idle') return;
-    ending = false; helloT.forEach(clearTimeout);
+    wake(); ending = false; helloT.forEach(clearTimeout);
     if (mv.dataset.step !== 'call') { mv.dataset.step = 'call'; log.innerHTML = ''; }
     setState('connecting');
     try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { const a = new AC(); a.resume().then(() => a.close()).catch(() => {}); } } catch (e) {}   // wakes the phone’s audio inside the tap
@@ -250,43 +257,24 @@ button{font:inherit}
     if (mv.dataset.step === 'call') { hangUp(); start(); }
   }
 
-  /* ---------- her mouth follows her voice: quiet, closed or a smile; mid, parted or “oh”; loud, “ah”; now and then a laugh ---------- */
-  let env = 0, peak = .15, lvl = 0, holdTo = 0, stuckTo = 0, listenAt = 0;
-  const SETS = [[0, 0, 4], [1, 1, 3], [2, 2, 2, 2, 2, 2, 5]];
-  function vol(t) {
-    if (window.__mvSim) return window.__mvSim(t);
-    try { return conv ? conv.getOutputVolume() : 0; } catch (e) { return 0; }
-  }
-  function tick(t) {
-    requestAnimationFrame(tick);
-    if (t < stuckTo) return;                         // a small glitch: the frame sticks for a beat
-    if (state === 'speaking') {
-      const v = Math.max(0, vol(t));
-      env = v > env ? env * .45 + v * .55 : env * .78 + v * .22;
-      peak = Math.max(.12, peak * .997, env);
-      const n = env / peak, up = [.22, .58], down = [.14, .44];   // hysteresis: harder to open than to stay open
-      if (lvl < 2 && n > up[lvl]) lvl++; else if (lvl > 0 && n < down[lvl - 1]) lvl--;
-      if (t < holdTo) return;
-      const set = SETS[lvl], keep = frame !== 5 && set.includes(frame) && Math.random() < (lvl === 0 ? .85 : .45);
-      setFrame(keep ? frame : set[Math.floor(Math.random() * set.length)]);
-      holdTo = t + 70 + Math.random() * 80; listenAt = t + 260;
-    } else if (state === 'listening') { if (t > listenAt) setFrame(4); }
-    else setFrame(state === 'connecting' ? 4 : 0);
-  }
-  requestAnimationFrame(tick);
-
   /* ---------- small glitches: now and then, 150–400ms, one at a time, never flashing ---------- */
   const rnd = (a, b) => a + Math.random() * (b - a);
+  function snap(v) {   // the glitch layers hold the frame she’s on right now
+    if (v.readyState < 2 || !v.videoWidth) return false;
+    try { document.querySelectorAll('.mt-her canvas').forEach(c => { if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; } c.getContext('2d').drawImage(v, 0, 0); }); return true; } catch (e) { return false; }
+  }
   function smallGlitch(kind) {
     if (STILL || document.hidden || mv.classList.contains('cosmic')) return;
     kind = kind || ['stick', 'slice', 'chroma'][Math.floor(Math.random() * 3)]; const d = rnd(150, 400);
-    if (kind === 'stick') { stuckTo = performance.now() + d; return; }
+    const v = showing === 'speak' ? vSpeak : vIdle;
+    if (kind === 'stick') { if (v.paused) return; v.pause(); setTimeout(() => play(v), d); return; }   // the frame sticks for a beat
+    if (!snap(v)) return;
     if (kind === 'slice') {
-      const s = $('.stack.slice'), y = rnd(30, 62), h = rnd(3, 9);
+      const s = $('.mt-her .slice'), y = rnd(20, 62), h = rnd(3, 9);
       s.style.setProperty('--y0', y + '%'); s.style.setProperty('--y1', (100 - y - h) + '%'); s.style.setProperty('--dx', (Math.random() < .5 ? -1 : 1) * rnd(6, 14) + 'px');
       s.classList.add('on'); setTimeout(() => s.classList.remove('on'), d); return;
     }
-    const g = document.querySelectorAll('.stack.ghost'); g.forEach(x => x.classList.add('on')); setTimeout(() => g.forEach(x => x.classList.remove('on')), d);
+    const g = document.querySelectorAll('.mt-her .ghost'); g.forEach(x => x.classList.add('on')); setTimeout(() => g.forEach(x => x.classList.remove('on')), d);
   }
   (function loop() { setTimeout(() => { smallGlitch(); loop(); }, q.get('glitch') === '2' ? 2200 : rnd(7000, 16000)); })();
 
@@ -355,14 +343,14 @@ button{font:inherit}
     if (mv.classList.contains('cosmic')) return;
     size(); seed(); document.documentElement.style.setProperty('--cy', (cy() * 100) + '%');
     $('.cosmos').setAttribute('aria-hidden', 'false'); $('meta[name=theme-color]').content = '#07051a';
-    mv.classList.add('cosmic'); said = '';
+    mv.classList.add('cosmic'); said = ''; try { vOrb.currentTime = vIdle.currentTime || 0; } catch (e) {} play(vOrb);
     cosT0 = performance.now(); cancelAnimationFrame(cosRAF); cosRAF = requestAnimationFrame(draw);
     ring.classList.add('on'); breathT = cosT0 + 3200; setSay('Oops, I glitched.', 'Come float with me for a moment.');
   }
   function unGlitch() {
     if (!mv.classList.contains('cosmic')) return;
     mv.classList.remove('cosmic'); ring.classList.remove('on'); breathT = 0; $('.cosmos').setAttribute('aria-hidden', 'true'); $('meta[name=theme-color]').content = '#120f2b';
-    setTimeout(() => { if (!mv.classList.contains('cosmic')) cancelAnimationFrame(cosRAF); }, 2500);
+    setTimeout(() => { if (!mv.classList.contains('cosmic')) { cancelAnimationFrame(cosRAF); vOrb.pause(); } }, 2500);
   }
   addEventListener('resize', () => { if (mv.classList.contains('cosmic')) size(); });
 
@@ -377,7 +365,7 @@ button{font:inherit}
   start();
   requestAnimationFrame(() => requestAnimationFrame(() => $('.mt-wrap').classList.add('up')));
   if (q.get('glitch') === '1') setTimeout(bigGlitch, 2400);
-  window.__mv = { bigGlitch, unGlitch, smallGlitch, version: VERSION, state: () => state };
+  window.__mv = { bigGlitch, unGlitch, smallGlitch, version: VERSION, state: () => state, showing: () => showing };
 })();
 </script>
 </body>
