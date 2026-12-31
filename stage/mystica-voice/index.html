@@ -195,12 +195,12 @@ button{font:inherit}
     <p class="c-say"><span class="c-t"></span></p>
     <div class="c-foot"><button class="mt-o pink" type="button" data-a="unglitch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to Mystica</button></div>
   </div>
-  <div class="ver">Mystica voice v0.5</div>
+  <div class="ver">Mystica voice v0.6</div>
 </div>
 
 <script>
 (() => {
-  const VERSION = 'v0.5', TS = '202612312345';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
+  const VERSION = 'v0.6', TS = '202612312355';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
   const AGENT = 'agent_3901mb6wj3nfej9bd0kqx5p6k559';
   const SDK_ESM = 'https://esm.sh/@elevenlabs/client@1.45.0';
   const SDK_IIFE = 'https://unpkg.com/@elevenlabs/client@1.45.0/dist/lib.iife.js';
@@ -268,12 +268,12 @@ button{font:inherit}
   function drawOpts() {
     const step = mv.dataset.step, k = step === 'call' ? 'call' : step;
     if (opts.dataset.k === k) { if (k === 'call') muteBtn(); return; } opts.dataset.k = k;
-    opts.innerHTML = k === 'intro' ? `<button class="mt-o" type="button" data-a="read">${PAGE}<span>Read</span></button><button class="mt-o pink" type="button" data-a="listen" style="animation-delay:.08s">${EAR}<span>Listen</span></button>`
+    opts.innerHTML = k === 'intro' ? `<button class="mt-o" type="button" data-a="read">${PAGE}<span>Read</span></button><button class="mt-o pink" type="button" data-a="listen" style="animation-delay:.08s">${MIC}<span>Talk</span></button>`
       : k === 'name' ? `<form class="nm" novalidate autocomplete="on"><label class="vh" for="nmIn">Your name</label>
           <div class="nm-f"><input id="nmIn" name="given-name" type="text" autocomplete="given-name" autocapitalize="words" enterkeyhint="go" maxlength="40" placeholder="Your name" value="${esc(you)}"></div>
           <div class="nm-foot"><button class="mt-o quiet" type="button" data-a="skip">Skip</button><button class="mt-o pink" type="submit">Next</button></div></form>`
       : k === 'mic' ? `<button class="mt-o pink" type="button" data-a="talk">${MIC}<span>Turn on my mic</span></button>`
-      : k === 'read' ? `<button class="mt-o pink" type="button" data-a="listen-now">${EAR}<span>Listen</span></button>`
+      : k === 'read' ? `<button class="mt-o pink" type="button" data-a="listen-now">${MIC}<span>Talk</span></button>`
       : k === 'ended' ? `<button class="mt-o pink" type="button" data-a="listen-now">${MIC}<span>Talk again</span></button>`
       : `<button class="fc mute" type="button" data-a="mute" aria-pressed="false"><i>${MIC}</i><span>Mute</span></button><button class="fc end" type="button" data-a="end"><i>${HANG}</i><span>End</span></button>`;
     if (k === 'call') muteBtn();
@@ -299,7 +299,7 @@ button{font:inherit}
   }
   function intro() {   // meet her: a very short introduction, then read or listen
     go('intro'); clearLog(); setState('idle');
-    sayLines(['Hi, I’m <b>Mystica.</b>', 'A marketing coach, from the Mystic Method. You can listen to me, or just read.'], 560);
+    sayLines(['Hi, I’m <b>Mystica.</b>', 'A marketing coach, from the Mystic Method. You can talk with me, or just read.'], 560);
   }
   function askName(m) {
     if (m) mode = m; go('name'); clearLog();
@@ -308,7 +308,7 @@ button{font:inherit}
   function read() {
     go('read'); clearLog();
     sayLines([(named('Hey', '.') || 'Hey there.') + ' I’m Mystica, a marketing coach from the Mystic Method.',
-      'Bring me one real thing you’re working on. We’ll get clear on where you want to go, and who you want to reach.', 'Whenever you’d rather hear me, tap Listen.']);
+      'Bring me one real thing you’re working on. We’ll get clear on where you want to go, and who you want to reach.', 'Whenever you’d rather talk, tap <b>Talk</b>.']);
   }
   function ended(msg) { stopClock(); go('ended'); setState('idle'); clearLog(); sayLines([msg], 760); }
   function setName(v) {   // remembered on this device, so she knows you next time
