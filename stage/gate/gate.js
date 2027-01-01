@@ -203,7 +203,7 @@
   const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   const nb = t => esc(t).replace(/ (\S+)$/, '&nbsp;$1');   // no word left alone on the last line
   const card = (p, link) => `<${link ? `a href="${esc(p.open)}"` : 'div'} class="mmg-card">${p.poster ? `<img src="${esc(p.poster)}" alt="" width="72" height="96">` : ''}
-    <span class="mmg-card-t"><b>${esc(p.title)}</b><span>${nb(p.line || '')}</span></span>${link ? '<i class="mmg-card-go" aria-hidden="true">→</i>' : ''}</${link ? 'a' : 'div'}>`;
+    <span class="mmg-card-t"><b>${nb(p.title)}</b><span>${nb(p.line || '')}</span></span>${link ? '<i class="mmg-card-go" aria-hidden="true">→</i>' : ''}</${link ? 'a' : 'div'}>`;
   const openToMe = () => Object.keys(P).filter(k => k !== KEY && can('climber', P[k], k)).map(k => P[k]);
   const liveLink = () => page.live ? `<a class="mmg-q" href="${esc(page.live)}">Go to the live site</a>` : '';
   const listed = who => `<div class="mmg-listed" role="status"><b>${who}</b><span>Mystic will let you in&nbsp;soon.</span>${view !== 'mystic' ? '<small>Preview: nothing was sent.</small>' : ''}</div>`;
