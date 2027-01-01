@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.148 (staging)';
+const VERSION = 'v1.149 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -353,6 +353,7 @@ function render() {
   paintNav(); navH();
   fab.hidden = S.tab === 'lake' && !S.detail; onScroll();   // the lake is for looking; adding lives on the River, Today and Drops
   if (!hdr.firstChild) { hdr.innerHTML = HDR(); hdrPrime(); } hdr.hidden = false;
+  if ($('.rb.in')) rbPaint();
 }
 function paintNav() {
   if (nav.children.length !== TABS.length + 1) nav.innerHTML = TABS.map(([k, n]) => `<button data-act="tab" data-tab="${k}"><img src="img/nav-${k === 'ripples' ? 'seeds' : k}.png" alt="" width="26" height="26">${n}</button>`).join('') + `<i class="nav-pill" aria-hidden="true"><span class="lens-sh"><img src="img/lens.png" alt="" width="52" height="52"></span></i>`;
@@ -1019,8 +1020,10 @@ function apprRow(a, sub) { const c = a.current_id && byId(a.current_id), n = (ap
   const what = sub || a.ask || (c && c.title);
   return `<button class="ap-row" data-appr="open" data-id="${a.id}"><span class="ap-ic">${apprIcon(a.kind)}</span><span class="t"><span class="ap-tag">${esc(apprTag(a))}</span>${esc(apprName(a))}${what ? `<small>${esc(what)}</small>` : ''}</span><span class="chev">›</span></button>`; }
 function apprHtml() {
-  const list = (S.approvals || []).filter(a => a.status === 'waiting'), sent = apprSent(); if (!list.length && !sent.length) return '';
-  return `<div class="ap-group">${list.length ? `<h2 class="h2">Needs your approval</h2><div class="list">${list.map(a => apprRow(a)).join('')}</div>` : ''}
+  const list = (S.approvals || []).filter(a => a.status === 'waiting'), sent = apprSent(), later = (S.approvals || []).filter(a => a.status === 'later').length;
+  if (!list.length && !sent.length && !later) return '';
+  return `<div class="ap-group"><div class="rb-entry"><span><b>${list.length}/${RB_MAX}</b> waiting${later ? ` · ${later} for later` : ''}</span><button type="button" class="rb-entry-go" data-rb="open">Board view ›</button></div>${rbOverHtml(list.length)}
+    ${list.length ? `<h2 class="h2">Needs your approval</h2><div class="list">${list.map(a => apprRow(a)).join('')}</div>` : ''}
     ${sent.length ? `<button class="ap-sent" data-appr="sent"><span>Sent back with notes</span><b>${sent.length}</b><span class="chev">›</span></button>` : ''}</div>`;
 }
 function apprSentSheet() {
@@ -1101,6 +1104,90 @@ document.addEventListener('click', e => {
     if (el.disabled) return; el.disabled = true;
     return apprDecide(a, el.dataset.appr === 'ok' ? 'approved' : 'notes').finally(() => { el.disabled = false; }); }
 });
+
+/* ---------- v1.149: the River as a board. Five things waiting at most (it's a game); everything else has a place:
+   Later (the backlog), Waiting (the five), Notes sent (with me, being changed) and Done (approved, or let go, in the last two weeks).
+   Drag a card between columns on a computer; on a phone, Move opens a short menu. Moving one to Later frees a place ---------- */
+const RB_COLS = [['later', 'Later', 'For another day. Moving one here frees a place.'], ['waiting', 'Waiting', 'Your five. Look at these first.'], ['notes', 'Notes sent', 'With me, being changed.'], ['done', 'Done', 'Approved or let go, the last two weeks.']];
+const RB_MAX = 5;
+const rbCol = a => a.status === 'approved' || a.status === 'closed' ? 'done' : (a.status || 'waiting');
+const rbWhen = a => a.decided_at || a.created_at;
+function rbList(col) {
+  const since = Date.now() - 14 * 864e5;
+  return (S.approvals || []).filter(a => rbCol(a) === col && (col !== 'done' || new Date(rbWhen(a)).getTime() > since))
+    .sort((x, y) => String(col === 'waiting' ? x.created_at : rbWhen(y)).localeCompare(String(col === 'waiting' ? y.created_at : rbWhen(x))));
+}
+const rbWaiting = () => (S.approvals || []).filter(a => a.status === 'waiting');
+function rbOverHtml(n = rbWaiting().length) {
+  if (n <= RB_MAX) return '';
+  return `<div class="rb-alert" role="alert"><b>${n} waiting. Your River holds ${RB_MAX}.</b><span>Move ${n - RB_MAX === 1 ? 'one' : n - RB_MAX} to Later, or decide on ${n - RB_MAX === 1 ? 'one' : 'some'}, to bring it back to ${RB_MAX}.</span></div>`;
+}
+function rbCard(a) {
+  const c = a.current_id && byId(a.current_id), col = rbCol(a), d = rbWhen(a);
+  const when = d ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(d)) : '';
+  return `<div class="rb-card${a.status === 'closed' ? ' closed' : ''}" draggable="true" data-id="${a.id}"><button type="button" class="rb-open" data-rb="item" data-id="${a.id}">
+    <span class="ap-tag">${esc(apprTag(a))}</span><b>${esc(apprName(a))}</b>${c ? `<small>${esc(c.title)}</small>` : a.ask ? `<small>${esc(a.ask)}</small>` : ''}
+    <span class="rb-meta">${a.status === 'closed' ? 'Let go' : a.status === 'approved' ? 'Approved' : ''}${when ? `${a.status === 'closed' || a.status === 'approved' ? ' · ' : ''}${when}` : ''}</span></button>
+    <button type="button" class="rb-move" data-rb="move" data-id="${a.id}" aria-label="Move ${esc(apprName(a))}">Move</button></div>`;
+}
+function rbHtml() {
+  const n = rbWaiting().length;
+  return `<div class="rb-top"><button type="button" class="pill back rb-x" data-rb="close">‹ Back</button><div class="rb-ttl"><p class="pk">Your River</p><h2>The board</h2></div><span class="rb-score${n > RB_MAX ? ' over' : ''}" aria-label="${n} of ${RB_MAX} waiting">${n}/${RB_MAX}</span></div>
+    <p class="rb-lede">Never more than five things waiting. Everything else has a place.</p>${rbOverHtml(n)}
+    <div class="rb-cols">${RB_COLS.map(([k, name, sub]) => { const list = rbList(k), over = k === 'waiting' && list.length > RB_MAX;
+      return `<section class="rb-col${over ? ' over' : ''}" data-col="${k}"><header><b>${name}</b><span class="rb-n">${k === 'waiting' ? `${list.length}/${RB_MAX}` : list.length}</span><small>${sub}</small></header>
+        <div class="rb-drop">${list.map(rbCard).join('') || `<p class="rb-empty">${k === 'waiting' ? 'Nothing waiting. Lovely.' : 'Nothing here.'}</p>`}${k === 'waiting' && list.length < RB_MAX && list.length ? `<p class="rb-free">${RB_MAX - list.length} free ${RB_MAX - list.length === 1 ? 'place' : 'places'}</p>` : ''}</div></section>`; }).join('')}</div>`;
+}
+let rbPop = null;
+function rbOpen() {
+  if ($('.rb')) return; track('river_board_open');
+  const d = document.createElement('div'); d.className = 'rb'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'The River board');
+  d.innerHTML = rbHtml(); document.body.appendChild(d); document.documentElement.classList.add('rb-on');
+  requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('in')));
+  rbPop = ovOpen(() => { rbPop = null; rbClose(true); });
+  const w = $('.rb-col[data-col="waiting"]', d); if (w && innerWidth < 760) $('.rb-cols', d).scrollLeft = w.offsetLeft - 16;
+}
+function rbPaint() { const d = $('.rb'); if (!d) return; const cols = $('.rb-cols', d), x = cols ? cols.scrollLeft : 0; d.innerHTML = rbHtml(); const c2 = $('.rb-cols', d); if (c2) c2.scrollLeft = x; }
+function rbClose(fromPop) { const d = $('.rb'); if (!d) return; if (!fromPop && rbPop) { const p = rbPop; rbPop = null; p(); }
+  document.documentElement.classList.remove('rb-on'); d.classList.remove('in'); setTimeout(() => d.remove(), 320); render(); }
+async function rbMove(a, col) {
+  if (!a || rbCol(a) === col) return;
+  const status = col === 'done' ? 'approved' : col, ch = { status, decided_at: col === 'waiting' ? null : nowIso() };
+  const was = rbCol(a);
+  try { await patch('approvals', a, ch); } catch (e) { return; }
+  track('river_board_move', { from: was, to: col });
+  rbPaint(); if (!$('.rb')) render();
+  const n = rbWaiting().length;
+  toast(col === 'later' ? (was === 'waiting' ? (n >= RB_MAX ? `Moved to Later. Still ${n} waiting.` : `Moved to Later. ${RB_MAX - n} free ${RB_MAX - n === 1 ? 'place' : 'places'} in your five.`) : 'Moved to Later.')
+    : col === 'waiting' ? (n > RB_MAX ? `That makes ${n}. Your River holds ${RB_MAX}: move one to Later.` : `Waiting: ${n} of ${RB_MAX}.`)
+    : col === 'notes' ? 'Moved to Notes sent.' : 'Done. Nicely played.');
+}
+function rbMoveMenu(a, btn) {
+  $$('.rb-menu').forEach(m => m.remove());
+  const m = document.createElement('div'); m.className = 'rb-menu'; m.setAttribute('role', 'menu');
+  const here = rbCol(a), n = rbWaiting().length;
+  m.innerHTML = `<p>Move to</p>${RB_COLS.filter(([k]) => k !== here).map(([k, name]) => `<button type="button" role="menuitem" data-rbto="${k}">${name}${k === 'waiting' ? `<small>${n >= RB_MAX ? `Full: ${n}/${RB_MAX}` : `${n}/${RB_MAX}`}</small>` : ''}</button>`).join('')}<button type="button" class="rb-menu-x" data-rbto="">Cancel</button>`;
+  document.body.appendChild(m);
+  const r = btn.getBoundingClientRect(), mh = m.offsetHeight, top = r.bottom + 6 + mh > innerHeight - 10 ? r.top - 6 - mh : r.bottom + 6;
+  m.style.top = Math.max(10, top) + 'px'; m.style.left = Math.max(10, Math.min(innerWidth - m.offsetWidth - 10, r.right - m.offsetWidth)) + 'px';
+  requestAnimationFrame(() => m.classList.add('in'));
+  const off = e => { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('pointerdown', off, true); } };
+  setTimeout(() => document.addEventListener('pointerdown', off, true), 0);
+  m.addEventListener('click', e => { const b = e.target.closest('[data-rbto]'); if (!b) return; m.remove(); document.removeEventListener('pointerdown', off, true); if (b.dataset.rbto) rbMove(a, b.dataset.rbto); });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-rb]'); if (!b) return; const k = b.dataset.rb, a = b.dataset.id && (S.approvals || []).find(x => x.id === b.dataset.id);
+  if (k === 'open') return rbOpen();
+  if (k === 'close') return rbClose();
+  if (k === 'item' && a) return apprSheet(a);
+  if (k === 'move' && a) return rbMoveMenu(a, b);
+});
+/* a computer: drag a card onto a column */
+document.addEventListener('dragstart', e => { const c = e.target.closest && e.target.closest('.rb-card'); if (!c) return; e.dataTransfer.setData('text/plain', c.dataset.id); e.dataTransfer.effectAllowed = 'move'; c.classList.add('dragging'); });
+document.addEventListener('dragend', e => { const c = e.target.closest && e.target.closest('.rb-card'); if (c) c.classList.remove('dragging'); $$('.rb-col.hover').forEach(x => x.classList.remove('hover')); });
+document.addEventListener('dragover', e => { const col = e.target.closest && e.target.closest('.rb-col'); if (!col) return; e.preventDefault(); $$('.rb-col.hover').forEach(x => x !== col && x.classList.remove('hover')); col.classList.add('hover'); });
+document.addEventListener('drop', e => { const col = e.target.closest && e.target.closest('.rb-col'); if (!col) return; e.preventDefault(); col.classList.remove('hover');
+  const a = (S.approvals || []).find(x => x.id === e.dataTransfer.getData('text/plain')); if (a) rbMove(a, col.dataset.col); });
 
 /* ---------- attachments: every current can hold videos, photos, files and links. Uploads go to a private bucket, one folder per person;
    a video plays full screen when tapped. Until the attachments table exists (supabase/033), uploads say so and links still work ---------- */
