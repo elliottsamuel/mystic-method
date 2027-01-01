@@ -8,6 +8,8 @@
       "stage": "Review",
       "status": "Sixth cut, ready for notes.",
       "poster": "img/guiding-light.jpg",
+      "video": "media/guiding-light.mp4",
+      "length": "0:56",
       "alt": "Mystic in a beanie, a golden crown over his head, a starry sky behind"
     },
     {
@@ -16,6 +18,8 @@
       "stage": "Review",
       "status": "The music video, second cut.",
       "poster": "img/release-old-identity.jpg",
+      "video": "media/release-old-identity.mp4",
+      "length": "1:32",
       "alt": "A marble face with closed eyes inside rings of pink light"
     },
     {
@@ -24,15 +28,19 @@
       "stage": "Making",
       "status": "Round three is next.",
       "poster": "img/sales-pitch.jpg",
+      "video": "media/sales-pitch.mp4",
+      "length": "2:26",
       "alt": "An illustrated Mystic smiling under pastel clouds"
     },
     {
       "id": "graphic-design-101",
       "title": "Graphic Design 101",
-      "stage": "Idea",
-      "status": "A 25-second design lesson, every week.",
-      "poster": "",
-      "alt": ""
+      "stage": "Making",
+      "status": "Animatic v1: rough draft",
+      "poster": "media/graphic-design-101.jpg",
+      "video": "media/graphic-design-101.mp4",
+      "length": "0:36",
+      "alt": "An animatic frame: a pink Stage button wearing a yellow NEW badge"
     }
   ],
   "ideas": [
@@ -52,7 +60,7 @@
       "id": "con-artist",
       "kicker": "An honest conversation",
       "title": "Money, honestly",
-      "line": "Why I’d rather you try everything free first."
+      "line": "An idea in progress."
     },
     {
       "id": "inner-child",
