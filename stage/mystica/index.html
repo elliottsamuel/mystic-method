@@ -164,6 +164,12 @@ button{font:inherit}
 .fc.end{animation-delay:.58s}
 @media (prefers-reduced-motion:reduce){.mt-her,.mt-head,.ft-top{transition:opacity .4s ease}.fc{animation:none}}
 
+/* v0.17: while the call connects, she dims and the flux capacitor lights her */
+.flux{position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none;visibility:hidden}
+.flux.on{visibility:visible}
+.mt-bg{transition:filter .6s ease}
+.mv.bridging .mt-bg{filter:brightness(.42) saturate(.75)}
+
 /* beta badge, the same module as the Meadow’s (learn.css v1.46) */
 .beta{display:inline-block;padding:3px 6px 2px;border-radius:999px;font:600 .52rem/1 var(--body);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:#0f1a14;background:linear-gradient(135deg,#C8F07A,#7BD88F);flex:none}
 
@@ -262,6 +268,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     <section class="mt" aria-label="Mystica">
       <h1 class="vh">Talk with Mystica</h1>
       <div class="mt-bg" aria-hidden="true"><div class="mt-her" id="her"></div></div>
+      <canvas class="flux" aria-hidden="true"></canvas>
       <div class="mt-top"><button class="mt-x" type="button" data-a="back">Back</button>
         <span class="mt-r"><span class="mt-st" role="status"><i></i><span class="st-t"></span></span><button class="mt-c" type="button" data-a="coach"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>Coach her</button><button class="beta" type="button" data-a="feedback" aria-label="Beta: send feedback">Beta</button></span></div>
       <div class="ft-top" aria-hidden="true"><b>Mystica</b><span class="ft-time"></span></div>
@@ -287,12 +294,12 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     <div class="c-foot"><button class="mt-o pink" type="button" data-a="unglitch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to Mystica</button></div>
   </div>
   <div class="ks" aria-hidden="true"><button class="mt-x" type="button" data-a="story-back">Back</button></div>
-  <div class="ver">Mystica v0.16</div>
+  <div class="ver">Mystica v0.17</div>
 </div>
 
 <script>
 (() => {
-  const VERSION = 'v0.16', TS = '202701010700';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
+  const VERSION = 'v0.17', TS = '202701010800';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
   const AGENT = 'agent_3901mb6wj3nfej9bd0kqx5p6k559';
   const SDK_ESM = 'https://esm.sh/@elevenlabs/client@1.45.0';
   const SDK_IIFE = 'https://unpkg.com/@elevenlabs/client@1.45.0/dist/lib.iife.js';
@@ -449,10 +456,10 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
   }
   function intro() { go('intro'); clearLog(); setState('idle'); sayLines([HI, WHO]); }   // coming back from her first question
   function askName(m) {
-    if (m) mode = m; micCheck(); go('name'); clearLog();
+    if (m) mode = m; if (mode === 'talk') ticket(); micCheck(); go('name'); clearLog();
     sayLines(['First, what should I call you?<small>You can skip this.</small>']); late(2100);   // v0.16: she asks, then the field
   }
-  function ended(msg) { stopGreet(); stopClock(); go('ended'); setState('idle'); clearLog(); sayLines([msg]); }
+  function ended(msg) { fluxStop(); stopGreet(); stopClock(); go('ended'); setState('idle'); clearLog(); sayLines([msg]); }
   function setName(v) {   // remembered on this device, so she knows you next time
     you = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 40);
     try { you ? localStorage.setItem(NAME_KEY, you) : localStorage.removeItem(NAME_KEY); } catch (e) {}
@@ -547,7 +554,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
       if (who === 'user') { const i = sentQ.indexOf(one(t)); if (i >= 0) { sentQ.splice(i, 1); return; } }   // what they typed is already on screen
       else typingOff();
     }
-    remember(who === 'user' ? 'Them' : 'You', t);
+    remember(who === 'user' ? 'Them' : 'You', t); fluxThrough();
     if (o.parts && who !== 'user') {   // her opening, line by line as she says it; they can cut in, and then the rest doesn’t show
       const parts = o.parts; o.parts = null; clearLog();
       parts.forEach(([p, at]) => helloT.push(setTimeout(() => { if (my === sid && !o.cut) bubble('m', esc(p)); }, at || 60)));
@@ -558,6 +565,90 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     bubble(who === 'user' ? 'u' : 'm', esc(smart(t)));
   };
 
+  /* ---------- v0.17: bridging to her. A flux capacitor charges while the call connects, and bursts the moment she’s through ---------- */
+  const fx = $('.flux'), fc = fx.getContext('2d');
+  let fRAF = 0, fT0 = 0, fEnd = 0, fBox = null, fW = 0, fH = 0, fR = 0, fY = 0, fArcs = [], fArcT = 0, fSp = [], fOffT = 0;
+  const INK = '#0b0820', ENDS = [[-.64, -.6], [.64, -.6], [0, .76]], HUB = [0, .04];
+  const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const glow = (g, x, y, r, c, a) => { if (a <= 0 || r <= 0) return; const k = g.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, `rgba(${c},${a})`); k.addColorStop(.35, `rgba(${c},${a * .45})`); k.addColorStop(1, `rgba(${c},0)`); g.fillStyle = k; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  const line = (g, a, b, w, c) => { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
+  function fluxSize() {
+    const d = Math.min(2, devicePixelRatio || 1), b = fx.parentNode; fW = b.clientWidth; fH = b.clientHeight; fx.width = fW * d; fx.height = fH * d; fc.setTransform(d, 0, 0, d, 0, 0);
+    fR = Math.min(fW * .3, fH * .17, 150); fY = fH * .58;
+    /* the machine itself, inked like her world; drawn once */
+    const R = fR, S = R * 4, o = fBox = document.createElement('canvas'); o.width = o.height = S * d; const g = o.getContext('2d'); g.scale(d, d); g.translate(S / 2, S / 2); g.lineCap = g.lineJoin = 'round';
+    const P = p => [p[0] * R, p[1] * R], ink = Math.max(3, R * .035);
+    [[-1, -.5, -.95, '#ED248E'], [1, -.34, -.75, '#84CFCA'], [-1, .5, .9, '#F4EC4B'], [1, .62, 1.02, '#ED248E']].forEach(([x, y, y1, c]) => { const q = (w, s) => { g.beginPath(); g.moveTo(x * R, y * R); g.bezierCurveTo(x * 1.45 * R, y * R, x * 1.35 * R, y1 * R, x * 2.1 * R, y1 * R); g.lineWidth = w; g.strokeStyle = s; g.stroke(); }; q(R * .12 + ink * 2, INK); q(R * .12, c); });   // cables, running off both sides
+    g.fillStyle = INK; rr(g, -1.06 * R + 6, -1.1 * R + 6, 2.12 * R, 2.24 * R, R * .2); g.fill();
+    const m = g.createLinearGradient(-R, -R, R, R); m.addColorStop(0, '#7d55b8'); m.addColorStop(.5, '#4F297C'); m.addColorStop(1, '#32175a');
+    rr(g, -1.06 * R, -1.1 * R, 2.12 * R, 2.24 * R, R * .2); g.fillStyle = m; g.fill(); g.lineWidth = ink * 1.3; g.strokeStyle = INK; g.stroke();
+    g.save(); g.clip(); g.fillStyle = 'rgba(11,8,32,.2)'; const st = Math.max(4, R * .05); for (let y = -1.1 * R, n = 0; y < 1.2 * R; y += st * .87, n++) for (let x = -1.1 * R + (n % 2) * st / 2; x < 1.1 * R; x += st) { const k = (x + y) / (2.2 * R) + .5; if (k > .1) { g.beginPath(); g.arc(x, y, st * .34 * Math.min(1, k), 0, 7); g.fill(); } } g.restore();
+    rr(g, -.9 * R, -.88 * R, 1.8 * R, 1.84 * R, R * .15); const w = g.createRadialGradient(0, 0, 0, 0, 0, 1.3 * R); w.addColorStop(0, '#241046'); w.addColorStop(1, '#0d0826'); g.fillStyle = w; g.fill(); g.stroke();
+    [[-.97, -.99], [.97, -.99], [-.97, 1.05], [.97, 1.05]].forEach(([x, y]) => { g.beginPath(); g.arc(x * R, y * R, R * .052, 0, 7); g.fillStyle = '#F4EC4B'; g.fill(); g.lineWidth = ink * .7; g.stroke(); });
+    ENDS.forEach(e => { line(g, P(e), P(HUB), R * .25 + ink * 2, INK); line(g, P(e), P(HUB), R * .25, '#3b2370'); line(g, P(e), P(HUB), R * .15, '#1a0d3a'); });
+    ENDS.forEach((e, i) => { const [x, y] = P(e); g.beginPath(); g.arc(x, y, R * .2, 0, 7); g.fillStyle = ['#ED248E', '#84CFCA', '#F4EC4B'][i]; g.fill(); g.lineWidth = ink * 1.2; g.strokeStyle = INK; g.stroke(); g.beginPath(); g.arc(x, y, R * .1, 0, 7); g.fillStyle = '#FEF1F8'; g.fill(); g.lineWidth = ink * .8; g.stroke(); });
+    { const [x, y] = P(HUB); g.beginPath(); g.arc(x, y, R * .19, 0, 7); g.fillStyle = '#4F297C'; g.fill(); g.lineWidth = ink * 1.2; g.stroke(); }
+    g.beginPath(); g.moveTo(-.8 * R, .2 * R); g.lineTo(-.8 * R, -.66 * R); g.quadraticCurveTo(-.8 * R, -.79 * R, -.66 * R, -.79 * R); g.lineTo(-.2 * R, -.79 * R); g.lineWidth = R * .03; g.strokeStyle = 'rgba(254,241,248,.16)'; g.stroke();
+  }
+  const bolt = (a, b, amp) => { const n = 8, p = []; for (let i = 0; i <= n; i++) { const k = i / n, j = Math.sin(k * Math.PI) * amp; p.push([a[0] + (b[0] - a[0]) * k + rnd(-j, j), a[1] + (b[1] - a[1]) * k + rnd(-j, j)]); } return p; };
+  const COL = ['237,36,142', '132,207,202', '244,236,75'];
+  let fPh = 0, fLast = 0;
+  function fluxDraw(now) {
+    const t = (now - fT0) / 1000, dt = Math.min(.05, (now - fLast) / 1000); fLast = now;
+    const pw = STILL ? .6 : 1 - Math.exp(-t / 2.4), inn = STILL ? 1 : 1 - Math.pow(1 - Math.min(1, t / .5), 3), b = fEnd ? Math.min(1, (now - fEnd) / 850) : 0, R = fR, g = fc;
+    fPh += dt * (.75 + 1.5 * pw);   // the light runs faster as it charges; kept under three pulses a second, easy on the eyes
+    g.clearRect(0, 0, fW, fH); g.save(); g.translate(fW / 2, fY);
+    g.globalCompositeOperation = 'lighter'; const beat = STILL ? .5 : .5 + .5 * Math.cos(fPh * Math.PI * 2);
+    glow(g, 0, 0, R * (2.1 + pw * .9), '160,60,200', inn * (1 - b) * (.16 + .3 * pw * (.6 + .4 * beat)));
+    g.globalCompositeOperation = 'source-over';
+    const sh = STILL || b ? 0 : pw * 1.3, sc = (.86 + .14 * inn) * (1 + b * .35);
+    g.save(); g.globalAlpha = inn * Math.max(0, 1 - b * 1.7); g.translate(rnd(-sh, sh), rnd(-sh, sh) + (1 - inn) * 26); g.scale(sc, sc);
+    g.drawImage(fBox, -2 * R, -2 * R, 4 * R, 4 * R);
+    g.globalCompositeOperation = 'lighter'; g.lineCap = g.lineJoin = 'round';
+    const H = [HUB[0] * R, HUB[1] * R];
+    ENDS.forEach((e, i) => {
+      const A = [e[0] * R, e[1] * R], at = k => [A[0] + (H[0] - A[0]) * k, A[1] + (H[1] - A[1]) * k];
+      line(g, at(.2), H, R * .1, `rgba(${COL[i]},${.18 + .3 * pw})`);
+      for (let j = 0; j < 6; j++) {   // six lamps in each tube, lit one after another toward the middle
+        const k = .24 + j * .125; let d = STILL ? .25 : ((fPh - k) % 1 + 1) % 1; const l = Math.exp(-d * 3.4) * (.45 + .55 * pw), p = at(k);
+        glow(g, p[0], p[1], R * (.15 + .15 * l), COL[i], l * .9); glow(g, p[0], p[1], R * .075, '255,250,240', l);
+      }
+      glow(g, A[0], A[1], R * .34, COL[i], .2 + .35 * pw * beat);
+    });
+    glow(g, H[0], H[1], R * (.34 + .4 * pw), '255,214,240', (.3 + .6 * pw) * (.55 + .45 * beat)); glow(g, H[0], H[1], R * .17, '255,255,255', .4 + .6 * pw);
+    if (!STILL) {
+      if (now - fArcT > 75) { fArcT = now; fArcs = []; if (Math.random() < .25 + .6 * pw) { const i = Math.floor(rnd(0, 3)), e = ENDS[i]; fArcs.push([bolt([e[0] * R, e[1] * R], H, R * .17), COL[i]]); }
+        if (Math.random() < pw * .5) { const i = Math.floor(rnd(0, 3)), e = ENDS[i], a = rnd(0, 6.28); fArcs.push([bolt([e[0] * R, e[1] * R], [Math.cos(a) * R * 1.45, Math.sin(a) * R * 1.45], R * .2), '200,190,255']); } }
+      fArcs.forEach(([p, c]) => [[R * .07, `rgba(${c},.35)`], [R * .018, 'rgba(255,250,255,.95)']].forEach(([w, s]) => { g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.lineWidth = w; g.strokeStyle = s; g.stroke(); }));
+    }
+    g.restore();
+    if (b && !STILL) {   // she’s through: one burst of light, a ring, and comic speed lines
+      const e = 1 - Math.pow(1 - b, 3), far = Math.hypot(fW, fH) * .75, f = 1 - b; g.globalCompositeOperation = 'lighter';
+      glow(g, 0, 0, R * 1.2 + far * e, '255,205,235', .85 * f * f);
+      g.beginPath(); g.arc(0, 0, R * .4 + far * e, 0, 7); g.lineWidth = R * .22 * f; g.strokeStyle = `rgba(132,207,202,${.9 * f})`; g.stroke();
+      g.beginPath(); g.arc(0, 0, R * .2 + far * e * .78, 0, 7); g.lineWidth = R * .1 * f; g.strokeStyle = `rgba(244,236,75,${.9 * f})`; g.stroke();
+      fSp.forEach(s => { const r0 = R * .5 + far * e * s.v, r1 = r0 + R * s.l * (.3 + f), w = s.w * f; g.beginPath(); g.moveTo(Math.cos(s.a) * r0, Math.sin(s.a) * r0); g.lineTo(Math.cos(s.a + w) * r1, Math.sin(s.a + w) * r1); g.lineTo(Math.cos(s.a - w) * r1, Math.sin(s.a - w) * r1); g.fillStyle = `rgba(${s.c},${.85 * f})`; g.fill(); });
+    }
+    g.restore();
+    if (fEnd && b >= 1) return fluxStop();
+    if (!STILL) fRAF = requestAnimationFrame(fluxDraw);
+  }
+  function fluxStop() { cancelAnimationFrame(fRAF); clearTimeout(fOffT); fEnd = 0; fT0 = 0; mv.classList.remove('bridging'); fx.classList.remove('on'); fc.clearRect(0, 0, fW, fH); }
+  function fluxOn() {
+    if (fT0 && !fEnd) return; fluxStop(); mv.classList.add('bridging'); fx.classList.add('on'); fluxSize();
+    fT0 = fLast = performance.now(); fPh = 0; if (STILL) fluxDraw(fT0); else fRAF = requestAnimationFrame(fluxDraw);
+  }
+  function fluxThrough(wait) {   // she’s connected: burst on her first word, or soon after if she’s waiting for theirs
+    if (!fT0 || fEnd) return; clearTimeout(fOffT); if (wait) { fOffT = setTimeout(() => fluxThrough(), wait); return; }
+    if (STILL) return fluxStop(); mv.classList.remove('bridging'); fSp = Array.from({ length: 34 }, (_, i) => ({ a: i / 34 * 6.283 + rnd(-.08, .08), v: rnd(.35, 1), l: rnd(1, 2.6), w: rnd(.008, .026), c: [...COL, '254,241,248'][i % 4] })); fEnd = performance.now();
+  }
+  addEventListener('resize', () => { if (fT0) { fluxSize(); if (STILL) fluxDraw(performance.now()); } });
+  /* her call ticket, fetched while she’s still asking for the mic, so there’s less to wait for. Good for one call, and for 15 minutes */
+  let tick1 = null;
+  function ticket() { if (window.__MV_SDK || (tick1 && Date.now() - tick1.at < 6e5)) return; const k = tick1 = { at: Date.now() };
+    k.p = fetch(`https://api.elevenlabs.io/v1/convai/conversation/token?agent_id=${AGENT}&source=js_sdk&version=1.45.0`).then(r => r.ok ? r.json() : null).then(j => j && j.token || null).catch(() => null); }
+  async function useTicket() { const k = tick1; tick1 = null; if (!k || Date.now() - k.at > 6e5) return null; return Promise.race([k.p, new Promise(ok => setTimeout(ok, 1500, null))]); }
+
   async function startVoice(o) {
     if (conv && convKind === 'voice') return;
     const my = ++sid; wake(); muted = false;
@@ -565,16 +656,17 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     setState('connecting');
     try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { const a = new AC(); a.resume().then(() => a.close()).catch(() => {}); } } catch (e) {}   // wakes the phone’s audio inside the tap
     try {
-      if (!window.__MV_SDK && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop());
-      if (my !== sid) return; micOk = true;
       stopGreet(); clearLog(); o.parts = firstParts(o);
-      const [{ Conversation }, dv] = await Promise.all([sdk(), vars({ ...o, mode: 'voice' })]); if (my !== sid) return;
+      const dvP = vars({ ...o, mode: 'voice' }); dvP.catch(() => {}); ticket();
+      if (micOk) fluxOn(); else if (!window.__MV_SDK && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop());
+      if (my !== sid) return; micOk = true; fluxOn();
+      const [{ Conversation }, dv] = await Promise.all([sdk(), dvP]), tk = await useTicket(); if (my !== sid) return;
       const c = await Conversation.startSession({
-        agentId: AGENT, dynamicVariables: dv, clientTools: tools(),
-        onConnect: () => { if (my !== sid) return; wasLost = false; startClock(); if (state === 'connecting') setState('listening'); },
+        ...(tk ? { conversationToken: tk, connectionType: 'webrtc' } : { agentId: AGENT }), dynamicVariables: dv, clientTools: tools(),
+        onConnect: () => { if (my !== sid) return; wasLost = false; fluxThrough(2500); startClock(); if (state === 'connecting') setState('listening'); },
         onDisconnect: d => { if (my !== sid) return; conv = null; sid++; unGlitch(); closeStory(); lost(d); },
         onError: () => {},
-        onModeChange: ({ mode }) => { if (my !== sid || state === 'idle') return; setState(mode === 'speaking' ? 'speaking' : 'listening'); },
+        onModeChange: ({ mode }) => { if (my !== sid || state === 'idle') return; if (mode === 'speaking') fluxThrough(); setState(mode === 'speaking' ? 'speaking' : 'listening'); },
         onMessage: onMsg(my, o),
       });
       if (my !== sid) { try { c.endSession(); } catch (e) {} return; }
@@ -590,10 +682,10 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
   function lost(d) {
     wasLost = true;
     if ((d && d.reason === 'agent') || Date.now() - lostAt < 30000) return ended('I lost you for a second. Tap to talk again, and we’ll pick it up.');
-    lostAt = Date.now(); stopClock(); clearLog(); setState('connecting'); smallGlitch('chroma');
+    lostAt = Date.now(); stopClock(); clearLog(); setState('connecting'); smallGlitch('chroma'); ticket(); fluxOn();
     helloT.push(setTimeout(() => { if (mv.dataset.step === 'call' && !conv) startVoice({ greeted: 'no', switched: 'none', lost: true }); }, 1200));
   }
-  function hangUp() { sid++; const c = conv; conv = null; convKind = ''; unGlitch(); stopGreet(); if (c) try { Promise.resolve(c.endSession()).catch(() => {}); } catch (e) {} }
+  function hangUp() { sid++; fluxStop(); const c = conv; conv = null; convKind = ''; unGlitch(); stopGreet(); if (c) try { Promise.resolve(c.endSession()).catch(() => {}); } catch (e) {} }
   function endCall() {   // End steps out of the call, back to her full view
     hangUp(); wasLost = false; stopClock(); setState('idle');
     ended((named('Thank you for talking with me,', '.') || 'Thank you for talking with me.') + ' I’m here whenever you want to pick it up again.');
