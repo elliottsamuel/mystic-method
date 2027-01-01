@@ -74,3 +74,29 @@ html.cul-on{overflow:hidden}
 .cu-mine .cu-big{color:rgba(238,241,247,.8)}
 .cu-arrow{text-align:center;font-size:22px;color:#ED248E}
 .cu-theirs .cu-box{margin-top:4px;border-color:rgba(42,31,61,.15)}
+
+/* v1.152 (stage only): the Lake, five by five */
+.l5-map{display:block;width:min(100%,340px);margin:14px auto 4px}
+.l5-node{cursor:pointer}.l5-node circle{transition:transform .2s;transform-box:fill-box;transform-origin:center}.l5-node:hover circle{transform:scale(1.08)}
+.l5-flow{animation:l5flow 2.4s linear infinite}@keyframes l5flow{to{stroke-dashoffset:-20}}
+.l5-sub{color:var(--soft);font-size:14.5px;margin:-2px 0 10px}
+.l5-top{list-style:none;display:grid;gap:8px}
+.l5-top button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-left:4px solid var(--c);color:var(--ink)}
+.l5-n{flex:0 0 30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 14px var(--sans);background:var(--c,#ED248E);color:#2a1f3d}
+.l5-t{flex:1;min-width:0}.l5-t small{display:block;font-size:12px;color:var(--faint)}.l5-t b{display:block;font:400 17px/1.3 var(--serif);text-wrap:pretty}.l5-t i{color:var(--faint);font-size:15px}
+.l5-bal{display:flex;align-items:center;gap:14px;padding:12px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.l5-radar{flex:0 0 150px;width:150px;height:150px}.l5-bal p{font-size:15.5px;line-height:1.45;text-wrap:pretty}
+.l5-note{margin-top:16px;font-size:13.5px;color:var(--faint);text-wrap:pretty}
+.l5-river{list-style:none;display:grid;gap:10px;margin-top:16px}
+.l5-cur{padding:12px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.l5-cur.l5-first{background:color-mix(in srgb,var(--c) 14%,transparent);border-color:var(--c)}
+.l5-cur.open{border-style:dashed;background:transparent}.l5-cur.open .l5-n{background:rgba(255,255,255,.1);color:var(--faint)}
+.l5-ch{display:flex;align-items:center;gap:10px}
+.l5-ct{flex:1;min-width:0;text-align:left;color:var(--ink)}.l5-ct b{display:block;font:400 17px/1.3 var(--serif);text-wrap:pretty}.l5-ct small{display:block;font-size:12.5px;color:#ffd1e8;margin-top:2px}.l5-ct i{color:var(--faint);font-size:15px}
+.l5-mv{display:flex;gap:6px}.l5-mv button{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);color:var(--ink);font-size:16px}.l5-mv button:disabled{opacity:.3}
+.l5-make{margin:8px 0 0 40px;font:600 13px var(--sans);color:#ffb3d9;padding:4px 0}
+.l5-sup{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0 0 40px}
+.l5-sup button,.l5-empty{min-height:44px;border-radius:10px;padding:6px;font-size:12px;line-height:1.25;text-align:left;color:var(--ink);background:rgba(255,255,255,.07);overflow:hidden}
+.l5-sup button small{display:block;color:var(--faint);font-size:11px;margin-top:2px}
+.l5-empty{border:1.5px dashed rgba(255,255,255,.14);background:transparent}
+.l5-meta{margin:6px 0 0 40px;font-size:12.5px;color:var(--faint)}

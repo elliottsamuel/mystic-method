@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.151 (staging)';
+const VERSION = 'v1.152 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -1711,6 +1711,95 @@ function cuBlock(c) {
     ${pend.length ? `<p class="cu-pend">${pend.length === 1 ? 'Your note is' : `${pend.length} notes are`} waiting for Mystica.</p>` : ''}`;
 }
 
+/* ---------- v1.152 (stage only): the Lake, five by five. A design prototype of Mystic's model: the Lake has 5 circles, each runs
+   off into its own river, each river holds 5 currents, each current up to 5 supporting currents, and drops are the actions.
+   One current in each circle is its top priority, and the aim is to keep the five circles in balance. It reads your real
+   currents; choosing and reordering here is kept on this phone only, so nothing in your Lake changes ---------- */
+const L5_KEY = 'mm-l5-order';
+const L5_SAY = ['I am…', 'My relationships are…', 'My work in the world is…', 'What I leave behind is…', 'My purpose right now is…'];
+const L5_ASK = ['A state of being, about you', 'How it is with the people in your life', 'What you make and offer', 'What lasts after you', 'Why you’re here, right now'];
+let l5Order = (() => { try { return JSON.parse(localStorage.getItem(L5_KEY) || '{}'); } catch (e) { return {}; } })();
+const l5Save = () => { try { localStorage.setItem(L5_KEY, JSON.stringify(l5Order)); } catch (e) {} };
+function l5Five(pos) {   // the circle's five currents, in the order chosen here (else the Lake's own order)
+  const all = goalsOf(pos), ids = (l5Order[pos] || []).filter(id => all.some(c => c.id === id));
+  return [...ids.map(byId), ...all.filter(c => !ids.includes(c.id))].slice(0, 5);
+}
+const l5Label = pos => { const c = l5Five(pos)[0]; if (c) return c.title; const t = intentText(pos); return t || ''; };
+/* attention: drops done in the last two weeks and drops still open, in each circle's currents and their supporting ones */
+function l5Energy(pos) {
+  const since = Date.now() - 14 * 864e5, ids = new Set(); const walk = c => { ids.add(c.id); kids(c.id).forEach(walk); };
+  active().filter(c => (c.circles || [])[0] === pos).forEach(walk);
+  const done = S.drops.filter(d => ids.has(d.current_id) && d.done_at && new Date(d.done_at).getTime() > since).length;
+  const open = S.drops.filter(d => ids.has(d.current_id) && isOpen(d)).length;
+  return done * 2 + open + (l5Five(pos).length ? 1 : 0);
+}
+function l5Balance() {
+  const e = [1, 2, 3, 4, 5].map(l5Energy), max = Math.max(1, ...e), v = e.map(x => x / max);
+  const mean = v.reduce((a, b) => a + b, 0) / 5, spread = Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / 5);
+  const lo = v.indexOf(Math.min(...v)), hi = v.indexOf(Math.max(...v));
+  const say = !e.some(Boolean) ? 'Nothing moving yet. Pick a top priority in each circle to begin.' : spread < .18 ? 'Beautifully balanced. Every circle is getting some of you.'
+    : `Leaning toward ${cname(hi + 1)}. ${cname(lo + 1)} could use a little of you.`;
+  return { v, say, lo: lo + 1 };
+}
+function l5Radar(v) {
+  const C = 110, R = 80, pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [C + Math.cos(a) * r, C + Math.sin(a) * r]; };
+  const ring = k => [0, 1, 2, 3, 4].map(i => pt(i, R * k).map(n => n.toFixed(1)).join(',')).join(' ');
+  const shape = v.map((x, i) => pt(i, R * (.12 + .88 * x)).map(n => n.toFixed(1)).join(',')).join(' ');
+  return `<svg viewBox="0 0 220 220" class="l5-radar" aria-hidden="true">${[1, .66, .33].map(k => `<polygon points="${ring(k)}" fill="none" stroke="rgba(255,255,255,.12)"/>`).join('')}
+    <polygon points="${shape}" fill="rgba(237,36,142,.28)" stroke="#ED248E" stroke-width="2.5" stroke-linejoin="round"/>
+    ${[0, 1, 2, 3, 4].map(i => { const [x, y] = pt(i, R + 18); const [dx, dy] = pt(i, R * (.12 + .88 * v[i])); return `<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="5" fill="${COL[i + 1]}" stroke="#0c1424" stroke-width="2"/><text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" font-size="12" fill="rgba(255,255,255,.75)" font-family="Jost,sans-serif">${i + 1}</text>`; }).join('')}</svg>`;
+}
+/* the map: the lake in the middle, five rivers running out of it, each carrying its circle's top priority */
+function l5Map() {
+  const P = [[160, 38], [290, 128], [246, 280], [74, 280], [30, 128]];
+  return `<svg viewBox="0 0 320 320" class="l5-map" role="group" aria-label="The Lake and its five rivers">
+    <defs><radialGradient id="l5w" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#84CFCA"/><stop offset=".7" stop-color="#3f7f9a"/><stop offset="1" stop-color="#1d3c5c"/></radialGradient></defs>
+    ${P.map(([x, y], i) => `<path d="M160 160 Q ${(160 + x) / 2 + (i % 2 ? 24 : -24)} ${(160 + y) / 2 + (i % 2 ? -18 : 18)} ${x} ${y}" fill="none" stroke="${COL[i + 1]}" stroke-width="10" stroke-linecap="round" opacity=".55"/><path d="M160 160 Q ${(160 + x) / 2 + (i % 2 ? 24 : -24)} ${(160 + y) / 2 + (i % 2 ? -18 : 18)} ${x} ${y}" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 7" class="l5-flow" opacity=".7"/>`).join('')}
+    <circle cx="160" cy="160" r="54" fill="url(#l5w)" stroke="#fff" stroke-width="3"/><text x="160" y="156" text-anchor="middle" font-family="Fraunces,serif" font-size="17" fill="#fff">The Lake</text><text x="160" y="176" text-anchor="middle" font-family="Jost,sans-serif" font-size="11" fill="rgba(255,255,255,.8)">5 circles</text>
+    ${P.map(([x, y], i) => `<g class="l5-node" data-l5="circle" data-pos="${i + 1}" role="button" tabindex="0" aria-label="Circle ${i + 1}, ${esc(cname(i + 1))}"><circle cx="${x}" cy="${y}" r="24" fill="${COL[i + 1]}" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-family="Jost,sans-serif" font-weight="600" font-size="17" fill="#2a1f3d">${i + 1}</text></g>`).join('')}</svg>`;
+}
+function l5Home() {
+  const b = l5Balance();
+  return `<div class="cu-top"><button type="button" class="pill back cu-back" data-l5="close">‹ Back</button><p class="cu-tk">Prototype · stage only</p></div>
+    <div class="cu-body l5"><h2 class="cu-h">The Lake, <em>five by five</em></h2><p class="cu-lede">Five circles, each running off into its own river. Each river holds five currents, and one of them is your top priority right now.</p>
+    ${l5Map()}
+    <h3 class="cu-h3">Your top 5</h3><p class="l5-sub">One from each circle. Tap a circle to choose.</p>
+    <ol class="l5-top">${[1, 2, 3, 4, 5].map(p => { const t = l5Label(p); return `<li style="--c:${COL[p]}"><button type="button" data-l5="circle" data-pos="${p}"><span class="l5-n">${p}</span><span class="l5-t"><small>${esc(cname(p))} · ${L5_SAY[p - 1]}</small><b>${t ? esc(t) : `<i>Choose a top priority</i>`}</b></span><span class="cv-go" aria-hidden="true">›</span></button></li>`; }).join('')}</ol>
+    <h3 class="cu-h3">Balance</h3><div class="l5-bal">${l5Radar(b.v)}<p>${esc(b.say)}</p></div>
+    <p class="l5-note">A prototype: choosing and reordering here stays on this phone. Nothing in your Lake changes.</p></div>`;
+}
+function l5River(pos) {
+  const five = l5Five(pos), all = goalsOf(pos);
+  const slot = (c, i) => c ? `<li class="l5-cur${i === 0 ? ' l5-first' : ''}" style="--c:${COL[pos]}"><div class="l5-ch"><span class="l5-n">${i + 1}</span><button type="button" class="l5-ct" data-l5="open" data-id="${c.id}"><b>${esc(c.title)}</b>${i === 0 ? '<small>Top priority in this circle</small>' : ''}</button>
+      <span class="l5-mv"><button type="button" data-l5="up" data-id="${c.id}" aria-label="Move up"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" data-l5="down" data-id="${c.id}" aria-label="Move down"${i === five.length - 1 ? ' disabled' : ''}>↓</button></span></div>
+      ${i ? `<button type="button" class="l5-make" data-l5="top" data-id="${c.id}">Make this the top priority</button>` : ''}
+      ${(() => { const k = kids(c.id).slice(0, 5), d = dropsOf(c.id).length; return `<div class="l5-sup">${k.map(x => `<button type="button" data-l5="open" data-id="${x.id}">${esc(x.title)}<small>${dropsOf(x.id).length} drops</small></button>`).join('')}${Array.from({ length: 5 - k.length }, () => '<span class="l5-empty" aria-hidden="true"></span>').join('')}</div><p class="l5-meta">${k.length} of 5 supporting currents · ${d} ${d === 1 ? 'drop' : 'drops'} in motion</p>`; })()}</li>`
+    : `<li class="l5-cur open"><div class="l5-ch"><span class="l5-n">${i + 1}</span><span class="l5-ct"><i>${L5_ASK[pos - 1]}</i></span></div></li>`;
+  return `<div class="cu-top"><button type="button" class="pill back cu-back" data-l5="home">‹ Back</button><p class="cu-tk">Circle ${pos} · ${esc(cname(pos))}</p></div>
+    <div class="cu-body l5"><h2 class="cu-h" style="--c:${COL[pos]}">The river of <em style="color:${COL[pos]}">${esc(cname(pos))}</em></h2><p class="cu-lede">${L5_SAY[pos - 1]} Five currents, in order. The first is your top priority here.</p>
+    <ol class="l5-river">${[0, 1, 2, 3, 4].map(i => slot(five[i], i)).join('')}</ol>
+    ${all.length > 5 ? `<p class="l5-note">${all.length - 5} more ${all.length - 5 === 1 ? 'current flows' : 'currents flow'} in ${esc(cname(pos))} beyond these five. In this model, a river holds five.</p>` : ''}
+    <p class="l5-note">A prototype: the order here stays on this phone.</p></div>`;
+}
+let l5At = 0;
+function l5Open(pos = 0) {
+  l5At = pos; const d = cuLayer(pos ? l5River(pos) : l5Home(), 'l5-layer'); d._l5 = true; track('lake5_open', { pos });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-l5]'); if (!b) return; const k = b.dataset.l5;
+  if (k === 'open-proto') { if ($('#menu')) closeMenu(true); return l5Open(0); }
+  if (k === 'close') return cuClose();
+  if (k === 'home') return l5Open(0);
+  if (k === 'circle') return l5Open(+b.dataset.pos);
+  if (k === 'open') { cuClose(); return setTimeout(() => openCurrent(b.dataset.id), 320); }
+  const ids = l5Five(l5At).map(c => c.id), i = ids.indexOf(b.dataset.id); if (i < 0) return;
+  if (k === 'up' && i > 0) [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]];
+  if (k === 'down' && i < ids.length - 1) [ids[i + 1], ids[i]] = [ids[i], ids[i + 1]];
+  if (k === 'top') { ids.splice(i, 1); ids.unshift(b.dataset.id); toast('Top priority in ' + cname(l5At) + '.'); }
+  l5Order[l5At] = ids; l5Save(); const y = $('.cu-body', cuEl) ? $('.cu-body', cuEl).scrollTop : 0; l5Open(l5At); const bd = $('.cu-body', cuEl); if (bd) bd.scrollTop = y;
+});
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('.l5-node')) { e.preventDefault(); e.target.closest('.l5-node').dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
+
 function todayView() {
   const t = today(), open = S.drops.filter(isOpen);
   const now = open.filter(d => occursOn(d, t)), waiting = open.filter(d => !d.repeats && d.scheduled_on && d.scheduled_on < t && !d.done_at);
@@ -3271,6 +3360,7 @@ function openMenu() {
       <button class="mi" data-act="feedback" role="menuitem"><img src="img/menu-feedback.png" alt=""><span><b>Feedback</b><small>What’s working, what isn’t, what you’d love</small></span></button>
       <a class="mi" href="learn/" target="_blank" rel="noopener" role="menuitem"><img src="img/menu-meadow.png" alt=""><span><b>The Meadow</b><small>Your courses and meditations</small></span></a>
       <button class="mi" data-door="how" role="menuitem"><img src="img/menu-tour.png" alt=""><span><b>How it works</b><small>The Mystic Method in five frames</small></span></button>
+      ${/staging/.test(VERSION) && store ? `<button class="mi" data-l5="open-proto" role="menuitem"><img src="img/menu-tour.png" alt=""><span><b>The Lake, five by five</b><small>A prototype, on stage only</small></span></button>` : ''}
       ${isGuest() ? `<button class="mi mi-save" data-door="signin" role="menuitem"><img src="img/menu-signout.png" alt=""><span><b>Keep your Lake</b><small>Sign in with your email, open it anywhere</small></span></button>` : ''}
       ${S.user ? `<button class="mi" data-act="sign-out" role="menuitem"><img src="img/menu-signout.png" alt=""><span><b>Sign out</b></span></button>` : ''}
       <p class="menu-ver">Mystic Method ${VERSION}</p>
