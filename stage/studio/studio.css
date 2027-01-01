@@ -245,3 +245,5 @@ html .mmg-welcome::before{width:5px;height:5px;background:rgba(255,255,255,.7)}
   font:500 10px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:rgba(244,237,227,.75);vertical-align:middle}
 /* four films and the request slot sit in one row on a computer */
 @media (min-width:900px){.flight{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
+/* a phone on its side: the headline keeps to two calm lines under the header */
+@media (max-height:500px){html .hero h1{font-size:clamp(30px,10vh,42px);line-height:1.05}html .hero h1 br.nar{display:inline}}
