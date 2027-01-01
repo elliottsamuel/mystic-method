@@ -453,3 +453,40 @@ html.sn-open .stg,html.sn-open .mmg-as{display:none!important}
 .sn-brief dt{font:400 12px/1.6 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:rgba(254,241,248,.42)}
 .sn-brief dd{margin:0;font:300 15px/1.5 var(--sans);color:rgba(254,241,248,.82);text-wrap:pretty;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.sn,.sn-step{transition:none}.sn-nudge{animation:none}}
+
+/* ---------- v0.16: the paused film. Nothing while it plays; paused, the frame stays in full view under light, see-through controls:
+   Resume and Leave a note with icons, and along the bottom a restart, the time and a seek bar that’s easy to grab.
+   While a note is being left, the controls step away and the sheet floats over the frame ---------- */
+.vp-bar{background:linear-gradient(180deg,rgba(0,0,0,.28),transparent)}
+.vp-foot{gap:12px;padding:18px max(14px,env(safe-area-inset-left,0px)) calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(0deg,rgba(0,0,0,.32),transparent)}
+.vp-restart{flex:none;width:40px;height:40px;margin-left:-6px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;color:rgba(255,255,255,.75)}
+.vp-restart svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.vp-restart:hover,.vp-restart:focus-visible{color:#fff;background:rgba(255,255,255,.08);outline:none}
+.vp-scrub{height:40px;touch-action:none}
+.vp-scrub::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,rgba(255,255,255,.8) var(--p),rgba(255,255,255,.18) var(--p))}
+.vp-scrub::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.18)}
+.vp-scrub::-moz-range-progress{height:4px;border-radius:4px;background:rgba(255,255,255,.8)}
+.vp-scrub::-webkit-slider-thumb{width:18px;height:18px;margin-top:-7px;background:#fff;box-shadow:0 0 0 8px rgba(255,255,255,0);transition:box-shadow .2s}
+.vp-scrub:active::-webkit-slider-thumb{box-shadow:0 0 0 8px rgba(255,255,255,.12)}
+.vp-scrub::-moz-range-thumb{width:18px;height:18px;background:#fff}
+.vp-pop{background:rgba(16,16,18,.42);border-color:rgba(255,255,255,.08);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.vp-pop button{display:flex;align-items:center;gap:9px;padding:0 16px 0 13px}
+.vp-pop svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;opacity:.8}
+.vp-pop [data-vp="resume"] svg{fill:currentColor;stroke:none}
+.vp.noting .vp-bar,.vp.noting .vp-foot,.vp.noting .vp-pop,.vp.noting .vp-tap{opacity:0!important;pointer-events:none}
+.vp-sent{display:none}
+
+/* the notes on a sketch (Mystic only) */
+.sk-notes{margin-top:34px}
+.sk-notes h3{margin:0 0 10px;font:500 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.42)}
+.sk-notes h3 small{display:inline;margin-top:0;font-size:inherit;color:rgba(255,255,255,.28);margin-left:6px}
+.sk-notes ol{list-style:none;margin:0;padding:0}
+.sk-notes li{display:grid;grid-template-columns:auto 1fr;column-gap:12px;padding:12px 0;border-top:1px solid rgba(255,255,255,.06)}
+.sk-notes li>p,.sk-notes li>small{grid-column:2}
+.sk-notes li>p:first-child,.sk-notes li>p:first-child+small{grid-column:1/-1}
+.sk-notes p{margin:0;font:400 15px/1.45 var(--sans);color:rgba(255,255,255,.85);text-wrap:pretty;white-space:pre-line}
+.sk-notes small{display:block;margin-top:4px;font:400 12px/1.3 var(--sans);color:rgba(255,255,255,.4)}
+.sk-at{grid-row:span 2;align-self:start;height:26px;padding:0 9px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:none;cursor:pointer;
+  font:400 12px/1 var(--sans);font-variant-numeric:tabular-nums;color:rgba(255,255,255,.7)}
+.sk-at:hover{border-color:rgba(255,255,255,.3);color:#fff}
+.sk-none{color:rgba(255,255,255,.4)!important;font-size:14px!important}

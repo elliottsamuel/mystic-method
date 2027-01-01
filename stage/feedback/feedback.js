@@ -4,7 +4,11 @@
        about: 'A video title' (optional tag), fields: { at: '0:42', seconds: 42 } (optional, sent with the about tag),
        voice: false (optional: start with the text field instead), talk: true (optional: open the voice capture at once, inside the tap),
        ask: { question, line, choices: [{ label, line, about, prompt }] } (optional: one question first; a choice sets the about tag
-       and the prompt, and Back from the thought returns to it), onSent: payload => {}, onClose: sent => {} })
+       and the prompt, and Back from the thought returns to it), onSent: payload => {}, onClose: sent => {},
+       save: payload => Promise<boolean> (optional: the page keeps the note itself, e.g. in Supabase; resolve true to also email
+       Mystic through Formspree, false not to; a rejection shows “That didn’t go through”),
+       quiet: true (optional: no thank-you screen; the sheet closes once it’s sent and a small line says so for a moment: sentLine,
+       or “Sent. Thank you.”) })
    - One component (v0.2): speaking comes first where the browser can listen. A big round mic opens the app’s own full-frame voice
      capture (voice.js, VoiceCapture: the same one as the Mystic Method app, forms-on-phones rule 14); the words land in the field, then
      Send. “Type instead” opens the field straight away. Then an optional name, Back and Send, then a thank-you.
@@ -51,7 +55,7 @@
 
   function head() {
     if (!document.querySelector('link[data-mfb],link[href*="feedback/feedback.css"],link[href^="feedback.css"]')) {
-      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'feedback.css?v=2'; l.dataset.mfb = ''; document.head.appendChild(l);
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'feedback.css?v=3'; l.dataset.mfb = ''; document.head.appendChild(l);
     }
   }
   function fonts(skin) {
@@ -109,12 +113,15 @@
     talk = () => {
       if (!window.VoiceCapture) return;
       VoiceCapture.open({ title: about ? 'About ' + about : 'Your thought', prompt: prompt || 'What’s on your mind?', initial: msg.value, field: msg,
+        onType: typeNow,
         placeholder: 'Start talking. Your words show up here.',
         onDone: t => { if (t && t.trim()) ease(() => el.classList.remove('mfb-vf')); msg.value = t; clearErr(); const f = msg.parentNode; f.classList.remove('vc-landed'); void f.offsetWidth; f.classList.add('vc-landed'); } });
     };
     q('.mfb-talk').addEventListener('click', talk);
     q('.mfb-mic').addEventListener('click', talk);   // inside the tap: that tap is the mic’s permission
-    q('.mfb-type').addEventListener('click', () => ease(() => el.classList.remove('mfb-vf')));   // no focus moved (rule 1): they tap into the field
+    /* Type instead: one tap, and the field is ready with the keyboard up (a choice they made, so rule 1’s “no focus” doesn’t apply) */
+    function typeNow() { ease(() => el.classList.remove('mfb-vf')); try { msg.focus({ preventScroll: true }); const n = msg.value.length; msg.setSelectionRange(n, n); } catch (e) {} }
+    q('.mfb-type').addEventListener('click', typeNow);
     q('form').addEventListener('submit', submit);
     if (window.visualViewport) {   // lift the sheet above the keyboard, one mover (rule 8, simplified)
       const vv = visualViewport, lift = () => { const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop); el.style.setProperty('--kb', kb > 60 ? kb + 'px' : '0px'); };
@@ -208,16 +215,30 @@
     send.disabled = true; send.textContent = 'Sending…';
     const thanks = $('.mfb-thanks .mfb-sub');
     thanks.innerHTML = preview() ? 'Preview: nothing was&nbsp;sent.' : 'I’ll read every&nbsp;word.';
-    (preview() ? new Promise(ok => setTimeout(ok, 300)) : fetch(FORM, { method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-      .then(r => { if (!r.ok) throw new Error(r.status); }))
-      .then(() => {
+    const mail = () => fetch(FORM, { method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      .then(r => { if (!r.ok) throw new Error(r.status); });
+    const go = preview() ? new Promise(ok => setTimeout(ok, 300))
+      : typeof o.save === 'function' ? Promise.resolve(o.save(payload)).then(notify => notify ? mail().catch(() => {}) : null)   // kept by the page; the email is only a heads-up
+      : mail();
+    go.then(() => {
         sent = true;
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        if (o.quiet) { if (typeof o.onSent === 'function') try { o.onSent(payload); } catch (err) { console.error(err); }
+          toast(preview() ? 'Preview: nothing was sent.' : o.sentLine || 'Sent. Thank you.'); return close(); }
         ease(() => { $('.mfb-form').hidden = true; $('.mfb-thanks').hidden = false; });
         if (typeof o.onSent === 'function') try { o.onSent(payload); } catch (err) { console.error(err); }
       })
       .catch(() => nudge('That didn’t go through. Your words are still here: try again?'))
       .finally(() => { send.disabled = false; send.textContent = 'Send'; });
+  }
+  /* an informational moment takes no more room than it needs: one small line, for a moment, then gone */
+  let toastEl = null, toastT = 0;
+  function toast(t) {
+    if (!toastEl) { toastEl = document.createElement('p'); toastEl.className = 'mfb-toast'; toastEl.setAttribute('role', 'status'); toastEl.setAttribute('aria-live', 'polite'); document.body.appendChild(toastEl); }
+    toastEl.className = 'mfb-toast mfb-toast--' + (el.dataset.skin || 'mystica');
+    toastEl.textContent = t; clearTimeout(toastT);
+    requestAnimationFrame(() => toastEl.classList.add('on'));
+    toastT = setTimeout(() => toastEl.classList.remove('on'), 2600);
   }
   /* open while it’s on screen, including the moment it eases away */
   function isOpen() { return !!(el && !el.hidden); }

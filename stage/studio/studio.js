@@ -21,14 +21,8 @@
     const n = stages.indexOf(stage);
     return stages.map((s, i) => `<i class="${i < n ? 'done' : i === n ? 'now' : ''}"></i>`).join('');
   }
-  function when(iso) {   // “today, 8:16 pm”, “yesterday, 9:02 am”, “Dec 30, 4:10 pm”, in the viewer’s own time
-    const d = new Date(iso); if (isNaN(d)) return '';
-    const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toLowerCase().replace(/\s+/g, '\u00a0');
-    const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-    const diff = Math.round((day(new Date()) - day(d)) / 864e5);
-    const date = diff === 0 ? 'today' : diff === 1 ? 'yesterday' : d.toLocaleDateString([], { month: 'short', day: 'numeric' });
-    return date + ', ' + t;
-  }
+  /* how long ago: the stage’s one rule (StageTime in /stage/gate/gate.js), kept current every minute */
+  const when = iso => (window.StageTime ? StageTime.ago(iso) : '');
   function render(data) {
     const stages = data.stages || ['Idea', 'Making', 'Review', 'Out'];
     /* in his order (rank: 1 first; anything unranked after), and never more than five in development at once */
@@ -42,7 +36,7 @@
           : '<span class="aa" aria-hidden="true">Aa<b>101</b></span>'}${p.video ? `<span class="play-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg></span>${p.length ? `<span class="length">${esc(p.length)}</span>` : ''}</button>` : '</div>'}
         <div class="card-body">
           <h3>${p.video ? `<button type="button" class="title-play" data-play="${esc(p.id)}">${esc(p.title)}</button>` : esc(p.title)}</h3>
-          <p class="meta"><span class="stage">${esc(p.step || p.stage)}</span>${p.updated ? ` · <time datetime="${esc(p.updated)}">Updated ${esc(when(p.updated))}</time>` : ''}</p>
+          <p class="meta"><span class="stage">${esc(p.step || p.stage)}</span>${p.updated ? ` · <time datetime="${esc(p.updated)}" data-ago="Updated ">Updated ${esc(when(p.updated))}</time>` : ''}</p>
           ${p.status ? `<p class="status">${esc(p.status)}</p>` : ''}
           ${p.video ? '' : `<button type="button" class="quiet" data-thought="${esc(p.title)}">Add a thought</button>`}
         </div>
@@ -100,20 +94,20 @@
       <button type="button" class="vp-sketch" data-vp-sketch>Sketch</button>
     </div>
     <div class="vp-stagebox"><video class="vp-video" playsinline webkit-playsinline preload="metadata" disablepictureinpicture tabindex="-1"></video></div>
-    <div class="vp-foot"><span class="vp-time"><b class="vp-at">0:00</b> / <span class="vp-len">0:00</span></span>
+    <div class="vp-foot"><button type="button" class="vp-restart" data-vp="restart" aria-label="Start again from the beginning"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v3.6h3.6"/></svg></button>
+      <span class="vp-time"><b class="vp-at">0:00</b> / <span class="vp-len">0:00</span></span>
       <input class="vp-scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Where you are in the video"></div>
     <i class="vp-tap" aria-hidden="true"></i>
-    <div class="vp-pop" role="group" aria-label="Paused" hidden><button type="button" data-vp="resume">Resume</button><button type="button" data-vp="note">Leave a note</button></div>
-    <p class="vp-sent" role="status" aria-live="polite"></p>
+    <div class="vp-pop" role="group" aria-label="Paused" hidden><button type="button" data-vp="resume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg><span>Resume</span></button><button type="button" data-vp="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.8 5.2l4 4L9 19H5v-4z"/><path d="M12.8 7.2l4 4"/></svg><span>Leave a note</span></button></div>
 `;
   document.body.appendChild(vp);
   const film = vp.querySelector('video'), vpBack = vp.querySelector('.vp-back');
-  const vpAt = vp.querySelector('.vp-at'), vpLen = vp.querySelector('.vp-len'), scrub = vp.querySelector('.vp-scrub'), vpSent = vp.querySelector('.vp-sent');
+  const vpAt = vp.querySelector('.vp-at'), vpLen = vp.querySelector('.vp-len'), scrub = vp.querySelector('.vp-scrub');
   const pop = vp.querySelector('.vp-pop'), tapRing = vp.querySelector('.vp-tap');
-  let vpFull = false, vpFocus = null, vpPushed = false, musicWas = false, vpClosing = false, noting = false, sentT = null;
+  let vpFull = false, vpFocus = null, vpPushed = false, musicWas = false, vpClosing = false, noting = false;
   film.setAttribute('webkit-playsinline', '');
 
-  function openFilm(id) {
+  function openFilm(id, at) {   // at: seconds to start from (a note’s moment)
     const p = films[id]; if (!p || !vp.hidden) return;
     vpFocus = document.activeElement;
     musicWas = !!(music && music.playing);
@@ -124,7 +118,8 @@
     film.poster = p.poster || '';
     film.src = p.video;
     film.dataset.id = id;
-    vpAt.textContent = '0:00'; vpLen.textContent = p.length || '0:00'; scrub.value = 0; unpop(true); unsent();
+    if (at > 0) film.addEventListener('loadedmetadata', () => { try { film.currentTime = Math.min(at, (film.duration || at + 1) - 0.5); } catch (_) {} }, { once: true });
+    vpAt.textContent = '0:00'; vpLen.textContent = p.length || '0:00'; scrub.value = 0; unpop(true);
     front(vp);
     vp.hidden = false; vp.style.transform = ''; vp.style.opacity = '';
     document.documentElement.classList.add('vp-open');
@@ -168,7 +163,7 @@
   addEventListener('popstate', e => { if (!vp.hidden && !(e.state && e.state.film)) closeFilm(true); });
 
   /* tap the film: it pauses, and the two choices open from the spot the finger touched */
-  function play() { unpop(); const r = film.play(); if (r && r.catch) r.catch(() => {}); }
+  function play() { unpop(); const r = film.play(); if (r && r.catch) r.catch(() => { if (!vp.hidden && film.paused) showPop(innerWidth / 2, innerHeight / 2); }); }
   function showPop(x, y) {
     const R = vp.getBoundingClientRect();
     tapRing.style.left = x - R.left + 'px'; tapRing.style.top = y - R.top + 'px';
@@ -179,7 +174,7 @@
     pop.style.left = left + 'px'; pop.style.top = (below ? y - R.top + 18 : y - R.top - 18 - h) + 'px';
     pop.style.setProperty('--ax', Math.max(14, Math.min(w - 14, x - R.left - left)) + 'px');   // the little pointer stays on the tap
     pop.classList.toggle('up', !below);
-    pop.querySelector('[data-vp="resume"]').textContent = film.currentTime > 0.3 ? 'Resume' : 'Play';
+    pop.querySelector('[data-vp="resume"] span').textContent = film.ended ? 'Play again' : film.currentTime > 0.3 ? 'Resume' : 'Play';
     requestAnimationFrame(() => pop.classList.add('on'));
     vp.classList.add('paused');
   }
@@ -192,9 +187,11 @@
   });
   pop.addEventListener('click', e => {
     const b = e.target.closest('[data-vp]'); if (!b) return;
-    if (b.dataset.vp === 'resume') return play();
+    if (b.dataset.vp === 'resume') { if (film.ended) film.currentTime = 0; return play(); }
     note();
   });
+  /* start again: from the top, playing */
+  vp.querySelector('.vp-restart').addEventListener('click', () => { try { film.currentTime = 0; } catch (_) {} play(); });
   film.addEventListener('play', () => unpop());
   film.addEventListener('ended', () => { if (!vp.hidden && !noting) showPop(innerWidth / 2, innerHeight / 2); });
 
@@ -230,19 +227,18 @@
   function note() {
     const p = films[film.dataset.id]; if (!p || !window.MysticFeedback || noting) return;
     const t = film.currentTime || 0, at = clock(t);
-    film.pause(); noting = true; unpop(true); unsent();
-    MysticFeedback.open({ skin: 'studio', project: 'Mystic Studios', version: ver(), about: `${p.title} at ${at}`, talk: true,
-      fields: { at, seconds: Math.floor(t) },
+    film.pause(); noting = true; unpop(true);
+    vp.classList.add('noting');   // the frame stays, the controls step away: the sheet floats over where they were
+    sheet({ kind: 'note', about: `${p.title} at ${at}`, talk: true, fields: { at, seconds: Math.floor(t), film: p.id }, sentLine: `Note sent at ${at}`,
       onClose: sent => {
-        noting = false;
+        noting = false; vp.classList.remove('noting');
         if (vp.hidden) return;
         try { if (Math.abs(film.currentTime - t) > 0.25) film.currentTime = t; } catch (_) {}
-        film.pause(); tick(); showPop(innerWidth / 2, innerHeight / 2);   // back where they were: paused, with Resume
-        /* a quiet line says so for a moment, where the film is */
-        if (sent) { vpSent.textContent = `Note sent at ${at}`; vp.classList.add('sent'); sentT = setTimeout(unsent, 3000); }
+        tick();
+        if (sent) return play();   // sent: straight back into the film, nothing in the way (a small line says it went)
+        film.pause(); showPop(innerWidth / 2, innerHeight / 2);   // not sent: back where they were, paused, with Resume
       } });
   }
-  function unsent() { clearTimeout(sentT); vp.classList.remove('sent'); vpSent.textContent = ''; }
 
   /* the controls step back while the film plays, and come back on any tap, move or key */
   let idleT = null;
@@ -259,14 +255,17 @@
   /* the version lives in one place: the stage drawer’s data-version (read late, since that script comes last) */
   const ver = () => (document.querySelector('script[data-project][data-version]') || { dataset: {} }).dataset.version || '';
   document.addEventListener('DOMContentLoaded', () => { const f = $('.foot .ver'); if (f && ver()) f.textContent = 'Mystic Studios ' + ver(); });
-  const thought = about => window.MysticFeedback && MysticFeedback.open({ skin: 'studio', project: 'Mystic Studios', version: ver(), about: about || '' });
+  /* every sheet in the studio: kept in Supabase (keepNote), quiet (a small line, not a thank-you page) */
+  const sheet = o => window.MysticFeedback && MysticFeedback.open(Object.assign({ skin: 'studio', project: 'Mystic Studios', version: ver(), quiet: true,
+    save: pl => keepNote({ kind: o.kind || 'thought', film: pl.film || null, seconds: pl.seconds != null ? +pl.seconds : null, about: pl.about || null, message: pl.message, name: pl.name || null }) }, o));
+  const thought = about => sheet({ about: about || '' });
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-thought]');
     if (t) thought(t.dataset.thought);
     if (e.target.closest('[data-request]')) startNew();
   });
   /* the stage drawer’s Share a thought opens this same sheet (one way in); onClose hands back to whatever opened it */
-  window.StageFeedback = { open: o => window.MysticFeedback && MysticFeedback.open({ skin: 'studio', project: 'Mystic Studios', version: ver(), about: (o && o.about) || '', onClose: o && o.onClose }) };
+  window.StageFeedback = { open: o => sheet({ about: (o && o.about) || '', onClose: o && o.onClose }) };
 
   /* ---------- the sketch (v0.10): one calm page per project, video or comet. The brief, where it is on the way to release
      (Clarify → Visualize → Feel → Follow → Enjoy), a way into the video when there is one, and two quiet actions.
@@ -292,16 +291,17 @@
     const kicker = p.kicker || (p.video ? 'A video' : 'A comet');
     const brief = p.brief || p.line || p.status || '';
     const watch = p.video ? `<button type="button" class="sk-watch" data-sk="watch">${p.poster ? `<img src="${esc(p.poster)}" alt="" width="540" height="960" decoding="async">` : ''}
-        <span class="sk-watch-t"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg>Watch${p.length ? ` <small>${esc(p.length)}</small>` : ''}</b>${p.status ? `<span>${esc(p.status)}</span>` : ''}${p.updated ? `<time datetime="${esc(p.updated)}">Updated ${esc(when(p.updated))}</time>` : ''}</span></button>` : '';
+        <span class="sk-watch-t"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg>Watch${p.length ? ` <small>${esc(p.length)}</small>` : ''}</b>${p.status ? `<span>${esc(p.status)}</span>` : ''}${p.updated ? `<time datetime="${esc(p.updated)}" data-ago="Updated ">Updated ${esc(when(p.updated))}</time>` : ''}</span></button>` : '';
     return `<p class="sk-kicker">${esc(kicker)}</p><h2 id="sk-title">${esc(p.title)}</h2>${brief ? `<p class="sk-brief">${esc(brief)}</p>` : ''}
       ${watch}${where(p.step)}
-      <div class="sk-acts"><button type="button" data-sk="note">Leave a note</button><button type="button" data-sk="idea">Add an idea</button></div>`;
+      <div class="sk-acts"><button type="button" data-sk="note">Leave a note</button><button type="button" data-sk="idea">Add an idea</button></div>
+      <section class="sk-notes" aria-live="polite" hidden></section>`;
   }
   function openSketch(id, o = {}) {
     const p = items[id]; if (!p) return;
     if (!sk.hidden && skId === id) return;
     if (sk.hidden) skFocus = document.activeElement;
-    skId = id; skCol.innerHTML = sketchHtml(p); sk.querySelector('.sk-scroll').scrollTop = 0;
+    skId = id; skCol.innerHTML = sketchHtml(p); sk.querySelector('.sk-scroll').scrollTop = 0; notesFor(id);
     front(sk); sk.hidden = false;
     document.documentElement.classList.add('sk-open');
     requestAnimationFrame(() => requestAnimationFrame(() => sk.classList.add('on')));
@@ -335,8 +335,9 @@
       if (!vp.hidden && film.dataset.id === p.id) return closeSketch();   // came from this film: back to it
       return openFilm(p.id);
     }
-    if (act === 'note' || act === 'idea') return window.MysticFeedback && MysticFeedback.open({ skin: 'studio', project: 'Mystic Studios', version: ver(), about: `${p.title} · ${act}`,
-      prompt: act === 'idea' ? 'What’s your idea for it?' : '' });
+    if (act === 'note' || act === 'idea') return sheet({ kind: act, about: `${p.title} · ${act}`, fields: { film: p.id },
+      prompt: act === 'idea' ? 'What’s your idea for it?' : '', onClose: sent => { if (sent && skId === p.id) notesFor(p.id); } });
+    if (act === 'at') { const at = +b.dataset.at || 0; if (!vp.hidden && film.dataset.id === p.id) { closeSketch(); try { film.currentTime = at; } catch (_) {} return play(); } return openFilm(p.id, at); }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sk.hidden && !(window.MysticFeedback && MysticFeedback.isOpen()) && (vp.hidden || +sk.style.zIndex > +vp.style.zIndex)) { e.preventDefault(); e.stopImmediatePropagation(); closeSketch(); } }, true);
   document.addEventListener('click', e => {
@@ -365,6 +366,44 @@
     } catch (_) { return null; }
   }
   const sbHead = () => { const t = token(); return { apikey: SB_KEY, Authorization: 'Bearer ' + (t ? t.access_token : SB_KEY), 'Content-Type': 'application/json' }; };
+  /* ---------- notes (v0.16): every note and thought is kept in Supabase (supabase/046_studio_notes.sql), where only Mystic can read
+     them. Formspree (50 a month) is only a heads-up about notes from other people: Mystic’s own never email him. ---------- */
+  const NOTES = 'https://gnxytgyakfpplgbwnbij.supabase.co/rest/v1/studio_notes', MYSTIC = '23b62bbe-f34e-4366-9b51-f272dde27dc3';
+  function who() {   // the signed-in person on this device, fresh or not (it’s only used to tell whether it’s Mystic)
+    try { const s = JSON.parse(localStorage.getItem('sb-gnxytgyakfpplgbwnbij-auth-token') || 'null'), x = s && (s.currentSession || s); return (x && x.user && x.user.id) || ''; } catch (_) { return ''; }
+  }
+  function isMystic() {
+    const id = who(); if (!id) return false; if (id === MYSTIC) return true;
+    try { const p = JSON.parse(localStorage.getItem('mm-stage-pass') || 'null'); return !!(p && p.admin && p.uid === id); } catch (_) { return false; }
+  }
+  function device() {   // a random id kept on this device, to tell one person’s notes apart; nothing personal
+    try { let d = localStorage.getItem('mm-studio-device'); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)); localStorage.setItem('mm-studio-device', d); } return d; } catch (_) { return null; }
+  }
+  /* resolves true when Mystic should also hear about it by email (someone else’s note), false for his own */
+  function keepNote(row) {
+    const body = JSON.stringify(Object.assign({ page: location.href.slice(0, 500), version: ver() || null, came_from: document.documentElement.dataset.mfbFrom || null, device: device() }, row));
+    const post = h => fetch(NOTES, { method: 'POST', headers: Object.assign(h, { Prefer: 'return=minimal' }), body });
+    return post(sbHead())
+      .then(r => r.ok || !token() ? r : post({ apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }))   // a stale session: as a guest
+      .then(r => { if (!r.ok) throw new Error(r.status); return !isMystic(); });
+  }
+  /* the notes on a sketch, for Mystic only (the table lets no one else read it) */
+  const fmtAgo = iso => (window.StageTime ? StageTime.ago(iso) : '');
+  function notesFor(id) {
+    const box = skCol.querySelector('.sk-notes'); if (!box) return;
+    if (!isMystic() || !token() || (localStorage.getItem('mm-view-as') || 'mystic') !== 'mystic') { box.hidden = true; return; }
+    const p = items[id] || {};
+    fetch(NOTES + '?select=at,seconds,message,name,is_mystic,kind,came_from&film=eq.' + encodeURIComponent(id) + '&order=at.desc&limit=60', { headers: sbHead() })
+      .then(r => r.ok ? r.json() : []).then(a => {
+        if (skId !== id || !Array.isArray(a)) return;
+        box.hidden = false;
+        box.innerHTML = `<h3>Notes <small>${a.length ? a.length : ''}</small></h3>` + (a.length ? `<ol>${a.map(n => {
+          const by = n.is_mystic ? 'You' : n.name || (n.came_from === 'friend-link' ? 'A friend' : 'Someone');
+          const at = n.seconds != null && p.video ? `<button type="button" class="sk-at" data-sk="at" data-at="${+n.seconds}" aria-label="Watch from ${clock(n.seconds)}">${clock(n.seconds)}</button>` : '';
+          return `<li>${at}<p>${esc(n.message)}</p><small>${esc(by)}${n.kind === 'idea' ? ' · idea' : ''} · <time data-ago="" datetime="${esc(n.at)}">${esc(fmtAgo(n.at))}</time></small></li>`;
+        }).join('')}</ol>` : '<p class="sk-none">No notes yet.</p>');
+      }).catch(() => {});
+  }
   function fetchComets() {
     return fetch(SB + '?select=id,title,line,from_name,step,shown,created_at&order=created_at.asc&limit=40', { headers: sbHead() })
       .then(r => r.ok ? r.json() : []).then(a => { people = Array.isArray(a) ? a.filter(c => c && c.id && c.title) : []; renderComets(); }).catch(() => {});
@@ -373,8 +412,8 @@
   /* ---------- Start new (v0.15): a warm, guided welcome in Kūm’s sky, one question at a time ----------
      Welcome → What are you into? → What do you love doing the most? → An idea to make together? (yes, or reflect and get back to me)
      → name and a way to reach you (skipped when already known) → the brief → thank you. Voice first (the shared VoiceCapture), with
-     Type instead; Back on every step, and the browser’s back steps back too. Everything goes to Mystic through Formspree
-     (about “Start new”); “Add to comets” also stores the brief (studio_comets) and keeps it on this device. Nothing is sent in a preview. */
+     Type instead; Back on every step, and the browser’s back steps back too. Everything is kept in studio_notes (Mystic reads it; Formspree tells him only when it’s someone else)
+     with about “Start new”. “Add to comets” also stores the brief (studio_comets) and keeps it on this device. Nothing is sent in a preview. */
   const FORM = 'https://formspree.io/f/xzegdrar';
   const SN_KEY = 'mm-start-new';
   const inPreview = () => document.documentElement.dataset.mfbPreview === '1';
@@ -519,6 +558,8 @@
   });
   /* buttons keep the keyboard up while typing (forms-on-phones rule 2) */
   sn.addEventListener('mousedown', e => { if (e.target.closest('button') && document.activeElement && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)) e.preventDefault(); });
+  /* Type instead: one tap, and the field is ready with the keyboard up (they chose it, so focusing is welcome here) */
+  function typeIn(f) { f.box.classList.remove('sn-voice'); try { f.text.focus({ preventScroll: true }); const n = f.text.value.length; f.text.setSelectionRange(n, n); } catch (_) {} }
   sn.addEventListener('click', e => {
     const b = e.target.closest('[data-sn]'); if (!b) return;
     const act = b.dataset.sn;
@@ -528,9 +569,10 @@
       const f = field(); if (!f || !window.VoiceCapture) return;
       const q = snStep.querySelector('.sn-q').textContent;
       return VoiceCapture.open({ title: q, prompt: q, initial: f.text.value, field: f.text, placeholder: 'Start talking. Your words show up here.',
+        onType: () => typeIn(f),
         onDone: t => { f.text.value = t || ''; A[f.key] = f.text.value; save(); if ((t || '').trim()) f.box.classList.remove('sn-voice'); f.err.textContent = ''; } });
     }
-    if (act === 'type') { const f = field(); if (f) f.box.classList.remove('sn-voice'); return; }   // no focus moved (rule 1): they tap into the field
+    if (act === 'type') { const f = field(); if (f) typeIn(f); return; }
     if (act === 'yes' || act === 'reflect') { A.choice = act; if (act === 'reflect') A.idea = ''; save(); const o = order(); return to(o[o.indexOf('idea') + 1]); }
     if (act === 'next') {
       const f = field();
@@ -552,10 +594,14 @@
     btn.disabled = true;
     const done = () => { snSent = true; A.sent = true; A.comet = comet; A.name = name; save(); to('thanks'); };
     if (inPreview()) return done();
-    const mail = fetch(FORM, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    /* kept in studio_notes (only Mystic reads it); Formspree only tells him when it’s from someone else */
+    const kept = keepNote({ kind: 'start-new', film: comet ? 'c-' + id : null, about: 'Start new' + (comet ? ' (added to comets)' : ''), name: name || null, contact: A.contact || null,
+      message: [title && 'Brief: ' + title, line, A.into && 'Into: ' + A.into, A.loves && 'Loves: ' + A.loves, 'Idea: ' + (A.idea || '(not yet: reflect on it and get back to me)')].filter(Boolean).join('\n') })
+      .then(notify => ({ ok: true, notify }), () => ({ ok: false, notify: !isMystic() }));
+    const mail = kept.then(k => !k.notify ? k.ok : fetch(FORM, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ _subject: 'Mystic Studios: Start new' + (comet ? ' (added to comets)' : ''), about: 'Start new', title, into: A.into || '', loves: A.loves || '',
         idea: A.idea || '(not yet: reflect on it and get back to me)', name, contact, comet: comet ? id : '', page: location.href, version: ver(),
-        from: document.documentElement.dataset.mfbFrom || '' }) }).then(r => r.ok);
+        from: document.documentElement.dataset.mfbFrom || '' }) }).then(r => r.ok || k.ok, () => k.ok));
     const store = !comet ? Promise.resolve(true) : fetch(SB, { method: 'POST', headers: Object.assign(sbHead(), { Prefer: 'return=minimal' }),
       body: JSON.stringify({ id, title, line, into_what: A.into || null, loves: A.loves || null, idea: A.idea || null, from_name: firstName(name) || null }) }).then(r => r.ok);
     Promise.all([mail.catch(() => false), store.catch(() => false)]).then(([m, s]) => {

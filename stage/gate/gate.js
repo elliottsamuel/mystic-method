@@ -474,3 +474,46 @@
   }
   window.StageGate = { viewAs: v => v ? set(v) : view, pick };
 })();
+
+/* ---------- StageTime: how long ago, one rule for every “Updated …” on the stage pages (Mystic’s rule, v0.16) ----------
+   under a minute “just now” · under an hour “12 minutes ago” · under 5 hours “2 hours 14 minutes ago” (“2 hours ago” on the hour)
+   · earlier today “today, 10:14 pm” · “yesterday, 10:14 pm” · 2 to 5 days “3 days ago” · after that the date, “Dec 24”, with the
+   year when it isn’t this year. Local time. A date with no time (“2027-01-01”) is read as that day: “today”, “yesterday”, “3 days ago”.
+   Mark it up as <time data-ago datetime="…">…</time> (data-ago="Updated " puts words before it) and it keeps itself current,
+   refreshed every minute while the page is open; StageTime.ago(iso) gives the words alone. */
+(function () {
+  'use strict';
+  const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const plural = (n, w) => n + '\u00a0' + w + (n === 1 ? '' : 's');
+  function ago(iso, now) {
+    if (!iso) return '';
+    const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso), d = dateOnly ? new Date(iso + 'T12:00:00') : new Date(iso);
+    if (isNaN(d)) return '';
+    now = now || new Date();
+    const days = Math.round((day(now) - day(d)) / 864e5);
+    const clock = () => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toLowerCase().replace(/\s+/g, '\u00a0');
+    if (!dateOnly && days <= 0) {
+      const min = Math.max(0, Math.floor((now - d) / 6e4));
+      if (min < 1) return 'just now';
+      if (min < 60) return plural(min, 'minute') + ' ago';
+      if (min < 300) return plural(Math.floor(min / 60), 'hour') + (min % 60 ? ' ' + plural(min % 60, 'minute') : '') + ' ago';
+    }
+    if (days <= 0) return dateOnly ? 'today' : 'today, ' + clock();
+    if (days === 1) return dateOnly ? 'yesterday' : 'yesterday, ' + clock();
+    if (days <= 5) return days + '\u00a0days ago';
+    return d.toLocaleDateString([], d.getFullYear() === now.getFullYear() ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  function refresh(root) {
+    const now = new Date();
+    (root || document).querySelectorAll('time[data-ago]').forEach(t => {
+      const w = ago(t.getAttribute('datetime'), now); if (!w) return;
+      const s = t.dataset.ago + w; if (t.textContent !== s) t.textContent = s;
+      if (!t.title) { const d = new Date(t.getAttribute('datetime')); if (!isNaN(d)) t.title = d.toLocaleString(); }
+    });
+  }
+  /* every minute, on the minute; and at once when the page comes back into view */
+  const tick = () => { refresh(); setTimeout(tick, 60000 - Date.now() % 60000 + 50); };
+  setTimeout(tick, 60000 - Date.now() % 60000 + 50);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  window.StageTime = { ago, refresh };
+})();

@@ -59,3 +59,9 @@ html.vc-open,html.vc-open body{overflow:hidden}
   background:linear-gradient(90deg,rgba(255,255,255,.08),rgba(255,255,255,.22),rgba(255,255,255,.08));background-size:200% 100%;animation:vcShim 1.1s linear infinite}
 @keyframes vcShim{from{background-position:100% 0}to{background-position:-100% 0}}
 @media (prefers-reduced-motion:reduce){.vc-shim{animation:none}}
+/* when voice isn’t coming through (voice.js v5): the line says so gently, and Type instead steps forward; Done steps back */
+.vc-type{min-height:44px;padding:0 14px;border:0;background:none;cursor:pointer;font:400 14px var(--sans,system-ui);color:rgba(255,255,255,.55);text-decoration:underline;text-decoration-color:rgba(255,255,255,.2);text-underline-offset:4px}
+.vc.vc-stuck .vc-type{order:-1;width:100%;max-width:420px;height:50px;border:1px solid rgba(255,255,255,.4);border-radius:12px;text-decoration:none;font-size:16px;color:#fff}
+.vc.vc-stuck .vc-done{order:1;height:44px;min-height:44px;background:transparent;border:0;box-shadow:none;color:rgba(255,255,255,.55)}
+.vc.vc-stuck .vc-hint{color:rgba(255,255,255,.8)}
+.vc.vc-stuck .vc-orb{opacity:.55}

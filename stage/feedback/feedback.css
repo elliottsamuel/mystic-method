@@ -267,3 +267,35 @@ html[data-mode=day] .mfb--mystica,html.day .mfb--mystica{--mfb-shade:rgba(40,22,
   .mfb-box,.mfb-shade{transition-duration:.01s}
   .mfb *{animation:none!important}
 }
+
+/* ---------- studio, v0.16: the creative stays in view. The sheet is light glass over the paused frame (“I want to see where I was”),
+   Send is a quiet hairline button rather than a pink block, and a sent note is one small line, not a thank-you page ---------- */
+.mfb--studio{--mfb-shade:rgba(0,0,0,.12);--mfb-bg:rgba(16,16,18,.48);--mfb-border:1px solid rgba(255,255,255,.08);
+  --mfb-focus-border:rgba(255,255,255,.22);--mfb-field:rgba(0,0,0,.14);--mfb-field-border:1px solid rgba(255,255,255,.07);--mfb-bg:rgba(16,16,18,.42);--mfb-send-bg:transparent;--mfb-send-border:1px solid rgba(255,255,255,.2)}
+.mfb--studio .mfb-box{-webkit-backdrop-filter:blur(8px) saturate(1.05);backdrop-filter:blur(8px) saturate(1.05)}
+.mfb--studio .mfb-form .mfb-send{color:rgba(255,255,255,.85);font-weight:400}
+.mfb--studio .mfb-form .mfb-send:hover{border-color:rgba(255,255,255,.36);color:#fff}
+.mfb--studio .mfb-k{color:rgba(255,255,255,.38)}
+.mfb--studio .mfb-field textarea{min-height:84px}
+.mfb--studio .mfb-head label,.mfb--studio .mfb-lname{color:rgba(255,255,255,.34)}
+.mfb--studio .mfb-sub{color:rgba(255,255,255,.46)}
+.mfb--studio .mfb-about{border-color:rgba(255,255,255,.08)}
+.mfb--studio .mfb-mic::after{background:rgba(237,36,142,.8)}
+/* speaking, over the film: see-through, with the words on a soft dark wash; the sheet steps aside while it listens */
+html.mfb-skin-studio .vc{background:linear-gradient(180deg,rgba(0,0,0,.5),rgba(0,0,0,.3) 40%,rgba(0,0,0,.55));-webkit-backdrop-filter:none;backdrop-filter:none}
+html.mfb-skin-studio .vc-words{text-shadow:0 1px 14px rgba(0,0,0,.5)}
+html.mfb-skin-studio.vc-open .mfb-box,html.mfb-skin-studio.vc-open .mfb-shade{opacity:0!important;transition:opacity .2s}
+html.mfb-skin-studio .vc .vc-done{border-color:rgba(255,255,255,.16);font-weight:400;color:rgba(255,255,255,.85)}
+html.mfb-skin-studio .vc-back{background-color:rgba(0,0,0,.2)}
+html.mfb-skin-studio .vc.vc-stuck .vc-type{border-color:rgba(255,255,255,.34);border-radius:8px;height:44px;font-size:15px;max-width:360px}
+html.mfb-skin-studio .vc.vc-stuck .vc-done{border:0}
+
+/* the small line after a quiet send (feedback.js toast): above the bottom edge, gone in a moment */
+.mfb-toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));z-index:9470;margin:0;max-width:calc(100vw - 48px);padding:9px 16px;border-radius:999px;
+  transform:translate(-50%,6px);opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s ease;
+  font:400 14px/1.3 system-ui,-apple-system,sans-serif;color:#2b1a3a;background:rgba(255,255,255,.92);box-shadow:0 6px 24px -10px rgba(0,0,0,.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mfb-toast.on{opacity:1;transform:translate(-50%,0)}
+.mfb-toast--studio{font:400 13px/1.3 Jost,system-ui,sans-serif;color:rgba(255,255,255,.82);background:rgba(16,16,18,.5);border:1px solid rgba(255,255,255,.08);box-shadow:none;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.mfb-toast--studio::before{content:"✓\00a0\00a0";color:rgba(255,255,255,.5)}
+@media (prefers-reduced-motion:reduce){.mfb-toast{transition:opacity .01s}}

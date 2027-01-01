@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<script src="/stage/gate/gate.js?v=7" data-share="hub"></script>
+<script src="/stage/gate/gate.js?v=8" data-share="hub"></script>
 <meta name="theme-color" content="#0a0a24">
 <title>Hub · Mystic</title>
 <link rel="preload" as="image" href="/kum/img/sky-3.jpg">
@@ -241,7 +241,7 @@ h1 em{font-style:italic;font-weight:300}
   };
   let tracks = [];
   fetch('projects.json?v=' + Date.now()).then(r => r.json()).then(d => {
-    $('upd').textContent = 'Updated ' + new Date(d.updated + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    if (window.StageTime) $('upd').innerHTML = `<time data-ago="Updated " datetime="${esc(d.updated)}">Updated ${esc(StageTime.ago(d.updated))}</time>`;   // the stage’s one rule
     $('cards').innerHTML = d.featured.slice(0, 5).map(p => {
       const main = p.open || p.live || p.stage, skin = SKIN[p.skin] || SKIN.meadow;
       return `<article class="card k-${esc(p.skin || 'meadow')}"><span class="bg" aria-hidden="true"></span>
@@ -287,7 +287,7 @@ h1 em{font-style:italic;font-weight:300}
   })();
 })();
 </script>
-<script src="/stage/drawer/drawer.js?v=6" data-project="Hub" data-version="v0.3" data-status="Just for Mystic" data-collab="no"
+<script src="/stage/drawer/drawer.js?v=7" data-project="Hub" data-version="v0.3" data-status="Just for Mystic" data-collab="no"
   data-notes='[["v0.3","Arriving is calm: the hub first, named at the top, and a soft glow on the Stage tab when something’s new"],["v0.2","A calm place to start the day: Kūm’s aurora over the lake, and each of the five in its own brand. No more reloading every few seconds"],["v0.1","Your River, the five we’re on, everything else, and music while you look"]]'
   data-working='["Your River, always up to date","The five we’re on, each in its own look"]'></script>
 </body>

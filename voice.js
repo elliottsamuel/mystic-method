@@ -86,13 +86,18 @@
     const R = SR(); let rec = new R(), open = true;
     rec.lang = o.lang || 'en-US'; rec.interimResults = true; rec.continuous = true;
     rec.onresult = e => o.onResult && o.onResult(e);
+    rec.onaudiostart = () => o.onAudio && o.onAudio();   // the mic is delivering sound (not yet any speech)
     rec.onend = () => { rec = null; if (open) { open = false; o.onEnd && o.onEnd(); } };
-    rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { open = false; o.onDenied && o.onDenied(); } };
+    rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { open = false; o.onDenied && o.onDenied(); }
+      else if (o.onTrouble && (e.error === 'no-speech' || e.error === 'audio-capture' || e.error === 'network')) o.onTrouble(e.error); };
     rec.start();
     return { stop() { open = false; if (rec) { try { rec.stop(); } catch (_) {} rec = null; } }, get on() { return open; } };
   }
 
   let el = null, o = {}, said = '', live = '', h = null, want = false, began = 0, sess = 0, firstSess = 0, finishing = null, kept = 0;
+  /* when voice isn’t coming through (v5): heard = the mic gave sound this time; gotWords = anything was transcribed; trouble = said so
+     already; troubles = how often it has failed on this page, so the second time it says plainly that typing works just as well */
+  let heard = false, gotWords = false, trouble = '', troubles = 0, watch = null, stuckLine = '';
   const ended = new Set();
 
   function paint() {
@@ -107,7 +112,7 @@
   function state(s, note) {
     if (!el) return; el.dataset.s = s;
     const hint = el.querySelector('.vc-hint'), orb = el.querySelector('.vc-orb');
-    hint.textContent = note != null ? note : s === 'on' ? 'Listening… tap the circle to pause.' : 'Paused. Tap the circle to keep talking.';
+    hint.textContent = note != null ? note : trouble ? stuckLine : s === 'on' ? 'Listening… tap the circle to pause.' : 'Paused. Tap the circle to keep talking.';
     orb.setAttribute('aria-label', s === 'on' ? 'Pause' : 'Keep talking');
   }
   const commit = () => { if (live) { said = join(said, live); live = ''; } };
@@ -122,16 +127,34 @@
     const end = () => { ended.add(me); h = null; commit(); paint(); if (finishing) finishing(); };
     try {
       h = listen({ lang: navigator.language || 'en-US',
-        onResult: e => { if (!mine()) return; let t = ''; for (let i = 0; i < e.results.length; i++) t = seg(t, e.results[i][0].transcript); live = t.trim(); paint(); },
+        onResult: e => { if (!mine()) return; let t = ''; for (let i = 0; i < e.results.length; i++) t = seg(t, e.results[i][0].transcript); live = t.trim(); if (live) { gotWords = true; clearTimeout(watch); unstuck(); } paint(); },
+        onAudio: () => { if (mine()) heard = true; },
+        onTrouble: code => { if (mine() && !gotWords) stuck(code === 'no-speech' && heard ? 'quiet' : code === 'no-speech' ? 'silent' : 'ended'); },
         /* the iPhone ends a listening session at a pause; pick it straight back up, unless it ended at once (then wait for a tap) */
-        onEnd: () => { if (!mine()) return; end(); if (!el) return;
-          if (want && Date.now() - began > 1500) { start(); if (h) return; }
-          want = false; if (el.dataset.s === 'on') state('off'); },
-        onDenied: () => { if (!mine()) return; want = false; end();
-          state('off', me === firstSess ? 'The mic is blocked. You can allow it in your browser’s settings.' : 'Paused. Tap the circle to keep talking.'); } });
-      if (mine()) { state('on'); track('voice_capture_listen', { title: o.title || '' }); }
-    } catch (e) { h = null; want = false; state('off'); }
+        onEnd: () => { if (!mine()) return; const quick = Date.now() - began <= 1500; end(); if (!el) return;
+          if (want && !quick) { start(); if (h) return; }
+          want = false; if (el.dataset.s === 'on') state('off');
+          if (quick && !gotWords) stuck('ended'); },
+        onDenied: () => { if (!mine()) return; want = false; end(); stuck('blocked'); } });
+      if (mine()) { state('on'); track('voice_capture_listen', { title: o.title || '' });
+        clearTimeout(watch); if (!gotWords) watch = setTimeout(() => { if (el && !gotWords && h) stuck(heard ? 'quiet' : 'silent'); }, 7000); }
+    } catch (e) { h = null; want = false; state('off'); stuck('ended'); }
   }
+  /* voice isn’t coming through: say so gently, once, and put typing one tap away (Type instead, when the page offers it) */
+  function stuck(why) {
+    if (!el || gotWords || (trouble && why !== 'blocked')) return;
+    if (!trouble) troubles++;
+    trouble = why; clearTimeout(watch);
+    const line = why === 'blocked' ? 'The mic is blocked for this page, so voice can’t come through.'
+      : why === 'quiet' ? 'The mic is on, but no words are coming through.'
+      : 'Voice isn’t coming through right now.';
+    const then = !o.onType ? (why === 'blocked' ? ' You can allow it in your browser’s settings.' : ' Tap the circle to try again.')
+      : troubles > 1 ? ' Typing works just as well.' : ' You can type instead.';
+    el.classList.add('vc-stuck'); stuckLine = line + then;
+    if (why === 'blocked' || why === 'ended') { want = false; state('off'); } else state(el.dataset.s || 'off');
+    track('voice_capture_stuck', { why, times: troubles });
+  }
+  function unstuck() { if (!el || !trouble) return; trouble = ''; el.classList.remove('vc-stuck'); state(el.dataset.s || 'off'); }
   /* pause: the session closes in its own time and its last words still land */
   function stop() { want = false; const x = h; if (x) { try { x.stop(); } catch (_) {} } if (el) state('off'); }
   /* let go completely: nothing more from the session in hand */
@@ -140,13 +163,14 @@
   function open(opts) {
     if (el) close(true);
     o = opts || {}; said = (o.initial || '').trim(); kept = said.length; live = ''; firstSess = sess + 1; finishing = null;
+    heard = false; gotWords = false; trouble = ''; clearTimeout(watch);
     el = document.createElement('div'); el.className = 'vc'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', o.title || 'Speak');
     el.innerHTML = `<div class="vc-top"><button class="vc-back" type="button" data-vc="back">Back</button></div>
       <div class="vc-mid"><div class="vc-ask">${o.title ? `<small class="vc-title">${esc(o.title)}</small>` : ''}${o.prompt || o.fallback || o.ask ? `<h2 class="vc-q${o.prompt ? '' : ' vc-wait'}" aria-live="polite">${o.prompt ? esc(o.prompt) : '<i class="vc-shim" aria-hidden="true"></i>'}</h2>` : ''}
         ${(o.starters || []).length ? `<div class="vc-st">${o.starters.slice(0, 3).map(t => `<button type="button" class="vc-chip" data-vc="st" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}</div>
         <div class="vc-words" aria-live="polite"></div></div>
       <div class="vc-foot"><button class="vc-orb" type="button" data-vc="mic"><i class="vc-ring r2"></i><i class="vc-ring"></i><span class="vc-core">${MIC}</span></button>
-        <p class="vc-hint"></p><button class="btn primary vc-done" type="button" data-vc="done">Done</button></div>`;
+        <p class="vc-hint"></p><button class="btn primary vc-done" type="button" data-vc="done">Done</button>${o.onType ? '<button class="vc-type" type="button" data-vc="type">Type instead</button>' : ''}</div>`;
     document.body.appendChild(el);
     if (!o.prompt && (o.ask || o.fallback)) {   // her short prompt, or the simple line if she’s slow (1.2s) or can’t
       const me = el, q = el.querySelector('.vc-q'), show = t => { if (el !== me || !q.classList.contains('vc-wait')) return; q.classList.remove('vc-wait'); q.textContent = t; };
@@ -162,9 +186,11 @@
     requestAnimationFrame(() => requestAnimationFrame(() => el && el.classList.add('up')));
     track('voice_capture_open', { title: o.title || '' });
     start();   // inside the tap that opened it: that tap is the permission
+    /* a mic the browser has already blocked: say so now rather than wait */
+    try { if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'microphone' }).then(p => { if (p && p.state === 'denied') stuck('blocked'); }, () => {}); } catch (_) {}
   }
   function close(now) {
-    if (!el) return; drop(); commit(); const x = el; el = null;
+    if (!el) return; drop(); commit(); clearTimeout(watch); const x = el; el = null;
     document.removeEventListener('keydown', onKey);
     document.documentElement.classList.remove('vc-open');
     if (now) { x.remove(); return; }
@@ -175,7 +201,9 @@
   function back() { const f = o.onBack; close(); track('voice_capture_back', {}); f && f(); }
   /* Done waits a moment for the last words the phone is still sending, then hands everything back */
   function done() {
-    if (!el || finishing) return; const f = o.onDone, oo = o, init = (o.initial || '').trim(), fin = () => { if (!finishing) return; finishing = null; clearTimeout(t); commit(); const raw = said.trim(); close(); track('voice_capture_done', { chars: raw.length });
+    if (!el || finishing) return;
+    /* Done with nothing heard at all: say so, rather than quietly handing back nothing (a second Done goes back) */
+    if (!gotWords && !live && !trouble && !said.slice(kept).trim()) { stop(); stuck(heard ? 'quiet' : 'silent'); return; } const f = o.onDone, oo = o, init = (o.initial || '').trim(), fin = () => { if (!finishing) return; finishing = null; clearTimeout(t); commit(); const raw = said.trim(); close(); track('voice_capture_done', { chars: raw.length });
       const head = init && raw.indexOf(init) === 0 ? init : '', fresh = raw.slice(head.length).trim(), neat = clean(fresh), text = head && neat ? join(head, neat) : head || neat;   // only the new words are tidied
       f && f(text);
       if (neat) setTimeout(() => { const fld = oo.field || [...document.querySelectorAll('textarea, input[type=text], input:not([type])')].find(x => x.value.indexOf(neat) >= 0); if (fld) polish(fld, head ? join(head, fresh) : fresh, neat, oo.context || { goal: oo.goal, question: oo.question }); }, 60); };
@@ -187,8 +215,9 @@
     const b = e.target.closest('[data-vc]'); if (!b) return; const a = b.dataset.vc;
     if (a === 'back') return back();
     if (a === 'done') return done();
+    if (a === 'type') { const f = o.onType; close(); track('voice_capture_type', { stuck: trouble || '' }); if (f) f(); return; }   // still inside the tap, so the keyboard may open
     if (a === 'st') { const t = b.dataset.t.replace(/…$/, '').trim(); commit(); said = said.trim() ? join(said, t) : t; paint(); return; }   // their words begin with it; listening carries on
-    if (a === 'mic') { if (el.dataset.s === 'on') return stop(); if (h) { want = true; began = 0; return state('on'); } return start(); }   // tapped again while the last session is still closing: carry straight on
+    if (a === 'mic') { if (el.dataset.s === 'on') return stop(); if (trouble && trouble !== 'blocked') unstuck(); if (h) { want = true; began = 0; return state('on'); } return start(); }   // tapped again while the last session is still closing: carry straight on
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden && el && h) stop(); });
 
