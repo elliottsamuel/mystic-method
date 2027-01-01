@@ -42,10 +42,10 @@
       "stage": "Making",
       "status": "Sales pitch, round 5: one comic-book scene, a calmer ending",
       "poster": "img/sales-pitch.jpg",
-      "video": "media/sales-pitch.mp4?v=1798841083",
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/sales-pitch-1798840552.mp4",
       "length": "2:26",
       "alt": "An illustrated Mystic smiling under pastel clouds",
-      "updated": "2027-01-01T22:14:10Z",
+      "updated": "2027-01-01T22:46:27Z",
       "rank": 1,
       "step": "Visualize",
       "brief": "Midlife Mystic and what it offers, told as a comic-book paper adventure with big lyrics."
