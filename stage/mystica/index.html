@@ -314,12 +314,12 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     <div class="c-foot"><button class="mt-o pink" type="button" data-a="unglitch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to Mystica</button></div>
   </div>
   <div class="ks" aria-hidden="true"><button class="mt-x" type="button" data-a="story-back">Back</button></div>
-  <div class="ver">Mystica v0.22</div>
+  <div class="ver">Mystica v0.23</div>
 </div>
 
 <script>
 (() => {
-  const VERSION = 'v0.22', TS = '202701012130';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
+  const VERSION = 'v0.23', TS = '202701012140';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
   const AGENT = 'agent_3901mb6wj3nfej9bd0kqx5p6k559';
   const SDK_ESM = 'https://esm.sh/@elevenlabs/client@1.45.0';
   const SDK_IIFE = 'https://unpkg.com/@elevenlabs/client@1.45.0/dist/lib.iife.js';
@@ -509,8 +509,8 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
      It goes in as a variable ({{opening}}): ElevenLabs refuses a first-message override */
   const hey = () => you ? `Hey ${smart(you)}.` : 'Hey.';
   const firstParts = o => o.lost ? [[hey() + ' Looks like we lost each other. I can be a little glitchy sometimes…', 0], ['Sorry about that. Now, where were we?', 5700]]
-    : o.mic && o.quick ? (talked() ? [['Ooh, quick. I like that.', 0], ['Now, where were we?', 2000]]
-      : [['Ooh, quick! I like that.', 0], ['Someone who knows what they want.', 1800], ['Let’s see if I can hear you.', 4100], ['Tell me something… what are you up to?', 6000]])
+    : o.mic && o.quick ? (talked() ? [['Now, where were we?', 0]]   // her recorded “Ooh, quick! I like that.” already played inside the tap
+      : [['Let’s see if I can hear you.', 0], ['Tell me something… what are you up to?', 1900]])
     : o.mic ? (talked() ? [['Great, we can talk now.', 0], ['Now, where were we?', 2100]]
       : [['Great, we can talk now.', 0], ['Let’s see if I can hear you.', 1950], ['Why don’t you tell me something, like… what are you up to?', 3700]])
     : talked() ? [[hey() + ' Now, where were we?', 0]] : [[hey() + ' Glad you’re here.', 0], [`So… what are you up to ${whenWord()}?`, 2400]];
@@ -632,6 +632,10 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { const a = new AC(); a.resume().then(() => a.close()).catch(() => {}); } } catch (e) {}   // wakes the phone’s audio inside the tap
     try {
       stopGreet(); clearLog(); o.parts = firstParts(o);
+      if (o.quick) {   // v0.23: said the instant they tap, from a recording, so it lands with their tap instead of seconds later
+        try { greetA.src = media['quick'] || IMG('quick.mp3'); const q = greetA.play(); if (q && q.catch) q.catch(() => {}); } catch (e) {}
+        if (mv.classList.contains('ft')) { capStop(); capShow('Ooh, quick! I like that.'); } else bubble('m', 'Ooh, quick! I like that.');
+      }
       const dvP = vars({ ...o, mode: 'voice' }); dvP.catch(() => {}); ticket();
       if (micOk) loadOn(); else if (!window.__MV_SDK && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop());
       if (my !== sid) return; micOk = true; loadOn();
@@ -940,6 +944,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     grab('speak', IMG('mystica-speak.' + EXT), EXT === 'mp4' ? 1016000 : 814000, 'video/' + EXT),
     grab('poster', IMG('mystica-poster.jpg'), 174000, 'image/jpeg'),
     grab('prime', IMG('prime.mp3'), 125000, 'audio/mpeg'),
+    grab('quick', IMG('quick.mp3'), 45000, 'audio/mpeg'),
     after(fontsP, 90000), after(sdk(), 220000), after(authP, 20000)
   ]);
   let shown = 0, ready = false, revealed = false;
