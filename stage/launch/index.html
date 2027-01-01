@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Launch pad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,400&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--pink:#ED248E;--yellow:#F4EC4B;--blush:#FEF1F8;--teal:#84CFCA;--purple:#4F297C;--ink:#241733}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:16px/1.5 Jost,system-ui,sans-serif;color:var(--ink);background:var(--blush);
+  background-image:radial-gradient(circle at 12% 8%,rgba(244,236,75,.35),transparent 38%),radial-gradient(circle at 90% 30%,rgba(132,207,202,.3),transparent 40%);
+  min-height:100vh;padding:calc(18px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom))}
+.wrap{max-width:560px;margin:0 auto}
+h1,h2{font-family:Fraunces,serif;text-wrap:balance;margin:0}
+p{text-wrap:pretty}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--purple);opacity:.75}
+h1{font-size:40px;line-height:1.05;font-weight:700;color:var(--purple);margin:4px 0 2px}
+h1 em{font-style:italic;font-weight:400;color:var(--pink)}
+.sub{margin:0 0 22px;opacity:.8}
+/* River strip */
+.river{background:var(--purple);color:#fff;border-radius:22px;padding:16px 18px;margin:0 0 26px;position:relative;overflow:hidden;transform:rotate(-.6deg)}
+.river::after{content:"";position:absolute;inset:auto -20px -30px -20px;height:60px;background:repeating-radial-gradient(ellipse at 50% 100%,rgba(132,207,202,.35) 0 2px,transparent 2px 14px);pointer-events:none}
+.river .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.river h2{font-size:22px;color:#fff}
+.count{font:700 34px/1 Fraunces,serif;color:var(--yellow)}
+.count small{font:500 14px Jost;color:#fff;opacity:.8}
+.river ul{list-style:none;margin:10px 0 4px;padding:0}
+.river li{padding:6px 0;border-top:1px solid rgba(255,255,255,.14);font-size:15px;text-wrap:pretty}
+.river li b{font-weight:500;color:var(--teal);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-right:6px}
+.river.alert{background:var(--pink)}
+.river .note{font-size:14px;opacity:.85;margin:8px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:999px;font:600 15px Jost;text-decoration:none;border:2px solid transparent;cursor:pointer}
+.btn.pink{background:var(--pink);color:#fff;box-shadow:0 3px 0 rgba(36,23,51,.25)}
+.btn.ghost{background:#fff;color:var(--ink);border-color:rgba(36,23,51,.14)}
+.btn.yellow{background:var(--yellow);color:var(--ink)}
+.river .btn{margin-top:10px}
+/* Featured five */
+.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--purple);margin:0 0 10px;display:flex;justify-content:space-between}
+.cards{display:grid;gap:14px;margin-bottom:28px}
+.card{background:#fff;border-radius:20px;padding:16px 16px 14px;box-shadow:0 2px 0 rgba(36,23,51,.08),0 10px 24px -14px rgba(79,41,124,.35);position:relative}
+.card:nth-child(odd){transform:rotate(.35deg)}
+.card:nth-child(even){transform:rotate(-.35deg)}
+.card .n{position:absolute;top:-10px;left:-8px;width:30px;height:30px;border-radius:50%;background:var(--yellow);font:700 15px/30px Fraunces,serif;text-align:center;color:var(--ink);box-shadow:0 2px 0 rgba(36,23,51,.2)}
+.card h3{font:700 21px/1.2 Fraunces,serif;margin:0 0 4px;display:flex;gap:8px;align-items:center;text-wrap:balance}
+.card p{margin:0 0 12px;font-size:15px;opacity:.82}
+.card .acts{display:flex;gap:8px;flex-wrap:wrap}
+.tag{font:600 11px Jost;letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;border-radius:999px;margin-left:4px;vertical-align:middle}
+.tag.live{background:var(--teal);color:var(--ink)}
+.tag.stage{background:var(--blush);color:var(--pink);border:1px solid var(--pink)}
+/* More + tools */
+.list{background:rgba(255,255,255,.6);border-radius:18px;padding:4px 14px;margin-bottom:22px}
+.list .it{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(36,23,51,.08)}
+.list .it:first-child{border-top:0}
+.list a{color:var(--purple);font-weight:600;text-decoration:none}
+.list .links{display:flex;gap:12px;font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.foot{font-size:12px;opacity:.6;text-align:center;text-wrap:balance}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><span class="eyebrow" id="today"></span><span class="eyebrow">Launch pad</span></div>
+  <h1>Good <span id="tod">day</span>, <em>Mystic</em></h1>
+  <p class="sub">Start here. Your River first, then the five things we’re working on most.</p>
+
+  <section class="river" id="river" aria-live="polite">
+    <div class="row"><h2>Your River</h2><span class="count" id="rcount">…</span></div>
+    <ul id="rlist"></ul>
+    <p class="note" id="rnote"></p>
+    <a class="btn pink" href="/stage/app/">Open my River</a>
+  </section>
+
+  <div class="sec"><span>The five we’re on</span><span id="upd"></span></div>
+  <div class="cards" id="cards"></div>
+
+  <div class="sec"><span>Everything else</span></div>
+  <div class="list" id="more"></div>
+
+  <div class="sec"><span>Tools</span></div>
+  <div class="tools" id="tools"></div>
+
+  <p class="foot">Live is what people see. Stage is where new things wait for your yes.</p>
+</div>
+<script src="/vendor/supabase.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const now = new Date(), h = now.getHours();
+  $('tod').textContent = h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
+  $('today').textContent = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+
+  const link = (href, label, cls) => `<a class="btn ${cls}" href="${esc(href)}" target="_blank" rel="noopener">${label}</a>`;
+  fetch('projects.json?v=' + Date.now()).then(r => r.json()).then(d => {
+    $('upd').textContent = 'Updated ' + new Date(d.updated + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    $('cards').innerHTML = d.featured.slice(0, 5).map((p, i) => `<article class="card"><span class="n">${i + 1}</span>
+      <h3><span aria-hidden="true">${esc(p.emoji || '')}</span>${esc(p.name)}</h3><p>${esc(p.why || '')}</p>
+      <div class="acts">${p.river ? '<a class="btn pink" href="/stage/app/">Watch in my River</a>' : ''}${p.stage ? link(p.stage, 'Stage <span class="tag stage">new</span>', 'pink') : ''}${p.live ? link(p.live, 'Live <span class="tag live">public</span>', 'ghost') : ''}</div></article>`).join('');
+    $('more').innerHTML = d.more.map(p => `<div class="it"><span>${esc(p.name)}</span><span class="links">${p.stage ? `<a href="${esc(p.stage)}" target="_blank" rel="noopener">Stage</a>` : ''}${p.live ? `<a href="${esc(p.live)}" target="_blank" rel="noopener">Live</a>` : ''}</span></div>`).join('');
+    $('tools').innerHTML = d.tools.map(t => link(t.url, esc(t.name), 'ghost')).join('');
+  }).catch(() => { $('cards').innerHTML = '<p>Couldn’t load the projects. Pull to refresh.</p>'; });
+
+  // The River: read with the same sign-in as the app (own rows only)
+  (async () => {
+    const setNote = t => { $('rnote').textContent = t; };
+    try {
+      const sb = supabase.createClient('https://gnxytgyakfpplgbwnbij.supabase.co', 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3', { auth: { persistSession: true, detectSessionInUrl: false } });
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) { $('rcount').innerHTML = '–'; setNote('Sign in on the app once, and your River shows up here.'); return; }
+      const { data, error } = await sb.from('approvals').select('title,tag,status,created_at').eq('status', 'waiting').order('created_at', { ascending: false });
+      if (error) throw error;
+      const n = data.length;
+      $('rcount').innerHTML = n + ' <small>waiting</small>';
+      $('rlist').innerHTML = data.map(a => `<li>${a.tag ? `<b>${esc(a.tag)}</b>` : ''}${esc(a.title)}</li>`).join('');
+      if (n > 5) { $('river').classList.add('alert'); setNote('More than five waiting. Let’s clear some today.'); }
+      else if (!n) setNote('Nothing waiting. Clear water.');
+    } catch (e) { $('rcount').textContent = '–'; setNote('Couldn’t reach your River just now.'); }
+  })();
+})();
+</script>
+</body>
+</html>
