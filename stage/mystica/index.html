@@ -314,12 +314,12 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     <div class="c-foot"><button class="mt-o pink" type="button" data-a="unglitch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to Mystica</button></div>
   </div>
   <div class="ks" aria-hidden="true"><button class="mt-x" type="button" data-a="story-back">Back</button></div>
-  <div class="ver">Mystica v0.21</div>
+  <div class="ver">Mystica v0.22</div>
 </div>
 
 <script>
 (() => {
-  const VERSION = 'v0.21', TS = '202701010730';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
+  const VERSION = 'v0.22', TS = '202701012130';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
   const AGENT = 'agent_3901mb6wj3nfej9bd0kqx5p6k559';
   const SDK_ESM = 'https://esm.sh/@elevenlabs/client@1.45.0';
   const SDK_IIFE = 'https://unpkg.com/@elevenlabs/client@1.45.0/dist/lib.iife.js';
@@ -509,6 +509,8 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
      It goes in as a variable ({{opening}}): ElevenLabs refuses a first-message override */
   const hey = () => you ? `Hey ${smart(you)}.` : 'Hey.';
   const firstParts = o => o.lost ? [[hey() + ' Looks like we lost each other. I can be a little glitchy sometimes…', 0], ['Sorry about that. Now, where were we?', 5700]]
+    : o.mic && o.quick ? (talked() ? [['Ooh, quick. I like that.', 0], ['Now, where were we?', 2000]]
+      : [['Ooh, quick! I like that.', 0], ['Someone who knows what they want.', 1800], ['Let’s see if I can hear you.', 4100], ['Tell me something… what are you up to?', 6000]])
     : o.mic ? (talked() ? [['Great, we can talk now.', 0], ['Now, where were we?', 2100]]
       : [['Great, we can talk now.', 0], ['Let’s see if I can hear you.', 1950], ['Why don’t you tell me something, like… what are you up to?', 3700]])
     : talked() ? [[hey() + ' Now, where were we?', 0]] : [[hey() + ' Glad you’re here.', 0], [`So… what are you up to ${whenWord()}?`, 2400]];
@@ -895,7 +897,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
   /* ---------- taps ---------- */
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
-    if (a === 'answer') { if (pend) startVoice({ ...pend }); }   // the only tap that asks for the mic
+    if (a === 'answer') { if (pend) startVoice({ ...pend, quick: !!(greetA.src && !greetA.paused && !greetA.ended) }); }   // v0.22: tapped while she was still asking: she notices   // the only tap that asks for the mic
     else if (a === 'end') endCall(); else if (a === 'back') back(); else if (a === 'unglitch') unGlitch();
     else if (a === 'again') voice({ greeted: 'no', switched: 'none' });
     else if (a === 'to-voice') toVoice(); else if (a === 'to-text') toText({ switched: 'to_text' });
