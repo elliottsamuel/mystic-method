@@ -52,13 +52,23 @@
     const review = fl.filter(p => p.stage === 'Review').length;
     $('#flight-count').textContent = review ? `${review} ready for notes` : `${fl.length} in the works`;
 
-    /* comets: the ideas, always moving. Each card opens its sketch */
-    $('#idea-list').innerHTML = (data.ideas || []).map(x => `
+    renderComets();
+  }
+  /* comets: the ideas, always moving. Mystic’s own (studio.json), then the ones people start (Supabase: those he has shown, and
+     your own from this device, marked “With Mystic” until he shows them). Each card opens its sketch */
+  let DATA = null, people = [];
+  function renderComets() {
+    if (!DATA) return;
+    const seen = new Set(people.map(c => c.id));
+    const extra = people.concat(localComets().filter(c => !seen.has(c.id)).map(c => Object.assign({}, c, { shown: false })))
+      .map(c => ({ id: 'c-' + c.id, kicker: c.from_name ? 'From ' + c.from_name : 'A new comet', title: c.title, line: c.line || '', step: c.step || STEPS[0], waiting: !c.shown }));
+    extra.forEach(x => { items[x.id] = x; });
+    $('#idea-list').innerHTML = (DATA.ideas || []).concat(extra).map(x => `
       <li class="idea"><button type="button" class="idea-card" data-sketch="${esc(x.id)}" aria-label="${esc(x.title)}: open the sketch">
         ${x.kicker ? `<span class="kicker">${esc(x.kicker)}</span>` : ''}
         <b class="idea-t">${esc(x.title)}</b>
-        <span class="idea-l">${esc(x.line)}</span>
-        <span class="idea-step">${esc(x.step || 'Clarify')}</span>
+        ${x.line ? `<span class="idea-l">${esc(x.line)}</span>` : ''}
+        <span class="idea-step">${x.waiting ? 'With Mystic' : esc(x.step || STEPS[0])}</span>
       </button></li>`).join('');
   }
 
@@ -69,12 +79,12 @@
     (data.inFlight || []).forEach(p => { if (p.video) films[p.id] = p; items[p.id] = p; });
     (data.ideas || []).forEach(x => { items[x.id] = x; });
     if (Array.isArray(data.steps) && data.steps.length) STEPS = data.steps;
-    render(data);
+    DATA = data; render(data); reopenStart();
     reopenSketch();
     if (window.MysticPlayer) music = MysticPlayer.mount($('#player'), { tracks: data.tracks || [], skin: 'pill', label: 'Music', album: 'Mystic Studios',
       artwork: [{ src: '/kum/img/sky-2.jpg', sizes: '900x1600', type: 'image/jpeg' }] });
   }).then(firstPosters).catch(() => { $('#flight-list').innerHTML = '<li class="card"><div class="card-body"><p>This didn’t load. Try the page again in a moment.</p></div></li>'; });
-  if (window.StageLoader) StageLoader.wait(ready);
+  if (window.StageLoader) { StageLoader.wait(ready); StageLoader.wait(ready.then(() => fetchComets())); } else ready.then(() => fetchComets());
 
   /* ---------- the screening room (v0.6): tap a poster or a title and the film fills the screen, in the page itself.
      The room is quiet: Back, the title and a hairline of progress, all stepping back while it plays. Tap the film and it pauses,
@@ -253,13 +263,8 @@
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-thought]');
     if (t) thought(t.dataset.thought);
-    if (e.target.closest('[data-request]')) request();
+    if (e.target.closest('[data-request]')) startNew();
   });
-  /* the request slot: ask Mystic for a video, or propose one to make. One question, then the thought (voice first), then Send */
-  const REQUEST = { question: 'What would you like to start?',
-    choices: [{ label: 'Ask Mystic for a video', line: 'A topic you’d love a video about', about: 'Start new · video request', prompt: 'What would you love a video about?' },
-      { label: 'Propose a project', line: 'On your own, or together with Mystic', about: 'Start new · proposal', prompt: 'What would you like to make?' }] };
-  const request = () => window.MysticFeedback && MysticFeedback.open({ skin: 'studio', project: 'Mystic Studios', version: ver(), ask: REQUEST });
   /* the stage drawer’s Share a thought opens this same sheet (one way in); onClose hands back to whatever opened it */
   window.StageFeedback = { open: o => window.MysticFeedback && MysticFeedback.open({ skin: 'studio', project: 'Mystic Studios', version: ver(), about: (o && o.about) || '', onClose: o && o.onClose }) };
 
@@ -348,4 +353,221 @@
     if (t.closest && t.closest('.mfb-shade')) { guard = performance.now() + 700; return; }
     if (performance.now() < guard && !(t.closest && t.closest('.mfb-box'))) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
+
+  /* ---------- comets people start: Supabase (supabase/045_studio_comets.sql) and this device ---------- */
+  const SB = 'https://gnxytgyakfpplgbwnbij.supabase.co/rest/v1/studio_comets', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
+  const MINE = 'mm-studio-comets';
+  function localComets() { try { const a = JSON.parse(localStorage.getItem(MINE) || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; } }
+  function token() {   // the app’s own session on this origin, if it’s still fresh
+    try {
+      const s = JSON.parse(localStorage.getItem('sb-gnxytgyakfpplgbwnbij-auth-token') || 'null'), x = s && (s.currentSession || s);
+      return x && x.access_token && (x.expires_at || 0) * 1000 > Date.now() + 60000 ? x : null;
+    } catch (_) { return null; }
+  }
+  const sbHead = () => { const t = token(); return { apikey: SB_KEY, Authorization: 'Bearer ' + (t ? t.access_token : SB_KEY), 'Content-Type': 'application/json' }; };
+  function fetchComets() {
+    return fetch(SB + '?select=id,title,line,from_name,step,shown,created_at&order=created_at.asc&limit=40', { headers: sbHead() })
+      .then(r => r.ok ? r.json() : []).then(a => { people = Array.isArray(a) ? a.filter(c => c && c.id && c.title) : []; renderComets(); }).catch(() => {});
+  }
+
+  /* ---------- Start new (v0.15): a warm, guided welcome in Kūm’s sky, one question at a time ----------
+     Welcome → What are you into? → What do you love doing the most? → An idea to make together? (yes, or reflect and get back to me)
+     → name and a way to reach you (skipped when already known) → the brief → thank you. Voice first (the shared VoiceCapture), with
+     Type instead; Back on every step, and the browser’s back steps back too. Everything goes to Mystic through Formspree
+     (about “Start new”); “Add to comets” also stores the brief (studio_comets) and keeps it on this device. Nothing is sent in a preview. */
+  const FORM = 'https://formspree.io/f/xzegdrar';
+  const SN_KEY = 'mm-start-new';
+  const inPreview = () => document.documentElement.dataset.mfbPreview === '1';
+  const BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>';
+  const XX = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+  const MICI = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
+  const sn = document.createElement('div');
+  sn.className = 'sn'; sn.hidden = true;
+  sn.setAttribute('role', 'dialog'); sn.setAttribute('aria-modal', 'true'); sn.setAttribute('aria-labelledby', 'sn-q');
+  sn.innerHTML = `<div class="sn-sky" aria-hidden="true"></div>
+    <div class="sn-bar"><button type="button" class="sn-back" data-sn="back">${BACK}Back</button><button type="button" class="sn-x" data-sn="close" aria-label="Close">${XX}</button></div>
+    <div class="sn-body"><div class="sn-step"></div></div>`;
+  document.body.appendChild(sn);
+  const snStep = sn.querySelector('.sn-step');
+  let A = {}, cur = null, depth = 0, snFocus = null, snSent = false;
+  const save = () => { try { sessionStorage.setItem(SN_KEY, JSON.stringify(A)); } catch (_) {} };
+  function known() {
+    const t = token(), meta = (t && t.user && t.user.user_metadata) || {};
+    let name = ''; try { name = localStorage.getItem('mm-friend-name') || localStorage.getItem('confluence-name') || ''; } catch (_) {}
+    name = name || meta.name || meta.full_name || meta.first_name || '';
+    return { name: name.trim(), contact: t && t.user && t.user.email ? t.user.email : '' };
+  }
+  const firstName = s => String(s || '').trim().split(/\s+/)[0] || '';
+  function clip(t, n) {
+    t = String(t || '').trim().replace(/\s+/g, ' '); if (!t) return '';
+    const stop = t.search(/[.!?](\s|$)/); if (stop > 12 && stop < n) t = t.slice(0, stop);
+    if (t.length > n) { const cut = t.lastIndexOf(' ', n - 1); t = t.slice(0, cut > 20 ? cut : n - 1) + '…'; }
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  const head = t => { t = String(t || '').trim(); const c = t.search(/[:–—(]/); return clip(c > 8 && c < 60 ? t.slice(0, c) : t, 48); };   // a title: the part before a colon, short
+  const titleOf = () => (A.title || '').trim() || head(A.idea) || head(A.loves) || head(A.into) || 'A new comet';
+  const trim = t => String(t || '').trim().replace(/[.!]+$/, '');
+  const lineOf = () => A.idea ? clip(A.idea, 240) : [A.into && 'Into ' + trim(A.into), A.loves && 'loves ' + trim(A.loves) + ' most'].filter(Boolean).join(', ') + '.';
+
+  /* one question, spoken first: the words land in the field, which stays editable */
+  function ask(key, q, hint) {
+    const can = !!(window.VoiceCapture && VoiceCapture.can), has = !!(A[key] || '').trim();
+    return `<h2 class="sn-q" id="sn-q">${q}</h2>${hint ? `<p class="sn-p">${hint}</p>` : ''}
+      <div class="sn-field${can && !has ? ' sn-voice' : ''}" data-key="${key}">
+        ${can ? `<div class="sn-talk"><button type="button" class="sn-mic" data-sn="talk" aria-label="Tap to talk">${MICI}</button><p class="sn-mic-l">Tap to talk</p>
+        <button type="button" class="sn-type" data-sn="type">Type instead</button></div>` : ''}
+        <textarea class="sn-text" rows="4" aria-labelledby="sn-q" placeholder="A few words is plenty">${esc(A[key] || '')}</textarea>
+        <p class="sn-err" aria-live="polite"></p>
+      </div>
+      <div class="sn-acts"><button type="button" class="sn-go" data-sn="next">Next</button></div>`;
+  }
+  const PAGES = {
+    welcome: () => `<h2 class="sn-q sn-big" id="sn-q">I’m so excited <br>to hear your ideas</h2>
+      <p class="sn-p">Tell me a little about you and what you love, and let’s see what we could make&nbsp;together.</p>
+      <div class="sn-acts"><button type="button" class="sn-go" data-sn="next">Let’s start</button></div>`,
+    into: () => ask('into', 'What are you into?', 'Anything at all: what you’re curious about, what lights you&nbsp;up.'),
+    loves: () => ask('loves', 'What do you love doing <br>the most?'),
+    idea: () => `<h2 class="sn-q" id="sn-q">Do you have an idea for something <br>we could make together?</h2>
+      <div class="sn-choices">
+        <button type="button" class="sn-choice" data-sn="yes"><img src="/kum/img/mm-path.jpg" alt="" width="64" height="64"><span><b>Yes, here’s my idea</b><small>Tell me what you’re picturing</small></span></button>
+        <button type="button" class="sn-choice" data-sn="reflect"><img src="/kum/img/sky-4.jpg" alt="" width="64" height="64"><span><b>Not yet</b><small>Reflect on it and get back to&nbsp;me</small></span></button>
+      </div>`,
+    ideaText: () => ask('idea', 'What’s your idea?', 'Say it however it comes. We can shape it&nbsp;together.'),
+    contact: () => { const k = known(); return `<h2 class="sn-q" id="sn-q">Who’s it from?</h2><p class="sn-p">So I can get back to you. Only Mystic sees how to reach&nbsp;you.</p>
+      <div class="sn-form">
+        <label class="sn-l">Your name<input class="sn-in" name="name" autocomplete="given-name" autocapitalize="words" value="${esc(A.name || k.name)}"></label>
+        ${k.contact ? '' : `<label class="sn-l">Email or phone<input class="sn-in" name="contact" autocomplete="email" inputmode="email" autocapitalize="off" value="${esc(A.contact || '')}"></label>`}
+        <p class="sn-err" aria-live="polite"></p>
+      </div>
+      <div class="sn-acts"><button type="button" class="sn-go" data-sn="next">Next</button></div>`; },
+    brief: () => `<p class="sn-k">Your brief</p>
+      <div class="sn-brief">
+        <label class="sn-bt"><span class="vh">Title</span><textarea class="sn-title" name="title" rows="1" maxlength="120">${esc(titleOf())}</textarea></label>
+        <dl>${A.idea ? `<dt>The idea</dt><dd>${esc(A.idea)}</dd>` : '<dt>The idea</dt><dd>Not yet: Mystic will reflect on it and get back to&nbsp;you</dd>'}
+          ${A.into ? `<dt>Into</dt><dd>${esc(A.into)}</dd>` : ''}${A.loves ? `<dt>Loves most</dt><dd>${esc(A.loves)}</dd>` : ''}
+          <dt>From</dt><dd>${esc(A.name || known().name || 'You')}</dd><dt>Step</dt><dd>${esc(STEPS[0])}, the first of&nbsp;${STEPS.length}</dd></dl>
+      </div>
+      <div class="sn-acts"><button type="button" class="sn-go" data-sn="comet">Add to comets</button><button type="button" class="sn-quiet" data-sn="send">Just send it to Mystic</button></div>
+      <p class="sn-err sn-err-c" aria-live="polite"></p>`,
+    thanks: () => `<h2 class="sn-q sn-big" id="sn-q">Thank you${A.name ? ', ' + esc(firstName(A.name)) : ''}</h2>
+      <p class="sn-p">I’ll reflect on it and get back to&nbsp;you.${A.comet ? ' It’s in Comets now, with&nbsp;me.' : ''}${inPreview() ? ' (A preview: nothing was&nbsp;sent.)' : ''}</p>
+      <div class="sn-acts"><button type="button" class="sn-go" data-sn="done">Done</button></div>`
+  };
+  function order() {
+    const o = ['welcome', 'into', 'loves', 'idea'];
+    if (A.choice === 'yes') o.push('ideaText');
+    const k = known(); if (!(k.name && k.contact)) o.push('contact');
+    o.push('brief', 'thanks'); return o;
+  }
+  function paint(name) {
+    cur = name; sn.dataset.step = name;
+    const go = () => {
+      snStep.innerHTML = PAGES[name]();
+      sn.querySelector('.sn-back').hidden = name === 'thanks';
+      sn.querySelector('.sn-body').scrollTop = 0;
+      snStep.classList.remove('out');
+      const tt = snStep.querySelector('.sn-title'); if (tt) fit(tt);
+      try { (sn.querySelector('.sn-back:not([hidden])') || sn.querySelector('.sn-x')).focus({ preventScroll: true }); } catch (_) {}
+    };
+    if (still.matches || !snStep.innerHTML) return go();
+    snStep.classList.add('out'); setTimeout(go, 200);   // one calm fade between questions
+  }
+  function startNew() {
+    if (!sn.hidden) return;
+    snFocus = document.activeElement; snSent = false; depth = 0;
+    try { A = JSON.parse(sessionStorage.getItem(SN_KEY) || '{}') || {}; } catch (_) { A = {}; }
+    if (A.sent) A = {};
+    openSn('welcome', true);
+  }
+  function openSn(step, push) {
+    front(sn); sn.hidden = false; document.documentElement.classList.add('sn-open');
+    snStep.innerHTML = ''; paint(step);
+    requestAnimationFrame(() => requestAnimationFrame(() => sn.classList.add('on')));
+    if (push) { depth = 1; try { history.pushState({ sn: step, d: depth }, ''); } catch (_) {} }
+  }
+  function to(step) { depth++; try { history.pushState({ sn: step, d: depth }, ''); } catch (_) {} paint(step); }
+  function hideSn() {
+    if (sn.hidden) return;
+    sn.classList.remove('on');
+    setTimeout(() => { sn.hidden = true; snStep.innerHTML = ''; document.documentElement.classList.remove('sn-open');
+      if (snFocus && snFocus.focus && document.contains(snFocus)) try { snFocus.focus({ preventScroll: true }); } catch (_) {} }, still.matches ? 10 : 300);
+    if (snSent) { A = {}; try { sessionStorage.removeItem(SN_KEY); } catch (_) {} }
+  }
+  function closeSn() { const d = (history.state && history.state.d) || depth; hideSn(); depth = 0; if (d) history.go(-d); }
+  function reopenStart() {   // a reload in the middle: the same question, with the answers so far
+    const st = history.state; if (!st || !st.sn || !PAGES[st.sn]) return;
+    try { A = JSON.parse(sessionStorage.getItem(SN_KEY) || '{}') || {}; } catch (_) { A = {}; }
+    if (A.sent || st.sn === 'thanks') { try { history.replaceState(null, ''); } catch (_) {} A = {}; return; }
+    depth = st.d || 1; snFocus = null; openSn(st.sn, false);
+  }
+  addEventListener('popstate', e => {
+    const st = e.state || {};
+    if (st.mfb) return;
+    if (st.sn && PAGES[st.sn] && !snSent) { depth = st.d || depth; if (sn.hidden) openSn(st.sn, false); else if (cur !== st.sn) paint(st.sn); return; }
+    hideSn();
+  });
+  function fit(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }   // the title grows to its lines
+  function field() { const f = snStep.querySelector('.sn-field'); return f && { box: f, key: f.dataset.key, text: f.querySelector('.sn-text'), err: f.querySelector('.sn-err') }; }
+  function nudge(err, words, box) {
+    err.textContent = words; const b = box || err.parentNode;
+    b.classList.remove('sn-nudge'); void b.offsetWidth; b.classList.add('sn-nudge');
+  }
+  snStep.addEventListener('input', e => {
+    const f = field(); if (f && e.target === f.text) { A[f.key] = f.text.value; f.err.textContent = ''; save(); }
+    if (e.target.matches('.sn-in')) { A[e.target.name] = e.target.value; const er = snStep.querySelector('.sn-err'); if (er) er.textContent = ''; save(); }
+    if (e.target.matches('.sn-title')) { A.title = e.target.value.replace(/\s*\n+\s*/g, ' '); save(); fit(e.target); }
+  });
+  /* buttons keep the keyboard up while typing (forms-on-phones rule 2) */
+  sn.addEventListener('mousedown', e => { if (e.target.closest('button') && document.activeElement && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)) e.preventDefault(); });
+  sn.addEventListener('click', e => {
+    const b = e.target.closest('[data-sn]'); if (!b) return;
+    const act = b.dataset.sn;
+    if (act === 'close' || act === 'done') return closeSn();
+    if (act === 'back') return history.back();
+    if (act === 'talk') {
+      const f = field(); if (!f || !window.VoiceCapture) return;
+      const q = snStep.querySelector('.sn-q').textContent;
+      return VoiceCapture.open({ title: q, prompt: q, initial: f.text.value, field: f.text, placeholder: 'Start talking. Your words show up here.',
+        onDone: t => { f.text.value = t || ''; A[f.key] = f.text.value; save(); if ((t || '').trim()) f.box.classList.remove('sn-voice'); f.err.textContent = ''; } });
+    }
+    if (act === 'type') { const f = field(); if (f) f.box.classList.remove('sn-voice'); return; }   // no focus moved (rule 1): they tap into the field
+    if (act === 'yes' || act === 'reflect') { A.choice = act; if (act === 'reflect') A.idea = ''; save(); const o = order(); return to(o[o.indexOf('idea') + 1]); }
+    if (act === 'next') {
+      const f = field();
+      if (f && !f.text.value.trim()) return nudge(f.err, 'A few words is plenty.', f.box);
+      if (cur === 'contact') {
+        const nm = snStep.querySelector('[name="name"]'), ct = snStep.querySelector('[name="contact"]'), er = snStep.querySelector('.sn-err');
+        A.name = nm.value.trim(); if (ct) A.contact = ct.value.trim(); save();
+        if (!A.name) return nudge(er, 'What should I call you?', snStep.querySelector('.sn-form'));
+        if (ct && !A.contact) return nudge(er, 'An email or phone, so I can get back to you.', snStep.querySelector('.sn-form'));
+        try { if (!inPreview()) localStorage.setItem('confluence-name', A.name); } catch (_) {}
+      }
+      const o = order(); return to(o[o.indexOf(cur) + 1]);
+    }
+    if (act === 'comet' || act === 'send') return send(act === 'comet', b);
+  });
+  function send(comet, btn) {
+    const k = known(), name = A.name || k.name, contact = A.contact || k.contact, title = titleOf(), line = lineOf();
+    const id = (window.crypto && crypto.randomUUID && crypto.randomUUID()) || 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16));
+    btn.disabled = true;
+    const done = () => { snSent = true; A.sent = true; A.comet = comet; A.name = name; save(); to('thanks'); };
+    if (inPreview()) return done();
+    const mail = fetch(FORM, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ _subject: 'Mystic Studios: Start new' + (comet ? ' (added to comets)' : ''), about: 'Start new', title, into: A.into || '', loves: A.loves || '',
+        idea: A.idea || '(not yet: reflect on it and get back to me)', name, contact, comet: comet ? id : '', page: location.href, version: ver(),
+        from: document.documentElement.dataset.mfbFrom || '' }) }).then(r => r.ok);
+    const store = !comet ? Promise.resolve(true) : fetch(SB, { method: 'POST', headers: Object.assign(sbHead(), { Prefer: 'return=minimal' }),
+      body: JSON.stringify({ id, title, line, into_what: A.into || null, loves: A.loves || null, idea: A.idea || null, from_name: firstName(name) || null }) }).then(r => r.ok);
+    Promise.all([mail.catch(() => false), store.catch(() => false)]).then(([m, s]) => {
+      if (comet && (m || s)) {   // kept on this device too, so it shows here (“With Mystic”) until he shows it
+        const a = localComets().filter(c => c.id !== id); a.push({ id, title, line, from_name: firstName(name) || '', step: STEPS[0], created: new Date().toISOString() });
+        try { localStorage.setItem(MINE, JSON.stringify(a.slice(-20))); } catch (_) {}
+        renderComets();
+      }
+      if (m || s) return done();
+      btn.disabled = false;
+      const er = snStep.querySelector('.sn-err-c'); if (er) nudge(er, 'That didn’t go through. Try again in a moment.', er);
+    });
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sn.hidden && !(window.VoiceCapture && VoiceCapture.isOpen && VoiceCapture.isOpen()) && !(window.MysticFeedback && MysticFeedback.isOpen())) { e.preventDefault(); e.stopImmediatePropagation(); closeSn(); } }, true);
 })();
