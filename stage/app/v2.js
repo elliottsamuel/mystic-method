@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.150 (staging)';
+const VERSION = 'v1.151 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -165,6 +165,7 @@ async function reload() {
   keepCache(true);
   S.approvals = await apprLoad(data);
   S.current_attachments = await attLoad(data);
+  try { await cuLoad(); } catch (e) {}
   if (S.circles.length < 5) {
     for (let p = 1; p <= 5; p++) if (!circle(p)) S.circles.push(await store.insert('circles', { position: p, name: NAMES[p - 1], vision: '' }));
     S.circles.sort((a, b) => a.position - b.position);
@@ -175,9 +176,10 @@ async function patch(t, row, changes) {
   Object.assign(row, changes);
   try { await store.update(t, row.id, changes); }
   catch (e) { Object.assign(row, before); toast('Couldn’t save that. ' + (e.message || '')); throw e; }
+  if (t === 'currents') try { usTrack(row, changes, before); } catch (e) {}   // v1.151: the update in progress
 }
 async function insert(t, row) {
-  try { const r = await store.insert(t, row); if (t === 'currents' && r.kind === 'life') S.life = r; else S[t] = [...S[t], r]; return r; }
+  try { const r = await store.insert(t, row); if (t === 'currents' && r.kind === 'life') S.life = r; else S[t] = [...S[t], r]; if (t === 'drops') try { usDrop(r); } catch (e) {} return r; }
   catch (e) { toast('Couldn’t save that. ' + (e.message || '')); throw e; }
 }
 async function removeRow(t, row) {
@@ -318,6 +320,7 @@ const MAG = `<svg viewBox="0 0 96 96" width="84" height="84" overflow="visible">
 const MAG_ROT = [30, 60, 90, 120, 150];
 const TABS = [['lake', 'Lake'], ['river', 'River'], ['today', 'Today'], ['drops', 'Drops'], ['ripples', 'Seeds']];
 function render() {
+  if (us && us.cid !== S.detail) usCommit(); setTimeout(ubPaint, 0);   // v1.151: leaving a current saves its update
   if (cvPos) setTimeout(cvRefresh, 0);   // the circle’s view stays in step with what changed under it
   document.documentElement.classList.toggle('on-lake', S.tab === 'lake' && !S.detail);
   if (S.tab !== 'lake' || S.detail) document.documentElement.classList.remove('on-lake-top');   // v1.94.1: it hid the + on other tabs
@@ -1534,6 +1537,180 @@ function sharedHtml() {
   return `<div class="ap-group"><h2 class="h2">Shared with you</h2><div class="list">${S.shared.map(r => `<button class="ap-row" data-act="att-view" data-src="shr:${r.share_id}" data-kind="video" data-title="${esc(r.title || '')}"><span class="ap-ic">${apprIcon('video')}</span><span class="t">${r.tag ? `<span class="ap-tag">${esc(r.tag)}</span>` : ''}${esc(r.title || 'A video')}<small>From ${esc(r.owner_name || 'a friend')} · tap to watch and leave notes</small></span><span class="chev">›</span></button>`).join('')}</div></div>`;
 }
 
+/* ---------- v1.151: a current keeps its updates. Open it, change a few things (maybe add a drop): that's one update, numbered
+   from 1. While you change things, a bar at the bottom lists what you've changed; leaving the current (or Done) saves the update.
+   Every field keeps its history. A note for Mystica (not live, cheaper than a call) waits for her; her proposed changes come back
+   to review, what you had above and her proposal below. Until supabase/043 has run, updates are kept on this phone ---------- */
+const CU_LOCAL = 'mm-cur-updates';
+const CU_F = { title: 'The name', b_text: 'Where I’m going', a_text: 'Where I am', b_river: 'Who I am', a_river: 'Who I was', b_lake: 'Kumara · how it feels to have it', a_lake: 'Aramuk · the feeling in the way', them: 'Who it’s for', target_date: 'By when', practice: 'What I do' };
+const CU_KEY = ['b_text', 'a_text', 'b_river', 'a_river', 'b_lake', 'a_lake', 'them', 'target_date'];
+const cuTxt = (k, v) => { if (v == null || v === '') return ''; if (k === 'target_date') return fmtDate(v); const s = String(v); return /^(a|b)_text$/.test(k) ? s.split('\n')[0] : s; };
+S.cur_updates = []; S.cuOK = null;
+const cuLocal = () => { try { return JSON.parse(localStorage.getItem(CU_LOCAL) || '[]'); } catch (e) { return []; } };
+const cuLocalSave = a => { try { localStorage.setItem(CU_LOCAL, JSON.stringify(a.slice(-600))); } catch (e) {} };
+async function cuLoad() {
+  let rows = [];
+  if (store && store.kind === 'cloud') { try { const { data, error } = await client.from('current_updates').select('*').order('created_at'); if (error) throw error; S.cuOK = true; rows = data || []; } catch (e) { S.cuOK = false; } }
+  S.cur_updates = [...rows, ...cuLocal()];
+}
+const cuOf = (id, kind) => S.cur_updates.filter(u => u.current_id === id && (!kind || u.kind === kind)).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+const cuN = c => 1 + cuOf(c.id, 'edit').length;
+async function cuSave(row) {
+  row = { created_at: nowIso(), changes: {}, drops: [], ...row };
+  if (store && store.kind === 'cloud' && S.cuOK !== false) { try { const { data, error } = await client.from('current_updates').insert(row).select().single(); if (error) throw error; S.cuOK = true; S.cur_updates.push(data); return data; } catch (e) { S.cuOK = false; } }
+  const r = { id: uid(), local: true, ...row }; const all = cuLocal(); all.push(r); cuLocalSave(all); S.cur_updates.push(r); return r;
+}
+async function cuPatch(u, ch) {
+  Object.assign(u, ch);
+  if (u.local) { const all = cuLocal(), i = all.findIndex(x => x.id === u.id); if (i >= 0) { all[i] = u; cuLocalSave(all); } return; }
+  try { await client.from('current_updates').update(ch).eq('id', u.id); } catch (e) {}
+}
+/* the update in progress: what changed since the current was opened */
+let us = null, usSkip = false;
+function usTrack(row, changes, before) {
+  if (usSkip || !row || row.id !== S.detail || row.kind === 'life') return;
+  const ks = Object.keys(changes).filter(k => CU_F[k]); if (!ks.length) return;
+  if (!us || us.cid !== row.id) us = { cid: row.id, fields: {}, drops: [] };
+  ks.forEach(k => { const f = us.fields[k] || (us.fields[k] = { from: before[k] ?? null }); f.to = changes[k] ?? null; if (cuTxt(k, f.from) === cuTxt(k, f.to)) delete us.fields[k]; });
+  ubPaint();
+}
+function usDrop(row) { if (!row || !S.detail || row.current_id !== S.detail) return; if (!us || us.cid !== S.detail) us = { cid: S.detail, fields: {}, drops: [] }; us.drops.push(row.title || 'A drop'); ubPaint(); }
+const usCount = () => us ? Object.keys(us.fields).length + us.drops.length : 0;
+async function usCommit(quiet) {
+  const u = us; us = null; ubPaint(); if (!u || !(Object.keys(u.fields).length + u.drops.length)) return;
+  const c = byId(u.cid); if (!c) return; const n = cuN(c) + 1;
+  await cuSave({ current_id: u.cid, kind: 'edit', n, changes: u.fields, drops: u.drops, status: 'done' });
+  track('current_update', { n, fields: Object.keys(u.fields).length, drops: u.drops.length });
+  if (!quiet) toast(`Saved as update ${n}.`); if (S.detail === u.cid) { const v = $('.cu-ver'); if (v) v.textContent = 'Update ' + n; }
+}
+function ubPaint() {
+  let b = $('#ub'); const n = usCount();
+  if (!n || !S.detail || !us || us.cid !== S.detail) { if (b) { b.classList.remove('in'); setTimeout(() => { if (!b.classList.contains('in')) b.remove(); }, 260); } document.documentElement.classList.remove('ub-on'); return; }
+  const c = byId(us.cid); if (!c) return;
+  if (!b) { b = document.createElement('div'); b.id = 'ub'; b.className = 'ub'; document.body.appendChild(b); }
+  const names = [...Object.keys(us.fields).map(k => CU_F[k]), ...us.drops.map(t => `+ ${t}`)];
+  b.innerHTML = `<div class="ub-in"><div class="ub-t"><small>Update ${cuN(c) + 1} · ${n} ${n === 1 ? 'change' : 'changes'}</small><span>${names.map(esc).join(' · ')}</span></div><button type="button" class="ub-go" data-cu="commit">Done</button></div>`;
+  document.documentElement.classList.add('ub-on'); requestAnimationFrame(() => b.classList.add('in'));
+}
+/* the full-screen layers: a note for Mystica, the history, and her proposals */
+let cuEl = null, cuPop = null;
+function cuLayer(html, cls = '') {
+  cuClose(true); const d = document.createElement('div'); d.className = 'cul ' + cls; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.innerHTML = html; cuEl = d;
+  document.body.appendChild(d); document.documentElement.classList.add('cul-on'); requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('in')));
+  if (!cuPop) cuPop = ovOpen(() => { cuPop = null; cuClose(true, true); });
+  return d;
+}
+function cuClose(now, fromPop) {
+  const d = cuEl; if (!d) return; cuEl = null;
+  if (!fromPop && !now && cuPop) { const p = cuPop; cuPop = null; p(); }
+  document.documentElement.classList.remove('cul-on'); if (now) { d.remove(); } else { d.classList.remove('in'); setTimeout(() => d.remove(), 300); }
+  if (!now || fromPop) setTimeout(() => { if (S.detail) { const y = scrollY; render(); scrollTo(0, y); } }, 0);
+}
+const cuBack = (label = 'Back') => `<button type="button" class="pill back cu-back" data-cu="close">‹ ${label}</button>`;
+/* where you were when you last updated: the key fields, with when they last changed */
+function cuWhere(c) {
+  const last = cuOf(c.id, 'edit').pop(), when = last ? new Date(last.created_at) : c.updated_at ? new Date(c.updated_at) : null;
+  const rows = CU_KEY.map(k => [k, cuTxt(k, c[k])]).filter(([, v]) => v);
+  return `<div class="cu-where"><p class="cu-k">Where you were${when ? ` · ${new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(when)}` : ''}</p>
+    ${rows.length ? rows.map(([k, v]) => `<div class="cu-f"><small>${CU_F[k]}</small><p>${esc(v)}</p></div>`).join('') : '<p class="cu-none">Nothing written in this current yet. Just say where it’s at.</p>'}</div>`;
+}
+function cuNote(c) {
+  const d = cuLayer(`<div class="cu-top">${cuBack()}<p class="cu-tk">A note for Mystica · not live</p></div>
+    <div class="cu-body"><h2 class="cu-h">What’s happening with <em>${esc(c.title)}</em>?</h2>
+    <p class="cu-lede">Talk or type an update, as much or as little as you like. I’ll read it, and come back with changes for you to look over.</p>
+    ${cuWhere(c)}
+    <div class="fbox tall cu-box"><textarea name="cunote" rows="5" placeholder="Where it’s at, what’s changed, what you want next…"></textarea></div><p class="cu-err" aria-live="polite"></p></div>
+    <div class="cu-foot"><button type="button" class="btn cu-talk" data-cu="talk"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Talk</button><button type="button" class="btn primary" data-cu="send">Send to Mystica</button></div>`, 'cu-note');
+  d._c = c; d._via = 'type'; const ta = $('textarea', d); ta.addEventListener('input', () => { grow(ta); $('.cu-err', d).textContent = ''; $('.cu-box', d).classList.remove('bad'); });
+}
+function cuHist(c, field) {
+  const edits = cuOf(c.id, 'edit');
+  if (field) {
+    const vals = []; edits.forEach(u => { const f = (u.changes || {})[field]; if (f) vals.push({ at: u.created_at, n: u.n, from: f.from, to: f.to }); });
+    if (/^(a|b)_text$/.test(field)) (c[field.slice(0, 1) + '_history'] || []).forEach(h => { if (h.head && !vals.some(v => cuTxt(field, v.to) === h.head || cuTxt(field, v.from) === h.head)) vals.push({ at: h.at, n: null, to: h.head }); });
+    vals.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const now = cuTxt(field, c[field]);
+    return cuLayer(`<div class="cu-top"><button type="button" class="pill back cu-back" data-cu="hist" data-id="${c.id}">‹ Back</button><p class="cu-tk">History</p></div>
+      <div class="cu-body"><h2 class="cu-h">${CU_F[field]}</h2>
+      <div class="cu-tl"><div class="cu-tli now"><small>Now</small><p>${now ? esc(now) : '<i>Empty</i>'}</p></div>
+      ${vals.filter(v => cuTxt(field, v.to) !== now || v.from != null).map(v => `<div class="cu-tli"><small>${new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(v.at))}${v.n ? ` · update ${v.n}` : ''}</small>${v.from != null && cuTxt(field, v.from) ? `<p class="was">${esc(cuTxt(field, v.from))}</p>` : ''}<p>${cuTxt(field, v.to) ? esc(cuTxt(field, v.to)) : '<i>Cleared</i>'}</p></div>`).join('') || '<p class="cu-none">No earlier versions yet. Each change from now on is kept here.</p>'}</div></div>`, 'cu-h1');
+  }
+  const notes = cuOf(c.id, 'note');
+  const ups = [...edits, ...notes].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  const d = cuLayer(`<div class="cu-top">${cuBack()}<p class="cu-tk">${esc(c.title)}</p></div>
+    <div class="cu-body"><h2 class="cu-h">Update <em>${cuN(c)}</em></h2><p class="cu-lede">Every time you open this current and change it, that’s an update. Tap a field to see its history.</p>
+    <div class="cu-fields">${Object.keys(CU_F).filter(k => c[k] != null && c[k] !== '' || edits.some(u => (u.changes || {})[k])).map(k => { const m = edits.filter(u => (u.changes || {})[k]).length;
+      return `<button type="button" class="cu-fl" data-cu="field" data-k="${k}"><span><small>${CU_F[k]}</small><b>${esc(cuTxt(k, c[k])) || '<i>Empty</i>'}</b></span><em>${m ? `${m} ${m === 1 ? 'change' : 'changes'}` : 'History'} ›</em></button>`; }).join('')}</div>
+    <h3 class="cu-h3">All updates</h3>
+    <div class="cu-ups">${ups.map(u => u.kind === 'note' ? `<div class="cu-up note"><span class="cu-un">✎</span><span><b>A note for Mystica</b><small>${new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(u.created_at))} · ${u.status === 'pending' ? 'waiting for her' : 'read'}</small><p>${esc(u.body || '')}</p></span></div>`
+      : `<div class="cu-up"><span class="cu-un">${u.n || ''}</span><span><b>${Object.keys(u.changes || {}).map(k => CU_F[k]).concat((u.drops || []).map(t => '+ ' + t)).map(esc).join(' · ') || 'Changes'}</b><small>${new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(u.created_at))}</small></span></div>`).join('')}<div class="cu-up first"><span class="cu-un">1</span><span><b>It began</b><small>${c.created_at ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(c.created_at)) : ''}</small></span></div></div></div>`, 'cu-hist');
+  d._c = c;
+}
+/* Mystica's proposals: each field she'd change, then one at a time, full screen, yours above and hers below */
+const cuProps = c => cuOf(c.id, 'proposal').filter(u => u.status === 'proposed');
+const cuOpenFields = u => Object.keys(u.changes || {}).filter(k => CU_F[k] && !(u.changes[k] || {}).decision);
+function cuReview(c) {
+  const ps = cuProps(c); if (!ps.length) return cuClose();
+  const d = cuLayer(`<div class="cu-top">${cuBack()}<p class="cu-tk">From Mystica</p></div>
+    <div class="cu-body"><h2 class="cu-h">Changes I’d suggest for <em>${esc(c.title)}</em></h2>${ps.map(u => u.reply ? `<p class="cu-reply">${esc(u.reply)}</p>` : '').join('')}
+    <p class="cu-lede">Tap one to see what you had beside what I’m proposing.</p>
+    <div class="cu-props">${ps.map(u => cuOpenFields(u).map(k => `<button type="button" class="cu-prop" data-cu="prop" data-id="${u.id}" data-k="${k}"><small>${CU_F[k]}</small><span class="was">${esc(cuTxt(k, c[k])) || '<i>Empty</i>'}</span><span class="new">${esc(cuTxt(k, u.changes[k].to))}</span><em>Look ›</em></button>`).join('')).join('')}</div></div>`, 'cu-rev');
+  d._c = c;
+}
+function cuProp(c, u, k) {
+  const ch = u.changes[k], mine = cuTxt(k, c[k]), prop = cuTxt(k, ch.to);
+  const d = cuLayer(`<div class="cu-top"><button type="button" class="pill back cu-back" data-cu="review">‹ Back</button><p class="cu-tk">${CU_F[k]}</p></div>
+    <div class="cu-body cu-cmp"><div class="cu-mine"><p class="cu-k">What you had</p><p class="cu-big">${mine ? esc(mine) : '<i>Empty</i>'}</p></div>
+    <div class="cu-arrow" aria-hidden="true">↓</div>
+    <div class="cu-theirs"><p class="cu-k">Mystica’s proposal</p><p class="cu-big" data-prop>${esc(prop)}</p></div></div>
+    <div class="cu-foot three"><button type="button" class="btn" data-cu="keep">Keep mine</button><button type="button" class="btn" data-cu="edit">Edit</button><button type="button" class="btn primary" data-cu="accept">Accept</button></div>`, 'cu-p1');
+  d._c = c; d._u = u; d._k = k;
+}
+async function cuDecide(d, decision, text) {
+  const c = d._c, u = d._u, k = d._k;
+  if (decision !== 'kept') {
+    let v = text != null ? text : u.changes[k].to; if (k !== 'target_date') v = smart(v).trim();
+    if (/^(a|b)_text$/.test(k)) await setHead(c, k.slice(0, 1), v); else await patch('currents', c, { [k]: v });
+  }
+  u.changes = { ...u.changes, [k]: { ...u.changes[k], decision } };
+  const left = cuOpenFields(u).length; await cuPatch(u, { changes: u.changes, ...(left ? {} : { status: 'reviewed', processed_at: nowIso() }) });
+  track('proposal_decide', { decision });
+  if (cuProps(c).length) cuReview(c); else { cuClose(); toast(decision === 'kept' ? 'Kept yours. All reviewed.' : 'All reviewed. Your current is up to date.'); }
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-cu]'); if (!b) return; const k = b.dataset.cu, d = cuEl, c = (d && d._c) || (b.dataset.id && byId(b.dataset.id)) || byId(S.detail);
+  if (k === 'commit') return usCommit();
+  if (k === 'close') return cuClose();
+  if (!c) return;
+  if (k === 'note') return cuNote(c);
+  if (k === 'hist') return cuHist(c);
+  if (k === 'field') return cuHist(c, b.dataset.k);
+  if (k === 'review') return cuReview(c);
+  if (k === 'prop') { const u = S.cur_updates.find(x => x.id === b.dataset.id); if (u) cuProp(c, u, b.dataset.k); return; }
+  if (k === 'keep') return cuDecide(d, 'kept');
+  if (k === 'accept') { b.disabled = true; return cuDecide(d, 'accepted'); }
+  if (k === 'edit') { const p = $('[data-prop]', d); if (!p || d.classList.contains('editing')) return; d.classList.add('editing');
+    p.outerHTML = `<div class="fbox tall cu-box"><textarea name="cuedit" rows="4">${esc(p.textContent)}</textarea></div>`; grow($('textarea', d));
+    $('.cu-foot', d).className = 'cu-foot'; $('.cu-foot', d).innerHTML = `<button type="button" class="btn" data-cu="review">Back</button><button type="button" class="btn primary" data-cu="edited">Save mine</button>`; return; }
+  if (k === 'edited') { const t = $('textarea', d).value.trim(); if (!t) { $('.cu-box', d).classList.add('bad'); return; } b.disabled = true; return cuDecide(d, 'edited', t); }
+  if (k === 'talk') { if (!window.VoiceCapture) return toast('Speaking isn’t available here. Type it instead.'); const ta = $('textarea', d);
+    VoiceCapture.open({ title: 'A note for Mystica', prompt: `What’s happening with ${c.title}?`, initial: ta.value, placeholder: 'Just talk it through…', onDone: t => { ta.value = t; grow(ta); d._via = 'talk'; ta.closest('.fbox').classList.add('glow'); setTimeout(() => ta.closest('.fbox').classList.remove('glow'), 900); } }); return; }
+  if (k === 'send') { const ta = $('textarea', d), t = smart(ta.value).trim();
+    if (!t) { const bx = $('.cu-box', d); bx.classList.remove('bad'); void bx.offsetWidth; bx.classList.add('bad'); $('.cu-err', d).textContent = 'Say or type a few words first.'; return; }
+    b.disabled = true; await cuSave({ current_id: c.id, kind: 'note', n: cuN(c), body: t, via: d._via, status: 'pending' });
+    track('current_note', { via: d._via }); cuClose(); toast(S.cuOK === false && store && store.kind === 'cloud' ? 'Saved on this phone. It reaches Mystica once notes are switched on.' : 'Sent. Mystica will come back with changes to look over.'); }
+});
+document.addEventListener('mousedown', e => { if (e.target.closest('.cul .cu-foot button')) e.preventDefault(); });
+/* on the current's page: its update number, the two ways to talk to Mystica about it, and anything she's waiting on or proposing */
+function cuBlock(c) {
+  const ps = cuProps(c), pend = cuOf(c.id, 'note').filter(u => u.status === 'pending');
+  const n = ps.reduce((s, u) => s + cuOpenFields(u).length, 0);
+  return `${n ? `<button type="button" class="cu-banner" data-cu="review"><b>Mystica proposed ${n} ${n === 1 ? 'change' : 'changes'}</b><span>Look them over ›</span></button>` : ''}
+    <div class="cu-two"><button type="button" class="cu-btn note" data-cu="note"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><span><b>Leave Mystica a note</b><small>Talk or type an update</small></span></button>
+    <button type="button" class="cu-btn live" data-act="talk">${TK_STAR}<span><b>Talk live</b><small>A conversation</small></span></button></div>
+    ${pend.length ? `<p class="cu-pend">${pend.length === 1 ? 'Your note is' : `${pend.length} notes are`} waiting for Mystica.</p>` : ''}`;
+}
+
 function todayView() {
   const t = today(), open = S.drops.filter(isOpen);
   const now = open.filter(d => occursOn(d, t)), waiting = open.filter(d => !d.repeats && d.scheduled_on && d.scheduled_on < t && !d.done_at);
@@ -1669,12 +1846,12 @@ function currentView(c) {
     c.status === 'complete' ? '<span class="fact">Arrived</span>' : ''].filter(Boolean).join('');
   const lane = (label, list, step) => `<div class="step${list.length ? ' has' : ''}"><b>${label}</b>${impFirst(list).map(d => `<button class="drop${doneOn(d) ? ' done' : ''}${isImp(d) ? ' imp' : ''}" data-act="drop" data-id="${d.id}">${isImp(d) ? '<i class="impstar" aria-label="Important">★</i>' : ''}${esc(d.title)}</button>`).join('')}<button class="plus" data-act="new-drop" data-current="${c.id}" data-step="${step}">+ Add</button></div>`;
   return `<div><header class="phead tall"><div class="bar"><button class="pill back" data-act="back">‹ Back</button><button class="pill" data-act="edit" data-id="${c.id}">Edit</button></div>
-    <div class="ttl">${crumbsOf(c)}<h1 class="cur-h1" data-act="title-edit" data-id="${c.id}" role="button" tabindex="0" aria-label="Edit the name: ${esc(c.title)}">${esc(c.title)}</h1>${rankBtn(c)}</div></header>
+    <div class="ttl">${crumbsOf(c)}<h1 class="cur-h1" data-act="title-edit" data-id="${c.id}" role="button" tabindex="0" aria-label="Edit the name: ${esc(c.title)}">${esc(c.title)}</h1>${rankBtn(c)}<button type="button" class="cu-ver" data-cu="hist" data-id="${c.id}">Update ${cuN(c)}</button></div></header>
     <section class="sec">${keepHtml(c)}<div class="glass abig">
       <button class="pt b" data-act="ab" data-id="${c.id}"><i>B</i><div><small>Where I’m going</small><p class="${b ? '' : 'empty'}">${b ? esc(b) : 'Tap to write where you’re going'}</p></div></button>
       <div class="mid"><span></span><em>the current between</em></div>
       <button class="pt a" data-act="ab" data-id="${c.id}"><i>A</i><div><small>Where I am</small><p class="${a ? '' : 'empty'}">${a ? esc(a) : 'Tap to write where you are'}</p></div></button>
-    </div>${isTop(c) && (c.circles || []).length ? rlTiles(c) : ''}${(c.them || '').trim() ? `<div class="cur-them"><small>Who it’s for</small><p>${esc(c.them)}</p></div>` : ''}${facts ? `<div class="facts">${facts}</div>` : ''}
+    </div>${cuBlock(c)}${isTop(c) && (c.circles || []).length ? rlTiles(c) : ''}${(c.them || '').trim() ? `<div class="cur-them"><small>Who it’s for</small><p>${esc(c.them)}</p></div>` : ''}${facts ? `<div class="facts">${facts}</div>` : ''}
     ${attachHtml(c)}
     ${detailsHtml(c)}
     ${keepOf(c.id).length ? '' : `<button class="dash" data-act="keep-new" data-id="${c.id}" style="margin-top:8px">★ Keep something close, like allergies or a doctor’s number</button>`}
