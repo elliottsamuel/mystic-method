@@ -42,7 +42,7 @@
   }
 
   function addHead() {
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'drawer.css?v=6'; document.head.appendChild(l);
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'drawer.css?v=7'; document.head.appendChild(l);
   }
 
   const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -64,6 +64,7 @@
     return `<div class="stg-in">
       <div class="stg-top"><p class="stg-name" id="stg-t" tabindex="-1"><b>${esc(C.project)}</b>${v ? `<span class="stg-v">${esc(v)}</span>` : ''}${beta ? '<span class="stg-beta">Beta</span>' : ''}</p>
         <button type="button" class="stg-x" data-stg="close" aria-label="Close">${X}</button></div>
+      <p class="stg-ctx" hidden>${esc(ds.context || 'This is the stage: Mystic’s work before it’s out. Share a thought, or see what’s new.')}</p>
       <button type="button" class="stg-go" data-stg="share">Share a thought</button>
       <div class="stg-links">
         ${C.notes.length ? `<button type="button" class="stg-link" data-stg="notes" aria-expanded="false" aria-controls="stg-notes"><span class="stg-l">What’s new<small>${esc(latest)}</small></span>${CHEV}</button>
@@ -187,7 +188,7 @@
 
   /* ---------- Share a thought: the one shared sheet (/stage/feedback), in the page’s own skin or the studio’s quiet one ----------
      The drawer stays exactly where it was under the sheet, so closing the sheet hands him back to it. */
-  const FB = BASE.replace(/drawer\/$/, 'feedback/') + 'feedback.js?v=5';
+  const FB = BASE.replace(/drawer\/$/, 'feedback/') + 'feedback.js?v=6';
   const sheetOpen = () => !!(window.MysticFeedback && MysticFeedback.isOpen());
   function loadFeedback(done) {
     if (window.MysticFeedback) return done();
@@ -216,6 +217,7 @@
       if (ds.deferTo) { try { if (document.querySelector(ds.deferTo)) return; } catch (e) {} }
       const welcome = document.querySelector('[data-stage-welcome]:not([hidden])');
       if (welcome || ['nux-open', 'mmg-on', 'mmg-wait', 'mfb-open', 'vp-open', 'sk-open', 'sn-open'].some(c => H.classList.contains(c)) || state !== 'closed') return;
+      if (seen == null) { const c = root.querySelector('.stg-ctx'); if (c) { c.hidden = false; measure(); } }   // the first time: one plain line of what this is
       go('half', { instant });
       if (seen != null && C.notes.length) {   // a new version: what’s new, open at the top
         const b = root.querySelector('[data-stg="notes"]'), n = root.querySelector('#stg-notes');

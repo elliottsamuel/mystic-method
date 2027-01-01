@@ -65,3 +65,9 @@ html.vc-open,html.vc-open body{overflow:hidden}
 .vc.vc-stuck .vc-done{order:1;height:44px;min-height:44px;background:transparent;border:0;box-shadow:none;color:rgba(255,255,255,.55)}
 .vc.vc-stuck .vc-hint{color:rgba(255,255,255,.8)}
 .vc.vc-stuck .vc-orb{opacity:.55}
+/* Done doesn’t need to scream (v6, every page): a tall, quiet, light outline, like the gate’s buttons. It’s there when you need it */
+.vc .btn.vc-done,.vc .vc-done{height:56px;min-height:56px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);box-shadow:none;
+  font:300 16px/1 var(--sans,system-ui);color:rgba(255,255,255,.85);transition:transform var(--dur-press,90ms) var(--ease,ease-out),background-color .2s ease}
+.vc .btn.vc-done:hover,.vc .vc-done:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.24)}
+.vc .btn.vc-done:active,.vc .vc-done:active{transform:scale(var(--press-scale,.98))}
+.vc.vc-stuck .btn.vc-done{border-color:transparent;background:none;height:44px;min-height:44px}

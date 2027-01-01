@@ -299,3 +299,13 @@ html.mfb-skin-studio .vc.vc-stuck .vc-done{border:0}
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .mfb-toast--studio::before{content:"✓\00a0\00a0";color:rgba(255,255,255,.5)}
 @media (prefers-reduced-motion:reduce){.mfb-toast{transition:opacity .01s}}
+
+/* ---------- studio, v0.17: outside the player, nothing behind the sheet is legible. The page is hidden behind a calm Kūm sky while
+   you write, and comes back when you close. Only inside the player does the paused frame show through ---------- */
+html.mfb-skin-studio:not(.vp-open) .mfb--studio .mfb-shade{background:linear-gradient(180deg,rgba(14,10,24,.35),rgba(14,10,24,.72)),#120e1c url(/kum/img/sky-3.jpg) center 30%/cover no-repeat}
+html.mfb-skin-studio:not(.vp-open) .mfb--studio .mfb-box{--mfb-bg:rgba(16,14,22,.5)}
+html.mfb-skin-studio:not(.vp-open) .vc{background:linear-gradient(180deg,rgba(14,10,24,.45),rgba(14,10,24,.8)),#120e1c url(/kum/img/sky-3.jpg) center 30%/cover no-repeat}
+html.mfb-skin-studio:not(.vp-open).vc-open .mfb-shade{opacity:1!important}
+.mfb--studio .mfb-btn,.mfb--studio .mfb-mic,.mfb--studio .mfb-talk{transition:transform var(--dur-press,90ms) var(--ease,ease-out),background-color .2s ease,border-color .2s ease}
+.mfb--studio .mfb-btn:active,.mfb--studio .mfb-talk:active{transform:scale(var(--press-scale,.98))}
+.mfb--studio .mfb-box{transition-timing-function:var(--ease,ease-out)}

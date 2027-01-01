@@ -72,28 +72,90 @@
       "title": "Scream one thing",
       "line": "If you’re going to scream at someone, only scream one thing.",
       "step": "Visualize",
-      "brief": "Lesson one of Graphic Design 101: a design that says one thing, loud and clear."
+      "brief": "Lesson one of Graphic Design 101: a design that says one thing, loud and clear.",
+      "poster": "img/scream-one-thing.jpg",
+      "film": "graphic-design-101",
+      "next": "Mystic records the live-action shots; then a first cut."
+    },
+    {
+      "id": "ad101-know-your-customer",
+      "kicker": "Advertising 101 · lesson one",
+      "title": "Know your customer",
+      "line": "The number one rule in advertising.",
+      "step": "Visualize",
+      "poster": "img/ad101-know-your-customer.jpg",
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/ad101-know-your-customer-1798835688.mp4",
+      "length": "0:34",
+      "status": "Animatic v1: rough draft, scratch voice",
+      "brief": "Lesson one of Advertising 101: know your customer. Who’s the customer of a content-editing tool? An artist learning to trust their own instincts, so the tool stays quiet, like a recording studio. Pairs with Scream one thing.",
+      "next": "Mystic rewrites the lines in his own words and records them.",
+      "updated": "2027-01-01T23:28:03Z"
+    },
+    {
+      "id": "mlam-trailer",
+      "kicker": "A trailer",
+      "title": "Market Like a Mystic, the trailer",
+      "line": "From a conversation with a friend.",
+      "step": "Visualize",
+      "poster": "img/mlam-trailer.jpg",
+      "brief": "A trailer for Market Like a Mystic, cut from a conversation with a friend: close on whoever is talking, over the Market Like a Mystic theme, ending on our own end frame.",
+      "first": "The first cut is being made now."
+    },
+    {
+      "id": "teaching-series",
+      "kicker": "A teaching series",
+      "title": "The 101s",
+      "line": "Graphic Design, Advertising and Animation, one short lesson at a time.",
+      "step": "Clarify",
+      "poster": "img/teaching-series.jpg",
+      "brief": "Twenty-five short lessons, each about 25 seconds, across Graphic Design 101, Advertising 101 and Animation 101. Animation 101 starts with one rule: don’t do more than one new thing at once.",
+      "first": "The first lessons are already in the works: Scream one thing and Know your customer.",
+      "next": "Choose the 25 topics, from the design ethos as it grows."
+    },
+    {
+      "id": "contrast-says-what-matters",
+      "kicker": "Design ethos",
+      "title": "Contrast says what matters",
+      "line": "A thin line can still shout.",
+      "step": "Clarify",
+      "poster": "img/contrast-says-what-matters.jpg",
+      "brief": "Contrast isn’t only size: it’s the difference between two values side by side. Attention follows contrast, so keep contrast low for whatever isn’t significant yet.",
+      "first": "The first video shows the Mystic Studios invitation, where even a thin outline on a button was too much."
+    },
+    {
+      "id": "hierarchy-is-when",
+      "kicker": "Design ethos",
+      "title": "Hierarchy is also about when",
+      "line": "Quiet until it matters.",
+      "step": "Clarify",
+      "poster": "img/hierarchy-is-when.jpg",
+      "brief": "Hierarchy is built from size, colour, contrast, weight, position, space and motion, and just as much from when something gets its level. A detail that isn’t relevant yet can sit quietly.",
+      "first": "The first video shows how “Already in? Sign in” could step back until someone needs it."
     },
     {
       "id": "concept-videos",
       "kicker": "A new format",
       "title": "25-second concept videos",
       "line": "One idea, a voiceover, and a look all its own.",
-      "step": "Clarify"
+      "step": "Clarify",
+      "poster": "img/concept-videos.jpg",
+      "first": "The first one will be a single idea in about 25 seconds, with a voiceover."
     },
     {
       "id": "con-artist",
       "kicker": "An honest conversation",
       "title": "Money, honestly",
       "line": "An idea in progress.",
-      "step": "Clarify"
+      "step": "Clarify",
+      "poster": "img/con-artist.jpg"
     },
     {
       "id": "inner-child",
       "kicker": "A gentle one",
       "title": "Comforting the inner child",
       "line": "Sitting with the younger one in all of us.",
-      "step": "Clarify"
+      "step": "Clarify",
+      "poster": "img/inner-child.jpg"
     }
   ],
   "tracks": [

@@ -55,7 +55,7 @@
 
   function head() {
     if (!document.querySelector('link[data-mfb],link[href*="feedback/feedback.css"],link[href^="feedback.css"]')) {
-      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'feedback.css?v=3'; l.dataset.mfb = ''; document.head.appendChild(l);
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'feedback.css?v=4'; l.dataset.mfb = ''; document.head.appendChild(l);
     }
   }
   function fonts(skin) {

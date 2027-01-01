@@ -198,3 +198,11 @@ html.nux-open .mmg-as,html.mfb-open .mmg-as,html.vc-open .mmg-as{display:none}
 .mmg .mmg-more{color:rgba(254,241,248,.6)}
 .mmg .mmg-tiny{color:rgba(254,241,248,.38);text-decoration-color:rgba(254,241,248,.14)}
 .mmg .mmg-more:hover,.mmg .mmg-tiny:hover{color:rgba(254,241,248,.85)}
+
+/* ---------- the stage’s one motion language (v0.17). Every stage page reads these: calm, ease-out, no bounce or overshoot,
+   one thing moving at a time (Animation 101). Reduced motion keeps only short fades ---------- */
+:root{--ease:cubic-bezier(.2,.7,.2,1);--ease-in:cubic-bezier(.4,0,1,1);--dur-press:90ms;--dur-fade:200ms;--dur-open:320ms;--dur-close:260ms;--press-scale:.98}
+@media (prefers-reduced-motion:reduce){:root{--dur-open:160ms;--dur-close:140ms;--press-scale:1}}
+/* a press answers at once: a slight settle, or a gentle dim where a scale doesn’t suit */
+.press{transition:transform var(--dur-press) var(--ease),filter var(--dur-press) var(--ease)}
+.press:active{transform:scale(var(--press-scale));filter:brightness(.92)}

@@ -35,7 +35,7 @@
           ? `<img src="${esc(p.poster)}" alt="${esc(p.alt)}" ${i < 2 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="540" height="960">`
           : '<span class="aa" aria-hidden="true">Aa<b>101</b></span>'}${p.video ? `<span class="play-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg></span>${p.length ? `<span class="length">${esc(p.length)}</span>` : ''}</button>` : '</div>'}
         <div class="card-body">
-          <h3>${p.video ? `<button type="button" class="title-play" data-play="${esc(p.id)}">${esc(p.title)}</button>` : esc(p.title)}</h3>
+          <h3>${p.video ? `<button type="button" class="title-play" data-play="${esc(p.id)}">${esc(p.title)}</button>` : esc(p.title)}${fresh(p) ? '<i class="new-dot" title="Updated since you last looked"><span class="vh">, updated</span></i>' : ''}</h3>
           <p class="meta"><span class="stage">${esc(p.step || p.stage)}</span>${p.updated ? ` · <time datetime="${esc(p.updated)}" data-ago="Updated ">Updated ${esc(when(p.updated))}</time>` : ''}</p>
           ${p.status ? `<p class="status">${esc(p.status)}</p>` : ''}
           ${p.video ? '' : `<button type="button" class="quiet" data-thought="${esc(p.title)}">Add a thought</button>`}
@@ -48,32 +48,56 @@
 
     renderComets();
   }
-  /* comets: the ideas, always moving. Mystic’s own (studio.json), then the ones people start (Supabase: those he has shown, and
-     your own from this device, marked “With Mystic” until he shows them). Each card opens its sketch */
+  /* Grounded: projects being developed, not flying yet. Mystic’s own (studio.json), then the ones people start (Supabase: those he
+     has shown, and your own from this device, marked “With Mystic” until he shows them). Each card has a poster and opens the project */
   let DATA = null, people = [];
   function renderComets() {
     if (!DATA) return;
     const seen = new Set(people.map(c => c.id));
     const extra = people.concat(localComets().filter(c => !seen.has(c.id)).map(c => Object.assign({}, c, { shown: false })))
-      .map(c => ({ id: 'c-' + c.id, kicker: c.from_name ? 'From ' + c.from_name : 'A new comet', title: c.title, line: c.line || '', step: c.step || STEPS[0], waiting: !c.shown }));
+      .map(c => ({ id: 'c-' + c.id, kicker: c.from_name ? 'From ' + c.from_name : 'A new project', title: c.title, line: c.line || '', step: c.step || STEPS[0], waiting: !c.shown,
+        poster: SKIES[[...String(c.id)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % SKIES.length], updated: c.created_at || c.created }));
     extra.forEach(x => { items[x.id] = x; });
     $('#idea-list').innerHTML = (DATA.ideas || []).concat(extra).map(x => `
-      <li class="idea"><button type="button" class="idea-card" data-sketch="${esc(x.id)}" aria-label="${esc(x.title)}: open the sketch">
-        ${x.kicker ? `<span class="kicker">${esc(x.kicker)}</span>` : ''}
-        <b class="idea-t">${esc(x.title)}</b>
+      <li class="idea"><button type="button" class="idea-card" data-sketch="${esc(x.id)}" aria-label="${esc(x.title)}: open the project${filmOf(x) ? ', with a video' : ''}">
+        <span class="idea-art"><img src="${esc(x.poster || SKIES[0])}" alt="" loading="lazy" decoding="async" width="720" height="900">${filmOf(x) ? `<span class="idea-play" aria-hidden="true">${PLAYI}</span>` : ''}</span>
+        <span class="idea-txt">${x.kicker ? `<span class="kicker">${esc(x.kicker)}</span>` : ''}
+        <b class="idea-t">${esc(x.title)}${fresh(x) ? '<i class="new-dot" title="Updated since you last looked"><span class="vh">, updated</span></i>' : ''}</b>
         ${x.line ? `<span class="idea-l">${esc(x.line)}</span>` : ''}
-        <span class="idea-step">${x.waiting ? 'With Mystic' : esc(x.step || STEPS[0])}</span>
+        <span class="idea-step">${x.waiting ? 'With Mystic' : esc(x.step || STEPS[0])}</span></span>
       </button></li>`).join('');
   }
+  const SKIES = ['/kum/img/sky-1.jpg', '/kum/img/sky-2.jpg', '/kum/img/sky-3.jpg', '/kum/img/sky-4.jpg'];
+  const PLAYI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg>';
 
+  /* ---------- “Updated” markers (v0.17): per device, when each film or project was last seen. Anything whose `updated` is newer gets a
+     tiny quiet dot; opening it clears it. The first visit ever badges nothing (it all starts as seen) ---------- */
+  const SEEN_KEY = 'mm-studio-seen';
+  let SEEN = null;
+  try { SEEN = JSON.parse(localStorage.getItem(SEEN_KEY) || 'null'); } catch (_) {}
+  const firstVisit = !SEEN || typeof SEEN !== 'object';
+  if (firstVisit) SEEN = { _: new Date().toISOString() };
+  const stamp = x => (x && (x.updated || x.created_at || x.created)) || '';
+  function fresh(x) { const u = stamp(x); if (!u || firstVisit) return false; const s = SEEN[x.id] || SEEN._; return !!s && new Date(u) > new Date(s); }
+  function seen(id) {
+    const x = items[id]; if (!x) return;
+    SEEN[id] = new Date().toISOString(); if (x.film) SEEN[x.film] = SEEN[id];
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(SEEN)); } catch (_) {}
+    document.querySelectorAll(`[data-play="${CSS.escape(id)}"] .new-dot, [data-sketch="${CSS.escape(id)}"] .new-dot, .card[data-id="${CSS.escape(id)}"] .new-dot`).forEach(d => d.remove());
+  }
+  /* on a first visit everything now on the page counts as seen, once it has drawn */
+  const saveFirst = () => { if (firstVisit) try { localStorage.setItem(SEEN_KEY, JSON.stringify(SEEN)); } catch (_) {} };
+
+  /* the film a project plays: its own video, or the one it points at (Scream one thing is the Graphic Design 101 animatic) */
+  const filmOf = p => p ? (p.film && films[p.film] ? p.film : films[p.id] ? p.id : null) : null;
   let music = null, films = {}, items = {}, STEPS = ['Clarify', 'Visualize', 'Feel', 'Follow', 'Enjoy'];
   /* behind the stage loader: the films and the first two posters are ready before the page is shown */
   const firstPosters = () => Promise.all([...document.querySelectorAll('#flight-list img')].slice(0, 2).map(im => im.decode ? im.decode().catch(() => {}) : null));
   const ready = fetch('studio.json', { cache: 'no-cache' }).then(r => r.json()).then(data => {
     (data.inFlight || []).forEach(p => { if (p.video) films[p.id] = p; items[p.id] = p; });
-    (data.ideas || []).forEach(x => { items[x.id] = x; });
+    (data.ideas || []).forEach(x => { items[x.id] = x; if (x.video) films[x.id] = x; });
     if (Array.isArray(data.steps) && data.steps.length) STEPS = data.steps;
-    DATA = data; render(data); reopenStart();
+    DATA = data; render(data); saveFirst(); reopenStart();
     reopenSketch();
     if (window.MysticPlayer) music = MysticPlayer.mount($('#player'), { tracks: data.tracks || [], skin: 'pill', label: 'Music', album: 'Mystic Studios',
       artwork: [{ src: '/kum/img/sky-2.jpg', sizes: '900x1600', type: 'image/jpeg' }] });
@@ -91,7 +115,7 @@
     <div class="vp-bar">
       <button type="button" class="vp-back vp-x" aria-label="Close the video, back to the studio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
       <div class="vp-meta"><p class="vp-stage"></p><h2 id="vp-title"></h2></div>
-      <button type="button" class="vp-sketch" data-vp-sketch>Sketch</button>
+      <button type="button" class="vp-sketch" data-vp-sketch>Project</button>
     </div>
     <div class="vp-stagebox"><video class="vp-video" playsinline webkit-playsinline preload="metadata" disablepictureinpicture tabindex="-1"></video></div>
     <div class="vp-foot"><button type="button" class="vp-restart" data-vp="restart" aria-label="Start again from the beginning"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v3.6h3.6"/></svg></button>
@@ -109,7 +133,7 @@
 
   function openFilm(id, at) {   // at: seconds to start from (a note’s moment)
     const p = films[id]; if (!p || !vp.hidden) return;
-    vpFocus = document.activeElement;
+    vpFocus = document.activeElement; seen(id);
     musicWas = !!(music && music.playing);
     if (musicWas) music.pause();
     vp.querySelector('.vp-stage').textContent = ['Beta', p.step || p.stage, p.status].filter(Boolean).join(' · ');
@@ -267,16 +291,16 @@
   /* the stage drawer’s Share a thought opens this same sheet (one way in); onClose hands back to whatever opened it */
   window.StageFeedback = { open: o => sheet({ about: (o && o.about) || '', onClose: o && o.onClose }) };
 
-  /* ---------- the sketch (v0.10): one calm page per project, video or comet. The brief, where it is on the way to release
+  /* ---------- the sketch (v0.10): one calm page per project, video or grounded project. The brief, where it is on the way to release
      (Clarify → Visualize → Feel → Follow → Enjoy), a way into the video when there is one, and two quiet actions.
-     Reached from a comet card, and from the player’s “Sketch”. It sits in history, so Back (and the browser’s back) returns. ---------- */
+     Reached from a Grounded card, and from the player’s “Sketch”. It sits in history, so Back (and the browser’s back) returns. ---------- */
   let Z = 120;   // whichever layer opened last is on top (the film over a sketch, or a sketch over the film)
   const front = el => { el.style.zIndex = String(++Z); };
   const sk = document.createElement('div');
   sk.className = 'sk'; sk.hidden = true;
   sk.setAttribute('role', 'dialog'); sk.setAttribute('aria-modal', 'true'); sk.setAttribute('aria-labelledby', 'sk-title');
   sk.innerHTML = `
-    <div class="sk-bar"><button type="button" class="vp-back sk-back" data-sk="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>Back</button><p class="sk-lbl">Sketch</p></div>
+    <div class="sk-bar"><button type="button" class="vp-back sk-back" data-sk="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>Back</button><p class="sk-lbl">Project</p></div>
     <div class="sk-scroll"><article class="sk-col"></article></div>`;
   document.body.appendChild(sk);
   const skCol = sk.querySelector('.sk-col');
@@ -288,12 +312,16 @@
     return `<section class="sk-where" aria-labelledby="sk-where-t"><h3 id="sk-where-t">Where it is</h3><ol class="sk-steps">${bars}</ol><p class="sk-note">${line}</p></section>`;
   }
   function sketchHtml(p) {
-    const kicker = p.kicker || (p.video ? 'A video' : 'A comet');
-    const brief = p.brief || p.line || p.status || '';
-    const watch = p.video ? `<button type="button" class="sk-watch" data-sk="watch">${p.poster ? `<img src="${esc(p.poster)}" alt="" width="540" height="960" decoding="async">` : ''}
-        <span class="sk-watch-t"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg>Watch${p.length ? ` <small>${esc(p.length)}</small>` : ''}</b>${p.status ? `<span>${esc(p.status)}</span>` : ''}${p.updated ? `<time datetime="${esc(p.updated)}" data-ago="Updated ">Updated ${esc(when(p.updated))}</time>` : ''}</span></button>` : '';
-    return `<p class="sk-kicker">${esc(kicker)}</p><h2 id="sk-title">${esc(p.title)}</h2>${brief ? `<p class="sk-brief">${esc(brief)}</p>` : ''}
-      ${watch}${where(p.step)}
+    const fid = filmOf(p), f = fid ? films[fid] : null, kicker = p.kicker || (f ? 'A video' : 'A project');
+    const brief = p.brief || p.line || '', poster = p.poster || (f && f.poster) || SKIES[0];
+    const status = (f && f.status) || p.status || '', upd = (f && f.updated) || p.updated;
+    const hero = f ? `<button type="button" class="sk-hero" data-sk="watch" aria-label="Watch ${esc(f.title || p.title)}${f.length ? ', ' + esc(f.length) : ''}">
+        <img src="${esc(poster)}" alt="${esc(p.alt || f.alt || '')}" width="720" height="900" decoding="async"><span class="sk-play" aria-hidden="true">${PLAYI}</span>
+        <span class="sk-cap"><b>Watch${f.length ? ` <small>${esc(f.length)}</small>` : ''}</b>${status ? `<span>${esc(status)}</span>` : ''}${upd ? `<time datetime="${esc(upd)}" data-ago="Updated ">Updated ${esc(when(upd))}</time>` : ''}</span></button>`
+      : `<figure class="sk-hero sk-still"><img src="${esc(poster)}" alt="${esc(p.alt || '')}" width="720" height="900" decoding="async">
+        <figcaption class="sk-cap"><span>${esc(p.first || `No video yet. It’s at ${p.step || STEPS[0]}, the first words and pictures come next.`)}</span></figcaption></figure>`;
+    return `${hero}<p class="sk-kicker">${esc(kicker)}</p><h2 id="sk-title">${esc(p.title)}</h2>${brief ? `<p class="sk-brief">${esc(brief)}</p>` : ''}
+      ${where(p.step)}${p.next ? `<p class="sk-next"><b>Next</b> ${esc(p.next)}</p>` : ''}
       <div class="sk-acts"><button type="button" data-sk="note">Leave a note</button><button type="button" data-sk="idea">Add an idea</button></div>
       <section class="sk-notes" aria-live="polite" hidden></section>`;
   }
@@ -301,20 +329,41 @@
     const p = items[id]; if (!p) return;
     if (!sk.hidden && skId === id) return;
     if (sk.hidden) skFocus = document.activeElement;
-    skId = id; skCol.innerHTML = sketchHtml(p); sk.querySelector('.sk-scroll').scrollTop = 0; notesFor(id);
+    skId = id; skCol.innerHTML = sketchHtml(p); sk.querySelector('.sk-scroll').scrollTop = 0; notesFor(id); seen(id);
     front(sk); sk.hidden = false;
     document.documentElement.classList.add('sk-open');
+    setTimeout(() => { if (!sk.hidden) document.documentElement.classList.add('sk-lock'); }, 360);   // the page behind locks once the project is open (no relayout mid-motion)
+    if (o.from) rise(o.from);
     requestAnimationFrame(() => requestAnimationFrame(() => sk.classList.add('on')));
     try { sk.querySelector('.sk-back').focus({ preventScroll: true }); } catch (_) {}
     if (o.push !== false) { try { history.pushState({ sketch: id, film: o.film || undefined }, ''); skPushed = true; } catch (_) { skPushed = false; } }
     else skPushed = true;   // a reload on a sketch: its history entry is already there
+  }
+  /* the poster grows from its card into the hero (one motion), then the words settle in. Reduced motion: the plain fade */
+  const EASE = 'cubic-bezier(.2,.7,.2,1)';
+  function rise(src) {
+    const hero = skCol.querySelector('.sk-hero img'); if (!src || !hero || still.matches || !hero.animate) return;
+    const a = src.getBoundingClientRect(), b = hero.getBoundingClientRect();
+    if (!a.width || a.bottom < 0 || a.top > innerHeight || !b.width) return;
+    const ghost = src.cloneNode(); ghost.removeAttribute('loading'); ghost.className = 'sk-ghost';
+    Object.assign(ghost.style, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px' });
+    document.body.appendChild(ghost); front(ghost);
+    hero.style.visibility = 'hidden';
+    const rest = [...skCol.children].filter(c => !c.classList.contains('sk-hero'));
+    rest.forEach(c => { c.style.opacity = '0'; });
+    const sx = a.width / b.width, sy = a.height / b.height;
+    ghost.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${sx},${sy})`, borderRadius: '10px' }, { transform: 'none', borderRadius: '14px' }],
+      { duration: 340, easing: EASE }).onfinish = () => {
+      hero.style.visibility = ''; ghost.remove();
+      rest.forEach(c => { c.style.opacity = ''; c.animate && c.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE }); });
+    };
   }
   function closeSketch(fromHistory) {
     if (sk.hidden) return;
     sk.classList.remove('on'); skId = null;
     setTimeout(() => {
       if (skId) return;   // reopened meanwhile
-      sk.hidden = true; document.documentElement.classList.remove('sk-open');
+      sk.hidden = true; document.documentElement.classList.remove('sk-open', 'sk-lock');
       if (skFocus && skFocus.focus && document.contains(skFocus)) try { skFocus.focus({ preventScroll: true }); } catch (_) {}
     }, still.matches ? 10 : 260);
     if (skPushed && !fromHistory) { skPushed = false; history.back(); }
@@ -332,16 +381,17 @@
     const act = b.dataset.sk, p = items[skId]; if (!p && act !== 'back') return;
     if (act === 'back') return closeSketch();
     if (act === 'watch') {
-      if (!vp.hidden && film.dataset.id === p.id) return closeSketch();   // came from this film: back to it
-      return openFilm(p.id);
+      const fid = filmOf(p); if (!fid) return;
+      if (!vp.hidden && film.dataset.id === fid) return closeSketch();   // came from this film: back to it
+      return openFilm(fid);
     }
-    if (act === 'note' || act === 'idea') return sheet({ kind: act, about: `${p.title} · ${act}`, fields: { film: p.id },
+    if (act === 'note' || act === 'idea') return sheet({ kind: act, about: `${p.title} · ${act}`, fields: { film: filmOf(p) || p.id },
       prompt: act === 'idea' ? 'What’s your idea for it?' : '', onClose: sent => { if (sent && skId === p.id) notesFor(p.id); } });
-    if (act === 'at') { const at = +b.dataset.at || 0; if (!vp.hidden && film.dataset.id === p.id) { closeSketch(); try { film.currentTime = at; } catch (_) {} return play(); } return openFilm(p.id, at); }
+    if (act === 'at') { const at = +b.dataset.at || 0, fid = filmOf(p); if (!fid) return; if (!vp.hidden && film.dataset.id === fid) { closeSketch(); try { film.currentTime = at; } catch (_) {} return play(); } return openFilm(fid, at); }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sk.hidden && !(window.MysticFeedback && MysticFeedback.isOpen()) && (vp.hidden || +sk.style.zIndex > +vp.style.zIndex)) { e.preventDefault(); e.stopImmediatePropagation(); closeSketch(); } }, true);
   document.addEventListener('click', e => {
-    const c = e.target.closest('[data-sketch]'); if (c) return openSketch(c.dataset.sketch);
+    const c = e.target.closest('[data-sketch]'); if (c) return openSketch(c.dataset.sketch, { from: c.querySelector('img') });
     if (e.target.closest('[data-vp-sketch]') && film.dataset.id) { film.pause(); openSketch(film.dataset.id, { film: film.dataset.id }); }
   });
 
@@ -392,14 +442,14 @@
   function notesFor(id) {
     const box = skCol.querySelector('.sk-notes'); if (!box) return;
     if (!isMystic() || !token() || (localStorage.getItem('mm-view-as') || 'mystic') !== 'mystic') { box.hidden = true; return; }
-    const p = items[id] || {};
-    fetch(NOTES + '?select=at,seconds,message,name,is_mystic,kind,came_from&film=eq.' + encodeURIComponent(id) + '&order=at.desc&limit=60', { headers: sbHead() })
+    const p = items[id] || {}, ids = [...new Set([id, filmOf(p)].filter(Boolean))];
+    fetch(NOTES + '?select=at,seconds,message,name,is_mystic,kind,came_from&film=in.(' + ids.map(encodeURIComponent).join(',') + ')&order=at.desc&limit=60', { headers: sbHead() })
       .then(r => r.ok ? r.json() : []).then(a => {
         if (skId !== id || !Array.isArray(a)) return;
         box.hidden = false;
         box.innerHTML = `<h3>Notes <small>${a.length ? a.length : ''}</small></h3>` + (a.length ? `<ol>${a.map(n => {
           const by = n.is_mystic ? 'You' : n.name || (n.came_from === 'friend-link' ? 'A friend' : 'Someone');
-          const at = n.seconds != null && p.video ? `<button type="button" class="sk-at" data-sk="at" data-at="${+n.seconds}" aria-label="Watch from ${clock(n.seconds)}">${clock(n.seconds)}</button>` : '';
+          const at = n.seconds != null && filmOf(p) ? `<button type="button" class="sk-at" data-sk="at" data-at="${+n.seconds}" aria-label="Watch from ${clock(n.seconds)}">${clock(n.seconds)}</button>` : '';
           return `<li>${at}<p>${esc(n.message)}</p><small>${esc(by)}${n.kind === 'idea' ? ' · idea' : ''} · <time data-ago="" datetime="${esc(n.at)}">${esc(fmtAgo(n.at))}</time></small></li>`;
         }).join('')}</ol>` : '<p class="sk-none">No notes yet.</p>');
       }).catch(() => {});
@@ -409,11 +459,12 @@
       .then(r => r.ok ? r.json() : []).then(a => { people = Array.isArray(a) ? a.filter(c => c && c.id && c.title) : []; renderComets(); }).catch(() => {});
   }
 
-  /* ---------- Start new (v0.15): a warm, guided welcome in Kūm’s sky, one question at a time ----------
-     Welcome → What are you into? → What do you love doing the most? → An idea to make together? (yes, or reflect and get back to me)
-     → name and a way to reach you (skipped when already known) → the brief → thank you. Voice first (the shared VoiceCapture), with
-     Type instead; Back on every step, and the browser’s back steps back too. Everything is kept in studio_notes (Mystic reads it; Formspree tells him only when it’s someone else)
-     with about “Start new”. “Add to comets” also stores the brief (studio_comets) and keeps it on this device. Nothing is sent in a preview. */
+  /* ---------- Start new (v0.17): light, one tap at a time, in Kūm’s sky ----------
+     Welcome → What would you like to do? (four tiles and Something else: one tap moves on) → Anything you’d like to add? (optional,
+     voice or type; Something else asks for the words) → name and a way to reach you (skipped when known) → a small thank-you, with
+     Send another message. Back on every step, and the browser’s back steps back too. Everything is kept in studio_notes (Mystic reads
+     it; Formspree tells him only when it’s someone else); a proposal with words also goes into Grounded (studio_comets), shown on this
+     device “With Mystic” until he shares it. Nothing is sent in a preview. */
   const FORM = 'https://formspree.io/f/xzegdrar';
   const SN_KEY = 'mm-start-new';
   const inPreview = () => document.documentElement.dataset.mfbPreview === '1';
@@ -444,59 +495,52 @@
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
   const head = t => { t = String(t || '').trim(); const c = t.search(/[:–—(]/); return clip(c > 8 && c < 60 ? t.slice(0, c) : t, 48); };   // a title: the part before a colon, short
-  const titleOf = () => (A.title || '').trim() || head(A.idea) || head(A.loves) || head(A.into) || 'A new comet';
-  const trim = t => String(t || '').trim().replace(/[.!]+$/, '');
-  const lineOf = () => A.idea ? clip(A.idea, 240) : [A.into && 'Into ' + trim(A.into), A.loves && 'loves ' + trim(A.loves) + ' most'].filter(Boolean).join(', ') + '.';
-
-  /* one question, spoken first: the words land in the field, which stays editable */
-  function ask(key, q, hint) {
-    const can = !!(window.VoiceCapture && VoiceCapture.can), has = !!(A[key] || '').trim();
+  /* what people can start: the words are short and warm; each has a picture from the visual library */
+  const KINDS = [
+    { k: 'request', t: 'Request a video', l: 'A topic you’d love me to&nbsp;make', img: 'img/sn-request.jpg', grounded: false },
+    { k: 'propose', t: 'Propose a video', l: 'Something you’d record or&nbsp;teach', img: 'img/sn-propose.jpg', grounded: true },
+    { k: 'together', t: 'Make something together', l: 'A project we could share', img: 'img/sn-together.jpg', grounded: true },
+    { k: 'idea', t: 'Share an idea', l: 'Anything that sparked', img: 'img/sn-idea.jpg', grounded: true },
+    { k: 'else', t: 'Something else', l: 'Tell me in your own&nbsp;words', img: 'img/sn-else.jpg', grounded: false }];
+  const kind = () => KINDS.find(x => x.k === A.kind) || KINDS[4];
+  const plain = t => String(t || '').replace(/&nbsp;/g, ' ');
+  const titleOf = () => head(A.text) || plain(kind().t);
+  /* the one field: spoken first, the words land in it and stay editable. The hint sits right under it */
+  function ask(key, q, hint, need) {
+    const can = !!(window.VoiceCapture && VoiceCapture.can), has = !!(A[key] || '').trim(), k = known(), last = k.name && k.contact;
     return `<h2 class="sn-q" id="sn-q">${q}</h2>${hint ? `<p class="sn-p">${hint}</p>` : ''}
       <div class="sn-field${can && !has ? ' sn-voice' : ''}" data-key="${key}">
         ${can ? `<div class="sn-talk"><button type="button" class="sn-mic" data-sn="talk" aria-label="Tap to talk">${MICI}</button><p class="sn-mic-l">Tap to talk</p>
         <button type="button" class="sn-type" data-sn="type">Type instead</button></div>` : ''}
-        <textarea class="sn-text" rows="4" aria-labelledby="sn-q" placeholder="A few words is plenty">${esc(A[key] || '')}</textarea>
+        <textarea class="sn-text" rows="4" aria-labelledby="sn-q" placeholder="${need ? 'A few words is plenty' : 'Optional'}">${esc(A[key] || '')}</textarea>
         <p class="sn-err" aria-live="polite"></p>
       </div>
-      <div class="sn-acts"><button type="button" class="sn-go" data-sn="next">Next</button></div>`;
+      <div class="sn-acts sn-row"><button type="button" class="sn-go" data-sn="next">${last ? 'Send' : 'Next'}</button>${need ? '' : '<button type="button" class="sn-quiet" data-sn="skip">Skip</button>'}</div>
+      <p class="sn-err sn-err-c" aria-live="polite"></p>`;
   }
   const PAGES = {
-    welcome: () => `<h2 class="sn-q sn-big" id="sn-q">I’m so excited <br>to hear your ideas</h2>
-      <p class="sn-p">Tell me a little about you and what you love, and let’s see what we could make&nbsp;together.</p>
+    welcome: () => `<h2 class="sn-q sn-big" id="sn-q">I’d love to hear <br>what you have in mind</h2>
+      <p class="sn-p">A video you’d like to see, something to make together, or just an&nbsp;idea.</p>
       <div class="sn-acts"><button type="button" class="sn-go" data-sn="next">Let’s start</button></div>`,
-    into: () => ask('into', 'What are you into?', 'Anything at all: what you’re curious about, what lights you&nbsp;up.'),
-    loves: () => ask('loves', 'What do you love doing <br>the most?'),
-    idea: () => `<h2 class="sn-q" id="sn-q">Do you have an idea for something <br>we could make together?</h2>
-      <div class="sn-choices">
-        <button type="button" class="sn-choice" data-sn="yes"><img src="/kum/img/mm-path.jpg" alt="" width="64" height="64"><span><b>Yes, here’s my idea</b><small>Tell me what you’re picturing</small></span></button>
-        <button type="button" class="sn-choice" data-sn="reflect"><img src="/kum/img/sky-4.jpg" alt="" width="64" height="64"><span><b>Not yet</b><small>Reflect on it and get back to&nbsp;me</small></span></button>
-      </div>`,
-    ideaText: () => ask('idea', 'What’s your idea?', 'Say it however it comes. We can shape it&nbsp;together.'),
+    what: () => `<h2 class="sn-q" id="sn-q">What would <br>you like to do?</h2>
+      <div class="sn-choices">${KINDS.map(x => `<button type="button" class="sn-choice${A.kind === x.k ? ' on' : ''}" data-sn="pick" data-k="${x.k}"><img src="${x.img}" alt="" width="56" height="56" decoding="async"><span><b>${x.t}</b><small>${x.l}</small></span></button>`).join('')}</div>`,
+    add: () => A.kind === 'else' ? ask('text', 'What’s on your mind?', '', true) : ask('text', 'Anything <br>you’d like to add?', 'Say it however it comes, or&nbsp;skip.'),
     contact: () => { const k = known(); return `<h2 class="sn-q" id="sn-q">Who’s it from?</h2><p class="sn-p">So I can get back to you. Only Mystic sees how to reach&nbsp;you.</p>
       <div class="sn-form">
         <label class="sn-l">Your name<input class="sn-in" name="name" autocomplete="given-name" autocapitalize="words" value="${esc(A.name || k.name)}"></label>
         ${k.contact ? '' : `<label class="sn-l">Email or phone<input class="sn-in" name="contact" autocomplete="email" inputmode="email" autocapitalize="off" value="${esc(A.contact || '')}"></label>`}
         <p class="sn-err" aria-live="polite"></p>
       </div>
-      <div class="sn-acts"><button type="button" class="sn-go" data-sn="next">Next</button></div>`; },
-    brief: () => `<p class="sn-k">Your brief</p>
-      <div class="sn-brief">
-        <label class="sn-bt"><span class="vh">Title</span><textarea class="sn-title" name="title" rows="1" maxlength="120">${esc(titleOf())}</textarea></label>
-        <dl>${A.idea ? `<dt>The idea</dt><dd>${esc(A.idea)}</dd>` : '<dt>The idea</dt><dd>Not yet: Mystic will reflect on it and get back to&nbsp;you</dd>'}
-          ${A.into ? `<dt>Into</dt><dd>${esc(A.into)}</dd>` : ''}${A.loves ? `<dt>Loves most</dt><dd>${esc(A.loves)}</dd>` : ''}
-          <dt>From</dt><dd>${esc(A.name || known().name || 'You')}</dd><dt>Step</dt><dd>${esc(STEPS[0])}, the first of&nbsp;${STEPS.length}</dd></dl>
-      </div>
-      <div class="sn-acts"><button type="button" class="sn-go" data-sn="comet">Add to comets</button><button type="button" class="sn-quiet" data-sn="send">Just send it to Mystic</button></div>
-      <p class="sn-err sn-err-c" aria-live="polite"></p>`,
-    thanks: () => `<h2 class="sn-q sn-big" id="sn-q">Thank you${A.name ? ', ' + esc(firstName(A.name)) : ''}</h2>
-      <p class="sn-p">I’ll reflect on it and get back to&nbsp;you.${A.comet ? ' It’s in Comets now, with&nbsp;me.' : ''}${inPreview() ? ' (A preview: nothing was&nbsp;sent.)' : ''}</p>
-      <div class="sn-acts"><button type="button" class="sn-go" data-sn="done">Done</button></div>`
+      <div class="sn-acts"><button type="button" class="sn-go" data-sn="send">Send</button></div>
+      <p class="sn-err sn-err-c" aria-live="polite"></p>`; },
+    thanks: () => `<div class="sn-done"><p class="sn-done-t">Sent. Thank you${A.name ? ', ' + esc(firstName(A.name)) : ''}.</p>
+      <p class="sn-done-l">I’ll read it and get back to&nbsp;you.${A.comet ? ' It’s in Grounded now, with&nbsp;me.' : ''}${inPreview() ? ' (A preview: nothing was&nbsp;sent.)' : ''}</p>
+      <div class="sn-done-acts"><button type="button" class="sn-quiet" data-sn="again">Send another message</button><button type="button" class="sn-quiet" data-sn="done">Done</button></div></div>`
   };
   function order() {
-    const o = ['welcome', 'into', 'loves', 'idea'];
-    if (A.choice === 'yes') o.push('ideaText');
+    const o = ['welcome', 'what', 'add'];
     const k = known(); if (!(k.name && k.contact)) o.push('contact');
-    o.push('brief', 'thanks'); return o;
+    o.push('thanks'); return o;
   }
   function paint(name) {
     cur = name; sn.dataset.step = name;
@@ -573,44 +617,50 @@
         onDone: t => { f.text.value = t || ''; A[f.key] = f.text.value; save(); if ((t || '').trim()) f.box.classList.remove('sn-voice'); f.err.textContent = ''; } });
     }
     if (act === 'type') { const f = field(); if (f) typeIn(f); return; }
-    if (act === 'yes' || act === 'reflect') { A.choice = act; if (act === 'reflect') A.idea = ''; save(); const o = order(); return to(o[o.indexOf('idea') + 1]); }
-    if (act === 'next') {
+    if (act === 'pick') { A.kind = b.dataset.k; save(); snStep.querySelectorAll('.sn-choice').forEach(c => c.classList.toggle('on', c === b)); return setTimeout(() => to('add'), still.matches ? 0 : 160); }
+    if (act === 'again') { A = {}; snSent = false; save(); return to('what'); }
+    if (act === 'skip' || act === 'next') {
       const f = field();
-      if (f && !f.text.value.trim()) return nudge(f.err, 'A few words is plenty.', f.box);
+      if (act === 'skip') { A.text = ''; save(); }
+      else if (f && A.kind === 'else' && !f.text.value.trim()) return nudge(f.err, 'A few words is plenty.', f.box);
+      const o = order(), nx = o[o.indexOf(cur) + 1];
+      return nx === 'thanks' ? send(b) : to(nx);
+    }
+    if (act === 'send') {
       if (cur === 'contact') {
-        const nm = snStep.querySelector('[name="name"]'), ct = snStep.querySelector('[name="contact"]'), er = snStep.querySelector('.sn-err');
+        const nm = snStep.querySelector('[name="name"]'), ct = snStep.querySelector('[name="contact"]'), er = snStep.querySelector('.sn-form .sn-err');
         A.name = nm.value.trim(); if (ct) A.contact = ct.value.trim(); save();
         if (!A.name) return nudge(er, 'What should I call you?', snStep.querySelector('.sn-form'));
         if (ct && !A.contact) return nudge(er, 'An email or phone, so I can get back to you.', snStep.querySelector('.sn-form'));
         try { if (!inPreview()) localStorage.setItem('confluence-name', A.name); } catch (_) {}
       }
-      const o = order(); return to(o[o.indexOf(cur) + 1]);
+      return send(b);
     }
-    if (act === 'comet' || act === 'send') return send(act === 'comet', b);
   });
-  function send(comet, btn) {
-    const k = known(), name = A.name || k.name, contact = A.contact || k.contact, title = titleOf(), line = lineOf();
+  function send(btn) {
+    const k = known(), name = A.name || k.name, contact = A.contact || k.contact, kd = kind(), text = (A.text || '').trim();
+    const comet = kd.grounded && !!text, title = titleOf(), line = text ? clip(text, 240) : '';
     const id = (window.crypto && crypto.randomUUID && crypto.randomUUID()) || 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16));
     btn.disabled = true;
     const done = () => { snSent = true; A.sent = true; A.comet = comet; A.name = name; save(); to('thanks'); };
     if (inPreview()) return done();
+    const what = plain(kd.t);
     /* kept in studio_notes (only Mystic reads it); Formspree only tells him when it’s from someone else */
-    const kept = keepNote({ kind: 'start-new', film: comet ? 'c-' + id : null, about: 'Start new' + (comet ? ' (added to comets)' : ''), name: name || null, contact: A.contact || null,
-      message: [title && 'Brief: ' + title, line, A.into && 'Into: ' + A.into, A.loves && 'Loves: ' + A.loves, 'Idea: ' + (A.idea || '(not yet: reflect on it and get back to me)')].filter(Boolean).join('\n') })
+    const kept = keepNote({ kind: 'start-new', film: comet ? 'c-' + id : null, about: 'Start new: ' + what + (comet ? ' (in Grounded)' : ''), name: name || null, contact: A.contact || null,
+      message: what + (text ? ': ' + text : ' (nothing added)') })
       .then(notify => ({ ok: true, notify }), () => ({ ok: false, notify: !isMystic() }));
-    const mail = kept.then(k => !k.notify ? k.ok : fetch(FORM, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ _subject: 'Mystic Studios: Start new' + (comet ? ' (added to comets)' : ''), about: 'Start new', title, into: A.into || '', loves: A.loves || '',
-        idea: A.idea || '(not yet: reflect on it and get back to me)', name, contact, comet: comet ? id : '', page: location.href, version: ver(),
-        from: document.documentElement.dataset.mfbFrom || '' }) }).then(r => r.ok || k.ok, () => k.ok));
+    const mail = kept.then(r => !r.notify ? r.ok : fetch(FORM, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ _subject: 'Mystic Studios: ' + what + (comet ? ' (in Grounded)' : ''), about: 'Start new', what, message: text || '(nothing added)', name, contact,
+        grounded: comet ? id : '', page: location.href, version: ver(), from: document.documentElement.dataset.mfbFrom || '' }) }).then(x => x.ok || r.ok, () => r.ok));
     const store = !comet ? Promise.resolve(true) : fetch(SB, { method: 'POST', headers: Object.assign(sbHead(), { Prefer: 'return=minimal' }),
-      body: JSON.stringify({ id, title, line, into_what: A.into || null, loves: A.loves || null, idea: A.idea || null, from_name: firstName(name) || null }) }).then(r => r.ok);
-    Promise.all([mail.catch(() => false), store.catch(() => false)]).then(([m, s]) => {
-      if (comet && (m || s)) {   // kept on this device too, so it shows here (“With Mystic”) until he shows it
+      body: JSON.stringify({ id, title, line, idea: text, from_name: firstName(name) || null }) }).then(r => r.ok);
+    Promise.all([mail.catch(() => false), store.catch(() => false)]).then(([m, st]) => {
+      if (comet && (m || st)) {   // kept on this device too, so it shows in Grounded (“With Mystic”) until he shares it
         const a = localComets().filter(c => c.id !== id); a.push({ id, title, line, from_name: firstName(name) || '', step: STEPS[0], created: new Date().toISOString() });
         try { localStorage.setItem(MINE, JSON.stringify(a.slice(-20))); } catch (_) {}
         renderComets();
       }
-      if (m || s) return done();
+      if (m || st) return done();
       btn.disabled = false;
       const er = snStep.querySelector('.sn-err-c'); if (er) nudge(er, 'That didn’t go through. Try again in a moment.', er);
     });

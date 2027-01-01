@@ -102,7 +102,7 @@
   }
   let sheet = null;
   const css = new Promise(ok => {
-    const l = sheet = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'gate.css?v=9';
+    const l = sheet = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'gate.css?v=10';
     l.onload = l.onerror = ok; document.head.appendChild(l);
     if (!document.querySelector('link[href*="family=Fraunces"]')) {
       const f = document.createElement('link'); f.rel = 'stylesheet';
@@ -516,4 +516,6 @@
   setTimeout(tick, 60000 - Date.now() % 60000 + 50);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   window.StageTime = { ago, refresh };
+  /* iPhone shows :active presses only once a page listens for touches */
+  document.addEventListener('touchstart', () => {}, { passive: true });
 })();

@@ -86,3 +86,7 @@
 html.vp-open .stg,html.sk-open .stg:not(.open){display:none}
 /* while the gate’s invitation is up, the stage tab steps aside: one thing at a time */
 html.mmg-on .stg{display:none}
+/* the first time it opens: one plain line of what this is (v0.17) */
+.stg-ctx{margin:2px 0 14px;font:300 14px/1.5 var(--stg-sans);color:rgba(255,255,255,.62);text-wrap:pretty}
+.stg-go,.stg-link{transition:transform var(--dur-press,90ms) var(--ease,ease-out),background-color var(--dur-press,90ms) ease}
+.stg-go:active,.stg-link:active{transform:scale(var(--press-scale,.98))}
