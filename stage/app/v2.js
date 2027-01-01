@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.143 (staging)';
+const VERSION = 'v1.145 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -1007,9 +1007,12 @@ const apprIcon = k => k === 'doc'
   : '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
 const APPR_STATE = { waiting: 'Waiting for your approval', notes: 'Notes sent · waiting for changes', approved: 'Good to publish' };
 const apprName = a => a.title || (a.kind === 'doc' ? 'A draft' : 'A video');
+const apprTag = a => a.tag || ({ doc: 'Draft', video: 'Video', mystica: 'Note to Mystica' })[a.kind] || 'For you';   // what kind of thing it is, at a glance
+const apprFields = a => (Array.isArray(a.fields) && a.fields.length ? a.fields : null);   // text to copy into another tool (Suno, ManyChat…)
 const apprSent = () => (S.approvals || []).filter(a => a.status === 'notes').sort((x, y) => String(y.decided_at || y.created_at).localeCompare(String(x.decided_at || x.created_at)));
 function apprRow(a, sub) { const c = a.current_id && byId(a.current_id), n = (apprOpts(a) || []).length; if (!sub && !c && n) sub = `${n} versions to choose from`;
-  return `<button class="ap-row" data-appr="open" data-id="${a.id}"><span class="ap-ic">${apprIcon(a.kind)}</span><span class="t">${esc(apprName(a))}${sub || c ? `<small>${esc(sub || c.title)}</small>` : ''}</span><span class="chev">›</span></button>`; }
+  const what = sub || a.ask || (c && c.title);
+  return `<button class="ap-row" data-appr="open" data-id="${a.id}"><span class="ap-ic">${apprIcon(a.kind)}</span><span class="t"><span class="ap-tag">${esc(apprTag(a))}</span>${esc(apprName(a))}${what ? `<small>${esc(what)}</small>` : ''}</span><span class="chev">›</span></button>`; }
 function apprHtml() {
   const list = (S.approvals || []).filter(a => a.status === 'waiting'), sent = apprSent(); if (!list.length && !sent.length) return '';
   return `<div class="ap-group">${list.length ? `<h2 class="h2">Needs your approval</h2><div class="list">${list.map(a => apprRow(a)).join('')}</div>` : ''}
@@ -1018,7 +1021,7 @@ function apprHtml() {
 function apprSentSheet() {
   const sent = apprSent();
   openSheet(`<div class="ap"><p class="eyebrow">Sent back with notes</p><h2>Waiting for changes</h2><p class="lede">I’m working on these. Each one is also on its current.</p></div>
-    <div class="list">${sent.map(a => apprRow(a, (a.current_id && byId(a.current_id) || {}).title)).join('') || '<p class="empty-note">Nothing waiting.</p>'}</div>
+    <div class="list">${sent.map(a => apprRow(a, 'Your notes are with me; a new version comes back here')).join('') || '<p class="empty-note">Nothing waiting.</p>'}</div>
     <div class="btns"><button class="btn primary" data-act="close">Done</button></div>`, null, { roomy: true });
 }
 const apprOpts = a => (Array.isArray(a.options) && a.options.length ? a.options : null);
@@ -1033,8 +1036,10 @@ function apprSheet(a) {
   const c = a.current_id && byId(a.current_id), doc = a.kind === 'doc', st = a.status || 'waiting', opts = apprOpts(a);
   let k = opts ? Math.max(0, opts.findIndex(o => o.key === a.choice)) : 0;
   const okText = () => opts ? (st === 'approved' && opts[k].key === a.choice ? `Still ${opts[k].key}` : `Choose ${opts[k].key}`) : (st === 'approved' ? 'Still good to publish' : 'Good to publish');
-  openSheet(`<div class="ap"><p class="eyebrow">${st === 'waiting' ? 'Needs your approval' : APPR_STATE[st] || ''}</p><h2>${esc(a.title || '')}</h2>${c ? `<button class="ap-cur" data-act="open" data-id="${c.id}">${esc(c.title)} ›</button>` : ''}</div>
-    ${doc ? `<a class="btn primary ap-open" href="${esc(a.url || '#')}" target="_blank" rel="noopener">Open the draft</a>`
+  const flds = apprFields(a);
+  openSheet(`<div class="ap"><p class="eyebrow"><span class="ap-tag">${esc(apprTag(a))}</span>${st === 'waiting' ? 'Needs your approval' : APPR_STATE[st] || ''}</p><h2>${esc(a.title || '')}</h2>${a.ask ? `<p class="ap-ask">${esc(a.ask)}</p>` : ''}${c ? `<button class="ap-cur" data-act="open" data-id="${c.id}">${esc(c.title)} ›</button>` : ''}</div>
+    ${flds ? `<div class="ap-flds">${flds.map((f, i) => `<div class="ap-fld"><div class="ap-fh"><b>${esc(f.label || '')}</b><button type="button" class="ap-copy" data-copy="${i}">Copy</button></div><pre>${esc(f.text || '')}</pre></div>`).join('')}</div>`
+      : doc ? `<a class="btn primary ap-open" href="${esc(a.url || '#')}" target="_blank" rel="noopener">Open the draft</a>`
       : `${opts ? `<div class="ap-opts" role="radiogroup" aria-label="Versions">${opts.map((o, i) => `<button type="button" class="ap-opt${i === k ? ' on' : ''}" role="radio" aria-checked="${i === k}" data-opt="${i}"><b>${esc(o.key)}</b><span>${esc(o.label || '')}</span></button>`).join('')}</div>
     <div class="ap-optv">${apprOptPane(a, k)}</div>` : attTile({ kind: 'video', src: 'appr:' + a.id, big: true, title: apprName(a) })}
     ${field({ name: 'caption', label: 'Caption', ph: 'The words that go with it', value: a.caption || '', tall: true })}`}
@@ -1050,6 +1055,9 @@ function apprSheet(a) {
     const v = $('.ap-optv', card); v.innerHTML = apprOptPane(a, k); v.classList.remove('in'); void v.offsetWidth; v.classList.add('in'); attPaint(v);
     $('.ap-ok', card).textContent = okText(); card.dataset.choice = opts[k].key; }));
   if (opts) card.dataset.choice = opts[k].key; else delete card.dataset.choice;
+  if (flds) $$('.ap-copy', card).forEach(b => b.addEventListener('click', async () => { const f = flds[+b.dataset.copy];
+    try { await navigator.clipboard.writeText(f.text || ''); } catch (e) { const r = document.createRange(); r.selectNodeContents(b.closest('.ap-fld').querySelector('pre')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); document.execCommand('copy'); sel.removeAllRanges(); }
+    $$('.ap-copy', card).forEach(x => { x.classList.remove('done'); x.textContent = 'Copy'; }); b.classList.add('done'); b.textContent = 'Copied'; }));
   attPaint(card);
 }
 async function apprDecide(a, status) {

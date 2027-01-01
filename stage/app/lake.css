@@ -982,3 +982,16 @@ html.lk-on #shbar .sh-x{opacity:var(--shp,0);transform:scale(calc(.7 + .3 * var(
 .ap-optv.in{animation:apIn .32s cubic-bezier(.2,.8,.2,1)}
 @keyframes apIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .ap-optn{margin:10px 2px 16px;font-size:14.5px;line-height:1.45;color:rgba(243,238,230,.8);text-wrap:pretty}
+
+/* v1.145: what each River item is, at a glance; fields to copy */
+.ap-tag{display:inline-block;margin:0 0 4px;padding:2px 9px;border-radius:999px;background:rgba(237,36,142,.16);color:#ED248E;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;line-height:1.5}
+.ap-row .t .ap-tag{display:table;margin-bottom:5px}
+.ap .eyebrow .ap-tag{margin:0 8px 0 0;vertical-align:1px}
+.ap-ask{margin:6px 0 0;font-size:15px;line-height:1.45;color:rgba(243,238,230,.78);text-wrap:pretty}
+.ap-flds{display:flex;flex-direction:column;gap:12px;margin:16px 0 18px}
+.ap-fld{border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);padding:10px 12px 12px}
+.ap-fh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.ap-fh b{font-size:13px;font-weight:600;letter-spacing:.03em;color:rgba(243,238,230,.7);text-transform:uppercase}
+.ap-copy{flex:none;min-height:36px;padding:0 16px;border-radius:999px;background:#ED248E;color:#fff;font:inherit;font-size:14px;font-weight:600;border:0;cursor:pointer;transition:background .2s,transform .15s}
+.ap-copy:active{transform:scale(.96)}.ap-copy.done{background:#84CFCA;color:#1d1430}
+.ap-fld pre{margin:0;white-space:pre-wrap;word-break:break-word;font:inherit;font-size:15px;line-height:1.5;max-height:240px;overflow:auto;-webkit-user-select:text;user-select:text}
