@@ -14,6 +14,7 @@
   window.__live = /^\/stage\//.test(p) ? p.replace(/^\/stage/, '') : '';
   if (!m || /^\/stage(\/|$)/.test(p)) return;
   var target = '/stage' + (m[1] ? m[1] + '/' : '/');
+  window.__aliasing = true;      // the stage page replaces this one; the countdown below must not start
   document.documentElement.style.visibility = 'hidden';
   function go() { location.replace(target + location.search + location.hash); }
   fetch(target, { credentials: 'same-origin' }).then(function (r) {
@@ -85,6 +86,7 @@ var HOMES = ['/', '/mystica/', '/kum/', '/learn/', '/build/', '/app/stage', '/st
 
 (function () {
   var $ = function (id) { return document.getElementById(id); };
+  if (window.__aliasing) return;   // its timer would outlive document.write and reload the stage page every 6 s
   var path = location.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '') || '/';
   var dest = null, why = 'moved';
 

@@ -5,127 +5,208 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <script src="/stage/gate/gate.js" data-share="hub"></script>
-<meta name="theme-color" content="#0b0820">
+<meta name="theme-color" content="#0a0a24">
 <title>Hub</title>
+<link rel="preload" as="image" href="/kum/img/sky-3.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..800,0..100;1,9..144,300..600,0..100&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..700,0..100;1,9..144,300..600,0..100&family=Jost:wght@400;500;600&family=Bangers&family=DM+Sans:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--pink:#ED248E;--yellow:#F4EC4B;--blush:#FEF1F8;--teal:#84CFCA;--purple:#4F297C;--night:#0b0820;--ink:#f3ecff}
+:root{--pink:#ED248E;--yellow:#F4EC4B;--blush:#FEF1F8;--teal:#84CFCA;--purple:#4F297C;--night:#0a0a24;
+  --ink:#fbf7ff;--soft:rgba(251,247,255,.76);--faint:rgba(251,247,255,.52);
+  --glass:rgba(16,14,44,.4);--edge:rgba(255,255,255,.14);--ease:cubic-bezier(.22,.61,.36,1)}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--night)}
-body{font:16px/1.5 Jost,system-ui,sans-serif;color:var(--ink);min-height:100vh;
-  padding:calc(22px + env(safe-area-inset-top)) 18px calc(130px + env(safe-area-inset-bottom));overflow-x:hidden}
-#sky{position:fixed;inset:0;z-index:0;pointer-events:none}
-.glow{position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:radial-gradient(120% 60% at 50% -10%,rgba(79,41,124,.75),transparent 60%),radial-gradient(60% 40% at 85% 35%,rgba(237,36,142,.13),transparent 70%),radial-gradient(60% 40% at 10% 75%,rgba(132,207,202,.10),transparent 70%)}
-.wrap{position:relative;z-index:1;max-width:560px;margin:0 auto}
-h1,h2,h3{font-family:Fraunces,serif;font-variation-settings:'SOFT' 100;text-wrap:balance;margin:0}
-p{text-wrap:pretty}
-.moon{position:absolute;right:2px;top:-10px;width:38px;height:38px;border-radius:50%;
-  background:radial-gradient(circle at 38% 38%,#fffbe0,#f4ec4b 55%,#d9c93a);box-shadow:0 0 40px 8px rgba(244,236,75,.25),0 0 120px 30px rgba(244,236,75,.08)}
-.moon::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 70% 30%,transparent 46%,rgba(11,8,32,.0) 47%),radial-gradient(circle at 30% 62%,rgba(0,0,0,.08) 0 7%,transparent 8%),radial-gradient(circle at 60% 70%,rgba(0,0,0,.06) 0 5%,transparent 6%)}
-.eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--teal);opacity:.85}
-h1{font-size:40px;line-height:1.04;font-weight:400;margin:18px 0 6px;color:#fff;letter-spacing:-.01em}
-h1 em{font-style:italic;color:var(--pink);font-weight:500}
-.sub{margin:0 0 26px;color:rgba(243,236,255,.72);max-width:30em}
-/* River */
-.river{position:relative;border-radius:26px;padding:18px 18px 16px;margin:0 0 30px;overflow:hidden;
-  background:linear-gradient(160deg,rgba(79,41,124,.85),rgba(38,20,70,.85));border:1px solid rgba(132,207,202,.28);
-  box-shadow:0 20px 50px -20px rgba(237,36,142,.35),inset 0 1px 0 rgba(255,255,255,.08)}
-.river::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-40px;height:90px;pointer-events:none;opacity:.55;
-  background:repeating-radial-gradient(ellipse at 50% 100%,rgba(132,207,202,.35) 0 1px,transparent 1px 12px);animation:ripple 9s linear infinite}
-@keyframes ripple{to{background-position:0 -24px}}
-.river .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.river h2{font-size:23px;font-weight:500;color:#fff}
-.count{font:600 36px/1 Fraunces,serif;color:var(--yellow);text-shadow:0 0 18px rgba(244,236,75,.35)}
-.count small{font:500 13px Jost;color:rgba(255,255,255,.75);text-shadow:none;margin-left:2px}
-.river ul{list-style:none;margin:12px 0 2px;padding:0;position:relative;z-index:1}
-.river li{padding:8px 0;border-top:1px solid rgba(255,255,255,.1);font-size:15px;text-wrap:pretty}
-.river li b{font-weight:600;color:var(--teal);font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin-right:8px}
-.river.alert{border-color:var(--pink);box-shadow:0 0 0 2px var(--pink),0 20px 60px -10px rgba(237,36,142,.6)}
-.river .note{font-size:14px;color:rgba(255,255,255,.75);margin:8px 0 0;position:relative;z-index:1}
-.btn{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 18px;border-radius:999px;font:600 15px Jost;text-decoration:none;border:1px solid transparent;cursor:pointer;color:#fff;background:none}
-.btn.pink{background:var(--pink);box-shadow:0 0 24px -4px rgba(237,36,142,.7)}
-.btn.ghost{border-color:rgba(243,236,255,.25);color:var(--ink);background:rgba(255,255,255,.04)}
-.river .btn{margin-top:12px}
-/* Five */
-.sec{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--teal);margin:0 0 12px;display:flex;justify-content:space-between;opacity:.9}
-.cards{display:grid;gap:14px;margin-bottom:32px}
-.card{position:relative;border-radius:22px;padding:18px 16px 16px 56px;background:rgba(255,255,255,.045);border:1px solid rgba(243,236,255,.12);
-  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.card .n{position:absolute;left:14px;top:16px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
-  font:600 15px Fraunces,serif;color:var(--night);background:var(--yellow);box-shadow:0 0 16px rgba(244,236,75,.45)}
-.card h3{font-size:21px;font-weight:500;line-height:1.2;margin:0 0 4px;color:#fff}
-.card p{margin:0 0 12px;font-size:15px;color:rgba(243,236,255,.7)}
-.card .cover{position:absolute;inset:0;border-radius:22px;z-index:1}.card .try{position:relative;z-index:2;display:inline-flex;align-items:center;gap:6px;min-height:36px;color:var(--teal);font-size:14px;font-weight:500;text-decoration:none}.card p:last-child{margin-bottom:0}
-.tag{font:600 10px Jost;letter-spacing:.14em;text-transform:uppercase;padding:2px 7px;border-radius:999px}
-.tag.live{background:rgba(132,207,202,.18);color:var(--teal)}
-.tag.stage{background:rgba(255,255,255,.2);color:#fff}
-/* more */
-.list{border-radius:18px;padding:2px 16px;margin-bottom:26px;background:rgba(255,255,255,.03);border:1px solid rgba(243,236,255,.08)}
-.list .it{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid rgba(243,236,255,.07)}
+html{background:var(--night)}
+body{margin:0;font:16px/1.5 Jost,system-ui,sans-serif;color:var(--ink);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased;
+  padding:0 18px calc(124px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-variation-settings:'SOFT' 100;text-wrap:balance;margin:0;font-weight:400}
+p{text-wrap:pretty;margin:0}
+
+/* the world: Kūm’s aurora over the lake, drifting very slowly */
+.sky{position:fixed;inset:-6%;z-index:0;pointer-events:none;background:var(--night) url(/kum/img/sky-3.jpg) center 38%/cover no-repeat;
+  animation:drift 80s ease-in-out infinite alternate}
+@keyframes drift{from{transform:scale(1.02)}to{transform:scale(1.09) translate3d(-1.2%,1.4%,0)}}
+.veil{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(10,10,36,.5) 0%,rgba(10,10,36,0) 24%,rgba(10,10,36,.12) 46%,rgba(10,10,36,.7) 76%,rgba(10,10,36,.88) 100%)}
+.wrap{position:relative;z-index:1;max-width:600px;margin:0 auto}
+
+/* arrival */
+.hello{padding:calc(13vh + env(safe-area-inset-top)) 4px 28px}
+.date{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);text-shadow:0 1px 12px rgba(10,10,36,.8)}
+h1{font-size:clamp(44px,12.4vw,64px);line-height:1.02;letter-spacing:-.015em;margin:12px 0 14px;color:#fff;text-shadow:0 2px 30px rgba(10,10,36,.55)}
+h1 em{font-style:italic;font-weight:300}
+.sub{font-size:17px;color:var(--soft);text-shadow:0 1px 16px rgba(10,10,36,.8)}
+
+/* frosted glass, lit from above */
+.glass{position:relative;background:var(--glass);border:1px solid var(--edge);border-radius:28px;
+  -webkit-backdrop-filter:blur(22px) saturate(1.35);backdrop-filter:blur(22px) saturate(1.35);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 30px 60px -30px rgba(0,0,0,.6)}
+
+/* the River */
+.river{padding:24px 22px 22px;margin:0 0 46px}
+.river .row{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.river h2{font-size:28px;line-height:1.1;color:#fff}
+.count{font:300 44px/1 Fraunces,serif;color:var(--yellow)}
+.count small{font:500 14px Jost,sans-serif;color:var(--soft);margin-left:6px}
+.river ul{list-style:none;margin:16px 0 0;padding:0}
+.river li{padding:11px 0;border-top:1px solid rgba(255,255,255,.1);font-size:16px;line-height:1.4;text-wrap:pretty}
+.river li b{display:block;font-weight:500;color:var(--teal);font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:2px}
+.river .note{font-size:15px;color:var(--soft);margin-top:10px}
+.river.alert{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink),inset 0 1px 0 rgba(255,255,255,.16),0 30px 60px -30px rgba(0,0,0,.6)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 28px;border-radius:999px;font:600 16px Jost,sans-serif;text-decoration:none;color:#fff;transition:transform .2s var(--ease)}
+.btn:active{transform:scale(.97)}
+.btn.pink{background:var(--pink);margin-top:20px;box-shadow:0 12px 30px -10px rgba(237,36,142,.7)}
+
+/* section heads */
+.sec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 4px 14px}
+.sec h2{font-size:22px;color:#fff;text-shadow:0 1px 14px rgba(10,10,36,.7)}
+.sec span{font-size:13px;color:var(--faint)}
+
+/* ---------- the five: each card is its own world ---------- */
+.cards{display:grid;gap:16px;margin-bottom:46px}
+.card{position:relative;overflow:hidden;border-radius:26px;min-height:212px;display:flex;flex-direction:column;justify-content:flex-end;
+  padding:18px 20px;isolation:isolate;box-shadow:0 30px 60px -28px rgba(0,0,0,.75);transition:transform .4s var(--ease)}
+.card:active{transform:scale(.985)}
+.card .cover{position:absolute;inset:0;z-index:3;border-radius:inherit}
+.card .cover:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.card .bg{position:absolute;inset:0;z-index:-1;background:center/cover no-repeat;transition:transform 1.2s var(--ease)}
+.card:hover .bg{transform:scale(1.03)}
+.card h3{line-height:1}
+.card .why{font-size:15px;line-height:1.4;margin-top:8px;max-width:22em;text-wrap:balance}
+.card .try{position:relative;z-index:4;align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:6px 0 -8px;font-size:14px;font-weight:500;text-decoration:none}
+.card .try:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* Mystica: pop-art comic, halftone, ink */
+.k-mystica{border:3px solid #0b0820;box-shadow:6px 6px 0 #0b0820,0 30px 60px -28px rgba(0,0,0,.75);background:#4F297C;min-height:236px;padding-right:40%}
+.k-mystica .bg{left:auto;width:56%;background:url(/img/mystica-call.webp) center 18%/cover no-repeat;-webkit-mask-image:linear-gradient(90deg,transparent,#000 30%);mask-image:linear-gradient(90deg,transparent,#000 30%)}
+.k-mystica::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(circle,rgba(237,36,142,.55) 1.6px,transparent 2px) 0 0/9px 9px,linear-gradient(160deg,#6a2f9c,#3a1c66)}
+.k-mystica h3{font:400 44px/0.95 Bangers,Jost,sans-serif;letter-spacing:.05em;color:#F4EC4B;-webkit-text-stroke:1.5px #0b0820;text-shadow:3px 3px 0 #0b0820}
+.k-mystica .why{display:inline-block;margin-top:12px;padding:9px 12px;background:#FEF1F8;color:#1a1033;border:2.5px solid #0b0820;border-radius:12px;box-shadow:3px 3px 0 #0b0820;font:500 15px/1.35 Fraunces,serif;align-self:flex-start}
+.k-mystica .try{color:#F4EC4B;text-shadow:1px 1px 0 #0b0820;margin-top:10px}
+
+/* Mystic Studios: the night river, the mark, the wordmark */
+.k-studio{background:#0b0820;border:1px solid rgba(255,255,255,.12);padding-right:128px}
+.k-studio .bg{background-image:url(/stage/studio/img/river-wide.jpg);background-position:30% 60%}
+.k-studio .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(11,8,32,.85),rgba(11,8,32,.15) 70%)}
+.k-studio .wm{display:flex;align-items:center;gap:6px;font:600 24px/1 Fraunces,serif;font-variation-settings:'SOFT' 100;letter-spacing:-.01em;margin-bottom:auto}
+.k-studio .wm img{width:42px;height:42px;margin:-4px 0 -4px -6px;filter:drop-shadow(0 0 10px rgba(237,36,142,.35))}
+.k-studio .wm .a{color:#ED248E}.k-studio .wm .b{font-style:italic;font-weight:500;color:#F4EC4B}
+.k-studio h3{font:500 21px/1.2 Fraunces,serif;color:#fff;margin-top:40px}
+.k-studio .why{color:rgba(254,241,248,.78)}
+.k-studio .still{position:absolute;right:18px;top:18px;bottom:18px;width:98px;border-radius:14px;background:url(/stage/studio/img/guiding-light.jpg) center/cover;box-shadow:0 20px 40px -12px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.15)}
+.k-studio .still::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:rgba(11,8,32,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6.5v11l9-5.5z' fill='%23fff'/%3E%3C/svg%3E") center/18px no-repeat;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 0 0 1px rgba(255,255,255,.3)}
+.k-studio .try{color:#84CFCA}
+
+/* the Mystic Method app: the Lake, the wordmark pill */
+.k-app{background:#0a101e;border:1px solid rgba(255,255,255,.12)}
+.k-app .bg{background-image:url(/img/lake.webp);background-position:center 62%}
+.k-app .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,16,30,.88),rgba(10,16,30,.1) 75%)}
+.k-app .wm{align-self:flex-start;margin-bottom:auto;display:inline-flex;gap:.28em;padding:6px 14px 7px;border-radius:999px;background:rgba(10,16,30,.58);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border:1px solid rgba(255,255,255,.14);font:500 18px/1.1 Fraunces,serif;color:#FFD66B}
+.k-app .wm b{font-weight:500;color:#FF6FB1}
+.k-app h3{font:500 21px/1.2 Fraunces,serif;color:#fff;margin-top:40px}
+.k-app .why{color:rgba(240,244,255,.8)}
+.k-app .try{color:#FFD66B}
+
+/* Market Like a Mystic: the paper poster */
+.k-mlam{background:#f6f2e3;color:#24261c;padding-left:176px;min-height:212px}
+.k-mlam .poster{position:absolute;left:0;top:0;bottom:0;width:160px;background:url(img/mlam-poster.jpg) center 35%/cover;box-shadow:inset -1px 0 0 rgba(0,0,0,.08)}
+.k-mlam::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(0deg,transparent 0 23px,rgba(40,60,120,.07) 23px 24px)}
+.k-mlam h3{font:700 19px/1.15 'DM Sans',sans-serif;letter-spacing:.01em;text-transform:uppercase}
+.k-mlam .why{font:500 15px/1.4 'DM Sans',sans-serif;color:#4a4c40}
+
+/* Midlife Mystic: the Meadow, quietly */
+.k-meadow{background:#1c1440;border:1px solid rgba(255,255,255,.12);min-height:180px}
+.k-meadow .bg{background-image:url(/learn/img/meadow.webp);background-position:center 70%}
+.k-meadow .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(20,12,44,.85),rgba(20,12,44,0) 80%)}
+.k-meadow h3{font:italic 400 26px/1.1 Fraunces,serif;color:#fff}
+.k-meadow .why{color:rgba(254,241,248,.8)}
+
+/* everything else, and tools */
+.list{padding:4px 20px;margin-bottom:46px;border-radius:24px}
+.list .it{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:58px;border-top:1px solid rgba(255,255,255,.09)}
 .list .it:first-child{border-top:0}
-.list a{color:var(--teal);font-weight:600;text-decoration:none}
-.list .links{display:flex;gap:14px;font-size:14px}
-.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:26px}
-.foot{font-size:12px;color:rgba(243,236,255,.45);text-align:center;text-wrap:balance}
-/* Player */
-.player{position:fixed;z-index:5;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;
-  border-radius:24px;padding:12px 14px;background:rgba(20,12,44,.82);border:1px solid rgba(244,236,75,.22);
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 18px 50px -12px rgba(0,0,0,.7)}
-.pl-top{display:flex;align-items:center;gap:10px}
-.disc{flex:none;width:46px;height:46px;border-radius:50%;background:conic-gradient(from 0deg,var(--pink),var(--purple),var(--teal),var(--yellow),var(--pink));position:relative;animation:spin 9s linear infinite;animation-play-state:paused}
-.disc::after{content:"";position:absolute;inset:17px;border-radius:50%;background:var(--night);box-shadow:0 0 0 2px rgba(255,255,255,.15)}
+.list .name{font-size:17px}
+.list .links{display:flex;gap:18px;font-size:15px}
+.list a{color:var(--teal);font-weight:500;text-decoration:none;padding:10px 0}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:40px}
+.tool{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;font-size:15px;font-weight:500;text-decoration:none;color:var(--ink)}
+.foot{font-size:13px;color:var(--faint);text-align:center;text-wrap:balance;margin:0 auto;max-width:22em}
+
+/* the mini player */
+.player{position:fixed;z-index:5;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:600px;margin:0 auto;
+  border-radius:26px;padding:10px 12px 8px 10px;background:rgba(14,12,38,.62)}
+.pl-top{display:flex;align-items:center;gap:12px}
+.disc{flex:none;width:48px;height:48px;border-radius:50%;background:#1a1640 url(/img/kumara.webp) center 28%/cover;box-shadow:0 0 0 1px rgba(255,255,255,.15);position:relative;
+  animation:spin 24s linear infinite;animation-play-state:paused}
+.disc::after{content:"";position:absolute;inset:19px;border-radius:50%;background:rgba(10,10,36,.85);box-shadow:0 0 0 1px rgba(255,255,255,.2)}
 .playing .disc{animation-play-state:running}
 @keyframes spin{to{transform:rotate(360deg)}}
 .meta{flex:1;min-width:0}
-.meta b{display:block;font:500 16px Fraunces,serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.meta span{font-size:12px;color:rgba(243,236,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-.ctl{display:flex;align-items:center;gap:2px}
-.ctl button{width:40px;height:44px;border:0;border-radius:50%;background:none;color:#fff;display:grid;place-items:center;cursor:pointer}
-.ctl button.pp{background:rgba(255,255,255,.12)}
+.meta b{display:block;font:400 17px Fraunces,serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta span{display:block;font-size:13px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctl{display:flex;align-items:center}
+.ctl button{width:42px;height:44px;border:0;border-radius:50%;background:none;color:#fff;display:grid;place-items:center;cursor:pointer}
+.ctl button.pp{background:rgba(255,255,255,.14)}
 .ctl svg{width:20px;height:20px;fill:currentColor}
-.bar{height:16px;display:flex;align-items:center;margin-top:6px;cursor:pointer}
-.bar i{display:block;height:3px;width:100%;border-radius:2px;background:rgba(255,255,255,.14);position:relative;overflow:hidden}
-.bar i b{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,var(--pink),var(--yellow))}
-.tracks{display:none;list-style:none;margin:8px 0 2px;padding:0}
+.bar{height:14px;display:flex;align-items:center;margin:4px 4px 0;cursor:pointer}
+.bar i{display:block;height:2px;width:100%;border-radius:2px;background:rgba(255,255,255,.14);position:relative;overflow:hidden}
+.bar i b{position:absolute;inset:0 auto 0 0;width:0;background:rgba(255,255,255,.75)}
+.tracks{display:none;list-style:none;margin:6px 0 2px;padding:0}
 .open .tracks{display:block}
-.tracks li button{width:100%;text-align:left;min-height:44px;border:0;background:none;color:var(--ink);font:500 15px Jost;display:flex;gap:10px;align-items:center;padding:0 4px;border-top:1px solid rgba(255,255,255,.07);cursor:pointer}
+.tracks li button{width:100%;text-align:left;min-height:46px;border:0;background:none;color:var(--ink);font:500 15px Jost,sans-serif;display:flex;gap:10px;align-items:baseline;padding:12px 6px;border-top:1px solid rgba(255,255,255,.08);cursor:pointer}
 .tracks li button.on{color:var(--yellow)}
-.tracks small{color:rgba(243,236,255,.5);font-size:12px}
-@media (prefers-reduced-motion:reduce){.river::after,.disc{animation:none}}
+.tracks small{color:var(--faint);font-size:12px}
+
+/* arrival, once */
+.rise{opacity:0;transform:translateY(14px);animation:rise 1s var(--ease) forwards}
+.d1{animation-delay:.08s}.d2{animation-delay:.2s}.d3{animation-delay:.34s}.d4{animation-delay:.5s}
+@keyframes rise{to{opacity:1;transform:none}}
+
+@media (min-width:900px){
+  body{padding-left:40px;padding-right:40px}
+  .wrap{max-width:1080px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);column-gap:64px;align-items:start}
+  .hello{position:sticky;top:0;padding-top:18vh}
+  .main{padding-top:18vh}
+  h1{font-size:68px}
+  .player{left:40px;right:auto;width:400px;margin:0}
+}
+@media (prefers-reduced-motion:reduce){.sky,.disc{animation:none}.rise{animation:none;opacity:1;transform:none}.card,.card .bg,.btn{transition:none}}
 </style>
 </head>
 <body>
-<canvas id="sky" aria-hidden="true"></canvas>
-<div class="glow" aria-hidden="true"></div>
+<div class="sky" aria-hidden="true"></div>
+<div class="veil" aria-hidden="true"></div>
 <div class="wrap">
-  <div class="moon" aria-hidden="true"></div>
-  <span class="eyebrow" id="today"></span>
-  <h1>Good <span id="tod">evening</span>,<br><em>Mystic</em></h1>
-  <p class="sub">Everything you’re building, in one sky. Your River first, then the five we’re on.</p>
+  <header class="hello">
+    <p class="date rise" id="today">&nbsp;</p>
+    <h1 class="rise d1">Good <span id="tod">evening</span>, <em>Mystic</em></h1>
+    <p class="sub rise d2">Your River first, then the five we’re on.</p>
+  </header>
 
-  <section class="river" id="river" aria-live="polite">
-    <div class="row"><h2>Your River</h2><span class="count" id="rcount">…</span></div>
-    <ul id="rlist"></ul>
-    <p class="note" id="rnote"></p>
-    <a class="btn pink" href="/stage/app/">Open my River</a>
-  </section>
+  <main class="main">
+    <section class="river glass rise d3" id="river">
+      <div class="row"><h2>Your River</h2><span class="count" id="rcount">&nbsp;</span></div>
+      <ul id="rlist"></ul>
+      <p class="note" id="rnote" role="status"></p>
+      <a class="btn pink" href="/stage/app/">Open my River</a>
+    </section>
 
-  <div class="sec"><span>The five we’re on</span><span id="upd"></span></div>
-  <div class="cards" id="cards"></div>
+    <div class="rise d4">
+      <div class="sec"><h2>The five we’re on</h2><span id="upd"></span></div>
+      <div class="cards" id="cards"></div>
 
-  <div class="sec"><span>Everything else</span></div>
-  <div class="list" id="more"></div>
+      <div class="sec"><h2>Everything else</h2></div>
+      <div class="list glass" id="more"></div>
 
-  <div class="sec"><span>Tools</span></div>
-  <div class="tools" id="tools"></div>
+      <div class="sec"><h2>Tools</h2></div>
+      <div class="tools" id="tools"></div>
 
-  <p class="foot">Tap a project to open it. “Try the new version” opens what’s waiting for your yes.</p>
+      <p class="foot">Tap a project to open it. “Try the new version” opens what’s waiting for your yes.</p>
+    </div>
+  </main>
 </div>
 
-<div class="player" id="player">
+<div class="player glass" id="player">
   <div class="pl-top">
     <div class="disc" aria-hidden="true"></div>
     <div class="meta"><b id="ptitle">Your soundtrack</b><span id="pby">Tap play</span></div>
@@ -149,41 +230,35 @@ h1 em{font-style:italic;color:var(--pink);font-weight:500}
   $('tod').textContent = h < 5 ? 'night' : h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
   $('today').textContent = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
-  /* the sky: slow, quiet stars, the odd one that brightens */
-  const cv = $('sky'), cx = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let W, H, stars = [];
-  function size() {
-    const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
-    cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px'; cx.setTransform(d, 0, 0, d, 0, 0);
-    stars = Array.from({ length: Math.round(W * H / 2600) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.2 + .2,
-      p: Math.random() * 6.28, s: .3 + Math.random() * .9, c: Math.random() < .08 ? (Math.random() < .5 ? '244,236,75' : '237,36,142') : '255,255,255' }));
-  }
-  function draw(t) {
-    cx.clearRect(0, 0, W, H); const sy = scrollY * .15;
-    for (const s of stars) { const a = .25 + .6 * (.5 + .5 * Math.sin(s.p + t / 1000 * s.s));
-      cx.fillStyle = `rgba(${s.c},${a})`; cx.beginPath(); cx.arc(s.x, (s.y - sy % H + H) % H, s.r, 0, 6.28); cx.fill(); }
-    if (!still) requestAnimationFrame(draw);
-  }
-  size(); addEventListener('resize', size); requestAnimationFrame(draw);
-
-  const link = (href, label, cls) => `<a class="btn ${cls}" href="${esc(href)}" target="_blank" rel="noopener">${label}</a>`;
+  const out = href => /^https?:/.test(href) ? ' target="_blank" rel="noopener"' : '';
+  /* each skin dresses the card in its project’s own brand; the words come from projects.json */
+  const SKIN = {
+    mystica: p => `<h3>${esc(p.title || p.name)}</h3>`,
+    studio: p => `<span class="still" aria-hidden="true"></span><span class="wm" aria-hidden="true"><img src="/stage/studio/img/mark.svg" alt=""><span class="a">mystic</span><span class="b">studios</span></span><h3>${esc(p.title || p.name)}</h3>`,
+    app: p => `<span class="wm" aria-hidden="true">Mystic <b>Method</b></span><h3>${esc(p.title || p.name)}</h3>`,
+    mlam: p => `<span class="poster" aria-hidden="true"></span><h3>${esc(p.title || p.name)}</h3>`,
+    meadow: p => `<h3>${esc(p.title || p.name)}</h3>`
+  };
   let tracks = [];
   fetch('projects.json?v=' + Date.now()).then(r => r.json()).then(d => {
     $('upd').textContent = 'Updated ' + new Date(d.updated + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    $('cards').innerHTML = d.featured.slice(0, 5).map((p, i) => { const main = p.river ? '/stage/app/' : (p.live || p.stage);
-      return `<article class="card"><a class="cover" href="${esc(main)}"${p.river ? '' : ' target="_blank" rel="noopener"'} aria-label="Open ${esc(p.name)}"></a><span class="n">${i + 1}</span>
-      <h3>${esc(p.name)}</h3><p>${esc(p.why || '')}</p>
-      ${p.stage ? `<a class="try" href="${esc(p.stage)}" target="_blank" rel="noopener">Try the new version <span aria-hidden="true">→</span></a>` : ''}</article>`; }).join('');
-    $('more').innerHTML = d.more.map(p => `<div class="it"><span>${esc(p.name)}</span><span class="links">${p.stage ? `<a href="${esc(p.stage)}" target="_blank" rel="noopener">New version</a>` : ''}${p.live ? `<a href="${esc(p.live)}" target="_blank" rel="noopener">Open</a>` : ''}</span></div>`).join('');
-    $('tools').innerHTML = d.tools.map(t => link(t.url, esc(t.name), 'ghost')).join('');
+    $('cards').innerHTML = d.featured.slice(0, 5).map(p => {
+      const main = p.open || p.live || p.stage, skin = SKIN[p.skin] || SKIN.meadow;
+      return `<article class="card k-${esc(p.skin || 'meadow')}"><span class="bg" aria-hidden="true"></span>
+        <a class="cover" href="${esc(main)}"${out(main)} aria-label="Open ${esc(p.name)}"></a>
+        ${skin(p)}<p class="why">${esc(p.why || '')}</p>
+        ${p.stage ? `<a class="try" href="${esc(p.stage)}"${out(p.stage)}>Try the new version <span aria-hidden="true">→</span></a>` : ''}</article>`;
+    }).join('');
+    $('more').innerHTML = d.more.map(p => `<div class="it"><span class="name">${esc(p.name)}</span><span class="links">${p.stage ? `<a href="${esc(p.stage)}"${out(p.stage)}>New version</a>` : ''}${p.live ? `<a href="${esc(p.live)}"${out(p.live)}>Open</a>` : ''}</span></div>`).join('');
+    $('tools').innerHTML = d.tools.map(t => `<a class="tool glass" href="${esc(t.url)}"${out(t.url)}>${esc(t.name)}</a>`).join('');
     tracks = d.tracks || []; paintTracks(); show(0);
-  }).catch(() => { $('cards').innerHTML = '<p>Couldn’t load the projects. Pull to refresh.</p>'; });
+  }).catch(() => { $('cards').innerHTML = '<p class="sub">Couldn’t load the projects just now.</p>'; });
 
   /* the player */
   const au = new Audio(); au.preload = 'none'; let cur = 0;
   function show(i) { const t = tracks[i]; if (!t) return; $('ptitle').textContent = t.title; $('pby').textContent = t.by || (i + 1) + ' of ' + tracks.length; }
   function paintTracks() { $('tracks').innerHTML = tracks.map((t, i) => `<li><button type="button" data-i="${i}" class="${i === cur ? 'on' : ''}">${esc(t.title)}${t.by ? ` <small>${esc(t.by)}</small>` : ''}</button></li>`).join(''); }
-  function load(i, go = true) { cur = (i + tracks.length) % tracks.length; au.src = tracks[cur].src; show(cur); paintTracks(); if (go) au.play().catch(() => {}); }
+  function load(i, go = true) { if (!tracks.length) return; cur = (i + tracks.length) % tracks.length; au.src = tracks[cur].src; show(cur); paintTracks(); if (go) au.play().catch(() => {}); }
   $('pp').onclick = () => { if (!au.src) return load(cur); au.paused ? au.play().catch(() => {}) : au.pause(); };
   $('next').onclick = () => load(cur + 1); $('prev').onclick = () => (au.currentTime > 3 ? (au.currentTime = 0) : load(cur - 1));
   $('list').onclick = () => { const o = $('player').classList.toggle('open'); $('list').setAttribute('aria-expanded', o); };
@@ -195,7 +270,7 @@ h1 em{font-style:italic;color:var(--pink);font-weight:500}
   $('bar').onclick = e => { if (!au.duration) return; const r = e.currentTarget.getBoundingClientRect(); au.currentTime = (e.clientX - r.left) / r.width * au.duration; };
   if ('mediaSession' in navigator) { navigator.mediaSession.setActionHandler('nexttrack', () => load(cur + 1)); navigator.mediaSession.setActionHandler('previoustrack', () => load(cur - 1)); }
 
-  /* the River, with the same sign-in as the app (own rows only) */
+  /* the River, with the same sign-in as the app (own rows only); drawn once */
   (async () => {
     const note = t => { $('rnote').textContent = t; };
     try {
@@ -204,7 +279,7 @@ h1 em{font-style:italic;color:var(--pink);font-weight:500}
       if (!session) { $('rcount').textContent = '–'; note('Sign in on the app once, and your River shows up here.'); return; }
       const { data, error } = await sb.from('approvals').select('title,tag,created_at').eq('status', 'waiting').order('created_at', { ascending: false });
       if (error) throw error;
-      $('rcount').innerHTML = data.length + ' <small>waiting</small>';
+      $('rcount').innerHTML = data.length + '<small>waiting</small>';
       $('rlist').innerHTML = data.map(a => `<li>${a.tag ? `<b>${esc(a.tag)}</b>` : ''}${esc(a.title)}</li>`).join('');
       if (data.length > 5) { $('river').classList.add('alert'); note('More than five waiting. Let’s clear some today.'); }
       else if (!data.length) note('Nothing waiting. Clear water.');
@@ -212,8 +287,8 @@ h1 em{font-style:italic;color:var(--pink);font-weight:500}
   })();
 })();
 </script>
-<script src="/stage/drawer/drawer.js" data-project="Hub" data-version="v0.1" data-status="Just for Mystic" data-collab="no"
-  data-notes='[["v0.1","Your River, the five we’re on, everything else, and music while you look"]]'
-  data-working='["Your River, always up to date","The five we’re on, at a glance"]'></script>
+<script src="/stage/drawer/drawer.js" data-project="Hub" data-version="v0.2" data-status="Just for Mystic" data-collab="no"
+  data-notes='[["v0.2","A calm place to start the day: Kūm’s aurora over the lake, and each of the five in its own brand. No more reloading every few seconds"],["v0.1","Your River, the five we’re on, everything else, and music while you look"]]'
+  data-working='["Your River, always up to date","The five we’re on, each in its own look"]'></script>
 </body>
 </html>

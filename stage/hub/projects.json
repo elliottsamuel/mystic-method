@@ -1,38 +1,40 @@
 {
   "updated": "2027-01-01",
-  "note": "Kept up to date by Claude: the five featured are the ones we’re talking about most.",
+  "note": "Kept up to date by Claude: the five featured are the ones we’re talking about most. “skin” dresses each card in its project’s own brand (mystica, studio, app, mlam, meadow); “title” is the card’s headline when the brand’s wordmark already says the name.",
   "featured": [
     {
       "name": "Mystica",
       "why": "Subtitles on calls; Customize and membership next",
       "live": "https://app.mysticmethod.com/mystica/",
       "stage": "https://app.mysticmethod.com/stage/mystica/",
-      "emoji": "🔮"
+      "skin": "mystica"
     },
     {
       "name": "Mystic Studios",
-      "why": "Everything in flight: videos, the animatic, ideas. Day and night",
+      "why": "Videos, the animatic and ideas, by day and by night",
       "live": "https://app.mysticmethod.com/studio/stage",
-      "emoji": "🎬"
+      "skin": "studio",
+      "title": "Everything in flight"
     },
     {
       "name": "Mystic Method app",
       "why": "Stage v1.156: the drawer, your top five, a calmer what’s new",
       "live": "https://app.mysticmethod.com/",
       "stage": "https://app.mysticmethod.com/app/stage",
-      "emoji": "🌊"
+      "skin": "app",
+      "title": "The app"
     },
     {
       "name": "Market Like a Mystic",
       "why": "A 5-week program in identity design, starting 1/11",
       "live": "https://marketlikeamystic.com/",
-      "emoji": "✨"
+      "skin": "mlam"
     },
     {
       "name": "Midlife Mystic",
       "why": "Your home on the web",
       "live": "https://midlife-mystic.com/",
-      "emoji": "☀️"
+      "skin": "meadow"
     }
   ],
   "more": [
