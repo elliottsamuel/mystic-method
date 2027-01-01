@@ -25,5 +25,11 @@
       "live": "/",
       "for": "mystic"
     }
-  }
+  },
+  "links": {
+    "friends": [
+      "studio"
+    ]
+  },
+  "note_links": "Friend links: app.mysticmethod.com/studio/stage?with=friends lets that browser into the projects listed here, with no account, for 60 days. Anyone with the link gets in."
 }

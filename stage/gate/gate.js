@@ -19,7 +19,7 @@
   const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
   const TOKEN = 'sb-gnxytgyakfpplgbwnbij-auth-token', FORM = 'https://formspree.io/f/xzegdrar';
   const LEVELS = [['mystic', 'Mystic', 'Everything, as you see it'], ['climber', 'Stage climber', 'Someone you’ve shared this with'],
-    ['signed', 'Signed in', 'Has an account, isn’t a climber yet'], ['visitor', 'Visitor', 'Not signed in']];
+    ['friend', 'Friend (link)', 'Opened your friend link, no account'], ['signed', 'Signed in', 'Has an account, isn’t a climber yet'], ['visitor', 'Visitor', 'Not signed in']];
   const NAME = Object.fromEntries(LEVELS.map(l => [l[0], l[1]]));
   const LS = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -31,14 +31,36 @@
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const here = () => (window.__stageAlias && window.__stageAlias.alias) || location.pathname;
 
-  /* hold the page back until we know who’s looking (the gate itself stays visible) */
+  /* hold the page back until we know who’s looking (the gate itself stays visible). Mystic with a known pass never waits.
+     If it takes longer than a blink (150 ms: a slow phone, a first visit), the place’s name shows over the aurora rather
+     than a blank screen, and the page or the invitation takes its place. */
   H.classList.add('mmg-wait');
   const hold = document.createElement('style');
-  hold.textContent = 'html.mmg-wait body>*:not(.mmg):not(.mmg-as):not(.mmg-pick){visibility:hidden!important}';
+  hold.textContent = 'html.mmg-wait body>*:not(.mmg):not(.mmg-as):not(.mmg-pick){visibility:hidden!important}' +
+    '.mmg-hold{position:fixed;inset:0;z-index:2147483001;display:grid;place-items:center;padding:24px;background:#0b0820 url(/kum/img/sky-3.jpg) center 30%/cover no-repeat;' +
+    'color:#FEF1F8;font:400 30px/1.2 Fraunces,Georgia,serif;text-align:center;text-wrap:balance;opacity:0;animation:mmg-hold .5s ease .05s forwards}' +
+    '.mmg-hold.out{animation:none;opacity:0;transition:opacity .25s ease}@keyframes mmg-hold{to{opacity:1}}' +
+    '@media (prefers-reduced-motion:reduce){.mmg-hold{animation:none;opacity:1}}';
   document.head.appendChild(hold);
+  let holdEl = null;
+  let carried = false;   // 404.html’s alias loader may already be showing the name: carry it on, without a blink
+  try { carried = H.classList.contains('alias-wait') && +getComputedStyle(H, '::before').opacity > 0; } catch (e) {}
+  if (!carried) H.classList.remove('alias-wait');   // not showing yet: the gate’s own hold takes it from here
+  const holdT = setTimeout(() => {
+    if (!H.classList.contains('mmg-wait')) return;
+    const cached = (LS.json('mm-stage-shares') || {}).pages || {}, t = document.title.replace(/^\[STAGING\]\s*/, '');
+    holdEl = document.createElement('div'); holdEl.className = 'mmg-hold'; holdEl.setAttribute('aria-hidden', 'true');
+    holdEl.textContent = (cached[KEY] && cached[KEY].title) || t || 'Mystic';
+    if (carried) holdEl.style.animation = 'none', holdEl.style.opacity = '1';
+    H.appendChild(holdEl); H.classList.remove('alias-wait');
+  }, carried ? 0 : 150);
+  function unhold() {
+    clearTimeout(holdT); H.classList.remove('mmg-wait', 'alias-wait');
+    if (holdEl) { const el = holdEl; holdEl = null; el.classList.add('out'); setTimeout(() => el.remove(), 260); }
+  }
   let sheet = null;
   const css = new Promise(ok => {
-    const l = sheet = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'gate.css?v=1';
+    const l = sheet = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'gate.css?v=2';
     l.onload = l.onerror = ok; document.head.appendChild(l);
     if (!document.querySelector('link[href*="family=Fraunces"]')) {
       const f = document.createElement('link'); f.rel = 'stylesheet';
@@ -46,8 +68,16 @@
       document.head.appendChild(f);
     }
   });
-  const body = new Promise(ok => document.body ? ok() : document.addEventListener('DOMContentLoaded', ok, { once: true }));
-  const shares = fetch(BASE + 'shares.json?v=' + Math.floor(Date.now() / 6e5)).then(r => r.json()).catch(() => ({ pages: {} }));
+  const body = new Promise(ok => {   // as soon as <body> exists (not the whole page), so the gate needn’t wait for every script
+    if (document.body) return ok();
+    const mo = new MutationObserver(() => { if (document.body) { mo.disconnect(); ok(); } }); mo.observe(H, { childList: true });
+    document.addEventListener('DOMContentLoaded', ok, { once: true });
+  });
+  /* who can see what: kept from the last visit, so the decision needn’t wait on the network; refreshed quietly */
+  const sharesKept = LS.json('mm-stage-shares');
+  const sharesNet = fetch(BASE + 'shares.json?v=' + Math.floor(Date.now() / 6e5)).then(r => r.json())
+    .then(j => { LS.set('mm-stage-shares', JSON.stringify(j)); return j; }).catch(() => sharesKept || { pages: {} });
+  const shares = sharesKept && sharesKept.pages ? Promise.resolve(sharesKept) : sharesNet;
 
   /* ---------- who is this ---------- */
   function fromHash() {   // just back from a sign-in link: the session is in the address until a client stores it
@@ -109,20 +139,51 @@
     return p.for === 'climbers' || projects().indexOf(key) >= 0;
   }
   const asked = () => view !== 'mystic' ? preview.asked : !!(real && real.asked && real.asked.indexOf(KEY) >= 0);
+  /* friend links (shares.json “links”): ?with=friends lets this browser into those projects, no account, for 60 days */
+  const FRIEND = 'mm-stage-friend', DAYS60 = 60 * 864e5;
+  const friendOk = () => { const f = LS.json(FRIEND); return !!(f && f.until > Date.now() && (f.projects || []).indexOf(KEY) >= 0); };
+  async function takeLink() {
+    const w = qs.get('with'); if (!w) return;
+    const u = new URL(location.href); u.searchParams.delete('with');
+    try { history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {}   // the key doesn’t linger in the address
+    let sh = await shares; if (!((sh.links || {})[w])) sh = await sharesNet;
+    const list = (sh.links || {})[w]; if (!list) return;
+    LS.set(FRIEND, JSON.stringify({ link: w, projects: list, until: Date.now() + DAYS60 }));
+    try { sessionStorage.setItem('mm-stage-welcome', '1'); } catch (e) {}
+  }
+  const WELCOME = 'Welcome in. Mystic is sharing what he’s making. Tap any video and leave a note as you&nbsp;watch.';
+  function friendIn() {   // a quiet line on the page itself (a [data-stage-welcome] slot), only on the visit the link was opened
+    H.classList.add('mmg-friend'); H.dataset.mfbFrom = 'friend-link';
+    let say = view === 'friend'; try { say = say || sessionStorage.getItem('mm-stage-welcome') === '1'; } catch (e) {}
+    const slot = document.querySelector('[data-stage-welcome]');
+    if (say && slot) { slot.innerHTML = WELCOME; slot.hidden = false; }
+  }
   async function decide() {
-    const lv = level(); P = (await shares).pages || {};
+    const lv = level();
+    if (lv === 'mystic') {   // Mystic, as himself: the page at once, nothing in front of it
+      close(); unhold(); await body; document.head.appendChild(sheet); mystic(lv); return;
+    }
+    const sh = await shares; P = sh.pages || {};
     page = P[KEY] || { title: document.title.replace(/^\[STAGING\]\s*/, ''), live: '/', for: 'invited' };
     await body;
     if (real && real.admin) { document.head.appendChild(sheet); mystic(lv); }
-    if (can(lv, page, KEY)) { close(); H.classList.remove('mmg-wait'); return; }
+    if (can(lv, page, KEY)) { close(); unhold(); return; }
+    const linked = lv === 'friend' ? Object.values(sh.links || {}).some(l => l.indexOf(KEY) >= 0) : friendOk();
+    if (linked) {   // in through Mystic’s friend link: the page, with one warm line on it
+      close(); unhold();
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', friendIn, { once: true }); else friendIn();
+      return;
+    }
     await css; document.head.appendChild(sheet);   // last in the head, so the page’s own styles can’t reach in
     H.classList.add('mmg-on');
     show(lv === 'climber' ? (page.for === 'mystic' ? 'mine' : 'ask') : 'invite', lv);
-    H.classList.remove('mmg-wait');
-    document.querySelectorAll('video,audio').forEach(m => { try { m.pause(); } catch (e) {} });
+    unhold();
+    const hush = () => { if (root) document.querySelectorAll('video,audio').forEach(m => { try { m.pause(); m.autoplay = false; } catch (e) {} }); };
+    hush(); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { hush(); setTimeout(hush, 400); }, { once: true });
   }
   (async function start() {
     if (local && qs.has('demo')) { real = { uid: 'demo', admin: qs.has('admin'), climber: true, projects: [KEY], asked: [] }; return decide(); }   // the app’s demo mode, on this computer only
+    await takeLink();
     S = await session();
     if (!S) { real = null; return decide(); }
     const cached = LS.json('mm-stage-pass');

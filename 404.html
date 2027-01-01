@@ -25,22 +25,36 @@ var MOVED = {
   '/kumara': '/kum/',
   '/stage/Mystica': '/mystica/stage'
 };
+/* What each stage place is called, for the quiet hold while a slow connection brings it in. */
+var NAMES = { studio: 'Mystic Studios', hub: 'Hub', app: 'Mystic Method', mystica: 'Mystica' };
 (function () {
-  var p = location.pathname, m = p.match(/^(.*?)\/stage\/?$/);
+  var p = location.pathname, m = p.match(/^(.*?)\/stage\/?$/), H = document.documentElement;
   var k = p.replace(/\/+$/, '');
-  if (m && (MOVED[k] || MOVED[k.toLowerCase()])) { window.__aliasing = true; location.replace((MOVED[k] || MOVED[k.toLowerCase()]) + location.search + location.hash); return; }
+  /* a retired address we know the new home of: straight there, no note (only real guesses get one) */
+  if (MOVED[k] || MOVED[k.toLowerCase()]) { window.__aliasing = true; H.className = 'aliasing'; location.replace((MOVED[k] || MOVED[k.toLowerCase()]) + location.search + location.hash); return; }
   window.__live = /^\/stage\//.test(p) ? p.replace(/^\/stage/, '') : '';
   if (!m || /^\/stage(\/|$)/.test(p)) return;
   var target = '/stage' + (m[1] ? m[1] + '/' : '/');
   window.__aliasing = true;      // the stage page replaces this one; the countdown below must not start
-  document.documentElement.style.visibility = 'hidden';
+  H.className = 'aliasing';      // none of this page (its words, its sky) is ever seen or even loaded
+  /* past a blink, the place’s name, so a slow phone never stares at a blank screen */
+  var seg = (m[1] || '').split('/').filter(Boolean).pop() || '';
+  H.setAttribute('data-name', NAMES[seg] || (seg ? seg.charAt(0).toUpperCase() + seg.slice(1) : 'Mystic'));
+  setTimeout(function () { if (!window.__stageAlias && document.documentElement === H) H.className = 'aliasing alias-wait'; }, 150);
   function go() { location.replace(target + location.search + location.hash); }
   fetch(target, { credentials: 'same-origin' }).then(function (r) {
     if (!r.ok || r.redirected) throw 0;
     return r.text();
   }).then(function (html) {
     if (/http-equiv=["']?refresh|location\.replace\(/i.test(html.slice(0, 4000)) && html.length < 4000) throw 0;
-    var base = (/<base\s/i.test(html) ? '' : '<base href="' + target + '">') + '<script>window.__stageAlias=' + JSON.stringify({ stage: target, alias: p.replace(/\/?$/, ''), live: m[1] || '/' }) + ';<\/script>';
+    /* the hold travels into the stage page until its own scripts take over (the gate, or the page being ready): the name
+       on the aurora, after a blink (or at once, if it was already showing) */
+    var slow = / alias-wait/.test(H.className) ? '0s' : '.15s';
+    var keep = '<style>html.alias-wait body{visibility:hidden}html.alias-wait::before{content:attr(data-name);position:fixed;inset:0;z-index:2147483002;display:grid;place-items:center;padding:24px;' +
+      'background:#0b0820 url(/kum/img/sky-3.jpg) center 30%/cover no-repeat;color:#FEF1F8;font:400 30px/1.2 Georgia,serif;text-align:center;opacity:0;animation:alias-in .3s ease ' + slow + ' forwards}' +
+      '@keyframes alias-in{to{opacity:1}}</style><script>(function(){var H=document.documentElement;H.classList.add("alias-wait");H.setAttribute("data-name",' + JSON.stringify(H.getAttribute('data-name')) + ');' +
+      'var off=function(){H.classList.remove("alias-wait")};document.addEventListener("DOMContentLoaded",off);setTimeout(off,6000)})();<\/script>';
+    var base = (/<base\s/i.test(html) ? '' : '<base href="' + target + '">') + '<script>window.__stageAlias=' + JSON.stringify({ stage: target, alias: p.replace(/\/?$/, ''), live: m[1] || '/' }) + ';<\/script>' + keep;
     html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (h) { return h + base; }) : base + html;
     document.open(); document.write(html); document.close();
   }).catch(go);
@@ -69,6 +83,11 @@ a.go{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 2
 .stay{display:block;margin:16px auto 0;background:none;border:0;color:rgba(254,241,248,.6);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
 .fine{margin-top:6px;font-size:14px;color:rgba(254,241,248,.65);text-wrap:balance}
 @media (prefers-reduced-motion:reduce){main,.glyph,.sky{animation:none;opacity:1;transform:none}}
+html.aliasing{visibility:hidden}
+html.aliasing .sky,html.aliasing main{display:none}
+html.alias-wait{visibility:visible;background:#0b0820 url(/kum/img/sky-3.jpg) center 30%/cover no-repeat fixed}
+html.alias-wait body{background:none}
+html.alias-wait::after{content:attr(data-name);visibility:visible;position:fixed;inset:0;display:grid;place-items:center;color:#FEF1F8;font:400 30px/1.2 Georgia,serif;opacity:0;animation:in .5s ease forwards}
 </style>
 </head>
 <body>

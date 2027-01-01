@@ -9,8 +9,9 @@
      mystica: Mystica’s own feedback sheet (blush paper, ink borders, pink Send). It reads the same in day and night.
      meadow: the Meadow’s sheet (the plum sheet, the “Feedback” kicker, the serif question with its italic last word).
      retro: the stage drawer’s 8-bit sheet.
-   - Sends to Formspree: { _subject: '<project> feedback', message, name, page, version, about }, plus any fields (a video note’s
+   - Sends to Formspree: { _subject: '<project> feedback', message, name, page, version, about, from }, plus any fields (a video note’s
      time, say). Fields belong to the about tag: if they tap it away (“Not about this”), the fields stay behind too.
+     from: opts.from, or the page’s <html data-mfb-from> (the stage gate sets 'friend-link' for friends who came in through a friend link).
    - forms-on-phones: no focus moved on open (rule 1), buttons keep the keyboard up (2), errors nudge without grabbing focus (3),
      the sheet eases between sizes (4), the page holds still (7), the sheet lifts above the keyboard (8), autofill keeps its shape (9).
    - Back, Esc, the shade and the browser’s own back all close it; whatever opened it (the stage drawer) stays exactly as it was. */
@@ -163,7 +164,8 @@
     const name = $('#mfb-name').value.trim(); try { localStorage.setItem('confluence-name', name); } catch (err) {}
     const project = o.project || document.title.replace(/^\[STAGING\]\s*/, '') || 'Mystic';
     const extra = about && o.fields && typeof o.fields === 'object' ? o.fields : {};
-    const payload = Object.assign({}, extra, { _subject: project + ' feedback', message, name, page: location.href, version: o.version || '', about });
+    const from = o.from || document.documentElement.dataset.mfbFrom || '';   // e.g. 'friend-link': it came through Mystic’s friend link
+    const payload = Object.assign({}, extra, { _subject: project + ' feedback' + (from === 'friend-link' ? ' (friend link)' : ''), message, name, page: location.href, version: o.version || '', about, from });
     send.disabled = true; send.textContent = 'Sending…';
     fetch(FORM, { method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       .then(r => { if (!r.ok) throw new Error(r.status); })

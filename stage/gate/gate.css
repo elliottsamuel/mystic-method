@@ -117,3 +117,10 @@ html.nux-open .mmg-as{display:none}
   background:rgba(254,241,248,.1);color:var(--blush);font:500 15px/1 var(--sans)}
 .mmg-pick .mmg-back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 @media (min-width:760px){.mmg-pick{align-items:center}.mmg-pick-card{border-radius:26px;border-bottom:1px solid rgba(132,207,202,.25);padding-bottom:20px;transform:translateY(24px);opacity:0;transition:transform .3s,opacity .25s}.mmg-pick.in .mmg-pick-card{opacity:1}}
+
+/* a friend link’s welcome: one quiet line on the page itself, in the page’s own colours */
+.mmg-welcome{display:flex;gap:10px;align-items:baseline;margin:18px 0 0;max-width:34ch;font:500 15px/1.45 Jost,system-ui,sans-serif;color:inherit;opacity:.92;text-wrap:pretty;animation:mmg-welcome .8s ease .2s both}
+.mmg-welcome::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:#ED248E;transform:translateY(-1px)}
+.mmg-welcome[hidden]{display:none}
+@keyframes mmg-welcome{from{opacity:0;transform:translateY(6px)}to{opacity:.92;transform:none}}
+@media (prefers-reduced-motion:reduce){.mmg-welcome{animation:none}}

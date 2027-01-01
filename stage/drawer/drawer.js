@@ -6,7 +6,8 @@
    - Closed: a tiny pixel tab at the top. Tap or pull it down to open; pull up, tap the tab, ✕, Esc or tap outside to close.
    - Halfway: what staging is, the project, its version and status, Share a thought (the one pink thing), the live version, version notes.
    - All the way down: another universe, 8-bit: a dithered sky, version notes, what’s being built, how to jump in.
-   - Opens by itself on a page’s first visit (and again when its version changes, unless data-reopen="never").
+   - Never opens by itself. On a page’s first visit (and when its version changes, unless data-reopen="never") the tab glows softly
+     for a few seconds with “v0.3 · new”, which he can tap.
    - Share a thought opens the shared sheet (/stage/feedback/feedback.js): the page’s own skin when it has one (window.StageFeedback.open),
      otherwise the retro skin. The drawer stays open under it, so closing the sheet returns to the drawer as it was.
    - It only closes when they close it. If code ever closes it (StageDrawer.close()), it slides up and the STAGE tab pulses, so they see where it went.
@@ -39,7 +40,7 @@
 
   /* ---------- styles and fonts ---------- */
   function addHead() {
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'drawer.css?v=3'; document.head.appendChild(l);
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'drawer.css?v=4'; document.head.appendChild(l);
     if (!document.querySelector('link[href*="Press+Start+2P"]')) {
       const f = document.createElement('link'); f.rel = 'stylesheet';
       f.href = 'https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap'; document.head.appendChild(f);
@@ -244,7 +245,7 @@
 
   /* ---------- Share a thought: the one shared sheet (/stage/feedback), retro skin unless the page has its own ----------
      The drawer stays exactly where it was (open, at the same height) under the sheet, so closing the sheet hands him back to it. */
-  const FB = BASE.replace(/drawer\/$/, 'feedback/') + 'feedback.js?v=1';
+  const FB = BASE.replace(/drawer\/$/, 'feedback/') + 'feedback.js?v=2';
   const sheetOpen = () => !!(window.MysticFeedback && MysticFeedback.isOpen());
   function loadFeedback(done) {
     if (window.MysticFeedback) return done();
@@ -259,17 +260,28 @@
   /* a page without its own sheet gets the retro one through the same alias */
   if (!window.StageFeedback) window.StageFeedback = { __drawer: true, open: o => loadFeedback(() => MysticFeedback.open(Object.assign({ skin: 'retro', project: cfg().project, version: cfg().version }, o || {}))) };
 
-  /* ---------- first visit: open by itself ---------- */
+  /* ---------- a new version: a quiet glow on the tab, never the drawer itself ----------
+     The drawer never opens by itself: arriving on a page, he sees the page. On a page’s first visit, and when its version
+     changes (unless data-reopen="never": then only the very first visit), the STAGE tab glows softly for a few seconds and
+     reads “v0.3 · new”. He can tap it to see what changed. Shown once; if something else is speaking (data-defer-to,
+     the gate’s invitation, the New user view) it waits for the next visit. */
   function start() {
     addHead(); build();
     let seen = null; try { seen = localStorage.getItem(KEY); } catch (e) { return; }
     const first = ds.reopen === 'never' ? seen == null : seen !== (C.version || '1');
     if (!first) return;
     setTimeout(() => {
-      if (ds.deferTo) { try { if (document.querySelector(ds.deferTo)) return; } catch (e) {} }   // something else is speaking: wait for the next visit
-      if (document.documentElement.classList.contains('nux-open') || state !== 'closed') return;
-      go('half');
-    }, ds.deferTo ? 1500 : 650);
+      const H = document.documentElement;
+      if (ds.deferTo) { try { if (document.querySelector(ds.deferTo)) return; } catch (e) {} }
+      if (H.classList.contains('nux-open') || H.classList.contains('mmg-friend') || H.classList.contains('mmg-on') || H.classList.contains('mmg-wait') || state !== 'closed') return;
+      mark(); glow();
+    }, 1200);
+  }
+  function glow() {
+    const v = handle.querySelector('.stg-ver'); if (!v) return;
+    const was = v.textContent; v.textContent = was + ' · new'; handle.classList.add('stg-new');
+    handle.setAttribute('aria-label', 'Stage ' + was + ' is new: tap to see what changed');
+    setTimeout(() => { handle.classList.remove('stg-new'); v.textContent = was; if (state === 'closed') handle.setAttribute('aria-label', 'Stage: about this page'); }, still.matches ? 8000 : 6500);
   }
   window.StageDrawer = { open: s => go(s || 'half'), close: () => go('closed', { auto: true }), state: () => state };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

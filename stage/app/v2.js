@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.156 (staging)';
+const VERSION = 'v1.157 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -5087,8 +5087,11 @@ function sellHtml({ line = '', act = 'new-current', attrs = '', label = 'Get sta
 const lakeEmpty = () => !active().length && ![1, 2, 3, 4, 5].some(p => named(p) || qualsOf(p).length || stmtOf(p));
 
 /* v1.154: what’s new on staging, small and calm: a card at the bottom with up to three one-line notes, never in the way.
-   Got it, ✕, Esc, a tap anywhere else or a swipe down put it away; left alone it folds into a tiny chip after a few seconds */
+   Got it, ✕, Esc, a tap anywhere else or a swipe down put it away; left alone it folds into a tiny chip after a few seconds.
+   v1.157: arriving, it’s only the chip (“v1.157 · what’s new”), which he can tap for the card. It waits for a quiet arrival:
+   not under the stage invitation, the cookie question, the welcome tour, a sheet or the New user view (then next visit). */
 const NOTES = {
+  157: 'Arriving is calm: the page first, news as a small chip',
   156: 'A stage drawer at the top: pull it down for notes',
   155: 'Home: your top five goals as dots; choose your #1',
   154: 'This note: smaller, calmer, out of your way',
@@ -5103,6 +5106,9 @@ window.MMApp.NOTES = NOTES;   // v1.156: the stage drawer shows these too
 const vMinor = s => { const m = /v?\d+\.(\d+)/.exec(s || ''); return m ? +m[1] : 0; };
 function verNote() {
   if (!/staging/.test(VERSION) || NUX || (window.MMNux && MMNux.isOpen && MMNux.isOpen())) return;
+  const H = document.documentElement.classList;
+  if (H.contains('mmg-on') || H.contains('mmg-wait') || H.contains('nux-open') || !tour.hidden || !ov.hidden || $('#menu')) return;
+  if (window.MMConsent && MMConsent.choice && !MMConsent.choice()) return;   // the cookie question is the one thing this visit
   const v = VERSION.replace(/\s*\(staging\)/, ''), K = 'mm-stage-ver', cur = vMinor(v);
   let seen = null; try { seen = localStorage.getItem(K); localStorage.setItem(K, v); } catch (e) { return; }
   if (seen === v) return;
@@ -5141,7 +5147,8 @@ function verNote() {
   card.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); card.style.transform = `translateY(${dy}px)`; }, { passive: true });
   card.addEventListener('touchend', () => { card.style.transition = ''; if (dy > 60) close('swipe'); else { card.style.transform = ''; arm(); } y0 = null; });
   document.addEventListener('keydown', onKey); document.addEventListener('pointerdown', onOut, true);
-  document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('in')); arm();
+  card.hidden = true; chip.hidden = false;   // arriving: just the chip
+  document.body.appendChild(d); requestAnimationFrame(() => { d.classList.add('in'); chip.classList.add('in'); });
 }
 /* the New user view from the menu, and the sandbox’s pretend “Open the link” (no email is sent there) */
 function nuxLink(email) {
