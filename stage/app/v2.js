@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.149 (staging)';
+const VERSION = 'v1.150 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -968,7 +968,7 @@ function riverView() {
     const five = list.filter(c => c.priority >= 1 && c.priority <= 5).sort((a, b) => a.priority - b.priority);
     const shown = new Set(), mark = c => { shown.add(c.id); kids(c.id).forEach(mark); };
     five.forEach(mark);
-    body = apprHtml() + five.map(c => `<div class="rc" style="--c:${COL[(c.circles || [])[0]] || '#e0458f'}"><div class="rc-h"><span class="rc-n">${c.priority}</span><b>Priority ${c.priority}</b></div>
+    body = sharedHtml() + apprHtml() + five.map(c => `<div class="rc" style="--c:${COL[(c.circles || [])[0]] || '#e0458f'}"><div class="rc-h"><span class="rc-n">${c.priority}</span><b>Priority ${c.priority}</b></div>
       <div class="list tree">${walk(c)}</div></div>`).join('');
     const rest = list.filter(c => !shown.has(c.id)), inRest = new Set(rest.map(c => c.id));
     const walkR = c => { const k = kids(c.id).filter(x => inRest.has(x.id)).sort(byBest);
@@ -984,7 +984,7 @@ function riverView() {
       return g.length ? `<h2 class="h2">${n}</h2><div class="list">${g.map(c => row(c)).join('')}</div>` : ''; }).join('');
   }
   const arrived = S.currents.filter(c => c.status === 'complete');
-  const empty = !S.currents.length && !(S.approvals || []).some(a => a.status === 'waiting' || a.status === 'notes' || a.status === 'later');
+  const empty = !S.currents.length && !(S.approvals || []).some(a => a.status === 'waiting' || a.status === 'notes' || a.status === 'later') && !(S.shared || []).length;
   if (empty) return `<div><header class="phead" style="background-position:15% 58%"><div class="ttl"><p class="pk">Your River</p><h1>The River</h1><p>Everything you’re working toward, flowing from where you are to where you want to&nbsp;be.</p></div></header>
     <section class="sec">${sellHtml({ line: 'Your River holds what you want, in the order it matters. Start with one thing you’d love to&nbsp;have.' })}</section></div>`;
   return `<div><header class="phead" style="background-position:15% 58%"><div class="ttl"><p class="pk">Your River</p><h1>The River</h1><p>${mode === 'circles' ? 'Everything you’re working toward, circle by&nbsp;circle.' : 'Everything you’re working toward, by what matters&nbsp;most.'}</p></div></header>
@@ -1093,6 +1093,7 @@ async function apprDecide(a, status) {
   const ch = { status, decided_at: nowIso() }; if (notes) ch.notes = notes; if (cap) ch.caption = cap.value.trim();
   if (apprOpts(a) && card.dataset.choice) ch.choice = card.dataset.choice;   // with notes it records the one he was looking at
   try { await patch('approvals', a, ch); } catch (e) { return; }   // the row stays in S.approvals with its new status, so it stays findable
+  if (status === 'notes') { closeSheet(true); render(); apprSheet(a); toast('Notes sent. It stays here, under Notes sent, while I work on it.'); return; }
   closeSheet(); render(); toast(status === 'approved' ? (ch.choice ? `${ch.choice} it is. I’ll take it from here.` : 'Good to publish. I’ll take it from here.') : 'Notes sent. You’ll find it under Sent back with notes.');
 }
 document.addEventListener('click', e => {
@@ -1217,6 +1218,8 @@ const demoBlobs = {};   // in the demo, an upload lives in this tab until it rel
 async function attSrc(ref) {
   const [t, id] = [ref.slice(0, ref.indexOf(':')), ref.slice(ref.indexOf(':') + 1)];
   if (t === 'appr') { const [aid, k] = id.split('#'), a = (S.approvals || []).find(x => x.id === aid); return a ? apprSrc(a, k) : ''; }
+  if (t === 'shr') { const [sid, k] = id.split('#'), r = (S.shared || []).find(x => x.share_id === sid); if (!r) return '';
+    const o = k != null && Array.isArray(r.options) ? r.options[+k] : null; return signedSrc(r.bucket, o ? o.media_path : r.media_path); }
   if (t === 'att') { const r = (S.current_attachments || []).find(x => x.id === id); if (!r) return '';
     if (r.url) return r.url; if (store.kind !== 'cloud') return demoBlobs[r.id] || ''; return signedSrc('attachments', r.storage_path); }
   return id;   // 'url:…'
@@ -1319,34 +1322,36 @@ async function viewOpen(ref, kind, title, from) {
   const stage = $('.mv-stage', box), wait = $('.mv-wait', box);
   try {
     const now = !pv && kind === 'video' ? attCache[ref] : null;   // v1.147: known already, so the tap itself goes full screen
-    if (now) { const v = document.createElement('video'); v.setAttribute('playsinline', ''); v.controls = true; v.autoplay = true; v.preload = 'auto'; v.src = now; stage.appendChild(v); v.play().catch(() => {}); goFull(box, v); }
+    if (now) { const v = document.createElement('video'); v.setAttribute('playsinline', ''); v.controls = true; v.autoplay = true; v.preload = 'auto'; v.src = now; stage.appendChild(v); fbMount(box, v, ref); v.play().catch(() => {}); goFull(box, v); }
     let src = now || (pv ? pv.src : await attSrc(ref)); if (!src) throw new Error();
     if (mv !== box) return;
     if (pv && pv.kind === 'embed') stage.insertAdjacentHTML('beforeend', `<iframe src="${esc(src)}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen title="${esc(title || 'Video')}"></iframe>`);
     else if (kind === 'image') stage.insertAdjacentHTML('beforeend', `<img alt="" src="${esc(src)}">`);
     else if (now) {}
     else { const v = document.createElement('video'); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.controls = true; v.autoplay = true; v.preload = 'auto'; v.src = src; stage.appendChild(v);
-      v.play().catch(() => {}); goFull(box, v); }
-    const m = stage.lastElementChild; m.addEventListener(m.tagName === 'VIDEO' ? 'loadeddata' : 'load', () => { wait.hidden = true; }, { once: true });
+      fbMount(box, v, ref); v.play().catch(() => {}); goFull(box, v); }
+    const m = $('video, img, iframe', stage) || stage.lastElementChild; m.addEventListener(m.tagName === 'VIDEO' ? 'loadeddata' : 'load', () => { wait.hidden = true; }, { once: true });
     track('attachment_view', { kind });
   } catch (e) { wait.textContent = 'Couldn’t load it. Go back and try again.'; }
   $('.mv-x', box).addEventListener('click', () => viewClose());
   /* swipe down to close: the picture follows the finger, and lets go past a short distance */
   let y0 = null, dy = 0;
-  box.addEventListener('touchstart', e => { if (e.touches.length !== 1 || e.target.closest('.mv-bar')) return; y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+  box.addEventListener('touchstart', e => { if (e.touches.length !== 1 || e.target.closest('.mv-bar, .fb-ctl, .fb-pop, .fb-panel, .vc')) return; y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
   box.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 8) { box.classList.add('drag'); box.style.setProperty('--dy', dy + 'px'); } }, { passive: true });
   box.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; box.classList.remove('drag'); if (dy > 110) viewClose(); else box.style.setProperty('--dy', '0px'); });
 }
 /* v1.147: a tap opens the video truly full screen (no hunting for the small icon); leaving full screen closes the viewer too */
-function goFull(box, v) {
+function goFull(box, v, again) {
   try {
     const rq = box.requestFullscreen || box.webkitRequestFullscreen;
     if (rq) { const p = rq.call(box); if (p && p.catch) p.catch(() => iosFull(v)); }
     else iosFull(v);
   } catch (e) { iosFull(v); }
-  const off = () => { if (!document.fullscreenElement && !document.webkitFullscreenElement && mv === box) viewClose(); };
+  if (again) return;   // v1.150: listeners are already in place
+  /* leaving full screen closes the viewer, unless it stepped out on purpose (to write a note, or the small button) */
+  const off = () => { if (document.fullscreenElement || document.webkitFullscreenElement) return; if (box._stay) { box._stay = false; return; } if (mv === box) viewClose(); };
   box.addEventListener('fullscreenchange', off); box.addEventListener('webkitfullscreenchange', off);
-  v.addEventListener('webkitendfullscreen', () => { if (mv === box) viewClose(); });
+  v.addEventListener('webkitendfullscreen', () => { if (box._stay) { box._stay = false; return; } if (mv === box) viewClose(); });
 }
 function iosFull(v) {   // iPhone: only the video itself can go full screen
   if (!v.webkitEnterFullscreen) return;
@@ -1361,6 +1366,173 @@ function viewClose(now) {
   box.classList.remove('in'); box.classList.add('out'); setTimeout(() => box.remove(), 380);
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && mv) { e.stopImmediatePropagation(); viewClose(); } }, true);
+
+/* ---------- v1.150: a video is a place for feedback. Tap anywhere while it plays: it pauses, and a small card offers Type or Talk
+   for a note at that moment. Notes sit as marks on the scrubber (tap one to jump there), and stay with the item after notes are sent.
+   The owner can invite someone by email to watch and add their own notes; each sees the other’s.
+   Until supabase/042_media_notes.sql has run, notes are kept on this phone and invites wait to be turned on ---------- */
+const MN_LOCAL = 'mm-media-notes';
+const mnLocal = () => { try { return JSON.parse(localStorage.getItem(MN_LOCAL) || '[]'); } catch (e) { return []; } };
+const mnLocalSave = a => { try { localStorage.setItem(MN_LOCAL, JSON.stringify(a.slice(-400))); } catch (e) {} };
+const fmtT = t => { t = Math.max(0, Math.floor(+t || 0)); return `${Math.floor(t / 60)}:${pad(t % 60)}`; };
+const meName = () => { const m = (S.user && S.user.user_metadata) || {}; return m.name || m.full_name || (S.user && S.user.email ? S.user.email.split('@')[0] : 'You'); };
+/* which item a viewer ref points at, and whether notes can live on it */
+function mnKey(ref) {
+  const i = ref.indexOf(':'), t = ref.slice(0, i), id = ref.slice(i + 1);
+  if (t === 'appr') { const [aid, k] = id.split('#'), a = (S.approvals || []).find(x => x.id === aid); if (!a) return null;
+    const o = k != null && apprOpts(a) ? apprOpts(a)[+k] : null; return { approval_id: aid, attachment_id: null, part: o ? o.key : null, mine: true, item: a }; }
+  if (t === 'att') return (S.current_attachments || []).some(x => x.id === id) ? { approval_id: null, attachment_id: id, part: null, mine: true } : null;
+  if (t === 'shr') { const [sid, k] = id.split('#'), r = (S.shared || []).find(x => x.share_id === sid); if (!r) return null;
+    const o = k != null && Array.isArray(r.options) ? r.options[+k] : null; return { approval_id: r.approval_id, attachment_id: r.attachment_id, part: o ? o.key : null, mine: false, shared: r }; }
+  return null;
+}
+const mnSame = (n, k) => (k.approval_id ? n.approval_id === k.approval_id : n.attachment_id === k.attachment_id) && (n.part || null) === (k.part || null);
+S.media_notes = []; S.mnOK = null; S.shared = [];
+async function mnLoad(k) {
+  let rows = [];
+  if (store && store.kind === 'cloud' && S.mnOK !== false) {
+    try { let q = client.from('media_notes').select('*').order('t_seconds');
+      q = k.approval_id ? q.eq('approval_id', k.approval_id) : q.eq('attachment_id', k.attachment_id);
+      const { data, error } = await q; if (error) throw error; S.mnOK = true; rows = data || []; }
+    catch (e) { S.mnOK = false; }
+  }
+  const local = mnLocal().filter(n => mnSame({ part: null, ...n }, { ...k, part: n.part || null }));
+  S.media_notes = [...S.media_notes.filter(n => !(k.approval_id ? n.approval_id === k.approval_id : n.attachment_id === k.attachment_id)), ...rows, ...local];
+  return mnOf(k);
+}
+const mnOf = k => S.media_notes.filter(n => mnSame(n, k)).sort((a, b) => a.t_seconds - b.t_seconds || String(a.created_at).localeCompare(String(b.created_at)));
+async function mnAdd(k, t, body, via) {
+  const row = { approval_id: k.approval_id, attachment_id: k.attachment_id, part: k.part, t_seconds: Math.round(t * 10) / 10, body: smart(body).trim(), author: meName(), via };
+  if (store && store.kind === 'cloud' && S.mnOK !== false) {
+    try { const { data, error } = await client.from('media_notes').insert(row).select().single(); if (error) throw error; S.mnOK = true; S.media_notes.push(data); return data; }
+    catch (e) { S.mnOK = false; }
+  }
+  const r = { id: uid(), created_at: nowIso(), user_id: S.user ? S.user.id : 'me', local: true, ...row }; const all = mnLocal(); all.push(r); mnLocalSave(all); S.media_notes.push(r); return r;
+}
+async function mnRemove(n) {
+  if (n.local) mnLocalSave(mnLocal().filter(x => x.id !== n.id));
+  else try { await client.from('media_notes').delete().eq('id', n.id); } catch (e) { return; }
+  S.media_notes = S.media_notes.filter(x => x.id !== n.id);
+}
+const mnWho = n => !n.user_id || n.local || (S.user && n.user_id === S.user.id) ? 'You' : (n.author || 'Someone');
+/* the viewer’s own controls: a tap layer, play, a scrubber with a mark for every note, and the little note card */
+function fbMount(box, v, ref) {
+  const k = mnKey(ref); if (!k) return; box.classList.add('fb'); box._fb = { k, v };
+  v.controls = false;
+  const bar = $('.mv-bar', box);
+  bar.insertAdjacentHTML('beforeend', `<button type="button" class="fb-pill" data-fb="list" aria-label="Notes"><span>Notes</span><b class="fb-count">0</b></button>${k.mine && store && store.kind === 'cloud' ? '<button type="button" class="fb-pill" data-fb="share">Share</button>' : ''}`);
+  $('.mv-stage', box).insertAdjacentHTML('beforeend', `<button type="button" class="fb-tap" aria-label="Pause and leave a note here"></button><p class="fb-hint">Tap anywhere to pause and leave a note</p>`);
+  box.insertAdjacentHTML('beforeend', `<div class="fb-ctl"><button type="button" class="fb-play" data-fb="play" aria-label="Play"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path class="fb-i-play" d="M8 5.5v13l11-6.5z"/><path class="fb-i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+    <div class="fb-track" role="slider" aria-label="Seek" aria-valuemin="0" tabindex="0"><i class="fb-fill"></i><div class="fb-mks"></div></div><span class="fb-time">0:00</span>
+    ${document.fullscreenEnabled || v.webkitEnterFullscreen ? '<button type="button" class="fb-fs" data-fb="fs" aria-label="Full screen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>' : ''}</div>`);
+  const track = $('.fb-track', box), fill = $('.fb-fill', box), time = $('.fb-time', box);
+  const paint = () => { const d = v.duration || 0, t = v.currentTime || 0; fill.style.width = d ? (t / d * 100) + '%' : '0'; time.textContent = fmtT(t) + (d ? ' / ' + fmtT(d) : ''); box.classList.toggle('playing', !v.paused); };
+  ['timeupdate', 'play', 'pause', 'loadedmetadata', 'seeked'].forEach(ev => v.addEventListener(ev, paint));
+  v.addEventListener('loadedmetadata', () => fbMarks(box));
+  const seekAt = x => { const r = track.getBoundingClientRect(), d = v.duration || 0; if (!d) return; v.currentTime = Math.max(0, Math.min(d, (x - r.left) / r.width * d)); paint(); };
+  let drag = false;
+  track.addEventListener('pointerdown', e => { if (e.target.closest('.fb-mk')) return; drag = true; try { track.setPointerCapture(e.pointerId); } catch (er) {} seekAt(e.clientX); });
+  track.addEventListener('pointermove', e => { if (drag) seekAt(e.clientX); });
+  track.addEventListener('pointerup', () => { drag = false; });
+  track.addEventListener('keydown', e => { if (e.key === 'ArrowRight') v.currentTime += 5; if (e.key === 'ArrowLeft') v.currentTime -= 5; });
+  $('.fb-tap', box).addEventListener('click', () => { if ($('.fb-pop', box)) return fbPopClose(box); if ($('.fb-panel', box)) return fbPanelClose(box); if (!v.paused && !v.ended) { v.pause(); fbPop(box, v.currentTime); } else v.play().catch(() => {}); });
+  box.addEventListener('click', e => { const b = e.target.closest('[data-fb]'); if (!b || !box.contains(b)) return; const a = b.dataset.fb;
+    if (a === 'play') { if (v.paused) { fbPopClose(box); v.play().catch(() => {}); } else { v.pause(); fbPop(box, v.currentTime); } }
+    else if (a === 'fs') { if (document.fullscreenElement || document.webkitFullscreenElement) { box._stay = true; (document.exitFullscreen || document.webkitExitFullscreen).call(document); } else goFull(box, v, true); }
+    else if (a === 'list') fbList(box); else if (a === 'share') fbShare(box);
+    else if (a === 'mk') { const n = S.media_notes.find(x => x.id === b.dataset.id); if (n) { v.pause(); v.currentTime = n.t_seconds; fbPop(box, n.t_seconds, n); } } });
+  /* iPhone: only the video itself goes full screen, and nothing of ours shows over it. Pausing there steps out of full screen
+     and opens the note card at that moment, so a pause is always a chance to leave a note */
+  v.addEventListener('pause', () => { if (v.ended || !v.webkitDisplayingFullscreen) return; box._stay = true; const t = v.currentTime; try { v.webkitExitFullscreen(); } catch (e) {} setTimeout(() => fbPop(box, t), 350); });
+  setTimeout(() => box.classList.add('hinted'), 3200);
+  mnLoad(k).then(() => fbMarks(box));
+  paint();
+}
+function fbMarks(box) {
+  const f = box._fb; if (!f) return; const list = mnOf(f.k), d = f.v.duration || 0, mk = $('.fb-mks', box);
+  $('.fb-count', box).textContent = list.length; $('.fb-pill[data-fb=list]', box).classList.toggle('has', !!list.length);
+  if (mk) mk.innerHTML = d ? list.map(n => `<button type="button" class="fb-mk${mnWho(n) === 'You' ? '' : ' them'}" data-fb="mk" data-id="${n.id}" style="left:${Math.min(100, n.t_seconds / d * 100)}%" aria-label="Note at ${fmtT(n.t_seconds)}"></button>`).join('') : '';
+}
+function fbPop(box, t, note) {
+  fbPopClose(box, true); fbPanelClose(box); const f = box._fb; if (!f) return;
+  const near = note ? [note] : mnOf(f.k).filter(n => Math.abs(n.t_seconds - t) < 1.5);
+  const p = document.createElement('div'); p.className = 'fb-pop'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'A note at ' + fmtT(t));
+  p.innerHTML = `<div class="fb-pop-h"><span class="fb-at">${fmtT(t)}</span><b>${note ? 'A note here' : 'Leave a note here?'}</b><button type="button" class="fb-x" data-p="close" aria-label="Close">×</button></div>
+    ${near.length ? `<div class="fb-near">${near.map(n => `<p><small>${esc(mnWho(n))}${n.via === 'talk' ? ' · spoken' : ''}</small>${esc(n.body)}</p>`).join('')}</div>` : ''}
+    <div class="fb-two"><button type="button" class="fb-opt" data-p="type"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg>Type</button>
+    <button type="button" class="fb-opt talk" data-p="talk"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Talk</button></div>
+    <button type="button" class="fb-resume" data-p="resume">Keep watching</button>`;
+  box.appendChild(p); requestAnimationFrame(() => p.classList.add('in'));
+  const save = async (text, via) => { text = String(text || '').trim(); if (!text) return; await mnAdd(f.k, t, text, via); fbMarks(box); fbPopClose(box); track('media_note', { via });
+    fbToast(box, S.mnOK === false && store && store.kind === 'cloud' ? `Saved at ${fmtT(t)}, on this phone for now` : `Saved at ${fmtT(t)}`); };
+  p.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+  p.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; const a = b.dataset.p;
+    if (a === 'close') return fbPopClose(box);
+    if (a === 'resume') { fbPopClose(box); f.v.play().catch(() => {}); return; }
+    if (a === 'type') { p.classList.add('typing'); $('.fb-two', p).outerHTML = `<div class="fbox tall"><textarea name="fbnote" rows="3" placeholder="What do you notice here?"></textarea></div><p class="fb-err" aria-live="polite"></p><div class="fb-btns"><button type="button" class="btn" data-p="back">Back</button><button type="button" class="btn primary" data-p="save">Save note</button></div>`;
+      const r = $('.fb-resume', p); if (r) r.hidden = true; const ta = $('textarea', p); ta.addEventListener('input', () => { $('.fb-err', p).textContent = ''; $('.fbox', p).classList.remove('bad'); }); return; }
+    if (a === 'back') { const keep = fbPopClose; keep(box, true); return fbPop(box, t, note); }
+    if (a === 'save') { const ta = $('textarea', p); if (!ta.value.trim()) { const bx = $('.fbox', p); bx.classList.remove('bad'); void bx.offsetWidth; bx.classList.add('bad'); $('.fb-err', p).textContent = 'Write a few words first.'; return; } b.disabled = true; return save(ta.value, 'type'); }
+    if (a === 'talk') {
+      if (window.VoiceCapture) { VoiceCapture.open({ title: 'A note at ' + fmtT(t), prompt: 'What do you notice here?', placeholder: 'Say what you’d change…', onDone: text => save(text, 'talk'), onBack: () => {} });
+        const vc = $('body > .vc'); const fs = document.fullscreenElement || document.webkitFullscreenElement; if (vc && fs) fs.appendChild(vc); return; }
+      toast('Speaking isn’t available here. Type it instead.'); } });
+}
+function fbPopClose(box, now) { $$('.fb-pop', box).forEach(p => { if (now) return p.remove(); p.classList.remove('in'); setTimeout(() => p.remove(), 200); }); }
+function fbToast(box, msg) { const t = document.createElement('p'); t.className = 'fb-toast'; t.textContent = msg; box.appendChild(t); requestAnimationFrame(() => t.classList.add('in')); setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 300); }, 2200); }
+function fbPanel(box, html) { fbPopClose(box, true); fbPanelClose(box, true); const p = document.createElement('div'); p.className = 'fb-panel'; p.innerHTML = html; box.appendChild(p); requestAnimationFrame(() => p.classList.add('in')); return p; }
+function fbPanelClose(box, now) { $$('.fb-panel', box).forEach(p => { if (now) return p.remove(); p.classList.remove('in'); setTimeout(() => p.remove(), 250); }); }
+function fbList(box) {
+  const f = box._fb; f.v.pause(); const list = mnOf(f.k), a = f.k.item;
+  const p = fbPanel(box, `<div class="fb-ph"><button type="button" class="pill back" data-l="back">‹ Back</button><b>Notes · ${list.length}</b></div>
+    <div class="fb-notes">${list.map(n => `<div class="fb-n"><button type="button" class="fb-n-go" data-l="go" data-id="${n.id}"><span class="fb-at">${fmtT(n.t_seconds)}</span><span><small>${esc(mnWho(n))}${n.via === 'talk' ? ' · spoken' : ''}</small>${esc(n.body)}</span></button>${mnWho(n) === 'You' ? `<button type="button" class="fb-n-x" data-l="del" data-id="${n.id}" aria-label="Remove this note">×</button>` : ''}</div>`).join('') || '<p class="fb-empty">No notes yet. Tap the video while it plays to leave one at that moment.</p>'}</div>
+    ${a && list.length && f.k.mine ? `<button type="button" class="btn primary fb-send" data-l="send">${a.status === 'notes' ? 'Send my notes again' : 'Send my notes'}</button><p class="fb-sub">Your notes go to me with their times. The item stays in your River.</p>` : ''}`);
+  p.addEventListener('click', async e => { const b = e.target.closest('[data-l]'); if (!b) return; const k = b.dataset.l;
+    if (k === 'back') return fbPanelClose(box);
+    if (k === 'go') { const n = S.media_notes.find(x => x.id === b.dataset.id); if (n) { fbPanelClose(box); f.v.currentTime = n.t_seconds; fbPop(box, n.t_seconds, n); } return; }
+    if (k === 'del') { const n = S.media_notes.find(x => x.id === b.dataset.id); if (n) { await mnRemove(n); fbMarks(box); fbList(box); } return; }
+    if (k === 'send') { b.disabled = true; const lines = mnOf(f.k).map(n => `${fmtT(n.t_seconds)}${n.part ? ' (' + n.part + ')' : ''} · ${mnWho(n)}: ${n.body}`).join('\n');
+      try { await patch('approvals', a, { status: 'notes', decided_at: nowIso(), notes: lines }); } catch (er) { b.disabled = false; return; }
+      track('media_notes_sent', { n: mnOf(f.k).length }); render(); fbPanelClose(box); fbToast(box, 'Notes sent. It stays in your River, under Notes sent.'); } });
+}
+/* sharing: invite someone by email to watch this and add notes. The invite is kept; the link goes by the owner’s own messages
+   until invite emails are switched on (they need a small server function) */
+async function fbShare(box) {
+  const f = box._fb; f.v.pause(); let list = [], ok = true;
+  try { let q = client.from('media_shares').select('*').neq('status', 'removed').order('created_at');
+    q = f.k.approval_id ? q.eq('approval_id', f.k.approval_id) : q.eq('attachment_id', f.k.attachment_id); const { data, error } = await q; if (error) throw error; list = data || []; } catch (e) { ok = false; }
+  const link = s => `${location.origin}${location.pathname}?share=${s.token}`;
+  const p = fbPanel(box, `<div class="fb-ph"><button type="button" class="pill back" data-s="back">‹ Back</button><b>Share</b></div>
+    <p class="fb-lede">Invite someone to watch this and leave their notes. You’ll see each other’s.</p>
+    ${ok ? `<form class="fb-inv" novalidate><div class="fbox"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="Their email" style="padding-right:15px"></div><p class="fb-err" aria-live="polite"></p><button type="submit" class="btn primary">Invite</button></form>
+      <div class="fb-invs">${list.map(s => `<div class="fb-inv-r"><span><b>${esc(s.email)}</b><small>${s.status === 'accepted' ? 'Watching' : 'Invited'}</small></span><button type="button" class="fb-pill" data-s="copy" data-l="${esc(link(s))}">Copy link</button><button type="button" class="fb-n-x" data-s="rm" data-id="${s.id}" aria-label="Remove ${esc(s.email)}">×</button></div>`).join('')}</div>`
+      : '<p class="fb-empty">Sharing turns on soon. Your notes still save.</p>'}`);
+  p.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+  p.addEventListener('click', async e => { const b = e.target.closest('[data-s]'); if (!b) return; const k = b.dataset.s;
+    if (k === 'back') return fbPanelClose(box);
+    if (k === 'copy') { const u = b.dataset.l; if (navigator.share && matchMedia('(pointer: coarse)').matches) { navigator.share({ title: 'Watch this with me', text: 'I’d love your notes on this. Tap anywhere on the video to leave one.', url: u }).catch(() => {}); return; }
+      try { await navigator.clipboard.writeText(u); b.textContent = 'Copied'; } catch (er) { prompt('Copy this link', u); } return; }
+    if (k === 'rm') { try { await client.from('media_shares').update({ status: 'removed' }).eq('id', b.dataset.id); } catch (er) {} return fbShare(box); } });
+  const form = $('.fb-inv', p);
+  if (form) { form.email.addEventListener('input', () => { $('.fb-err', p).textContent = ''; $('.fbox', form).classList.remove('bad'); });
+    form.addEventListener('submit', async e => { e.preventDefault(); const email = form.email.value.trim().toLowerCase(), bx = $('.fbox', form);
+      if (!/^\S+@\S+\.\S+$/.test(email)) { bx.classList.remove('bad'); void bx.offsetWidth; bx.classList.add('bad'); $('.fb-err', p).textContent = 'That email doesn’t look quite right.'; return; }
+      const btn = $('button[type=submit]', form); btn.disabled = true;
+      try { const { error } = await client.from('media_shares').insert({ approval_id: f.k.approval_id, attachment_id: f.k.attachment_id, email }); if (error) throw error; track('media_share'); fbShare(box); }
+      catch (er) { btn.disabled = false; $('.fb-err', p).textContent = 'Couldn’t invite them just now. ' + (er.message || ''); } }); }
+}
+/* the invitee: what’s been shared with them, in their River, and the link that brings them there */
+async function sharedLoad() {
+  if (!store || store.kind !== 'cloud') return;
+  const tok = qs.get('share');
+  try { if (tok) { await client.rpc('media_share_accept', { p_token: tok }); history.replaceState(history.state, '', location.pathname); }
+    const { data, error } = await client.rpc('media_shared'); if (!error) S.shared = data || []; } catch (e) {}
+  if (tok && S.shared.length) { S.tab = 'river'; S.riverMode = 'nested'; render(); }
+}
+function sharedHtml() {
+  if (!(S.shared || []).length) return '';
+  return `<div class="ap-group"><h2 class="h2">Shared with you</h2><div class="list">${S.shared.map(r => `<button class="ap-row" data-act="att-view" data-src="shr:${r.share_id}" data-kind="video" data-title="${esc(r.title || '')}"><span class="ap-ic">${apprIcon('video')}</span><span class="t">${r.tag ? `<span class="ap-tag">${esc(r.tag)}</span>` : ''}${esc(r.title || 'A video')}<small>From ${esc(r.owner_name || 'a friend')} · tap to watch and leave notes</small></span><span class="chev">›</span></button>`).join('')}</div></div>`;
+}
 
 function todayView() {
   const t = today(), open = S.drops.filter(isOpen);
@@ -4136,14 +4308,14 @@ async function start() {
   let started = false;
   const onSession = async session => {
     if (!session) { if (S.user) return; let g = false; try { g = localStorage.getItem(GUEST_KEY) === '1'; } catch (e) {}
-      if (g && !qs.has('door')) { store = guestStore(); await reload(); await reveal(() => render()); return; }
+      if (g && !qs.has('door') && !qs.has('share')) { store = guestStore(); await reload(); await reveal(() => render()); return; }
       store = null; await reveal(() => { app.innerHTML = ''; doorOpen(); }); return; }
     if (started && S.user && S.user.id === session.user.id) return;
     started = true; S.user = session.user; store = supaStore(client); window.__mmSigned = true; track('signed_in');
     if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname + location.search);
     try { await reload(); } catch (e) { console.error(e); await reveal(() => { app.innerHTML = '<div class="loading"><p>Couldn’t load your lake. Pull down to try again.</p></div>'; }); return; }
     if (!tour.hidden && !tourSigned) closeTour();
-    doorClose(); howClose();
+    doorClose(); howClose(); sharedLoad();
     { const n = await guestImport().catch(() => 0); if (n) setTimeout(() => toast('What you made on this phone is in your account now.'), 1200); }
     await reveal(async () => { render(); await settle(loadAvatar(), 1500); }); if (qs.has('tour')) openTour(true);
     kumHandoff();   // what came back from Kūm with Mystica (v1.93.7)
@@ -4565,6 +4737,9 @@ function doorHtml() {
 function doorOpen() {
   if (doorEl) return; track('door_view');
   const d = document.createElement('div'); d.className = 'door'; doorEl = d; d.innerHTML = doorHtml();
+  if (qs.get('share')) $('.door-main', d).innerHTML = `<div class="door-art door-art-s" aria-hidden="true"><svg class="door-cut" viewBox="0 0 320 200">${CUT}<g filter="url(#cutSh)"><g class="cut" transform="translate(160 100)"><rect x="-92" y="-58" width="184" height="116" rx="14" fill="#4F297C" stroke="#fff" stroke-width="5"/><rect x="-92" y="-58" width="184" height="116" rx="14" fill="url(#dots)"/><path d="M-16 -26v52l44-26z" fill="#ED248E" stroke="#fff" stroke-width="3"/></g><g class="bob b1" transform="translate(262 40)"><rect x="-26" y="-16" width="52" height="30" rx="8" fill="#F4EC4B" stroke="#fff" stroke-width="3"/><path d="M-10 14l-6 12 14-12" fill="#F4EC4B" stroke="#fff" stroke-width="3"/></g></g></svg></div>`
+    + SIGN_FORM('You’re invited').replace(/<h2 class="door-h2">[^<]*<\/h2>/, '<h2 class="door-h2">Watch it and leave your notes</h2>').replace(/<p class="door-lede">[^<]*<\/p>/, '<p class="door-lede">Someone would love your notes on a video. Sign in with the email the invite went to, and it’ll be waiting in your River.</p>').replace('data-door="sign-back">Back', 'data-door="sign-home">Back')
+    + `<p class="door-sell">${SELL} <button type="button" data-door="how">How it works ›</button></p>`;
   document.body.appendChild(d); document.documentElement.classList.add('door-on'); nav.hidden = true; fab.hidden = true; hdr.hidden = true;
   requestAnimationFrame(() => d.classList.add('in'));
 }
@@ -4586,7 +4761,7 @@ document.addEventListener('submit', async e => {
   if (!/^\S+@\S+\.\S+$/.test(email)) { bx.classList.remove('bad'); void bx.offsetWidth; bx.classList.add('bad'); softText(note, 'That email doesn’t look quite right.'); return; }
   const b = $('button[type=submit]', f); b.disabled = true; b.textContent = 'Sending…';
   try { if (isGuest() || guestHas()) localStorage.setItem(GUEST_IMPORT, '1'); } catch (er) {}
-  let error = null; try { ({ error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } })); } catch (er) { error = er; }
+  let error = null; try { ({ error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname + (qs.get('share') ? '?share=' + encodeURIComponent(qs.get('share')) : '') } })); } catch (er) { error = er; }
   b.disabled = false; b.textContent = 'Send my link';
   if (error) { softText(note, 'Couldn’t send it. ' + (error.message || 'Try again in a moment.')); return; }
   track('door_link_sent', { guest: isGuest() });
@@ -4597,6 +4772,7 @@ document.addEventListener('click', e => {
   if (k === 'go') return doorStart();
   if (k === 'how') return howOpen(0);
   if (k === 'signin') return signIn();
+  if (k === 'sign-home') { history.replaceState(null, '', location.pathname); qs.delete('share'); doorEl.innerHTML = doorHtml(); return; }
   if (k === 'sign-back') { if (doorEl && doorEl.contains(b)) { const m = $('.door-main', doorEl); m.classList.add('swap'); setTimeout(() => { doorEl.innerHTML = doorHtml(); }, 180); return; } return closeSheet(); }
 });
 /* an empty page says what the app is, with one clear thing to do next (act: the page's own Get started) */

@@ -123,3 +123,6 @@ html.how-open{overflow:hidden}
 #app #hero .lk-intro b{display:block;font:600 11px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:#ffd1e8;margin-bottom:3px}
 .door-form input::placeholder{color:rgba(42,31,61,.42)}
 .door:has(.door-form) .door-in{visibility:hidden}
+.door-sell{margin-top:22px;font-size:14.5px;line-height:1.5;color:rgba(42,31,61,.65);text-align:center;text-wrap:balance}
+.door-sell button{font:600 14.5px var(--sans);color:var(--mm-purple);padding:4px}
+.door-art-s{height:min(26vh,200px)}
