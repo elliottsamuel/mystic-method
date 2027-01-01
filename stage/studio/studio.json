@@ -19,7 +19,8 @@
       "length": "0:56",
       "alt": "Mystic in a beanie, a golden crown over his head, a starry sky behind",
       "updated": "2027-01-01T18:51:46Z",
-      "rank": 5
+      "rank": 5,
+      "step": "Visualize"
     },
     {
       "id": "release-old-identity",
@@ -31,7 +32,9 @@
       "length": "2:07",
       "alt": "A marble face with closed eyes inside rings of pink light",
       "updated": "2027-01-01T20:09:17Z",
-      "rank": 2
+      "rank": 2,
+      "step": "Visualize",
+      "brief": "The music video for Release Old Identity."
     },
     {
       "id": "sales-pitch",
@@ -43,7 +46,9 @@
       "length": "2:26",
       "alt": "An illustrated Mystic smiling under pastel clouds",
       "updated": "2027-01-01T22:14:10Z",
-      "rank": 1
+      "rank": 1,
+      "step": "Visualize",
+      "brief": "Midlife Mystic and what it offers, told as a comic-book paper adventure with big lyrics."
     },
     {
       "id": "graphic-design-101",
@@ -55,7 +60,9 @@
       "length": "0:36",
       "alt": "An animatic frame: a pink Stage button wearing a yellow NEW badge",
       "updated": "2027-01-01T18:51:46Z",
-      "rank": 3
+      "rank": 3,
+      "step": "Visualize",
+      "brief": "Lesson one of Graphic Design 101, as an animatic: a rough draft of how it moves."
     }
   ],
   "ideas": [
@@ -63,25 +70,30 @@
       "id": "scream-one-thing",
       "kicker": "Graphic Design 101 · lesson one",
       "title": "Scream one thing",
-      "line": "If you’re going to scream at someone, only scream one thing."
+      "line": "If you’re going to scream at someone, only scream one thing.",
+      "step": "Visualize",
+      "brief": "Lesson one of Graphic Design 101: a design that says one thing, loud and clear."
     },
     {
       "id": "concept-videos",
       "kicker": "A new format",
       "title": "25-second concept videos",
-      "line": "One idea, a voiceover, and a look all its own."
+      "line": "One idea, a voiceover, and a look all its own.",
+      "step": "Clarify"
     },
     {
       "id": "con-artist",
       "kicker": "An honest conversation",
       "title": "Money, honestly",
-      "line": "An idea in progress."
+      "line": "An idea in progress.",
+      "step": "Clarify"
     },
     {
       "id": "inner-child",
       "kicker": "A gentle one",
       "title": "Comforting the inner child",
-      "line": "Sitting with the younger one in all of us."
+      "line": "Sitting with the younger one in all of us.",
+      "step": "Clarify"
     }
   ],
   "tracks": [
@@ -100,5 +112,13 @@
       "by": "Sorel",
       "src": "/learn/audio/evena-sorel.mp3"
     }
-  ]
+  ],
+  "steps": [
+    "Clarify",
+    "Visualize",
+    "Feel",
+    "Follow",
+    "Enjoy"
+  ],
+  "note_steps": "Each video and comet has a step (one of steps, from Clarify to Enjoy, when it’s out) and an optional brief for its sketch."
 }

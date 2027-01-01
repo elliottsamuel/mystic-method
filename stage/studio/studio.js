@@ -36,44 +36,39 @@
     const fl = (data.inFlight || []).map((p, i) => [p, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]).slice(0, data.maxInFlight || 5);
     /* quiet cards: the poster carries the card; a title, where it is and when it last changed, one short line */
     $('#flight-list').innerHTML = fl.map(p => `
-      <li class="card rise" data-id="${esc(p.id)}">
+      <li class="card" data-id="${esc(p.id)}">
         ${p.video ? `<button type="button" class="poster${p.poster ? '' : ' type'} playable" data-play="${esc(p.id)}" aria-label="Play ${esc(p.title)}, and leave notes as you watch">` : `<div class="poster${p.poster ? '' : ' type'}">`}${p.poster
           ? `<img src="${esc(p.poster)}" alt="${esc(p.alt)}" loading="lazy" decoding="async" width="540" height="960">`
           : '<span class="aa" aria-hidden="true">Aa<b>101</b></span>'}${p.video ? `<span class="play-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg></span>${p.length ? `<span class="length">${esc(p.length)}</span>` : ''}</button>` : '</div>'}
         <div class="card-body">
           <h3>${p.video ? `<button type="button" class="title-play" data-play="${esc(p.id)}">${esc(p.title)}</button>` : esc(p.title)}</h3>
-          <p class="meta"><span class="stage">${esc(p.stage)}</span>${p.updated ? ` · <time datetime="${esc(p.updated)}">Updated ${esc(when(p.updated))}</time>` : ''}</p>
+          <p class="meta"><span class="stage">${esc(p.step || p.stage)}</span>${p.updated ? ` · <time datetime="${esc(p.updated)}">Updated ${esc(when(p.updated))}</time>` : ''}</p>
           ${p.status ? `<p class="status">${esc(p.status)}</p>` : ''}
           ${p.video ? '' : `<button type="button" class="quiet" data-thought="${esc(p.title)}">Add a thought</button>`}
         </div>
       </li>`).join('') + `
-      <li class="card ask rise"><button type="button" class="ask-card" data-request>
-        <span class="ask-plus" aria-hidden="true">+</span><b>Request a video</b><span>Ask for one, or propose one to make&nbsp;together.</span></button></li>`;
+      <li class="card ask"><button type="button" class="ask-card" data-request>
+        <span class="ask-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span><b>Start new</b><span>Start or propose a new&nbsp;project</span></button></li>`;
     const review = fl.filter(p => p.stage === 'Review').length;
     $('#flight-count').textContent = review ? `${review} ready for notes` : `${fl.length} in the works`;
 
+    /* comets: the ideas, always moving. Each card opens its sketch */
     $('#idea-list').innerHTML = (data.ideas || []).map(x => `
-      <li class="idea rise">
-        ${x.kicker ? `<p class="kicker">${esc(x.kicker)}</p>` : ''}
-        <h3>${esc(x.title)}</h3>
-        <p>${esc(x.line)}</p>
-        <button type="button" class="quiet" data-thought="${esc(x.title)}">Add a thought</button>
-      </li>`).join('');
-    reveal();
+      <li class="idea"><button type="button" class="idea-card" data-sketch="${esc(x.id)}" aria-label="${esc(x.title)}: open the sketch">
+        ${x.kicker ? `<span class="kicker">${esc(x.kicker)}</span>` : ''}
+        <b class="idea-t">${esc(x.title)}</b>
+        <span class="idea-l">${esc(x.line)}</span>
+        <span class="idea-step">${esc(x.step || 'Clarify')}</span>
+      </button></li>`).join('');
   }
-  function reveal() {
-    const els = document.querySelectorAll('.rise:not(.in)');
-    if (!('IntersectionObserver' in window) || still.matches) { els.forEach(e => e.classList.add('in')); return; }
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-    els.forEach((e, i) => { e.style.transitionDelay = (i % 4) * 70 + 'ms'; io.observe(e); });
-  }
-  document.querySelectorAll('.hero > *').forEach((e, i) => { e.classList.add('rise'); e.style.transitionDelay = 200 + i * 140 + 'ms'; });
-  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.hero .rise').forEach(e => e.classList.add('in'))));
 
-  let music = null, films = {};
+  let music = null, films = {}, items = {}, STEPS = ['Clarify', 'Visualize', 'Feel', 'Follow', 'Enjoy'];
   fetch('studio.json', { cache: 'no-cache' }).then(r => r.json()).then(data => {
-    (data.inFlight || []).forEach(p => { if (p.video) films[p.id] = p; });
+    (data.inFlight || []).forEach(p => { if (p.video) films[p.id] = p; items[p.id] = p; });
+    (data.ideas || []).forEach(x => { items[x.id] = x; });
+    if (Array.isArray(data.steps) && data.steps.length) STEPS = data.steps;
     render(data);
+    reopenSketch();
     if (window.MysticPlayer) music = MysticPlayer.mount($('#player'), { tracks: data.tracks || [], skin: 'pill', label: 'Music', album: 'Mystic Studios',
       artwork: [{ src: '/kum/img/sky-2.jpg', sizes: '900x1600', type: 'image/jpeg' }] });
   }).catch(() => { $('#flight-list').innerHTML = '<li class="card"><div class="card-body"><p>This didn’t load. Try the page again in a moment.</p></div></li>'; });
@@ -87,8 +82,9 @@
   vp.innerHTML = `
     <div class="vp-glow" aria-hidden="true"></div>
     <div class="vp-bar">
-      <button type="button" class="vp-back" aria-label="Back to the studio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>Back</button>
+      <button type="button" class="vp-back vp-x" aria-label="Close the video, back to the studio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
       <div class="vp-meta"><p class="vp-stage"></p><h2 id="vp-title"></h2></div>
+      <button type="button" class="vp-sketch" data-vp-sketch>Sketch</button>
     </div>
     <div class="vp-stagebox"><video class="vp-video" playsinline webkit-playsinline preload="metadata" disablepictureinpicture tabindex="-1"></video></div>
     <div class="vp-foot"><span class="vp-time"><b class="vp-at">0:00</b> / <span class="vp-len">0:00</span></span>
@@ -96,12 +92,12 @@
     <i class="vp-tap" aria-hidden="true"></i>
     <div class="vp-pop" role="group" aria-label="Paused" hidden><button type="button" data-vp="resume">Resume</button><button type="button" data-vp="note">Leave a note</button></div>
     <p class="vp-sent" role="status" aria-live="polite"></p>
-    <p class="vp-hint" aria-hidden="true">Tap to pause · swipe down to close</p>`;
+`;
   document.body.appendChild(vp);
   const film = vp.querySelector('video'), vpBack = vp.querySelector('.vp-back');
   const vpAt = vp.querySelector('.vp-at'), vpLen = vp.querySelector('.vp-len'), scrub = vp.querySelector('.vp-scrub'), vpSent = vp.querySelector('.vp-sent');
   const pop = vp.querySelector('.vp-pop'), tapRing = vp.querySelector('.vp-tap');
-  let vpFocus = null, vpPushed = false, musicWas = false, vpClosing = false, noting = false, sentT = null;
+  let vpFull = false, vpFocus = null, vpPushed = false, musicWas = false, vpClosing = false, noting = false, sentT = null;
   film.setAttribute('webkit-playsinline', '');
 
   function openFilm(id) {
@@ -109,16 +105,23 @@
     vpFocus = document.activeElement;
     musicWas = !!(music && music.playing);
     if (musicWas) music.pause();
-    vp.querySelector('.vp-stage').textContent = ['Beta', p.stage, p.status].filter(Boolean).join(' · ');
+    vp.querySelector('.vp-stage').textContent = ['Beta', p.step || p.stage, p.status].filter(Boolean).join(' · ');
     vp.querySelector('#vp-title').textContent = p.title;
     vp.style.setProperty('--vp-poster', p.poster ? `url("${p.poster}")` : 'none');
     film.poster = p.poster || '';
     film.src = p.video;
     film.dataset.id = id;
     vpAt.textContent = '0:00'; vpLen.textContent = p.length || '0:00'; scrub.value = 0; unpop(true); unsent();
+    front(vp);
     vp.hidden = false; vp.style.transform = ''; vp.style.opacity = '';
     document.documentElement.classList.add('vp-open');
     const go = film.play(); if (go && go.catch) go.catch(() => showPop(innerWidth / 2, innerHeight / 2));   // a tap is a gesture, so it plays with sound
+    /* the real full screen where there is one (Android, computers), on the same tap; the whole page goes full screen so the note sheet
+       still shows over the film. iPhone has none: there the room is a fixed layer over everything, edge to edge */
+    const D = document.documentElement, fs = D.requestFullscreen || D.webkitRequestFullscreen;
+    if (fs && !document.fullscreenElement && !document.webkitFullscreenElement && matchMedia('(pointer:coarse)').matches) {
+      try { const r = fs.call(D, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => {}); vpFull = true; } catch (_) {}
+    }
     requestAnimationFrame(() => requestAnimationFrame(() => vp.classList.add('on')));
     try { vpBack.focus({ preventScroll: true }); } catch (_) {}
     try { history.pushState({ film: id }, ''); vpPushed = true; } catch (_) { vpPushed = false; }
@@ -128,6 +131,7 @@
     if (vp.hidden || vpClosing || noting) return;
     vpClosing = true;
     film.pause(); unpop(true);
+    if (vpFull) { vpFull = false; const ex = document.exitFullscreen || document.webkitExitFullscreen; if ((document.fullscreenElement || document.webkitFullscreenElement) && ex) try { const r = ex.call(document); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
     if (vp.style.transform) { vp.style.transform = 'translateY(60vh) scale(.92)'; vp.style.opacity = '0'; }   // a swipe carries it away
     vp.classList.remove('on');
     document.removeEventListener('keydown', vpKey, true);
@@ -179,6 +183,7 @@
     note();
   });
   film.addEventListener('play', () => unpop());
+  film.addEventListener('ended', () => { if (!vp.hidden && !noting) showPop(innerWidth / 2, innerHeight / 2); });
 
   /* swipe down to close: the room follows your finger, then lets go */
   let sy = null, sx = 0, dy = 0, swiped = false;
@@ -213,13 +218,13 @@
     const p = films[film.dataset.id]; if (!p || !window.MysticFeedback || noting) return;
     const t = film.currentTime || 0, at = clock(t);
     film.pause(); noting = true; unpop(true); unsent();
-    MysticFeedback.open({ skin: 'studio', project: 'Mystic Studios', version: VERSION, about: `${p.title} at ${at}`, talk: true,
+    MysticFeedback.open({ skin: 'studio', project: 'Mystic Studios', version: ver(), about: `${p.title} at ${at}`, talk: true,
       fields: { at, seconds: Math.floor(t) },
       onClose: sent => {
         noting = false;
         if (vp.hidden) return;
         try { if (Math.abs(film.currentTime - t) > 0.25) film.currentTime = t; } catch (_) {}
-        film.pause(); tick();
+        film.pause(); tick(); showPop(innerWidth / 2, innerHeight / 2);   // back where they were: paused, with Resume
         /* a quiet line says so for a moment, where the film is */
         if (sent) { vpSent.textContent = `Note sent at ${at}`; vp.classList.add('sent'); sentT = setTimeout(unsent, 3000); }
       } });
@@ -238,19 +243,106 @@
   });
 
   /* ---------- feedback: the one shared sheet (/stage/feedback), in the studio’s own quiet skin ---------- */
-  const VERSION = 'v0.6';
-  const thought = about => window.MysticFeedback && MysticFeedback.open({ skin: 'studio', project: 'Mystic Studios', version: VERSION, about: about || '' });
+  /* the version lives in one place: the stage drawer’s data-version (read late, since that script comes last) */
+  const ver = () => (document.querySelector('script[data-project][data-version]') || { dataset: {} }).dataset.version || '';
+  document.addEventListener('DOMContentLoaded', () => { const f = $('.foot .ver'); if (f && ver()) f.textContent = 'Mystic Studios ' + ver(); });
+  const thought = about => window.MysticFeedback && MysticFeedback.open({ skin: 'studio', project: 'Mystic Studios', version: ver(), about: about || '' });
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-thought]');
     if (t) thought(t.dataset.thought);
     if (e.target.closest('[data-request]')) request();
   });
   /* the request slot: ask Mystic for a video, or propose one to make. One question, then the thought (voice first), then Send */
-  const REQUEST = { question: 'What would you like to do?',
-    line: 'If you want to work on something together, you’re welcome to create a project here for it. Otherwise, if it’s not showing up, I’ll get to it soon.',
-    choices: [{ label: 'Ask Mystic for a video', line: 'A topic you’d love a video about', about: 'Video request', prompt: 'What would you love a video about?' },
-      { label: 'Propose one to make', line: 'On your own, or together with him', about: 'Video proposal', prompt: 'What would you like to make?' }] };
-  const request = () => window.MysticFeedback && MysticFeedback.open({ skin: 'studio', project: 'Mystic Studios', version: VERSION, ask: REQUEST });
+  const REQUEST = { question: 'What would you like to start?',
+    choices: [{ label: 'Ask Mystic for a video', line: 'A topic you’d love a video about', about: 'Start new · video request', prompt: 'What would you love a video about?' },
+      { label: 'Propose a project', line: 'On your own, or together with Mystic', about: 'Start new · proposal', prompt: 'What would you like to make?' }] };
+  const request = () => window.MysticFeedback && MysticFeedback.open({ skin: 'studio', project: 'Mystic Studios', version: ver(), ask: REQUEST });
   /* the stage drawer’s Share a thought opens this same sheet (one way in); onClose hands back to whatever opened it */
-  window.StageFeedback = { open: o => window.MysticFeedback && MysticFeedback.open({ skin: 'studio', project: 'Mystic Studios', version: VERSION, about: (o && o.about) || '', onClose: o && o.onClose }) };
+  window.StageFeedback = { open: o => window.MysticFeedback && MysticFeedback.open({ skin: 'studio', project: 'Mystic Studios', version: ver(), about: (o && o.about) || '', onClose: o && o.onClose }) };
+
+  /* ---------- the sketch (v0.10): one calm page per project, video or comet. The brief, where it is on the way to release
+     (Clarify → Visualize → Feel → Follow → Enjoy), a way into the video when there is one, and two quiet actions.
+     Reached from a comet card, and from the player’s “Sketch”. It sits in history, so Back (and the browser’s back) returns. ---------- */
+  let Z = 120;   // whichever layer opened last is on top (the film over a sketch, or a sketch over the film)
+  const front = el => { el.style.zIndex = String(++Z); };
+  const sk = document.createElement('div');
+  sk.className = 'sk'; sk.hidden = true;
+  sk.setAttribute('role', 'dialog'); sk.setAttribute('aria-modal', 'true'); sk.setAttribute('aria-labelledby', 'sk-title');
+  sk.innerHTML = `
+    <div class="sk-bar"><button type="button" class="vp-back sk-back" data-sk="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>Back</button><p class="sk-lbl">Sketch</p></div>
+    <div class="sk-scroll"><article class="sk-col"></article></div>`;
+  document.body.appendChild(sk);
+  const skCol = sk.querySelector('.sk-col');
+  let skId = null, skFocus = null, skPushed = false;
+  function where(step) {
+    const n = Math.max(0, STEPS.indexOf(step || STEPS[0])), last = STEPS.length - 1;
+    const bars = STEPS.map((s, i) => `<li class="${i < n ? 'done' : i === n ? 'now' : ''}"${i === n ? ' aria-current="step"' : ''}><i></i><span>${esc(s)}</span></li>`).join('');
+    const line = n >= last ? 'Out in the world.' : `Step ${n + 1} of ${STEPS.length}. At ${esc(STEPS[last])}, it’s out in the&nbsp;world.`;
+    return `<section class="sk-where" aria-labelledby="sk-where-t"><h3 id="sk-where-t">Where it is</h3><ol class="sk-steps">${bars}</ol><p class="sk-note">${line}</p></section>`;
+  }
+  function sketchHtml(p) {
+    const kicker = p.kicker || (p.video ? 'A video' : 'A comet');
+    const brief = p.brief || p.line || p.status || '';
+    const watch = p.video ? `<button type="button" class="sk-watch" data-sk="watch">${p.poster ? `<img src="${esc(p.poster)}" alt="" width="540" height="960" decoding="async">` : ''}
+        <span class="sk-watch-t"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg>Watch${p.length ? ` <small>${esc(p.length)}</small>` : ''}</b>${p.status ? `<span>${esc(p.status)}</span>` : ''}${p.updated ? `<time datetime="${esc(p.updated)}">Updated ${esc(when(p.updated))}</time>` : ''}</span></button>` : '';
+    return `<p class="sk-kicker">${esc(kicker)}</p><h2 id="sk-title">${esc(p.title)}</h2>${brief ? `<p class="sk-brief">${esc(brief)}</p>` : ''}
+      ${watch}${where(p.step)}
+      <div class="sk-acts"><button type="button" data-sk="note">Leave a note</button><button type="button" data-sk="idea">Add an idea</button></div>`;
+  }
+  function openSketch(id, o = {}) {
+    const p = items[id]; if (!p) return;
+    if (!sk.hidden && skId === id) return;
+    if (sk.hidden) skFocus = document.activeElement;
+    skId = id; skCol.innerHTML = sketchHtml(p); sk.querySelector('.sk-scroll').scrollTop = 0;
+    front(sk); sk.hidden = false;
+    document.documentElement.classList.add('sk-open');
+    requestAnimationFrame(() => requestAnimationFrame(() => sk.classList.add('on')));
+    try { sk.querySelector('.sk-back').focus({ preventScroll: true }); } catch (_) {}
+    if (o.push !== false) { try { history.pushState({ sketch: id, film: o.film || undefined }, ''); skPushed = true; } catch (_) { skPushed = false; } }
+    else skPushed = true;   // a reload on a sketch: its history entry is already there
+  }
+  function closeSketch(fromHistory) {
+    if (sk.hidden) return;
+    sk.classList.remove('on'); skId = null;
+    setTimeout(() => {
+      if (skId) return;   // reopened meanwhile
+      sk.hidden = true; document.documentElement.classList.remove('sk-open');
+      if (skFocus && skFocus.focus && document.contains(skFocus)) try { skFocus.focus({ preventScroll: true }); } catch (_) {}
+    }, still.matches ? 10 : 260);
+    if (skPushed && !fromHistory) { skPushed = false; history.back(); }
+    skPushed = false;
+  }
+  function reopenSketch() { const st = history.state; if (st && st.sketch && items[st.sketch]) openSketch(st.sketch, { push: false }); }
+  addEventListener('popstate', e => {
+    const st = e.state || {};
+    if (st.mfb) return;   // the note sheet’s own entry
+    if (st.sketch && items[st.sketch]) { if (skId !== st.sketch) openSketch(st.sketch, { push: false }); return; }
+    closeSketch(true);
+  });
+  sk.addEventListener('click', e => {
+    const b = e.target.closest('[data-sk]'); if (!b) return;
+    const act = b.dataset.sk, p = items[skId]; if (!p && act !== 'back') return;
+    if (act === 'back') return closeSketch();
+    if (act === 'watch') {
+      if (!vp.hidden && film.dataset.id === p.id) return closeSketch();   // came from this film: back to it
+      return openFilm(p.id);
+    }
+    if (act === 'note' || act === 'idea') return window.MysticFeedback && MysticFeedback.open({ skin: 'studio', project: 'Mystic Studios', version: ver(), about: `${p.title} · ${act}`,
+      prompt: act === 'idea' ? 'What’s your idea for it?' : '' });
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sk.hidden && !(window.MysticFeedback && MysticFeedback.isOpen()) && (vp.hidden || +sk.style.zIndex > +vp.style.zIndex)) { e.preventDefault(); e.stopImmediatePropagation(); closeSketch(); } }, true);
+  document.addEventListener('click', e => {
+    const c = e.target.closest('[data-sketch]'); if (c) return openSketch(c.dataset.sketch);
+    if (e.target.closest('[data-vp-sketch]') && film.dataset.id) { film.pause(); openSketch(film.dataset.id, { film: film.dataset.id }); }
+  });
+
+  /* ---------- a tap on a sheet’s backdrop only closes the sheet ----------
+     As the sheet fades, a second tap used to land on whatever was underneath (the View as pill, whose ✕ reloads the page, or the
+     logo, a link home). For a moment after a backdrop tap, taps outside the sheet do nothing. */
+  let guard = 0;
+  addEventListener('click', e => {
+    const t = e.target;
+    if (t.closest && t.closest('.mfb-shade')) { guard = performance.now() + 700; return; }
+    if (performance.now() < guard && !(t.closest && t.closest('.mfb-box'))) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
 })();

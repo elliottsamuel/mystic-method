@@ -251,3 +251,117 @@ html .mmg-welcome::before{width:5px;height:5px;background:rgba(255,255,255,.7)}
 .top .tags{display:inline-flex;align-items:center;gap:8px;margin-right:auto;margin-left:2px}
 .top .tags .beta{margin-left:0}
 @media (max-width:519px){.top [data-news]{position:absolute;left:max(20px,env(safe-area-inset-left,0px));top:calc(100% - 4px)}}
+
+/* ---------- v0.10: the videos first. Signed in, the first thing seen is what’s in flight, big enough to want to tap;
+   the headline steps aside to one small line, and the next card peeks in so the rest is clearly there ---------- */
+.hero{min-height:0;justify-content:flex-start;padding:calc(76px + env(safe-area-inset-top,0px)) var(--pad) 0}
+.hero h1{font-size:clamp(22px,5.4vw,30px);line-height:1.15;font-weight:350;letter-spacing:-.01em;text-shadow:0 1px 18px rgba(5,4,20,.55)}
+.hero h1 em{font-weight:300}
+.hero .mmg-welcome{margin:8px 0 0;max-width:40ch}
+#flight{padding-top:18px}
+.flight{grid-auto-columns:min(80vw,340px);padding-bottom:4px}
+@media (min-width:900px){.flight{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}}
+.card h3{font-size:16px}
+.rise{opacity:1;transform:none;transition:none}
+/* Start new: a quiet slot at the end of the strip, its plus drawn so it sits dead centre */
+.ask-plus svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.ask-plus{font-size:0}
+
+/* comets: each card is one tap into its sketch */
+.idea{padding:0;min-height:0}
+.idea-card{display:flex;flex-direction:column;gap:5px;width:100%;height:100%;padding:16px 40px 14px 16px;border:0;background:none;cursor:pointer;text-align:left;color:inherit;font:inherit;position:relative;border-radius:inherit}
+.idea-card::after{content:"";position:absolute;right:16px;top:50%;width:7px;height:7px;margin-top:-4px;border:solid rgba(255,255,255,.4);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+.idea-card:hover{background:rgba(255,255,255,.03)}
+.idea-card:focus-visible{outline:2px solid rgba(255,255,255,.6);outline-offset:2px}
+.idea-card .kicker{font:400 12px/1.3 var(--sans);color:rgba(255,255,255,.5)}
+.idea-t{font:500 16px/1.3 var(--sans);color:rgba(255,255,255,.92);text-wrap:balance}
+.idea-l{font:400 13px/1.45 var(--sans);color:rgba(255,255,255,.62);text-wrap:pretty}
+.idea-step{margin-top:4px;font:400 12px/1.3 var(--sans);color:rgba(255,255,255,.42)}
+
+/* the player’s quiet way into the sketch */
+.vp-sketch{flex:none;margin-left:auto;height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);cursor:pointer;
+  font:400 14px/1 var(--sans);color:rgba(255,255,255,.85)}
+.vp-sketch:hover{background:rgba(255,255,255,.1)}
+.vp-meta{flex:1}
+
+/* ---------- the sketch: a control room for one project. Near-black, hairlines, the content loudest ---------- */
+html.sk-open,html.sk-open body{overflow:hidden}
+.sk{position:fixed;inset:0;z-index:121;display:flex;flex-direction:column;background:#0b0b0d;color:#fff;opacity:0;transition:opacity .26s ease}
+.sk[hidden]{display:none}
+.sk.on{opacity:1}
+.sk-bar{flex:none;display:flex;align-items:center;gap:14px;padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid rgba(255,255,255,.06)}
+.sk-lbl{margin:0;font:400 13px/1 var(--sans);color:rgba(255,255,255,.5)}
+.sk-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sk-col{max-width:560px;margin:0 auto;padding:26px 20px calc(40px + env(safe-area-inset-bottom,0px))}
+.sk-kicker{margin:0 0 8px;font:400 13px/1.3 var(--sans);color:rgba(255,255,255,.5)}
+.sk-col h2{font:400 clamp(28px,7vw,38px)/1.12 var(--serif);font-variation-settings:'SOFT' 100;letter-spacing:-.01em;color:#fff}
+.sk-brief{margin:12px 0 0;font:400 16px/1.55 var(--sans);color:rgba(255,255,255,.78);text-wrap:pretty}
+.sk-watch{display:flex;align-items:center;gap:14px;width:100%;margin:22px 0 0;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);cursor:pointer;text-align:left;color:inherit;font:inherit}
+.sk-watch:hover{background:rgba(255,255,255,.07)}
+.sk-watch img{flex:none;width:76px;height:96px;border-radius:8px;object-fit:cover;object-position:50% 38%;display:block}
+.sk-watch-t{display:flex;flex-direction:column;gap:4px;min-width:0}
+.sk-watch-t b{display:inline-flex;align-items:center;gap:8px;font:500 16px/1.2 var(--sans);color:#fff}
+.sk-watch-t b svg{width:14px;height:14px;fill:#fff}
+.sk-watch-t b small{font:400 13px/1 var(--sans);color:rgba(255,255,255,.5)}
+.sk-watch-t span,.sk-watch-t time{font:400 13px/1.4 var(--sans);color:rgba(255,255,255,.6);text-wrap:pretty}
+.sk-watch-t time{color:rgba(255,255,255,.42)}
+.sk-where{margin:30px 0 0}
+.sk-where h3{margin:0 0 12px;font:500 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+.sk-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.sk-steps li{display:flex;flex-direction:column;gap:8px;min-width:0}
+.sk-steps i{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.12)}
+.sk-steps li.done i{background:rgba(255,255,255,.45)}
+.sk-steps li.now i{background:#fff}
+.sk-steps span{font:400 12px/1.2 var(--sans);color:rgba(255,255,255,.42);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk-steps li.done span{color:rgba(255,255,255,.6)}
+.sk-steps li.now span{color:#fff;font-weight:500}
+.sk-note{margin:12px 0 0;font:400 14px/1.45 var(--sans);color:rgba(255,255,255,.62);text-wrap:pretty}
+.sk-acts{display:flex;gap:10px;margin:30px 0 0}
+.sk-acts button{flex:1;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);cursor:pointer;font:400 15px/1 var(--sans);color:rgba(255,255,255,.9)}
+.sk-acts button:hover{background:rgba(255,255,255,.08)}
+.sk-back:focus-visible,.sk-acts button:focus-visible,.sk-watch:focus-visible{outline:2px solid rgba(255,255,255,.7);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.sk{transition:none}}
+@media (max-height:500px){html .hero h1{font-size:22px}}
+@media (max-width:519px){html:has(.top .news-chip) .hero{padding-top:calc(110px + env(safe-area-inset-top,0px))}}
+
+/* ---------- v0.12: the film, full screen. Edge to edge (under the status bar too), playing at once, nothing else on screen.
+   A tap pauses it and brings back the quiet controls: Resume or Leave a note where the finger landed, a thin line of progress,
+   a small × and the Sketch. Swipe down closes it too ---------- */
+.vp{height:100vh;height:100dvh}
+.vp-stagebox{position:absolute;inset:0;padding:0!important}
+.vp-video{width:100%!important;height:100%!important;max-width:none;border-radius:0!important;aspect-ratio:auto!important;object-fit:contain}
+@media (max-aspect-ratio:3/4){.vp-video{object-fit:cover}}
+.vp-glow{opacity:.5}
+.vp-bar{position:absolute;left:0;right:0;top:0;background:linear-gradient(180deg,rgba(0,0,0,.45),transparent)}
+.vp-meta{visibility:hidden}
+.vp-x{width:40px;height:40px;padding:0!important;justify-content:center;border-radius:50%!important;background:rgba(0,0,0,.35)!important}
+.vp-x svg{width:18px!important;height:18px!important}
+.vp-sketch{background:rgba(0,0,0,.35)}
+.vp-foot{background:linear-gradient(0deg,rgba(0,0,0,.45),transparent)}
+.vp-bar,.vp-foot{opacity:0;pointer-events:none;transition:opacity .25s ease}
+.vp.paused .vp-bar,.vp.paused .vp-foot{opacity:1;pointer-events:auto}
+.vp:not(.paused){cursor:none}
+.vp-sent{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+/* nothing else shows while the film is open: the drawer line, the View as pill */
+html.vp-open .mmg-as,html.vp-open .stg{display:none!important}
+/* contrast says what matters (brand/design-ethos.md): the films are the loudest thing; lines and controls sit close to their surroundings */
+.band h2{color:rgba(255,255,255,.5)}
+.band-note{color:rgba(255,255,255,.36)}
+.beta{border-color:rgba(244,237,227,.16);color:rgba(244,237,227,.6)}
+.ask-card{border-color:rgba(255,255,255,.1);background:rgba(10,10,14,.2)}
+.ask-card:hover{border-color:rgba(255,255,255,.2)}
+.ask-plus{border-color:rgba(255,255,255,.14);color:rgba(255,255,255,.6)}
+.idea{border-color:rgba(255,255,255,.05);background:rgba(10,10,14,.34)}
+.idea-card::after{border-color:rgba(255,255,255,.22)}
+.play-glyph{border-color:rgba(255,255,255,.16);background:rgba(0,0,0,.22)}
+.vp-x,.vp-sketch{border-color:rgba(255,255,255,.06)!important;background:rgba(0,0,0,.22)!important;color:rgba(255,255,255,.8)}
+.vp-pop{background:rgba(14,14,16,.78);border-color:rgba(255,255,255,.06)}
+.vp-tap{border-color:rgba(255,255,255,.3)}
+.vp-time{color:rgba(255,255,255,.5)}
+.vp-scrub::-webkit-slider-runnable-track{background:linear-gradient(90deg,rgba(255,255,255,.7) var(--p),rgba(255,255,255,.14) var(--p))}
+.vp-scrub::-webkit-slider-thumb{width:10px;height:10px;margin-top:-4px;background:rgba(255,255,255,.85)}
+.sk-bar{border-bottom-color:rgba(255,255,255,.04)}
+.sk-watch{border-color:rgba(255,255,255,.06)}
+.sk-acts button{border-color:rgba(255,255,255,.08);background:rgba(255,255,255,.02);font-weight:300;color:rgba(255,255,255,.82)}
+.sk-steps i{background:rgba(255,255,255,.08)}
+.sk-steps li.done i{background:rgba(255,255,255,.3)}

@@ -29,14 +29,13 @@
 <link rel="stylesheet" href="../player/player.css">
 <link rel="stylesheet" href="/voice.css">
 <link rel="stylesheet" href="/stage/feedback/feedback.css?v=2">
-<link rel="stylesheet" href="studio.css?v=0.62">
-<link rel="stylesheet" href="/stage/news/news.css?v=1">
+<link rel="stylesheet" href="studio.css?v=0.13">
 </head>
 <body>
 <div class="sky" aria-hidden="true"><i class="sky-far"></i><i class="sky-near"></i><div class="veil"></div></div>
 
 <header class="top">
-  <a class="mark" href="./" aria-label="Mystic Studios, top of the page"><img class="mark-glyph" src="img/mark.svg" alt="" width="40" height="40"><span class="lg-a">mystic</span><span class="lg-b">studios</span></a><span class="tags"><span class="beta" title="Everything here is in beta">Beta</span><span data-news></span></span>
+  <a class="mark" href="./" aria-label="Mystic Studios, top of the page"><img class="mark-glyph" src="img/mark.svg" alt="" width="40" height="40"><span class="lg-a">mystic</span><span class="lg-b">studios</span></a><span class="tags"><span class="beta" title="Everything here is in beta">Beta</span></span>
   <div class="top-end">
     <div id="player" class="top-player"></div>
   </div>
@@ -44,9 +43,7 @@
 
 <main>
   <section class="hero" aria-labelledby="hero-title">
-    <p class="eyebrow">Mystic’s studio</p>
-    <h1 id="hero-title">Everything <br class="nar"><em>in its right place</em></h1>
-    <p class="lede">Where my videos get made, and where the next ones begin.</p>
+    <h1 id="hero-title">Everything <em>in its right place</em></h1>
     <p class="mmg-welcome" data-stage-welcome hidden></p>
   </section>
 
@@ -60,25 +57,24 @@
 
   <section class="band" id="ideas" aria-labelledby="ideas-title">
     <div class="band-head">
-      <h2 id="ideas-title">Ideas</h2>
-      <p class="band-note">The ones we haven’t made yet.</p>
+      <h2 id="ideas-title">Comets</h2>
+      <p class="band-note">Ideas, always moving</p>
     </div>
     <ul class="ideas" id="idea-list"></ul>
   </section>
 
   <footer class="foot">
     <p>Made by Mystic, and built to grow with you.</p>
-    <p class="ver">Mystic Studios v0.6</p>
+    <p class="ver">Mystic Studios</p>
   </footer>
 </main>
 
 <script src="../player/player.js"></script>
 <script src="/voice.js"></script>
 <script src="/stage/feedback/feedback.js?v=4"></script>
-<script src="studio.js?v=0.62"></script>
-<script src="/stage/news/news.js?v=1" defer></script>
-<script src="/stage/drawer/drawer.js?v=4" data-defer-to=".news-chip.on" data-project="Mystic Studios" data-version="v0.12" data-status="Beta · Open to collaborators"
-  data-notes='[["v0.12","Even quieter.",["The button outline and Beta badge are barely there, so only what matters stands out"]],["v0.11","A quieter invitation.",["The main button is a tall, light outline instead of loud pink","Lighter words on every button"]],["v0.10","The invitation’s headline, with the weight at the bottom.",["“My videos, / before they’re out”: the longer line below"]],["v0.9","A calmer invitation.",["The headline over three even lines","A small Beta badge under it","No shadows on the words"]],["v0.8","Tell me more, in Mystic’s own words.",["Three simple screens: what the videos are for, and how you can be part of them"]],["v0.7","Simpler sign-in, and a preview you can walk all the way through.",["Signing in just says we’ll email you a link","In View as, after the email step you can carry on as if you tapped the link"]],["v0.6","Everything in its right place: calmer, quieter, and easier to leave a note.",["Kūm’s sky behind everything, and no more river","Quiet cards, in the order you set, with when each was last updated","Tap a video to pause it: Resume, or Leave a note by voice","A place to request a video, or propose one to make together","A small Beta mark, and this: what’s new in each version"]],["v0.5","Arriving is calm: the studio first, a soft glow on the Stage tab when something’s new, and a friend link"],["v0.4","Every video card shows when it was last updated"],["v0.3","Notes on a video at the exact moment: tap “Add a note at 0:42” as you watch"],["v0.2","What’s on your mind? in Mystica’s look"],["v0.1","First light: everything in flight, the ideas we haven’t made yet, music while you look around, and a way to share a thought"]]'
+<script src="studio.js?v=0.13"></script>
+<script src="/stage/drawer/drawer.js?v=5" data-project="Mystic Studios" data-version="v0.13" data-status="Beta · Open to collaborators"
+  data-notes='[["v0.13","The videos first, full screen, and a calm stage drawer.",["Signed in, the videos are the first thing you see, big enough to tap","Tap one and it plays full screen with nothing else on it; tap to pause, leave a note or close","The stage drawer is a thin line at the top, and quiet inside","Ideas are now Comets: tap one to see its sketch, from Clarify to Enjoy"]],["v0.12","Even quieter.",["The button outline and Beta badge are barely there, so only what matters stands out"]],["v0.11","A quieter invitation.",["The main button is a tall, light outline instead of loud pink","Lighter words on every button"]],["v0.10","The invitation’s headline, with the weight at the bottom.",["“My videos, / before they’re out”: the longer line below"]],["v0.9","A calmer invitation.",["The headline over three even lines","A small Beta badge under it","No shadows on the words"]],["v0.8","Tell me more, in Mystic’s own words.",["Three simple screens: what the videos are for, and how you can be part of them"]],["v0.7","Simpler sign-in, and a preview you can walk all the way through.",["Signing in just says we’ll email you a link","In View as, after the email step you can carry on as if you tapped the link"]],["v0.6","Everything in its right place: calmer, quieter, and easier to leave a note.",["Kūm’s sky behind everything, and no more river","Quiet cards, in the order you set, with when each was last updated","Tap a video to pause it: Resume, or Leave a note by voice","A place to request a video, or propose one to make together","A small Beta mark, and this: what’s new in each version"]],["v0.5","Arriving is calm: the studio first, a soft glow on the Stage tab when something’s new, and a friend link"],["v0.4","Every video card shows when it was last updated"],["v0.3","Notes on a video at the exact moment: tap “Add a note at 0:42” as you watch"],["v0.2","What’s on your mind? in Mystica’s look"],["v0.1","First light: everything in flight, the ideas we haven’t made yet, music while you look around, and a way to share a thought"]]'
   data-working='["A home for each video, from idea to out in the world","Ways for collaborators to pick up an idea and run with it"]'></script>
 </body>
 </html>
