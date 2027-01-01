@@ -15,7 +15,8 @@
       "poster": "img/guiding-light.jpg",
       "video": "media/guiding-light.mp4",
       "length": "0:56",
-      "alt": "Mystic in a beanie, a golden crown over his head, a starry sky behind"
+      "alt": "Mystic in a beanie, a golden crown over his head, a starry sky behind",
+      "updated": "2027-01-01T18:51:46Z"
     },
     {
       "id": "release-old-identity",
@@ -25,7 +26,8 @@
       "poster": "img/release-old-identity.jpg",
       "video": "media/release-old-identity.mp4?v=1798830358",
       "length": "2:07",
-      "alt": "A marble face with closed eyes inside rings of pink light"
+      "alt": "A marble face with closed eyes inside rings of pink light",
+      "updated": "2027-01-01T20:09:17Z"
     },
     {
       "id": "sales-pitch",
@@ -35,7 +37,8 @@
       "poster": "img/sales-pitch.jpg",
       "video": "media/sales-pitch.mp4?v=1798792054",
       "length": "2:26",
-      "alt": "An illustrated Mystic smiling under pastel clouds"
+      "alt": "An illustrated Mystic smiling under pastel clouds",
+      "updated": "2027-01-01T20:16:42Z"
     },
     {
       "id": "graphic-design-101",
@@ -45,7 +48,8 @@
       "poster": "media/graphic-design-101.jpg",
       "video": "media/graphic-design-101.mp4",
       "length": "0:36",
-      "alt": "An animatic frame: a pink Stage button wearing a yellow NEW badge"
+      "alt": "An animatic frame: a pink Stage button wearing a yellow NEW badge",
+      "updated": "2027-01-01T18:51:46Z"
     }
   ],
   "ideas": [

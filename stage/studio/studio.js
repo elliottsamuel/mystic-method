@@ -63,6 +63,14 @@
     const n = stages.indexOf(stage);
     return stages.map((s, i) => `<i class="${i < n ? 'done' : i === n ? 'now' : ''}"></i>`).join('');
   }
+  function when(iso) {   // “today, 8:16 pm”, “yesterday, 9:02 am”, “Dec 30, 4:10 pm”, in the viewer’s own time
+    const d = new Date(iso); if (isNaN(d)) return '';
+    const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toLowerCase().replace(/\s+/g, '\u00a0');
+    const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((day(new Date()) - day(d)) / 864e5);
+    const date = diff === 0 ? 'today' : diff === 1 ? 'yesterday' : d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    return date + ', ' + t;
+  }
   function render(data) {
     const stages = data.stages || ['Idea', 'Making', 'Review', 'Out'];
     const fl = data.inFlight || [];
@@ -75,6 +83,7 @@
           <div class="stage" aria-label="Stage: ${esc(p.stage)}"><span class="steps" aria-hidden="true">${steps(stages, p.stage)}</span>${esc(p.stage)}</div>
           <h3>${p.video ? `<button type="button" class="title-play" data-play="${esc(p.id)}">${esc(p.title)}</button>` : esc(p.title)}</h3>
           <p>${esc(p.status)}</p>
+          ${p.updated ? `<p class="updated"><time datetime="${esc(p.updated)}">Updated ${esc(when(p.updated))}</time></p>` : ''}
           <button type="button" class="quiet" data-thought="${esc(p.title)}">Add a thought</button>
         </div>
       </li>`).join('');
