@@ -376,12 +376,12 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     <div class="c-foot"><button class="mt-o pink" type="button" data-a="unglitch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to Mystica</button></div>
   </div>
   <div class="ks" aria-hidden="true"><button class="mt-x" type="button" data-a="story-back">Back</button></div>
-  <div class="ver">Mystica v0.24</div>
+  <div class="ver">Mystica v0.25</div>
 </div>
 
 <script>
 (() => {
-  const VERSION = 'v0.24', TS = '202701012300';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
+  const VERSION = 'v0.25', TS = '202701012200';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
   const AGENT = 'agent_3901mb6wj3nfej9bd0kqx5p6k559';
   const SDK_ESM = 'https://esm.sh/@elevenlabs/client@1.45.0';
   const SDK_IIFE = 'https://unpkg.com/@elevenlabs/client@1.45.0/dist/lib.iife.js';
@@ -576,8 +576,6 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
      It goes in as a variable ({{opening}}): ElevenLabs refuses a first-message override */
   const hey = () => you ? `Hey ${smart(you)}.` : 'Hey.';
   const firstParts = o => o.lost ? [[hey() + ' Looks like we lost each other. I can be a little glitchy sometimes…', 0], ['Sorry about that. Now, where were we?', 5700]]
-    : o.mic && o.quick ? (talked() ? [['Now, where were we?', 0]]   // her recorded “Ooh, quick! I like that.” already played inside the tap
-      : [['Let’s see if I can hear you.', 0], ['Tell me something… what are you up to?', 1900]])
     : o.mic ? (talked() ? [['Great, we can talk now.', 0], ['Now, where were we?', 2100]]
       : [['Great, we can talk now.', 0], ['Let’s see if I can hear you.', 1950], ['Why don’t you tell me something, like… what are you up to?', 3700]])
     : talked() ? [[hey() + ' Now, where were we?', 0]] : [[hey() + ' Glad you’re here.', 0], [`So… what are you up to ${whenWord()}?`, 2400]];
@@ -605,10 +603,21 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
   /* ---------- Talk. Her one recorded line asks for the mic; everything after it is live ---------- */
   const greetA = new Audio(); greetA.preload = 'auto';
   let greetTok = 0;
-  /* v0.24: if her live voice starts while the recorded “Ooh, quick!” is still playing, the clip fades out (a quick stop on iPhones, which ignore volume) */
+  /* if her live voice starts while a recorded line is still playing, the recording fades out (a quick stop on iPhones, which ignore volume) */
   function duckGreet() {
     if (greetA.paused || greetA.ended) return; const tok = greetTok, t0 = performance.now();
     (function f() { if (tok !== greetTok) return; const k = Math.min(1, (performance.now() - t0) / 240); try { greetA.volume = 1 - k; } catch (e) {} if (k < 1) requestAnimationFrame(f); else { stopGreet(); try { greetA.volume = 1; } catch (e) {} } })();
+  }
+  /* v0.25: when they act while a recorded line is playing, she finishes the sentence she’s in (never cut mid-word), then stops.
+     Sentence ends (seconds) for each recording; a recording not listed just stops. Her live voice starting also ducks it (duckGreet) */
+  const SENTENCE_ENDS = { prime: [0.5, 3.23] };   // measured from the file’s pauses
+  function endSentence() {
+    if (greetA.paused || greetA.ended) return stopGreet();
+    const ends = SENTENCE_ENDS[greetA.dataset.rec];
+    const next = ends && ends.find(t => t > greetA.currentTime + 0.05);
+    if (!next) return;   // in the last sentence: let it finish by itself
+    const tok = greetTok; greetA.onended = null;
+    (function f() { if (tok !== greetTok) return; if (greetA.currentTime >= next) return duckGreet(); requestAnimationFrame(f); })();
   }
   function stopGreet() { greetTok++; greetA.onended = null; try { greetA.pause(); } catch (e) {} greetA.onended = null; }
   /* the microphone: v0.12, the first thing she does is ask for it. Known ahead of the tap, so her voice can start inside it */
@@ -622,7 +631,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     const tok = ++greetTok; let said = false;
     const spoke = () => { if (said || tok !== greetTok) return; said = true; if (mv.dataset.step === 'prime') setState('listening'); };
     setState('speaking');
-    try { greetA.onended = spoke; greetA.src = media['prime'] || IMG('prime.mp3');
+    try { greetA.onended = spoke; greetA.dataset.rec = 'prime'; greetA.src = media['prime'] || IMG('prime.mp3');
       const pr = greetA.play(); if (pr && pr.catch) pr.catch(spoke); } catch (e) { spoke(); }
     const line = t => () => { if (mv.dataset.step !== 'prime') return; capStop(); capShow(t); };   // v0.24: her ask shows as captions, as on the call (balloons are hidden there), so it reads with the sound off
     helloT.push(setTimeout(line('Hey. In order for us to talk, I need your mic.'), 120));
@@ -704,11 +713,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     setState('connecting');
     try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { const a = new AC(); a.resume().then(() => a.close()).catch(() => {}); } } catch (e) {}   // wakes the phone’s audio inside the tap
     try {
-      stopGreet(); capStop(); clearLog(); o.parts = firstParts(o);
-      if (o.quick) {   // v0.23: said the instant they tap, from a recording, so it lands with their tap instead of seconds later
-        try { greetA.volume = 1; greetA.src = media['quick'] || IMG('quick.mp3'); const q = greetA.play(); if (q && q.catch) q.catch(() => {}); } catch (e) {}
-        if (mv.classList.contains('ft')) { capStop(); capShow('Ooh, quick! I like that.'); } else bubble('m', 'Ooh, quick! I like that.');
-      }
+      endSentence(); capStop(); clearLog(); o.parts = firstParts(o);
       const dvP = vars({ ...o, mode: 'voice' }); dvP.catch(() => {}); ticket();
       if (micOk) loadOn(); else if (!window.__MV_SDK && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop());
       if (my !== sid) return; micOk = true; loadOn();
@@ -1042,7 +1047,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
   document.addEventListener('click', e => {
     if (menuOn && !e.target.closest('.mn, [data-a=menu]')) menu(false);
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
-    if (a === 'answer') { if (pend) startVoice({ ...pend, quick: !!(greetA.src && !greetA.paused && !greetA.ended) }); }   // v0.22: tapped while she was still asking: she notices   // the only tap that asks for the mic
+    if (a === 'answer') { if (pend) startVoice({ ...pend }); }   // the only tap that asks for the mic
     else if (a === 'end') endCall(); else if (a === 'back') back(); else if (a === 'unglitch') unGlitch();
     else if (a === 'again') voice({ greeted: 'no', switched: 'none' });
     else if (a === 'to-voice') toVoice(); else if (a === 'to-text') toText({ switched: 'to_text' });
@@ -1090,7 +1095,6 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     grab('idle', IMG('mystica-idle.' + EXT), EXT === 'mp4' ? 761000 : 507000, 'video/' + EXT, posterP),   // the orb in the big glitch uses this same loop
     grab('speak', IMG('mystica-speak.' + EXT), EXT === 'mp4' ? 1016000 : 814000, 'video/' + EXT, posterP), posterP,
     grab('prime', IMG('prime.mp3'), 125000, 'audio/mpeg'),
-    grab('quick', IMG('quick.mp3'), 45000, 'audio/mpeg'),
     after(fontsP, 90000), after(sdk(), 220000), after(authP, 20000)
   ]);
   let shown = 0, ready = false, revealed = false;
