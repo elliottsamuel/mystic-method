@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.154 (staging)';
+const VERSION = 'v1.155 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -533,8 +533,37 @@ function intentText(pos) {
 function intentCap(sel) {
   const t = intentText(sel), k = `<small class="cap-k" style="--c:${COL[sel]}"><i></i>Circle ${sel} · ${esc(cname(sel))}</small>`;
   return k + `<div class="in-wrap"><button class="in-cap${t ? '' : ' empty'}" type="button" data-act="cview" data-pos="${sel}" style="--c:${COL[sel]}">${t ? `<span class="in-w">${sel <= 3 && qualsOf(sel).length ? cvIntWords(sel) : sel >= 4 ? `<span class="q-pre">${esc(INTENT_PRE[sel - 1])}</span><span class="q-ws">${wordWrap(esc(stmtOf(sel)))}</span>` : wordWrap(esc(t))}</span>` : `<span class="in-w">${INTENT_PRE[sel - 1]}…</span><span class="in-s">Set your intention for this circle</span>`}<span class="in-go">View Circle ${sel} ›</span></button>`
-    + `<button class="in-mys" type="button" data-act="talk-circle" data-pos="${sel}" aria-label="Talk your ${esc(cname(sel))} statement through with Mystica"><img src="stage/app/img/mystica-icon-88.webp" alt="" width="34" height="34"></button></div>`;
+    + `<button class="in-mys" type="button" data-act="talk-circle" data-pos="${sel}" aria-label="Talk your ${esc(cname(sel))} statement through with Mystica"><img src="stage/app/img/mystica-icon-88.webp" alt="" width="34" height="34"></button>${t5Dots(sel)}</div>`;
 }
+/* v1.155: under the statement, quietly, the circle’s top five goals as dots (the lit one is #1). A tap lists them; choosing one
+   makes it #1 (the rest move down one, the same goal_rank the circle’s list and Home use), with an Undo in the toast */
+const t5Dots = pos => { const l = gpList(pos); if (l.length < 2) return '';
+  return `<button class="t5" type="button" data-act="t5" data-pos="${pos}" style="--c:${COL[pos]}" aria-haspopup="listbox" aria-expanded="false" aria-label="Your top ${l.length} goals in ${esc(cname(pos))}: see them, or choose your #1"><span class="t5-d" aria-hidden="true">${l.map((g, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span><span class="t5-n">${l.length} goals</span></button>`; };
+function t5Open(btn) {
+  if ($('body > .gp-menu')) return gpClose();
+  const pos = +btn.dataset.pos, l = gpList(pos); if (!l.length) return;
+  const m = document.createElement('div'); m.className = 'gp-menu t5m'; m.setAttribute('role', 'listbox'); m.setAttribute('aria-label', `Your top goals in ${cname(pos)}`);
+  m.innerHTML = `<p class="t5-h">Your top ${l.length} here · tap one to make it #1</p>` + l.map((g, i) => `<button class="gp-o" type="button" role="option" data-act="t5-go" data-pos="${pos}" data-id="${g.id}" aria-selected="${i === 0}"><b>#${i + 1}</b><span>${esc(g.title)}</span></button>`).join('');
+  const br = btn.getBoundingClientRect(), nav = $('#nav'), floor = nav && !nav.hidden ? nav.getBoundingClientRect().top - 8 : innerHeight - 8;
+  const top = Math.round(br.bottom + 4); m.style.top = top + 'px'; m.style.left = Math.max(8, Math.round(br.left - 6)) + 'px';
+  m.style.maxHeight = Math.max(120, floor - top) + 'px'; m.style.width = Math.min(320, innerWidth - parseInt(m.style.left, 10) - 8) + 'px';
+  document.body.appendChild(m); btn.setAttribute('aria-expanded', 'true');
+  if (!CALM()) m.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.7,.3,1)' });
+  m._back = window.mmOv ? window.mmOv(() => gpClose()) : null;
+}
+let t5Prev = null;
+async function t5Ranks(pairs) { for (const [c, r] of pairs) if ((c.goal_rank ?? null) !== r) await patch('currents', c, { goal_rank: r }); }
+async function t5Go(el) {
+  const pos = +el.dataset.pos, all = goalsOf(pos), g = all.find(c => c.id === el.dataset.id); gpClose(); if (!g) return;
+  if (all[0] === g && g.goal_rank === 1) return;
+  const prev = all.map(c => [c, c.goal_rank ?? null]);
+  try { await t5Ranks([g, ...all.filter(c => c !== g)].map((c, i) => [c, i + 1])); } catch (e) { return; }
+  t5Prev = prev; track('goals_top_switch', { circle: pos }); refreshLake();
+  toast(`“${g.title}” is your #1 here now`);
+  const t = $('#toast'), x = t && $('.tt-x', t); if (x) x.insertAdjacentHTML('beforebegin', '<button class="tt-u" type="button" data-act="t5-undo">Undo</button>');
+}
+async function t5Undo() { const prev = t5Prev; t5Prev = null; if (!prev) return;
+  try { await t5Ranks(prev); } catch (e) { return; } refreshLake(); toast('Back as it was', 1400); }
 /* v1.101: three ways to see a circle’s top five, each from point A (where you are) to point B (where you’re going).
    Kumara is what you want; River is what you tell yourself (your thoughts and identity); Lake is how you feel.
    All three use what each goal already holds: Kumara A is “where I am” (a_text) and B the goal itself; River is who I was / who I am
@@ -2459,7 +2488,7 @@ function gpOpen(btn) {
 }
 function gpClose(fromBack) {
   const m = $('body > .gp-menu'); if (!m) return; m.remove();
-  const b = $('#lakecap .gp-b[aria-expanded]'); if (b) b.setAttribute('aria-expanded', 'false');
+  $$('#lakecap .gp-b[aria-expanded], #lakecap .t5[aria-expanded]').forEach(b => b.setAttribute('aria-expanded', 'false'));
   if (!fromBack && m._back) m._back();
 }
 function gpGo(el) {
@@ -3420,6 +3449,9 @@ document.addEventListener('click', async e => {
     case 'gtab': gpClose(); return goalTab(el);
     case 'gpick': return gpOpen(el);
     case 'gpick-go': return gpGo(el);
+    case 't5': return t5Open(el);
+    case 't5-go': return t5Go(el);
+    case 't5-undo': return t5Undo();
     case 'gpick-def': gpClose(true); return kumGo('', S.circle || 1, +el.dataset.rank);
     case 'gside': return goalSide(el);
     case 'kum-new': return kumGo('', +el.dataset.pos);
@@ -5057,6 +5089,7 @@ const lakeEmpty = () => !active().length && ![1, 2, 3, 4, 5].some(p => named(p) 
 /* v1.154: what’s new on staging, small and calm: a card at the bottom with up to three one-line notes, never in the way.
    Got it, ✕, Esc, a tap anywhere else or a swipe down put it away; left alone it folds into a tiny chip after a few seconds */
 const NOTES = {
+  155: 'Home: your top five goals as dots; choose your #1',
   154: 'This note: smaller, calmer, out of your way',
   153: 'See the app as a new user, from the first screen',
   152: 'The Lake, five by five: a prototype in the menu',
