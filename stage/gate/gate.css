@@ -44,6 +44,12 @@ a.mmg-card:hover{background:rgba(254,241,248,.13)}
 .mmg-go{display:flex;align-items:center;justify-content:center;width:100%;height:56px;margin:0;border:0;border-radius:999px;cursor:pointer;
   background:var(--pink);color:#fff;font:600 17px/1 var(--sans);letter-spacing:.01em;box-shadow:0 12px 34px rgba(237,36,142,.42);transition:transform .12s,filter .12s}
 .mmg-go:hover{filter:brightness(1.07)}
+/* the welcome’s main action: a tall, light outline that invites rather than shouts */
+.mmg .mmg-go{height:72px;border-radius:18px;border:1px solid rgba(254,241,248,.5);background:rgba(254,241,248,.05);box-shadow:none;
+  color:#fff;font:300 19px/1 var(--sans);letter-spacing:.03em;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:border-color .25s,background .25s,transform .12s}
+.mmg .mmg-go:hover{filter:none;border-color:rgba(254,241,248,.85);background:rgba(254,241,248,.1)}
+.mmg .mmg-more{font-weight:300;letter-spacing:.02em}
+.mmg-about .mmg-more{border-color:transparent;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;align-self:stretch}
 .mmg-go:active{transform:scale(.98)}
 .mmg-go:disabled{opacity:.7;cursor:default}
 .mmg-fine{margin:10px 0 0;text-align:center;font-size:14px;color:rgba(254,241,248,.62)}

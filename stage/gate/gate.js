@@ -67,7 +67,7 @@
   }
   let sheet = null;
   const css = new Promise(ok => {
-    const l = sheet = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'gate.css?v=6';
+    const l = sheet = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'gate.css?v=7';
     l.onload = l.onerror = ok; document.head.appendChild(l);
     if (!document.querySelector('link[href*="family=Fraunces"]')) {
       const f = document.createElement('link'); f.rel = 'stylesheet';
@@ -189,8 +189,11 @@
     const hush = () => { if (root) document.querySelectorAll('video,audio').forEach(m => { try { m.pause(); m.autoplay = false; } catch (e) {} }); };
     hush(); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { hush(); setTimeout(hush, 400); }, { once: true });
   }
+  let usedLink = false, usedShown = false;
   (async function start() {
     if (local && qs.has('demo')) { real = { uid: 'demo', admin: qs.has('admin'), climber: true, projects: [KEY], asked: [] }; return decide(); }   // the app’s demo mode, on this computer only
+    usedLink = /(^|&)error_code=/.test(location.hash.slice(1));   // a sign-in link that was already used, or ran out
+    if (usedLink) try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
     await takeLink();
     S = await session();
     if (!S) { real = null; return decide(); }
@@ -271,7 +274,7 @@
       return `<div class="mmg-step"><button type="button" class="mmg-back" data-g="back">${ARROW}Back</button>
         <p class="mmg-eye"><i></i>${join ? 'Step 1 of 2' : 'Stage climbers'}</p>
         <h1 id="mmg-h" tabindex="-1">${join ? 'First, your account' : 'Welcome back'}</h1>
-        <p class="mmg-lede">We’ll email you a link to sign&nbsp;in.</p>
+        <p class="mmg-lede">${usedLink ? 'That link was already used. Each one works once, so here’s a fresh&nbsp;one.' : 'We’ll email you a link to sign&nbsp;in.'}</p>
         <form class="mmg-form" data-form="email" novalidate>
           <label for="mmg-email">Your email</label>
           <div class="mmg-field"><input id="mmg-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="send"></div>
@@ -304,6 +307,7 @@
   let cur = 'invite', home = 'invite', curLv = 'visitor', email = '', joined = false, trail = [];
   function show(name, lv) {
     if (lv) { curLv = lv; home = name; trail = []; }
+    if (name === 'invite' && usedLink && !usedShown && curLv === 'visitor') { usedShown = true; trail = ['invite']; name = 'signin'; }   // straight to a fresh link
     if (name === 'invite' && curLv === 'signed' && LS.get('mm-gate-join') && !asked()) { LS.set('mm-gate-join', null); joined = true; name = 'name'; }   // back from the sign-in link
     if (!root) {
       root = document.createElement('div'); root.className = 'mmg'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'mmg-h');
