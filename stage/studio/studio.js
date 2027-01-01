@@ -46,7 +46,7 @@
     const review = fl.filter(p => p.stage === 'Review').length;
     $('#flight-count').textContent = review ? `${review} ready for notes` : `${fl.length} in the works`;
 
-    renderComets();
+    renderComets(); applyStatus();
   }
   /* Grounded: projects being developed, not flying yet. Mystic’s own (studio.json), then the ones people start (Supabase: those he
      has shown, and your own from this device, marked “With Mystic” until he shows them). Each card has a poster and opens the project */
@@ -66,6 +66,7 @@
         ${x.line ? `<span class="idea-l">${esc(x.line)}</span>` : ''}
         <span class="idea-step">${x.waiting ? 'With Mystic' : esc(x.step || STEPS[0])}</span></span>
       </button></li>`).join('');
+    if (typeof applyStatus === 'function' && DATA) applyStatus();
   }
   const SKIES = ['/kum/img/sky-1.jpg', '/kum/img/sky-2.jpg', '/kum/img/sky-3.jpg', '/kum/img/sky-4.jpg'];
   const PLAYI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg>';
@@ -84,9 +85,50 @@
     SEEN[id] = new Date().toISOString(); if (x.film) SEEN[x.film] = SEEN[id];
     try { localStorage.setItem(SEEN_KEY, JSON.stringify(SEEN)); } catch (_) {}
     document.querySelectorAll(`[data-play="${CSS.escape(id)}"] .new-dot, [data-sketch="${CSS.escape(id)}"] .new-dot, .card[data-id="${CSS.escape(id)}"] .new-dot`).forEach(d => d.remove());
+    if (typeof applyStatus === 'function') applyStatus(true);   // a “New cut” reads as seen once it’s opened
   }
   /* on a first visit everything now on the page counts as seen, once it has drawn */
   const saveFirst = () => { if (firstVisit) try { localStorage.setItem(SEEN_KEY, JSON.stringify(SEEN)); } catch (_) {} };
+
+  /* ---------- live status (v0.18): what’s being worked on right now (supabase/047_studio_status.sql, written by Claude’s sessions
+     through reels/kit/studio_status.py). A quiet breathing dot on the card (“In revision · round 6”), and in the project a small
+     “Now”: what’s happening, since when, and what we’re working through. “ready” reads “New cut” until it’s opened, then idle.
+     Read every 30 s while the page is in view ---------- */
+  const STATUS_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co/rest/v1/studio_status?select=item,state,version,doing,questions,steps,started_at,updated_at';
+  let STATUS = {};
+  const WORDS = { revising: 'In revision', rendering: 'Rendering', waiting: 'Waiting', ready: 'New cut' };
+  function statusOf(x) {   // a project’s own row, or the row of the film it plays
+    if (!x) return null; const r = STATUS[x.id] || (x.film && STATUS[x.film]); if (!r || !WORDS[r.state]) return null;
+    if (r.state === 'ready') { const s = SEEN[x.id] || (x.film && SEEN[x.film]) || SEEN._; if (firstVisit || (s && new Date(r.updated_at) <= new Date(s))) return null; }
+    return r;
+  }
+  const liveTag = r => `<span class="live live-${r.state}"><i aria-hidden="true"></i>${esc(WORDS[r.state])}${r.version && r.state !== 'ready' ? ' · ' + esc(r.version) : ''}</span>`;
+  function applyStatus(keepNow) {
+    document.querySelectorAll('#flight-list .live, #idea-list .live').forEach(l => l.remove());
+    document.querySelectorAll('#flight-list .card[data-id]').forEach(c => { const r = statusOf(items[c.dataset.id]); const m = c.querySelector('.meta'); if (r && m) m.insertAdjacentHTML('afterend', liveTag(r)); });
+    document.querySelectorAll('#idea-list .idea-card').forEach(c => { const r = statusOf(items[c.dataset.sketch]); const t = c.querySelector('.idea-txt'); if (r && t) t.insertAdjacentHTML('beforeend', liveTag(r)); });
+    if (skId && !keepNow) renderNow(skId);
+  }
+  function renderNow(id) {
+    const box = skCol.querySelector('.sk-now'); if (!box) return;
+    const r = statusOf(items[id]); if (!r) { box.hidden = true; box.innerHTML = ''; return; }
+    const qs = Array.isArray(r.questions) ? r.questions.filter(Boolean) : [], st = Array.isArray(r.steps) ? r.steps.filter(x => x && x.t) : [];
+    const since = r.state === 'ready' ? r.updated_at : r.started_at || r.updated_at;
+    box.hidden = false;
+    box.innerHTML = `<h3>Now ${liveTag(r)}</h3>${r.doing ? `<p class="sk-doing">${esc(r.doing)}</p>` : ''}
+      ${since ? `<p class="sk-since">${r.state === 'ready' ? 'In' : 'Started'} <time data-ago="" datetime="${esc(since)}">${esc(when(since))}</time></p>` : ''}
+      ${qs.length ? `<h4>What we’re working through</h4><ul class="sk-qs">${qs.map(q => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}
+      ${st.length ? `<ul class="sk-ticks">${st.map(x => `<li class="${x.done ? 'done' : ''}"><i aria-hidden="true"></i>${esc(x.t)}</li>`).join('')}</ul>` : ''}`;
+  }
+  let statusT = 0;
+  function fetchStatus() {
+    clearTimeout(statusT);
+    const next = () => { statusT = setTimeout(() => { if (!document.hidden) fetchStatus(); }, 30000); };
+    return fetch(STATUS_URL, { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, cache: 'no-store' })
+      .then(r => r.ok ? r.json() : []).then(a => { STATUS = {}; (Array.isArray(a) ? a : []).forEach(x => { if (x && x.item) STATUS[x.item] = x; }); applyStatus(); })
+      .catch(() => {}).then(next);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchStatus(); });
 
   /* the film a project plays: its own video, or the one it points at (Scream one thing is the Graphic Design 101 animatic) */
   const filmOf = p => p ? (p.film && films[p.film] ? p.film : films[p.id] ? p.id : null) : null;
@@ -102,7 +144,8 @@
     if (window.MysticPlayer) music = MysticPlayer.mount($('#player'), { tracks: data.tracks || [], skin: 'pill', label: 'Music', album: 'Mystic Studios',
       artwork: [{ src: '/kum/img/sky-2.jpg', sizes: '900x1600', type: 'image/jpeg' }] });
   }).then(firstPosters).catch(() => { $('#flight-list').innerHTML = '<li class="card"><div class="card-body"><p>This didn’t load. Try the page again in a moment.</p></div></li>'; });
-  if (window.StageLoader) { StageLoader.wait(ready); StageLoader.wait(ready.then(() => fetchComets())); } else ready.then(() => fetchComets());
+  if (window.StageLoader) { StageLoader.wait(ready); StageLoader.wait(ready.then(() => fetchComets())); StageLoader.wait(ready.then(() => fetchStatus())); }
+  else { ready.then(() => fetchComets()); ready.then(() => fetchStatus()); }
 
   /* ---------- the screening room (v0.6): tap a poster or a title and the film fills the screen, in the page itself.
      The room is quiet: Back, the title and a hairline of progress, all stepping back while it plays. Tap the film and it pauses,
@@ -321,6 +364,7 @@
       : `<figure class="sk-hero sk-still"><img src="${esc(poster)}" alt="${esc(p.alt || '')}" width="720" height="900" decoding="async">
         <figcaption class="sk-cap"><span>${esc(p.first || `No video yet. It’s at ${p.step || STEPS[0]}, the first words and pictures come next.`)}</span></figcaption></figure>`;
     return `${hero}<p class="sk-kicker">${esc(kicker)}</p><h2 id="sk-title">${esc(p.title)}</h2>${brief ? `<p class="sk-brief">${esc(brief)}</p>` : ''}
+      <section class="sk-now" aria-live="polite" hidden></section>
       ${where(p.step)}${p.next ? `<p class="sk-next"><b>Next</b> ${esc(p.next)}</p>` : ''}
       <div class="sk-acts"><button type="button" data-sk="note">Leave a note</button><button type="button" data-sk="idea">Add an idea</button></div>
       <section class="sk-notes" aria-live="polite" hidden></section>`;
@@ -329,7 +373,7 @@
     const p = items[id]; if (!p) return;
     if (!sk.hidden && skId === id) return;
     if (sk.hidden) skFocus = document.activeElement;
-    skId = id; skCol.innerHTML = sketchHtml(p); sk.querySelector('.sk-scroll').scrollTop = 0; notesFor(id); seen(id);
+    skId = id; skCol.innerHTML = sketchHtml(p); sk.querySelector('.sk-scroll').scrollTop = 0; notesFor(id); renderNow(id); seen(id);
     front(sk); sk.hidden = false;
     document.documentElement.classList.add('sk-open');
     setTimeout(() => { if (!sk.hidden) document.documentElement.classList.add('sk-lock'); }, 360);   // the page behind locks once the project is open (no relayout mid-motion)
@@ -352,14 +396,29 @@
     const rest = [...skCol.children].filter(c => !c.classList.contains('sk-hero'));
     rest.forEach(c => { c.style.opacity = '0'; });
     const sx = a.width / b.width, sy = a.height / b.height;
-    ghost.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${sx},${sy})`, borderRadius: '10px' }, { transform: 'none', borderRadius: '14px' }],
+    ghost.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${sx},${sy})` }, { transform: 'none' }],
       { duration: 340, easing: EASE }).onfinish = () => {
       hero.style.visibility = ''; ghost.remove();
       rest.forEach(c => { c.style.opacity = ''; c.animate && c.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE }); });
     };
   }
+  /* closing is the open in reverse: the hero shrinks back into its card while the page fades away (when that card is in view) */
+  let skFrom = null;
+  function fall(id) {
+    const hero = skCol.querySelector('.sk-hero img'), card = document.querySelector(`[data-sketch="${CSS.escape(id)}"] img`);
+    if (!hero || !card || still.matches || !hero.animate) return;
+    const a = hero.getBoundingClientRect(), b = card.getBoundingClientRect();
+    if (!a.width || !b.width || a.bottom < 0 || a.top > innerHeight || b.bottom < 0 || b.top > innerHeight) return;
+    const ghost = hero.cloneNode(); ghost.className = 'sk-ghost';
+    Object.assign(ghost.style, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px', borderRadius: '10px' });
+    document.body.appendChild(ghost); front(ghost); hero.style.visibility = 'hidden'; card.style.visibility = 'hidden';
+    ghost.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width},${a.height / b.height})` }, { transform: 'none' }],
+      { duration: 300, easing: EASE }).onfinish = () => { card.style.visibility = ''; ghost.remove(); };
+  }
   function closeSketch(fromHistory) {
     if (sk.hidden) return;
+    if (skFrom && skFrom === skId) fall(skId);
+    skFrom = null;
     sk.classList.remove('on'); skId = null;
     setTimeout(() => {
       if (skId) return;   // reopened meanwhile
@@ -391,7 +450,7 @@
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sk.hidden && !(window.MysticFeedback && MysticFeedback.isOpen()) && (vp.hidden || +sk.style.zIndex > +vp.style.zIndex)) { e.preventDefault(); e.stopImmediatePropagation(); closeSketch(); } }, true);
   document.addEventListener('click', e => {
-    const c = e.target.closest('[data-sketch]'); if (c) return openSketch(c.dataset.sketch, { from: c.querySelector('img') });
+    const c = e.target.closest('[data-sketch]'); if (c) { skFrom = c.dataset.sketch; return openSketch(c.dataset.sketch, { from: c.querySelector('img') }); }
     if (e.target.closest('[data-vp-sketch]') && film.dataset.id) { film.pause(); openSketch(film.dataset.id, { film: film.dataset.id }); }
   });
 
@@ -447,10 +506,13 @@
       .then(r => r.ok ? r.json() : []).then(a => {
         if (skId !== id || !Array.isArray(a)) return;
         box.hidden = false;
+        /* notes from before the latest cut went into it: a quiet line separates them from the ones on this cut */
+        const cut = (films[filmOf(p)] || p).updated, cutT = cut ? new Date(cut).getTime() : 0; let split = false;
         box.innerHTML = `<h3>Notes <small>${a.length ? a.length : ''}</small></h3>` + (a.length ? `<ol>${a.map(n => {
+          const before = cutT && new Date(n.at).getTime() < cutT, rule = before && !split ? (split = true, `<li class="sk-cut">Before this cut, <time data-ago="" datetime="${esc(cut)}">${esc(fmtAgo(cut))}</time></li>`) : '';
           const by = n.is_mystic ? 'You' : n.name || (n.came_from === 'friend-link' ? 'A friend' : 'Someone');
           const at = n.seconds != null && filmOf(p) ? `<button type="button" class="sk-at" data-sk="at" data-at="${+n.seconds}" aria-label="Watch from ${clock(n.seconds)}">${clock(n.seconds)}</button>` : '';
-          return `<li>${at}<p>${esc(n.message)}</p><small>${esc(by)}${n.kind === 'idea' ? ' · idea' : ''} · <time data-ago="" datetime="${esc(n.at)}">${esc(fmtAgo(n.at))}</time></small></li>`;
+          return `${rule}<li class="${before ? 'sk-old' : ''}">${at}<p>${esc(n.message)}</p><small>${esc(by)}${n.kind === 'idea' ? ' · idea' : ''} · <time data-ago="" datetime="${esc(n.at)}">${esc(fmtAgo(n.at))}</time></small></li>`;
         }).join('')}</ol>` : '<p class="sk-none">No notes yet.</p>');
       }).catch(() => {});
   }

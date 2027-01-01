@@ -551,3 +551,31 @@ button.sk-hero{cursor:pointer}
 .sk-play{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.36)}
 .idea-play{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.4)}
 .sk{will-change:opacity}
+
+/* ---------- v0.18: live status, quiet. A soft dot that breathes slowly while something is being worked on ---------- */
+.live{display:inline-flex;align-items:center;gap:7px;margin-top:6px;font:400 12px/1.3 var(--sans);color:rgba(255,255,255,.55)}
+.live i{flex:none;width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.7)}
+.live-revising i,.live-rendering i{animation:live-breathe 3.2s ease-in-out infinite}
+.live-waiting i{background:rgba(255,255,255,.3)}
+.live-ready i{background:#fff}
+@keyframes live-breathe{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:.9;transform:scale(1)}}
+.card-body .live{display:flex}
+.idea-txt .live{margin-top:2px}
+.sk-now{margin:26px 0 0;padding:16px 16px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.02)}
+.sk-now h3{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;font:500 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.42)}
+.sk-now h3 .live{margin:0;letter-spacing:0;text-transform:none}
+.sk-doing{margin:0;font:400 15px/1.45 var(--sans);color:rgba(255,255,255,.85);text-wrap:pretty}
+.sk-since{margin:4px 0 0;font:400 12px/1.3 var(--sans);color:rgba(255,255,255,.4)}
+.sk-now h4{margin:14px 0 6px;font:400 13px/1.3 var(--sans);color:rgba(255,255,255,.5)}
+.sk-qs{margin:0;padding:0 0 0 16px;font:300 14px/1.5 var(--sans);color:rgba(255,255,255,.72)}
+.sk-qs li{margin:3px 0;text-wrap:pretty}
+.sk-qs li::marker{color:rgba(255,255,255,.3)}
+.sk-ticks{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:5px;font:300 13px/1.4 var(--sans);color:rgba(255,255,255,.5)}
+.sk-ticks li{display:flex;gap:9px;align-items:baseline}
+.sk-ticks i{flex:none;width:9px;height:5px;border:solid rgba(255,255,255,.25);border-width:0 0 1.5px 1.5px;transform:translateY(-2px) rotate(-45deg);opacity:.4}
+.sk-ticks li.done{color:rgba(255,255,255,.62)}
+.sk-ticks li.done i{border-color:rgba(255,255,255,.7);opacity:1}
+@media (prefers-reduced-motion:reduce){.live i{animation:none!important}}
+.sk{contain:paint}
+.sk-notes .sk-cut{display:block;margin:14px 0 4px;padding:0;border:0;background:none;font:400 12px/1.3 var(--sans);color:rgba(255,255,255,.38)}
+.sk-notes .sk-old p{color:rgba(255,255,255,.55)}

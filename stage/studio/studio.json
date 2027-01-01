@@ -63,6 +63,21 @@
       "rank": 3,
       "step": "Visualize",
       "brief": "Lesson one of Graphic Design 101, as an animatic: a rough draft of how it moves."
+    },
+    {
+      "id": "mlam-trailer",
+      "title": "Market Like a Mystic, the trailer",
+      "stage": "Review",
+      "status": "Trailer v1: first cut",
+      "poster": "img/mlam-trailer.jpg",
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/mlam-trailer-1798846450.mp4",
+      "length": "0:49",
+      "alt": "A frame from the Market Like a Mystic trailer: Mystic in close-up, mid-conversation",
+      "updated": "2027-01-01T23:50:30Z",
+      "rank": 4,
+      "step": "Visualize",
+      "kicker": "A trailer",
+      "brief": "A trailer for Market Like a Mystic, cut from a conversation with a friend: close on whoever is talking, over the Market Like a Mystic theme, ending on our own end frame."
     }
   ],
   "ideas": [
@@ -90,20 +105,6 @@
       "brief": "Lesson one of Advertising 101: know your customer. Who’s the customer of a content-editing tool? An artist learning to trust their own instincts, so the tool stays quiet, like a recording studio. Pairs with Scream one thing.",
       "next": "Mystic rewrites the lines in his own words and records them.",
       "updated": "2027-01-01T23:28:03Z"
-    },
-    {
-      "id": "mlam-trailer",
-      "kicker": "A trailer",
-      "title": "Market Like a Mystic, the trailer",
-      "line": "From a conversation with a friend.",
-      "step": "Visualize",
-      "poster": "img/mlam-trailer.jpg",
-      "brief": "A trailer for Market Like a Mystic, cut from a conversation with a friend: close on whoever is talking, over the Market Like a Mystic theme, ending on our own end frame.",
-      "first": "The first cut is being made now.",
-      "status": "Trailer v1: first cut",
-      "length": "0:49",
-      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/mlam-trailer-1798846450.mp4",
-      "updated": "2027-01-01T23:50:30Z"
     },
     {
       "id": "teaching-series",
