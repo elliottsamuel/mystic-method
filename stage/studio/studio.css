@@ -206,5 +206,3 @@ html.vp-open .fb-open{opacity:0;pointer-events:none}
   .vp{transition-duration:.01s}
 }
 
-/* The floating “Share a thought” bubble is gone: the stage drawer holds it now. */
-.fb-open{display:none!important}

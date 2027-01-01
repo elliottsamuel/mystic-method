@@ -1,6 +1,7 @@
 /* The stage drawer (v0.1): one script tag on any stage page.
    <script src="/stage/drawer/drawer.js" data-project="Mystic Studios" data-version="v0.1" data-status="Beta · Open to collaborators"
-     data-notes='[["v0.1","What changed"]]' data-working='["What’s being built"]' data-live="/" (or "auto": the same path without /stage)
+     data-notes='[["v0.1","What changed"]]' data-working='["What’s being built"]' data-live="/" (or "auto": __stageAlias.live, else the path
+     without /stage; leave it out when there’s no live version yet)
      data-reopen="version|never" data-defer-to=".vn" data-collab="no" data-app="mm"></script>
    - Closed: a tiny pixel tab at the top. Tap or pull it down to open; pull up, tap the tab, ✕, Esc or tap outside to close.
    - Halfway: what staging is, the project, its version and status, Share a thought (the one pink thing), the live version, version notes.
@@ -17,12 +18,14 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const json = s => { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } };
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const KEY = 'stage-drawer:' + location.pathname;
+  /* 404.html can show a stage page at an alias address (/studio/stage shows /stage/studio/): both share one memory */
+  const ALIAS = () => window.__stageAlias || null;
+  const KEY = 'stage-drawer:' + ((ALIAS() && ALIAS().stage) || location.pathname);
 
   function cfg() {
     const c = { project: ds.project || document.title.replace(/^\[STAGING\]\s*/, ''), version: ds.version || '', status: ds.status || '',
       notes: json(ds.notes) || [], working: json(ds.working) || [], collab: ds.collab !== 'no', live: '' };
-    if (ds.live === 'auto') c.live = location.pathname.replace(/^\/stage(?=\/)/, '') || '/';
+    if (ds.live === 'auto') c.live = (ALIAS() && ALIAS().live) || location.pathname.replace(/^\/stage(?=\/)/, '') || '/';
     else if (ds.live) c.live = ds.live;
     if (ds.app === 'mm' && window.MMApp) {
       const V = String(MMApp.VERSION || ''), major = (/v(\d+)\./.exec(V) || [, '1'])[1];
