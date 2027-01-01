@@ -1,0 +1,28 @@
+/* Mystic’s player (player.js). One module, a skin for each place: set the variables on the element or a parent.
+   --mp-bg, --mp-ink, --mp-dim, --mp-accent, --mp-border, --mp-height, --mp-font, --mp-max (title width). */
+.mp{--mp-bg:rgba(14,12,38,.42);--mp-ink:#fff;--mp-dim:rgba(255,255,255,.62);--mp-accent:#84CFCA;--mp-border:rgba(255,255,255,.14);
+  --mp-height:40px;--mp-font:500 13px/1 Jost,system-ui,sans-serif;--mp-max:150px;
+  display:inline-flex;align-items:center;gap:2px;height:var(--mp-height);border-radius:999px;background:var(--mp-bg);color:var(--mp-ink);
+  border:1px solid var(--mp-border);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);
+  font:var(--mp-font);transition:background .3s,border-color .3s}
+.mp button{appearance:none;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mp-toggle{display:inline-flex;align-items:center;gap:9px;height:100%;padding:0 14px 0 6px;border-radius:999px;min-width:44px}
+.mp-icon{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.1);flex:none;transition:background .3s}
+.mp-icon svg{width:13px;height:13px;fill:currentColor}
+.mp-text{display:block;max-width:var(--mp-max);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;letter-spacing:.02em}
+.mp-title{color:var(--mp-dim);transition:color .3s}
+.mp-on .mp-title{color:var(--mp-ink)}
+.mp-on .mp-icon{background:color-mix(in srgb,var(--mp-accent) 30%,transparent)}
+/* three quiet bars while it plays */
+.mp-bars{display:none;align-items:flex-end;gap:2px;height:12px}
+.mp-bars i{width:2px;height:100%;border-radius:2px;background:var(--mp-accent);transform-origin:bottom;animation:mpBar 1.1s ease-in-out infinite}
+.mp-bars i:nth-child(2){animation-delay:-.4s}.mp-bars i:nth-child(3){animation-delay:-.75s}
+.mp-on .mp-bars{display:inline-flex}
+@keyframes mpBar{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+/* next appears once the music has started */
+.mp-next{display:none;place-items:center;width:36px;height:100%;margin-right:4px;border-radius:999px;color:var(--mp-dim)}
+.mp-next svg{width:13px;height:13px;fill:currentColor}
+.mp-started .mp-next{display:grid}
+.mp-next:hover,.mp-toggle:hover .mp-title{color:var(--mp-ink)}
+.mp button:focus-visible{outline:2px solid var(--mp-accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.mp-bars i{animation:none;transform:scaleY(.6)}}

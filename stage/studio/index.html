@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0a22">
+<title>Confluence · Mystic’s studio</title>
+<meta name="description" content="Where Mystic’s videos get made, and where the next ones begin.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Confluence · Mystic’s studio">
+<meta property="og:description" content="Everything in flight, and the ideas we haven’t made yet.">
+<meta property="og:image" content="https://app.mysticmethod.com/stage/studio/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://app.mysticmethod.com/stage/studio/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Confluence · Mystic’s studio">
+<meta name="twitter:description" content="Everything in flight, and the ideas we haven’t made yet.">
+<meta name="twitter:image" content="https://app.mysticmethod.com/stage/studio/img/og.jpg">
+<link rel="icon" href="/img/mystica-icon-88.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..700,0..100;1,9..144,300..600,0..100&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="img/river-tall.jpg" media="(max-aspect-ratio: 1/1)">
+<link rel="preload" as="image" href="img/river-wide.jpg" media="(min-aspect-ratio: 1/1)">
+<link rel="stylesheet" href="../player/player.css">
+<link rel="stylesheet" href="/voice.css">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<div class="river" aria-hidden="true">
+  <video id="river" muted playsinline loop preload="auto" disablepictureinpicture></video>
+  <div class="veil"></div>
+</div>
+
+<header class="top">
+  <a class="mark" href="./" aria-label="Confluence, top of the page"><span class="mark-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-width="1.7"><path d="M4 3c0 6 5 8 8 11" stroke="#84CFCA"/><path d="M20 3c0 6-5 8-8 11" stroke="#FEF1F8"/><path d="M12 14v7" stroke="#fff" stroke-opacity=".9"/><circle cx="12" cy="14" r="1.6" fill="#F4EC4B" stroke="none"/></svg></span>Confluence</a>
+  <div id="player" class="top-player"></div>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="hero-title">
+    <p class="eyebrow">Mystic’s studio</p>
+    <h1 id="hero-title">Everything <em>in flight</em></h1>
+    <p class="lede">Where my videos get made, and where the next ones begin.</p>
+  </section>
+
+  <section class="band" id="flight" aria-labelledby="flight-title">
+    <div class="band-head">
+      <h2 id="flight-title">In flight</h2>
+      <p class="band-note" id="flight-count"></p>
+    </div>
+    <ol class="flight" id="flight-list"></ol>
+  </section>
+
+  <section class="band" id="ideas" aria-labelledby="ideas-title">
+    <div class="band-head">
+      <h2 id="ideas-title">Ideas</h2>
+      <p class="band-note">The ones we haven’t made yet.</p>
+    </div>
+    <ul class="ideas" id="idea-list"></ul>
+  </section>
+
+  <footer class="foot">
+    <p>Made by Mystic, and built to grow with you.</p>
+    <p class="ver">Confluence v0.1</p>
+  </footer>
+</main>
+
+<button type="button" class="fb-open" id="fb-open" aria-haspopup="dialog" aria-label="Share a thought">
+  <span class="fb-dot" aria-hidden="true"></span><svg class="fb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z"/></svg><span class="fb-label">Share a thought</span>
+</button>
+
+<div class="sheet-wrap" id="sheet" hidden>
+  <div class="sheet-shade" data-close></div>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <button type="button" class="sheet-x" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <form class="fb-form" id="fb-form" novalidate>
+      <h2 id="sheet-title">What’s on your mind?</h2>
+      <p class="sheet-sub">Anything at all. It comes straight to me.</p>
+      <p class="about" id="fb-about" hidden><span>About <b id="fb-about-t"></b></span><button type="button" id="fb-about-x" aria-label="Not about this">×</button></p>
+      <div class="field-head">
+        <label for="fb-msg">Your thought</label>
+        <button type="button" class="talk" id="fb-talk" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Talk</button>
+      </div>
+      <div class="field"><textarea id="fb-msg" name="message" rows="5" placeholder="Type here…" autocomplete="off"></textarea></div>
+      <p class="err" id="fb-err" aria-live="polite"></p>
+      <label for="fb-name" class="lbl-name">Your name <span>(optional)</span></label>
+      <div class="field"><input id="fb-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="send"></div>
+      <div class="sheet-foot">
+        <button type="button" class="btn ghost" data-close>Back</button>
+        <button type="submit" class="btn primary" id="fb-send">Send</button>
+      </div>
+    </form>
+    <div class="fb-thanks" id="fb-thanks" hidden>
+      <div class="thanks-glow" aria-hidden="true"></div>
+      <h2>Thank you.</h2>
+      <p>I’ll read every word.</p>
+      <div class="sheet-foot one"><button type="button" class="btn primary" data-close>Done</button></div>
+    </div>
+  </section>
+</div>
+
+<script src="../player/player.js"></script>
+<script src="/voice.js"></script>
+<script src="studio.js"></script>
+</body>
+</html>

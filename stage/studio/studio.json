@@ -1,0 +1,69 @@
+{
+  "name": "Confluence",
+  "stages": ["Idea", "Making", "Review", "Out"],
+  "inFlight": [
+    {
+      "id": "guiding-light",
+      "title": "Guiding light",
+      "stage": "Review",
+      "status": "Sixth cut, ready for notes.",
+      "poster": "img/guiding-light.jpg",
+      "alt": "Mystic in a beanie, a golden crown over his head, a starry sky behind"
+    },
+    {
+      "id": "release-old-identity",
+      "title": "Release Old Identity",
+      "stage": "Review",
+      "status": "The music video, second cut.",
+      "poster": "img/release-old-identity.jpg",
+      "alt": "A marble face with closed eyes inside rings of pink light"
+    },
+    {
+      "id": "sales-pitch",
+      "title": "The sales pitch",
+      "stage": "Making",
+      "status": "Round three is next.",
+      "poster": "img/sales-pitch.jpg",
+      "alt": "An illustrated Mystic smiling under pastel clouds"
+    },
+    {
+      "id": "graphic-design-101",
+      "title": "Graphic Design 101",
+      "stage": "Idea",
+      "status": "A 25-second design lesson, every week.",
+      "poster": "",
+      "alt": ""
+    }
+  ],
+  "ideas": [
+    {
+      "id": "scream-one-thing",
+      "kicker": "Graphic Design 101 · lesson one",
+      "title": "Scream one thing",
+      "line": "If you’re going to scream at someone, only scream one thing."
+    },
+    {
+      "id": "concept-videos",
+      "kicker": "A new format",
+      "title": "25-second concept videos",
+      "line": "One idea, a voiceover, and a look all its own."
+    },
+    {
+      "id": "con-artist",
+      "kicker": "An honest conversation",
+      "title": "“Am I a con artist?”",
+      "line": "Making money teaching people to make money. Try it free first."
+    },
+    {
+      "id": "inner-child",
+      "kicker": "A gentle one",
+      "title": "Comforting the inner child",
+      "line": "Sitting with the younger one in all of us."
+    }
+  ],
+  "tracks": [
+    { "title": "Hold On to Me", "by": "Mystic", "src": "https://midlife-mystic.com/relax/listen/hold-onto-me.mp3" },
+    { "title": "Mystica’s song", "by": "Mystic", "src": "/img/mystica-song.m4a" },
+    { "title": "Evena", "by": "Sorel", "src": "/learn/audio/evena-sorel.mp3" }
+  ]
+}
