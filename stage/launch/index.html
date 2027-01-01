@@ -55,10 +55,9 @@ h1 em{font-style:italic;color:var(--pink);font-weight:500}
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .card .n{position:absolute;left:14px;top:16px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
   font:600 15px Fraunces,serif;color:var(--night);background:var(--yellow);box-shadow:0 0 16px rgba(244,236,75,.45)}
-.card:first-child .n{background:var(--pink);color:#fff;box-shadow:0 0 18px rgba(237,36,142,.7)}
 .card h3{font-size:21px;font-weight:500;line-height:1.2;margin:0 0 4px;color:#fff}
 .card p{margin:0 0 12px;font-size:15px;color:rgba(243,236,255,.7)}
-.card .acts{display:flex;gap:8px;flex-wrap:wrap}
+.card .cover{position:absolute;inset:0;border-radius:22px;z-index:1}.card .try{position:relative;z-index:2;display:inline-flex;align-items:center;gap:6px;min-height:36px;color:var(--teal);font-size:14px;font-weight:500;text-decoration:none}.card p:last-child{margin-bottom:0}
 .tag{font:600 10px Jost;letter-spacing:.14em;text-transform:uppercase;padding:2px 7px;border-radius:999px}
 .tag.live{background:rgba(132,207,202,.18);color:var(--teal)}
 .tag.stage{background:rgba(255,255,255,.2);color:#fff}
@@ -84,7 +83,7 @@ h1 em{font-style:italic;color:var(--pink);font-weight:500}
 .meta span{font-size:12px;color:rgba(243,236,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .ctl{display:flex;align-items:center;gap:2px}
 .ctl button{width:40px;height:44px;border:0;border-radius:50%;background:none;color:#fff;display:grid;place-items:center;cursor:pointer}
-.ctl button.pp{background:var(--pink);box-shadow:0 0 18px -2px rgba(237,36,142,.8)}
+.ctl button.pp{background:rgba(255,255,255,.12)}
 .ctl svg{width:20px;height:20px;fill:currentColor}
 .bar{height:16px;display:flex;align-items:center;margin-top:6px;cursor:pointer}
 .bar i{display:block;height:3px;width:100%;border-radius:2px;background:rgba(255,255,255,.14);position:relative;overflow:hidden}
@@ -122,7 +121,7 @@ h1 em{font-style:italic;color:var(--pink);font-weight:500}
   <div class="sec"><span>Tools</span></div>
   <div class="tools" id="tools"></div>
 
-  <p class="foot">Live is what people see. Stage is where new things wait for your yes.</p>
+  <p class="foot">Tap a project to open it. “Try the new version” opens what’s waiting for your yes.</p>
 </div>
 
 <div class="player" id="player">
@@ -170,10 +169,11 @@ h1 em{font-style:italic;color:var(--pink);font-weight:500}
   let tracks = [];
   fetch('projects.json?v=' + Date.now()).then(r => r.json()).then(d => {
     $('upd').textContent = 'Updated ' + new Date(d.updated + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    $('cards').innerHTML = d.featured.slice(0, 5).map((p, i) => `<article class="card"><span class="n">${i + 1}</span>
+    $('cards').innerHTML = d.featured.slice(0, 5).map((p, i) => { const main = p.river ? '/stage/app/' : (p.live || p.stage);
+      return `<article class="card"><a class="cover" href="${esc(main)}"${p.river ? '' : ' target="_blank" rel="noopener"'} aria-label="Open ${esc(p.name)}"></a><span class="n">${i + 1}</span>
       <h3>${esc(p.name)}</h3><p>${esc(p.why || '')}</p>
-      <div class="acts">${p.river ? '<a class="btn pink" href="/stage/app/">Watch in my River</a>' : ''}${p.stage ? link(p.stage, 'Stage <span class="tag stage">new</span>', 'pink') : ''}${p.live ? link(p.live, 'Live <span class="tag live">public</span>', 'ghost') : ''}</div></article>`).join('');
-    $('more').innerHTML = d.more.map(p => `<div class="it"><span>${esc(p.name)}</span><span class="links">${p.stage ? `<a href="${esc(p.stage)}" target="_blank" rel="noopener">Stage</a>` : ''}${p.live ? `<a href="${esc(p.live)}" target="_blank" rel="noopener">Live</a>` : ''}</span></div>`).join('');
+      ${p.stage ? `<a class="try" href="${esc(p.stage)}" target="_blank" rel="noopener">Try the new version <span aria-hidden="true">→</span></a>` : ''}</article>`; }).join('');
+    $('more').innerHTML = d.more.map(p => `<div class="it"><span>${esc(p.name)}</span><span class="links">${p.stage ? `<a href="${esc(p.stage)}" target="_blank" rel="noopener">New version</a>` : ''}${p.live ? `<a href="${esc(p.live)}" target="_blank" rel="noopener">Open</a>` : ''}</span></div>`).join('');
     $('tools').innerHTML = d.tools.map(t => link(t.url, esc(t.name), 'ghost')).join('');
     tracks = d.tracks || []; paintTracks(); show(0);
   }).catch(() => { $('cards').innerHTML = '<p>Couldn’t load the projects. Pull to refresh.</p>'; });
