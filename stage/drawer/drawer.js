@@ -245,7 +245,7 @@
 
   /* ---------- Share a thought: the one shared sheet (/stage/feedback), retro skin unless the page has its own ----------
      The drawer stays exactly where it was (open, at the same height) under the sheet, so closing the sheet hands him back to it. */
-  const FB = BASE.replace(/drawer\/$/, 'feedback/') + 'feedback.js?v=3';
+  const FB = BASE.replace(/drawer\/$/, 'feedback/') + 'feedback.js?v=4';
   const sheetOpen = () => !!(window.MysticFeedback && MysticFeedback.isOpen());
   function loadFeedback(done) {
     if (window.MysticFeedback) return done();

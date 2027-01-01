@@ -12,7 +12,7 @@
 - `invited`: climbers this project is shared with (Mystic Studios);
 - `mystic`: Mystic only (the hub).
 
-Mystic (`profiles.role = 'admin'`) sees everything. Everyone else gets the invitation: what stage climbing is, what Mystic is sharing with them, and “Join the stage climbers” (sign in with the app’s own account, then a request with their name and user id, never their email).
+Mystic (`profiles.role = 'admin'`) sees everything. Everyone else gets the invitation, a billboard: the page’s own image full-bleed (`image`, `imageWide`), its name, one line (`invite`), a pink “I’m in”, a quiet “Tell me more” (what’s shared, what you get, how it works, one step at a time, each with Back) and a tiny “Already in? Sign in”. “I’m in” signs in with the app’s own account (magic link), then asks for their name and sends a request with their user id, never their email.
 
 ## Before and after supabase/044
 
@@ -24,7 +24,7 @@ Mystic (`profiles.role = 'admin'`) sees everything. Everyone else gets the invit
 
 ## View as
 
-Mystic can look at stage pages as Mystic, a Stage climber (someone this page is shared with), Friend (link): exactly what his friend link shows, Signed in (not a climber) or a Visitor. “View as” is in the stage drawer; the choice is kept in `localStorage` (`mm-view-as`) across reloads, with a slim pill at the bottom while it’s on. In a preview, nothing is sent (no sign-in email, no request).
+Mystic can look at stage pages as: Friend, first time (opens the friend link for the first time, with its welcome); Friend, coming back (straight to the page); Stage climber (signed in, let in by him); Someone new (not invited: the invitation); Signed in, not let in yet; and You. “View as” is in the stage drawer; the choice is kept in `localStorage` (`mm-view-as`) across reloads, with a slim pill at the bottom while it’s on. In a preview nothing is sent: no sign-in email, no request, and the feedback sheet says “Preview: nothing was sent” (`html[data-mfb-preview]`).
 
 ## Honesty note
 

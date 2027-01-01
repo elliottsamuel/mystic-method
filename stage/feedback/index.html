@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>[STAGING] What’s on your mind? Three skins</title>
+<title>[STAGING] What’s on your mind? Four skins</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&family=Jost:wght@400;500&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="feedback.css?v=1">
+<link rel="stylesheet" href="feedback.css?v=2">
 <style>
   :root{--pink:#ED248E;--yellow:#F4EC4B;--blush:#FEF1F8;--teal:#84CFCA;--purple:#4F297C}
   *{box-sizing:border-box}
@@ -21,7 +21,7 @@
   h1{margin:0 0 12px;font:350 clamp(36px,8vw,56px)/1.05 Fraunces,Georgia,serif;text-wrap:balance}
   p{margin:0 0 28px;max-width:34ch;opacity:.78;text-wrap:pretty}
   .skins{display:grid;gap:12px}
-  @media (min-width:700px){.skins{grid-template-columns:repeat(3,1fr)}}
+  @media (min-width:700px){.skins{grid-template-columns:repeat(2,1fr)}}
   .skin{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:18px;border-radius:18px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);
     color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:112px}
   body.day .skin{border-color:rgba(26,16,51,.16);background:rgba(255,255,255,.6)}
@@ -35,10 +35,11 @@
 <body>
 <main>
   <p class="k">Stage · One component</p>
-  <h1>What’s on your mind? Three&nbsp;skins.</h1>
+  <h1>What’s on your mind? Four&nbsp;skins.</h1>
   <p>One feedback sheet for every site. Pick a skin to open&nbsp;it.</p>
   <div class="skins">
-    <button class="skin" data-skin="mystica"><b>Mystica</b><small>Her blush paper and ink, for Mystic Studios and&nbsp;Mystica.</small></button>
+    <button class="skin" data-skin="studio"><b>Studio</b><small>The control room: quiet, neutral, for Mystic&nbsp;Studios.</small></button>
+    <button class="skin" data-skin="mystica"><b>Mystica</b><small>Her blush paper and ink, for&nbsp;Mystica.</small></button>
     <button class="skin" data-skin="meadow"><b>Meadow</b><small>The Meadow’s plum sheet and serif&nbsp;question.</small></button>
     <button class="skin" data-skin="retro"><b>Retro</b><small>The stage drawer’s 8‑bit&nbsp;world.</small></button>
   </div>

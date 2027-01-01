@@ -1,13 +1,15 @@
 {
-  "note": "What the stage gate shows, per project. for: climbers (any stage climber), invited (climbers this project is shared with: stage_access in supabase/044) or mystic (Mystic only). Each has a title, one line on what it is, a poster from the visual library, the address to open it, and where its live version is.",
+  "note": "What the stage gate shows, per project. for: climbers (any stage climber), invited (climbers this project is shared with: stage_access in supabase/044) or mystic (Mystic only). Each has a title, one line on what it is, a poster and a full-bleed image (image, imageWide) from the visual library, the one line the invitation says (invite), the address to open it, and where its live version is.",
   "pages": {
     "studio": {
       "title": "Mystic Studios",
       "line": "A place for storing and making creative work together. See his videos while they’re still being made.",
-      "poster": "/stage/studio/img/river-tall.jpg",
+      "poster": "/kum/img/sky-2.jpg",
       "open": "/studio/stage",
       "live": "/",
-      "for": "invited"
+      "for": "invited",
+      "invite": "Mystic’s videos, before they’re out",
+      "image": "/kum/img/sky-2.jpg"
     },
     "app": {
       "title": "Mystic Method app, next version",
@@ -15,7 +17,9 @@
       "poster": "/img/lake.webp",
       "open": "/app/stage",
       "live": "/",
-      "for": "climbers"
+      "for": "climbers",
+      "invite": "The next Mystic Method app, before it’s out",
+      "image": "/img/lake.webp"
     },
     "hub": {
       "title": "Hub",
@@ -23,7 +27,9 @@
       "poster": "/kum/img/sky-1.jpg",
       "open": "/hub/stage",
       "live": "/",
-      "for": "mystic"
+      "for": "mystic",
+      "invite": "Come see what Mystic is making",
+      "image": "/kum/img/sky-3.jpg"
     }
   },
   "links": {

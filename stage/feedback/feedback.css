@@ -82,6 +82,105 @@ html.mfb-open .vc{z-index:9460}
 /* voice capture’s Done, on pages that don’t style it themselves: pink, the one thing that matters there */
 .vc .vc-done{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:#ED248E;color:#fff;font:500 16px/1 Jost,system-ui,sans-serif;cursor:pointer;box-shadow:0 10px 26px -12px #ED248E}
 
+/* ---------- speaking first (v0.2): a big round mic, “Type instead” under it; the field, the name and Send come once there are words ---------- */
+.mfb-vfirst{display:none}
+.mfb.mfb-vf .mfb-vfirst{display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0 6px}
+.mfb.mfb-vf .mfb-head,.mfb.mfb-vf .mfb-f-msg,.mfb.mfb-vf .mfb-err,.mfb.mfb-vf .mfb-lname,.mfb.mfb-vf .mfb-lname+.mfb-field,.mfb.mfb-vf .mfb-form .mfb-send{display:none}
+.mfb-mic{width:96px;height:96px;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;border:var(--mfb-mic-border,3px solid var(--mfb-line,currentColor));
+  background:var(--mfb-mic-bg,var(--mfb-pink));color:var(--mfb-mic-ink,#fff);box-shadow:var(--mfb-mic-shadow,none);transition:transform .15s,background .2s}
+.mfb-mic:active{transform:scale(.96)}
+.mfb-mic svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.mfb-mic-l{font:var(--mfb-labelf);letter-spacing:var(--mfb-label-ls,.1em);text-transform:uppercase;color:var(--mfb-label)}
+.mfb-type{min-height:44px;padding:0 12px;border:0;background:none;cursor:pointer;font:var(--mfb-subf);color:var(--mfb-dim);text-decoration:underline;text-underline-offset:4px;
+  text-decoration-color:color-mix(in srgb,currentColor 35%,transparent)}
+.mfb-type:hover{color:var(--mfb-ink)}
+.mfb.mfb-vf .mfb-foot{margin-top:8px}
+.mfb--mystica{--mfb-mic-shadow:4px 4px 0 #0b0820}
+.mfb--meadow{--mfb-mic-border:0;--mfb-mic-shadow:0 14px 34px -14px #ED248E}
+.mfb--retro{--mfb-mic-border:0;--mfb-mic-shadow:inset 0 -4px 0 rgba(120,8,66,.55),inset 0 4px 0 rgba(255,140,200,.5),0 4px 0 #7a0c48}
+.mfb--retro .mfb-mic{border-radius:0}
+
+/* ---------- one question first (ask): a short list of choices, each a whole row ---------- */
+.mfb-choices{display:grid;gap:8px;margin:4px 0 0}
+.mfb-choice{display:grid;gap:3px;width:100%;min-height:56px;padding:12px 14px;text-align:left;cursor:pointer;color:var(--mfb-field-ink);
+  background:var(--mfb-field);border:var(--mfb-field-border);border-radius:var(--mfb-field-radius);box-shadow:var(--mfb-field-shadow,none)}
+.mfb-choice b{font:var(--mfb-btnf);letter-spacing:0}
+.mfb-choice small{font:var(--mfb-subf);color:var(--mfb-dim);text-wrap:pretty}
+.mfb-choice:hover{border-color:var(--mfb-focus-border,currentColor)}
+.mfb-ask .mfb-foot{margin-top:14px}
+.mfb--studio .mfb-ask .mfb-foot{justify-content:flex-start}
+.mfb--studio .mfb-choice b{font:500 15px/1.3 var(--mfb-sans);color:rgba(255,255,255,.92)}
+.mfb--studio .mfb-choice small{font-size:13px}
+
+/* ---------- studio: Mystic Studios’ control room. Near-black glass, hairlines, small calm type, no shadows, no bounce.
+   The content is the loudest thing; the only colour is a small pink Send ---------- */
+.mfb--studio{--mfb-ink:rgba(255,255,255,.92);--mfb-dim:rgba(255,255,255,.56);--mfb-label:rgba(255,255,255,.44);--mfb-body:var(--mfb-sans);
+  --mfb-shade:rgba(0,0,0,.35);--mfb-shade-blur:none;
+  --mfb-bg:rgba(20,20,22,.86);--mfb-border:1px solid rgba(255,255,255,.1);--mfb-radius:14px;--mfb-shadow:none;
+  --mfb-gap:8px;--mfb-gap-b:calc(8px + env(safe-area-inset-bottom,0px));--mfb-max:440px;--mfb-pad:16px 18px 16px;--mfb-pad-wide:20px 22px 18px;
+  --mfb-from:translateY(12px);--mfb-from-o:0;--mfb-rise:.28s;--mfb-curve:ease-out;
+  --mfb-h2:500 17px/1.3 var(--mfb-sans);--mfb-subf:400 14px/1.4 var(--mfb-sans);
+  --mfb-chipf:400 13px/1.2 var(--mfb-sans);--mfb-chip-ink:rgba(255,255,255,.7);--mfb-chip-bg:transparent;--mfb-chip-border:1px solid rgba(255,255,255,.14);--mfb-chip-radius:6px;
+  --mfb-labelf:500 11px/1 var(--mfb-sans);--mfb-label-ls:.08em;--mfb-label-opt:400 12px/1 var(--mfb-sans);
+  --mfb-talkf:400 13px/1 var(--mfb-sans);--mfb-talk-ink:rgba(255,255,255,.75);--mfb-talk-bg:transparent;--mfb-talk-border:1px solid rgba(255,255,255,.16);--mfb-talk-radius:999px;
+  --mfb-field:rgba(255,255,255,.04);--mfb-field-solid:#1c1c1f;--mfb-field-ink:#fff;--mfb-field-border:1px solid rgba(255,255,255,.12);--mfb-field-radius:8px;
+  --mfb-focus-border:rgba(255,255,255,.4);--mfb-focus:none;--mfb-nudge:0 0 0 1px rgba(237,36,142,.7);
+  --mfb-fieldf:400 16px/1.45 var(--mfb-sans);--mfb-ph:rgba(255,255,255,.32);--mfb-errf:400 13px/1.4 var(--mfb-sans);--mfb-err:#f49ac6;
+  --mfb-btnf:500 14px/1 var(--mfb-sans);--mfb-btn-radius:8px;--mfb-ghost-border:0;
+  --mfb-send-bg:#ED248E;--mfb-send-border:0;--mfb-send-shadow:none;--mfb-thanksf:500 17px/1.3 var(--mfb-sans);
+  --mfb-mic-bg:transparent;--mfb-mic-ink:rgba(255,255,255,.85);--mfb-mic-border:1px solid rgba(255,255,255,.22);--mfb-mic-shadow:none;
+  -webkit-backdrop-filter:none}
+.mfb--studio .mfb-box{-webkit-backdrop-filter:blur(24px) saturate(1.1);backdrop-filter:blur(24px) saturate(1.1)}
+.mfb--studio .mfb-x{display:none}
+.mfb--studio h2{margin:0 0 2px}
+.mfb--studio h2 em{font-style:normal}
+.mfb--studio .mfb-sub{margin-bottom:14px}
+.mfb--studio .mfb-about{padding:3px 2px 3px 10px;margin-bottom:12px}
+.mfb--studio .mfb-about b{font-weight:500;color:rgba(255,255,255,.88)}
+.mfb--studio .mfb-about-x{width:28px;height:28px}
+.mfb--studio .mfb-head{min-height:30px}
+.mfb--studio .mfb-talk{height:30px;padding:0 12px 0 9px}
+.mfb--studio .mfb-field textarea{min-height:104px}
+.mfb--studio .mfb-field input{height:44px}
+.mfb--studio .mfb-lname{margin:14px 0 6px}
+.mfb--studio .mfb-btn{height:40px;min-height:40px;padding:0 18px}
+.mfb--studio .mfb-foot{justify-content:space-between;margin-top:16px}
+.mfb--studio .mfb-back-foot{padding:0 10px;color:rgba(255,255,255,.6)}
+.mfb--studio .mfb-send{flex:none;min-width:96px}
+.mfb--studio .mfb-send:active{transform:none;opacity:.85}
+/* the mic: a plain round control, like a studio’s; a small pink dot says “record” */
+.mfb--studio .mfb-vfirst{gap:8px;padding:14px 0 2px}
+.mfb--studio .mfb-mic{width:72px;height:72px;position:relative}
+.mfb--studio .mfb-mic svg{width:26px;height:26px;stroke-width:1.6}
+.mfb--studio .mfb-mic::after{content:"";position:absolute;top:13px;right:13px;width:7px;height:7px;border-radius:50%;background:#ED248E}
+.mfb--studio .mfb-mic:hover{border-color:rgba(255,255,255,.4)}
+.mfb--studio .mfb-mic:active{transform:none;background:rgba(255,255,255,.06)}
+.mfb--studio .mfb-mic-l{letter-spacing:.06em;text-transform:none;font:400 13px/1 var(--mfb-sans);color:rgba(255,255,255,.6)}
+.mfb--studio .mfb-type{font-size:13px;color:rgba(255,255,255,.5)}
+.mfb--studio.mfb-vf .mfb-foot{justify-content:center;margin-top:4px}
+.mfb--studio .mfb-art svg{width:36px;height:36px;fill:none;stroke:rgba(255,255,255,.7);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.mfb--studio .mfb-thanks .mfb-foot{justify-content:center}
+.mfb--studio .mfb-thanks .mfb-send{background:transparent;border:1px solid rgba(255,255,255,.18);color:rgba(255,255,255,.85)}
+.mfb--studio .mfb-form,.mfb--studio .mfb-thanks{animation-duration:.25s}
+@media (min-width:700px){.mfb--studio .mfb-box{transform:translateY(8px);opacity:0}}
+/* voice capture over the studio sheet: the same capture, in the control room’s neutral dark; pink only while it records */
+.vc .vc-orb{background:none;border:0;padding:0;cursor:pointer;-webkit-appearance:none;appearance:none}
+html.mfb-skin-studio .vc{--vc-pink:#ED248E;background:#0c0c0e;font-family:Jost,system-ui,sans-serif}
+html.mfb-skin-studio .vc-back{border-color:rgba(255,255,255,.18);color:rgba(255,255,255,.8);
+  background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-opacity='.8' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E") 11px center/15px no-repeat}
+html.mfb-skin-studio .vc-title{color:rgba(255,255,255,.42);letter-spacing:.08em}
+html.mfb-skin-studio .vc-q{font:500 clamp(18px,4.6vw,22px)/1.3 Jost,system-ui,sans-serif;color:rgba(255,255,255,.88)}
+html.mfb-skin-studio .vc-words{font:400 clamp(20px,5.4vw,26px)/1.4 Jost,system-ui,sans-serif}
+html.mfb-skin-studio .vc-orb{width:84px;height:84px;transition:opacity .3s}
+html.mfb-skin-studio .vc-core{width:72px;height:72px;background:transparent;border:1px solid rgba(255,255,255,.24);color:rgba(255,255,255,.85);box-shadow:none}
+html.mfb-skin-studio .vc[data-s="on"] .vc-core{background:transparent;border-color:rgba(255,255,255,.4);color:#fff;box-shadow:none}
+html.mfb-skin-studio .vc-core::after{content:"";position:absolute;top:12px;right:12px;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.3)}
+html.mfb-skin-studio .vc[data-s="on"] .vc-core::after{background:#ED248E;animation:mfbRec 1.6s ease-in-out infinite}
+@keyframes mfbRec{50%{opacity:.35}}
+html.mfb-skin-studio .vc-ring{display:none}
+html.mfb-skin-studio .vc-hint,html.mfb-skin-studio .vc[data-s="on"] .vc-hint{color:rgba(255,255,255,.5);font-size:13px}
+html.mfb-skin-studio .vc .vc-done{height:44px;min-height:44px;max-width:360px;border-radius:8px;box-shadow:none;font-size:15px;background:transparent;border:1px solid rgba(255,255,255,.22);color:#fff}
+
 /* ---------- Mystica: her own feedback sheet. Blush paper with a fine dot, ink borders, hard shadows, a pink Back and a pink Send ---------- */
 .mfb--mystica{--mfb-ink:#1a1033;--mfb-line:#0b0820;--mfb-dim:rgba(26,16,51,.7);--mfb-label:rgba(26,16,51,.6);--mfb-body:var(--mfb-sans);
   --mfb-shade:rgba(7,5,26,.55);--mfb-shade-blur:blur(6px);

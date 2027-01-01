@@ -4,9 +4,11 @@
 html.mmg-on,html.mmg-on body{overflow:hidden!important}
 .mmg{position:fixed;inset:0;z-index:2147483000;color:var(--blush);font:17px/1.5 var(--sans);-webkit-font-smoothing:antialiased;text-align:left}
 .mmg *{box-sizing:border-box}
-.mmg-sky{position:absolute;inset:0;background:var(--night) url(/kum/img/sky-3.jpg) center 30%/cover no-repeat;animation:mmg-drift 50s ease-in-out infinite alternate}
-.mmg-sky::after{content:"";position:absolute;inset:0;
-  background:linear-gradient(180deg,rgba(11,8,32,.55) 0%,rgba(11,8,32,.15) 26%,rgba(11,8,32,.35) 46%,rgba(11,8,32,.82) 64%,rgba(11,8,32,.94) 100%)}
+.mmg-sky{position:absolute;inset:0;background:var(--night) var(--mmg-img,url(/kum/img/sky-3.jpg)) center 30%/cover no-repeat;animation:mmg-drift 50s ease-in-out infinite alternate}
+.mmg-sky::after{content:"";position:absolute;inset:0;transition:background-color .5s ease;
+  background:linear-gradient(180deg,rgba(11,8,32,.25) 0%,rgba(11,8,32,0) 30%,rgba(11,8,32,.1) 50%,rgba(11,8,32,.78) 76%,rgba(11,8,32,.92) 100%)}
+/* one step deeper (Tell me more, the join steps): the same image, under a deeper veil */
+.mmg.mmg-deep .mmg-sky::after{background-color:rgba(11,8,32,.55)}
 @keyframes mmg-drift{to{transform:scale(1.05)}}
 .mmg-scroll{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .mmg-col{position:relative;min-height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;
@@ -51,6 +53,29 @@ a.mmg-card:hover{background:rgba(254,241,248,.13)}
 .mmg-listed b{font:500 22px/1.2 var(--serif);color:#fff}
 .mmg-listed span{color:rgba(254,241,248,.85)}
 .mmg-listed small{margin-top:4px;font-size:13px;color:var(--teal)}
+/* the invitation: a billboard. The place, one line, one pink yes, a quiet Tell me more, a tiny Sign in */
+.mmg-bill{margin-top:auto;display:flex;flex-direction:column;align-items:stretch;padding-bottom:4px}
+.mmg-bill .mmg-eye{margin-bottom:14px;color:rgba(254,241,248,.78);letter-spacing:.22em}
+.mmg .mmg-bill h1{margin:0 0 28px;font-size:38px;line-height:1.08}
+.mmg-more{align-self:center;display:inline-flex;align-items:center;justify-content:center;min-height:48px;margin:10px 0 0;padding:0 22px;border:1px solid rgba(254,241,248,.28);
+  border-radius:999px;background:rgba(11,8,32,.25);color:rgba(254,241,248,.92);font:500 16px/1 var(--sans);cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.mmg-more:hover{border-color:rgba(254,241,248,.5);color:#fff}
+.mmg-bill .mmg-more{align-self:stretch;border-color:transparent;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;margin-top:6px}
+.mmg-tiny{align-self:center;min-height:40px;margin:2px 0 0;padding:0 8px;border:0;background:none;cursor:pointer;color:rgba(254,241,248,.55);font:14px/1 var(--sans);
+  text-decoration:underline;text-decoration-color:rgba(254,241,248,.25);text-underline-offset:4px}
+.mmg-tiny:hover{color:#fff}
+/* Tell me more: one small thing per step */
+.mmg-step .mmg-eye{color:rgba(254,241,248,.6)}
+.mmg-step .mmg-eye i{display:none}
+.mmg-more-step h1{margin-bottom:22px}
+.mmg-more-step .mmg-gets{margin:0 0 8px;gap:14px}
+.mmg-more-step .mmg-gets li{font-size:18px}
+.mmg-how{list-style:none;counter-reset:how;margin:0 0 8px;padding:0;display:grid;gap:16px}
+.mmg-how li{counter-increment:how;position:relative;padding-left:40px;font-size:18px;line-height:1.4;color:rgba(254,241,248,.9);text-wrap:pretty}
+.mmg-how li::before{content:counter(how);position:absolute;left:0;top:-1px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+  border:1px solid rgba(254,241,248,.35);font:500 14px/1 var(--sans);color:rgba(254,241,248,.85)}
+.mmg-acts{display:flex;flex-direction:column;margin-top:30px}
+.mmg-acts .mmg-more{margin-top:12px}
 /* the steps: sign in, check your email, your name */
 .mmg-step{margin:auto 0;padding:12px 0 40px}
 .mmg-back{display:flex;width:max-content;align-items:center;gap:6px;min-height:44px;margin:0 0 26px -6px;padding:0 14px 0 6px;border:0;border-radius:999px;cursor:pointer;
@@ -71,12 +96,16 @@ a.mmg-card:hover{background:rgba(254,241,248,.13)}
 .mmg-err.on{max-height:60px;opacity:1;margin:8px 0 0}
 .mmg-form .mmg-go{margin-top:16px}
 @media (min-width:760px){
-  .mmg-sky{background-position:center 38%}
+  .mmg-sky{background-position:center 68%}
   .mmg-sky::after{background:linear-gradient(90deg,rgba(11,8,32,.15) 0%,rgba(11,8,32,.15) 30%,rgba(11,8,32,.72) 58%,rgba(11,8,32,.9) 100%)}
   .mmg-col{max-width:none;margin:0;padding:48px 64px 32px calc(50% + 24px);justify-content:center}
   .mmg-col>*{max-width:460px}
   .mmg-bottom{margin-top:0}
   .mmg .mmg-col h1{font-size:46px}
+  .mmg-sky{background-image:var(--mmg-img-wide,var(--mmg-img,url(/kum/img/sky-3.jpg)))}
+  .mmg .mmg-bill h1{font-size:50px}
+  .mmg-bill{margin-top:0}
+  .mmg-bill>.mmg-go,.mmg-bill>.mmg-more,.mmg-bill>.mmg-tiny,.mmg-bill>.mmg-listed{align-self:flex-start;width:360px;text-align:center;justify-content:center}
   .mmg .mmg-step h1{font-size:40px}
 }
 @media (prefers-reduced-motion:reduce){.mmg-sky,html.mmg-viewing .mmg-col{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
@@ -93,7 +122,7 @@ a.mmg-card:hover{background:rgba(254,241,248,.13)}
 .mmg-as .mmg-as-x{width:36px;padding:0}
 .mmg-as svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .mmg-as.mmg-own{padding:0 16px;min-height:40px;cursor:pointer;color:var(--teal);font-weight:600}
-html.nux-open .mmg-as{display:none}
+html.nux-open .mmg-as,html.mfb-open .mmg-as,html.vc-open .mmg-as{display:none}
 .mmg-pick{position:fixed;inset:0;z-index:2147483640;display:flex;align-items:flex-end;justify-content:center;font:16px/1.45 var(--sans);color:var(--blush)}
 .mmg-pick *{box-sizing:border-box}
 .mmg-pick-shade{position:absolute;inset:0;background:rgba(6,4,18,.55);opacity:0;transition:opacity .25s}
@@ -124,3 +153,5 @@ html.nux-open .mmg-as{display:none}
 .mmg-welcome[hidden]{display:none}
 @keyframes mmg-welcome{from{opacity:0;transform:translateY(6px)}to{opacity:.92;transform:none}}
 @media (prefers-reduced-motion:reduce){.mmg-welcome{animation:none}}
+.mmg-pick-list .mmg-pick-you{margin-top:6px}
+.mmg-pick-list small{text-wrap:pretty}

@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.157 (staging)';
+const VERSION = 'v1.158 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -5091,6 +5091,7 @@ const lakeEmpty = () => !active().length && ![1, 2, 3, 4, 5].some(p => named(p) 
    v1.157: arriving, it’s only the chip (“v1.157 · what’s new”), which he can tap for the card. It waits for a quiet arrival:
    not under the stage invitation, the cookie question, the welcome tour, a sheet or the New user view (then next visit). */
 const NOTES = {
+  158: 'The stage invitation: one picture, one yes, more if you want it',
   157: 'Arriving is calm: the page first, news as a small chip',
   156: 'A stage drawer at the top: pull it down for notes',
   155: 'Home: your top five goals as dots; choose your #1',

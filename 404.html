@@ -53,7 +53,7 @@ var NAMES = { studio: 'Mystic Studios', hub: 'Hub', app: 'Mystic Method', mystic
        on the aurora, after a blink (or at once, if it was already showing) */
     var slow = / alias-wait/.test(H.className) ? '0s' : '.15s';
     var keep = '<style>html.alias-wait body{visibility:hidden}html.alias-wait::before{content:attr(data-name);position:fixed;inset:0;z-index:2147483002;display:grid;place-items:center;padding:24px;' +
-      'background:#0b0820 url(/kum/img/sky-3.jpg) center 30%/cover no-repeat;color:#FEF1F8;font:400 30px/1.2 Georgia,serif;text-align:center;opacity:0;animation:alias-in .3s ease ' + slow + ' forwards}' +
+      'background:#16111B;color:#F4EDE3;font:400 30px/1.2 Georgia,serif;text-align:center;opacity:0;animation:alias-in .3s ease ' + slow + ' forwards}' +
       '@keyframes alias-in{to{opacity:1}}</style><script>(function(){var H=document.documentElement;H.classList.add("alias-wait");H.setAttribute("data-name",' + JSON.stringify(H.getAttribute('data-name')) + ');' +
       'var off=function(){H.classList.remove("alias-wait")};document.addEventListener("DOMContentLoaded",off);setTimeout(off,6000)})();<\/script>';
     var base = (/<base\s/i.test(html) ? '' : '<base href="' + target + '">') + '<script>window.__stageAlias=' + JSON.stringify({ stage: target, alias: p.replace(/\/?$/, ''), live: m[1] || '/' }) + ';<\/script>' + keep;
@@ -87,7 +87,7 @@ a.go{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 2
 @media (prefers-reduced-motion:reduce){main,.glyph,.sky{animation:none;opacity:1;transform:none}}
 html.aliasing{visibility:hidden}
 html.aliasing .sky,html.aliasing main{display:none}
-html.alias-wait{visibility:visible;background:#0b0820 url(/kum/img/sky-3.jpg) center 30%/cover no-repeat fixed}
+html.alias-wait{visibility:visible;background:#16111B}
 html.alias-wait body{background:none}
 html.alias-wait::after{content:attr(data-name);visibility:visible;position:fixed;inset:0;display:grid;place-items:center;color:#FEF1F8;font:400 30px/1.2 Georgia,serif;opacity:0;animation:in .5s ease forwards}
 </style>

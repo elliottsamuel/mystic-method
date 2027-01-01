@@ -6,6 +6,8 @@
     "Review",
     "Out"
   ],
+  "note_rank": "In flight shows in rank order (1 first), five at most (maxInFlight).",
+  "maxInFlight": 5,
   "inFlight": [
     {
       "id": "guiding-light",
@@ -16,7 +18,8 @@
       "video": "media/guiding-light.mp4",
       "length": "0:56",
       "alt": "Mystic in a beanie, a golden crown over his head, a starry sky behind",
-      "updated": "2027-01-01T18:51:46Z"
+      "updated": "2027-01-01T18:51:46Z",
+      "rank": 5
     },
     {
       "id": "release-old-identity",
@@ -27,7 +30,8 @@
       "video": "media/release-old-identity.mp4?v=1798830358",
       "length": "2:07",
       "alt": "A marble face with closed eyes inside rings of pink light",
-      "updated": "2027-01-01T20:09:17Z"
+      "updated": "2027-01-01T20:09:17Z",
+      "rank": 1
     },
     {
       "id": "sales-pitch",
@@ -38,7 +42,8 @@
       "video": "media/sales-pitch.mp4?v=1798837741",
       "length": "2:26",
       "alt": "An illustrated Mystic smiling under pastel clouds",
-      "updated": "2027-01-01T21:18:06Z"
+      "updated": "2027-01-01T21:18:06Z",
+      "rank": 2
     },
     {
       "id": "graphic-design-101",
@@ -49,7 +54,8 @@
       "video": "media/graphic-design-101.mp4",
       "length": "0:36",
       "alt": "An animatic frame: a pink Stage button wearing a yellow NEW badge",
-      "updated": "2027-01-01T18:51:46Z"
+      "updated": "2027-01-01T18:51:46Z",
+      "rank": 3
     }
   ],
   "ideas": [
