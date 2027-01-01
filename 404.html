@@ -28,24 +28,142 @@
 })();
 </script>
 <style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0820;color:#f3ecff;font:17px/1.5 system-ui,sans-serif;text-align:center;padding:24px}
-h1{font:500 28px/1.2 Georgia,serif;margin:0 0 10px;text-wrap:balance}
-p{margin:0 0 22px;opacity:.75;text-wrap:pretty}
-a{display:inline-block;min-height:44px;line-height:44px;padding:0 22px;border-radius:999px;background:#ED248E;color:#fff;text-decoration:none;font-weight:600}
+:root{--pink:#ED248E;--yellow:#F4EC4B;--blush:#FEF1F8;--teal:#84CFCA;--purple:#4F297C}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 0%,#2a1550 0%,#0b0820 62%);color:var(--blush);font:17px/1.55 system-ui,-apple-system,sans-serif;text-align:center;padding:28px;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+main{position:relative;z-index:1;max-width:440px;opacity:0;transform:translateY(10px);animation:in .9s .15s ease forwards}
+@keyframes in{to{opacity:1;transform:none}}
+.glyph{font-size:44px;line-height:1;margin-bottom:14px;display:inline-block;animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-6px) rotate(-4deg)}}
+h1{font:500 30px/1.18 Georgia,'Times New Roman',serif;margin:0 0 12px;text-wrap:balance}
+p{margin:0 0 20px;color:rgba(254,241,248,.78);text-wrap:balance}
+.guess{display:block;margin:0 auto 18px;padding:14px 18px;border:1px solid rgba(132,207,202,.35);border-radius:16px;background:rgba(132,207,202,.08);color:var(--teal);font:15px/1.4 ui-monospace,Menlo,monospace;word-break:break-all}
+a.go{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 26px;border-radius:999px;background:var(--pink);color:#fff;text-decoration:none;font-weight:600;box-shadow:0 10px 30px rgba(237,36,142,.35)}
+.ring{width:18px;height:18px}
+.ring circle{fill:none;stroke:#fff;stroke-width:2.4;stroke-dasharray:50.3;stroke-dashoffset:0;transform:rotate(-90deg);transform-origin:50% 50%}
+.ring.run circle{animation:ring var(--t,6s) linear forwards}
+@keyframes ring{to{stroke-dashoffset:50.3}}
+.stay{display:block;margin:16px auto 0;background:none;border:0;color:rgba(254,241,248,.6);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
+.fine{margin-top:6px;font-size:14px;color:rgba(254,241,248,.55)}
+@media (prefers-reduced-motion:reduce){main,.glyph{animation:none;opacity:1;transform:none}}
 </style>
 </head>
 <body>
+<canvas id="sky" aria-hidden="true"></canvas>
 <main>
-  <h1 id="t">This page isn’t here</h1>
-  <p id="s">It may have moved.</p>
-  <a id="go" href="/">Go home</a>
+  <div class="glyph" aria-hidden="true">✦</div>
+  <h1 id="t">This path has wandered off</h1>
+  <p id="s">The page you were looking for isn’t here anymore.</p>
+  <span class="guess" id="g" hidden></span>
+  <a class="go" id="go" href="/"><svg class="ring" id="ring" viewBox="0 0 20 20" aria-hidden="true" hidden><circle cx="10" cy="10" r="8"/></svg><span id="gol">Take me home</span></a>
+  <button class="stay" id="stay" type="button" hidden>Stay here a moment</button>
+  <p class="fine" id="f" hidden>If that’s not its new home, we trust you’ll find your way.</p>
 </main>
 <script>
-if (window.__live) {
-  document.getElementById('t').textContent = 'No stage version of this page yet';
-  document.getElementById('s').textContent = 'The live one is still here.';
-  var a = document.getElementById('go'); a.textContent = 'Open the live page'; a.href = window.__live;
-}
+/* Retired addresses: add an entry whenever a URL is deprecated (old path → new home). */
+var MOVED = {
+  '/confluence': '/studio/stage',
+  '/studio': '/studio/stage',
+  '/launch': '/launch/stage',
+  '/launchpad': '/launch/stage',
+  '/launch-pad': '/launch/stage',
+  '/mystic-studios': '/studio/stage',
+  '/mysticstudios': '/studio/stage',
+  '/kumara': '/kum/',
+  '/stage/Mystica': '/mystica/stage'
+};
+/* Where people can land, for a best guess when an address isn’t in MOVED. */
+var HOMES = ['/', '/mystica/', '/kum/', '/learn/', '/build/', '/app/stage', '/studio/stage', '/launch/stage', '/mystica/stage', '/kumara/stage', '/seeds/stage', '/method/stage'];
+
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var path = location.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '') || '/';
+  var dest = null, why = 'moved';
+
+  if (window.__live) {            // a /stage address with no stage twin
+    dest = window.__live; why = 'nostage';
+  } else if (MOVED[path] || MOVED[path.toLowerCase()]) {
+    dest = MOVED[path] || MOVED[path.toLowerCase()];
+  } else {
+    dest = guess(path); why = 'guess';
+  }
+
+  function words(p) { return p.toLowerCase().split(/[\/\-_.\s]+/).filter(Boolean); }
+  function dist(a, b) {
+    var m = a.length, n = b.length, d = [], i, j;
+    for (i = 0; i <= m; i++) { d[i] = [i]; }
+    for (j = 1; j <= n; j++) d[0][j] = j;
+    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[m][n];
+  }
+  function guess(p) {
+    var w = words(p); if (!w.length) return null;
+    var best = null, score = 1e9;
+    HOMES.forEach(function (h) {
+      var hw = words(h).filter(function (x) { return x !== 'stage'; });
+      if (!hw.length) return;
+      w.forEach(function (a) { hw.forEach(function (b) {
+        var s = dist(a, b) / Math.max(a.length, b.length);
+        if (a.indexOf(b) === 0 || b.indexOf(a) === 0) s = Math.min(s, .2);
+        if (s < score) { score = s; best = h; }
+      }); });
+    });
+    if (best && /\/stage\/?$/.test(best) && w.indexOf('stage') < 0) {
+      var live = best.replace(/\/stage$/, '/');
+      if (HOMES.indexOf(live) >= 0) best = live;
+    }
+    return score <= .45 ? best : null;
+  }
+
+  var go = $('go');
+  if (why === 'nostage') {
+    $('t').textContent = 'No stage twin here yet';
+    $('s').textContent = 'This page hasn’t grown a stage version. The live one is waiting for you.';
+    go.href = dest; $('gol').textContent = 'Open the live page';
+    return;
+  }
+  if (!dest) { $('s').textContent = 'It may have set off on its own adventure. Home is a good place to start again.'; return; }
+
+  $('t').textContent = why === 'guess' ? 'Were you looking for this?' : 'This place has a new home';
+  $('s').textContent = 'Where you were headed doesn’t exist anymore. We think you were trying to get here:';
+  $('g').hidden = false; $('g').textContent = location.host + dest;
+  $('f').hidden = false;
+  go.href = dest + location.search + location.hash; $('gol').textContent = 'Take me there';
+
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches, t = 6000, timer;
+  if (!still) {
+    var ring = $('ring'); ring.hidden = false; ring.style.setProperty('--t', t + 'ms');
+    requestAnimationFrame(function () { ring.classList.add('run'); });
+    timer = setTimeout(function () { location.replace(go.href); }, t);
+    var stay = $('stay'); stay.hidden = false;
+    stay.addEventListener('click', function () { clearTimeout(timer); ring.hidden = true; stay.hidden = true; });
+  }
+})();
+
+/* A quiet sky: slow stars and the odd shooting star. */
+(function () {
+  var c = document.getElementById('sky'), x = c.getContext('2d'), W, H, stars = [], dpr = Math.min(2, devicePixelRatio || 1);
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function size() { W = c.width = innerWidth * dpr; H = c.height = innerHeight * dpr;
+    stars = []; for (var i = 0; i < Math.round(innerWidth * innerHeight / 5000); i++)
+      stars.push({ x: Math.random() * W, y: Math.random() * H, r: (Math.random() * 1.2 + .3) * dpr, p: Math.random() * 6.28, s: Math.random() * .02 + .004,
+        col: Math.random() < .08 ? '244,236,75' : Math.random() < .08 ? '132,207,202' : '254,241,248' }); }
+  var shoot = null;
+  function frame() {
+    x.clearRect(0, 0, W, H);
+    stars.forEach(function (s) { s.p += s.s; x.fillStyle = 'rgba(' + s.col + ',' + (.35 + .45 * Math.sin(s.p) ** 2) + ')';
+      x.beginPath(); x.arc(s.x, s.y, s.r, 0, 6.28); x.fill(); });
+    if (!shoot && Math.random() < .004) shoot = { x: Math.random() * W * .7, y: Math.random() * H * .4, l: 0 };
+    if (shoot) { shoot.l += 1; var len = 90 * dpr, px = shoot.x + shoot.l * 9 * dpr, py = shoot.y + shoot.l * 4 * dpr;
+      var g = x.createLinearGradient(px, py, px - len, py - len * .45); g.addColorStop(0, 'rgba(254,241,248,.9)'); g.addColorStop(1, 'rgba(237,36,142,0)');
+      x.strokeStyle = g; x.lineWidth = 1.6 * dpr; x.beginPath(); x.moveTo(px, py); x.lineTo(px - len, py - len * .45); x.stroke();
+      if (shoot.l > 40) shoot = null; }
+    if (!still) requestAnimationFrame(frame);
+  }
+  addEventListener('resize', size); size(); frame();
+})();
 </script>
 </body>
 </html>
