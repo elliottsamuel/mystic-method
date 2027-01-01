@@ -23,8 +23,8 @@ html.mmg-viewing .mmg-col{padding-bottom:calc(76px + env(safe-area-inset-bottom)
 .mmg-bottom{margin-top:auto;padding-top:26px}
 .mmg-eye{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;font:600 12px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--teal)}
 .mmg-eye i{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal)}
-.mmg .mmg-col h1{margin:0 0 12px;font:400 40px/1.06 var(--serif);letter-spacing:-.01em;color:#fff;text-wrap:balance;outline:none;text-shadow:0 2px 24px rgba(11,8,32,.5)}
-.mmg-lede{margin:0;font-size:18px;line-height:1.45;color:rgba(254,241,248,.9);text-wrap:pretty;text-shadow:0 1px 14px rgba(11,8,32,.7)}
+.mmg .mmg-col h1{margin:0 0 12px;font:400 40px/1.06 var(--serif);letter-spacing:-.01em;color:#fff;text-wrap:balance;outline:none}
+.mmg-lede{margin:0;font-size:18px;line-height:1.45;color:rgba(254,241,248,.9);text-wrap:pretty}
 .mmg-gets{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:10px}
 .mmg-gets li{position:relative;padding-left:26px;font-size:16px;line-height:1.35;color:rgba(254,241,248,.88);text-wrap:pretty}
 .mmg-gets li::before{content:"";position:absolute;left:2px;top:.42em;width:10px;height:10px;border-radius:50%;
@@ -184,3 +184,7 @@ html.nux-open .mmg-as,html.mfb-open .mmg-as,html.vc-open .mmg-as{display:none}
   .mmg.mmg-full .mmg-sky::after{background:linear-gradient(90deg,rgba(11,8,32,0) 0%,rgba(11,8,32,0) 38%,rgba(11,8,32,.9) 52%,#0b0820 60%)}
   .mmg.mmg-full .mmg-col{padding-top:48px}
 }
+
+/* the quiet Beta badge under the invitation’s headline */
+.mmg-badge{align-self:flex-start;margin:-14px 0 26px;padding:5px 11px;border-radius:999px;border:1px solid rgba(254,241,248,.32);
+  font:600 11px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:rgba(254,241,248,.8)}

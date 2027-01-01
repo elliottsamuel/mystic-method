@@ -8,12 +8,12 @@
       "open": "/studio/stage",
       "live": "/",
       "for": "invited",
-      "invite": "My videos, before they’re out",
+      "invite": "My videos,\nbefore\nthey’re out",
       "image": "/kum/img/sky-2.jpg",
       "about": [
         {
           "h": "I’ve been making videos",
-          "p": "To promote my new business, Midlife Mystic.",
+          "p": "To promote my new brand, Midlife Mystic.",
           "img": "/stage/studio/img/about-1.jpg"
         },
         {
@@ -55,5 +55,6 @@
     ]
   },
   "note_links": "Friend links: app.mysticmethod.com/studio/stage?with=friends lets that browser into the projects listed here, with no account, for 60 days. Anyone with the link gets in.",
-  "note_about": "about (optional): the full-frame screens behind “Tell me more”, one image, one headline and one line each. Without it, Tell me more shows the project card, what a climber gets and how it works."
+  "note_about": "about (optional): the full-frame screens behind “Tell me more”, one image, one headline and one line each. Without it, Tell me more shows the project card, what a climber gets and how it works.",
+  "note_invite": "invite: a line break (\\n) in it is kept, for a deliberate break."
 }

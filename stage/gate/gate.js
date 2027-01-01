@@ -67,7 +67,7 @@
   }
   let sheet = null;
   const css = new Promise(ok => {
-    const l = sheet = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'gate.css?v=5';
+    const l = sheet = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'gate.css?v=6';
     l.onload = l.onerror = ok; document.head.appendChild(l);
     if (!document.querySelector('link[href*="family=Fraunces"]')) {
       const f = document.createElement('link'); f.rel = 'stylesheet';
@@ -246,8 +246,9 @@
         <div class="mmg-quiet">${liveLink()}</div></div>`;
     }
     if (name === 'invite') {   // a billboard: the place, one line, one pink yes, and a quiet way to hear more
-      return `<div class="mmg-bill"><p class="mmg-eye">Beta</p>
-        <h1 id="mmg-h" tabindex="-1">${nb(page.invite || 'Come see what Mystic is making')}</h1>
+      return `<div class="mmg-bill">
+        <h1 id="mmg-h" tabindex="-1">${(page.invite || 'Come see what Mystic is making').split('\n').map(nb).join('<br>')}</h1>
+        <span class="mmg-badge">Beta</span>
         ${asked() ? listed('You’re on the list.') : '<button type="button" class="mmg-go" data-g="join">I’m in</button>'}
         <button type="button" class="mmg-more" data-g="more">Tell me more</button>
         ${lv === 'visitor' && !asked() ? '<button type="button" class="mmg-tiny" data-g="signin">Already in? Sign&nbsp;in</button>' : ''}</div>`;
