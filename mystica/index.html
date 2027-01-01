@@ -164,11 +164,11 @@ button{font:inherit}
 .fc.end{animation-delay:.58s}
 @media (prefers-reduced-motion:reduce){.mt-her,.mt-head,.ft-top{transition:opacity .4s ease}.fc{animation:none}}
 
-/* v0.17: while the call connects, she dims and the flux capacitor lights her */
+/* v0.17: while the call connects, she dims a little behind the Y of light */
 .flux{position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none;visibility:hidden}
 .flux.on{visibility:visible}
 .mt-bg{transition:filter .6s ease}
-.mv.bridging .mt-bg{filter:brightness(.42) saturate(.75)}
+.mv.bridging .mt-bg{filter:brightness(.62)}
 
 /* beta badge, the same module as the Meadow’s (learn.css v1.46) */
 .beta{display:inline-block;padding:3px 6px 2px;border-radius:999px;font:600 .52rem/1 var(--body);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:#0f1a14;background:linear-gradient(135deg,#C8F07A,#7BD88F);flex:none}
@@ -294,12 +294,12 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     <div class="c-foot"><button class="mt-o pink" type="button" data-a="unglitch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to Mystica</button></div>
   </div>
   <div class="ks" aria-hidden="true"><button class="mt-x" type="button" data-a="story-back">Back</button></div>
-  <div class="ver">Mystica v0.17</div>
+  <div class="ver">Mystica v0.18</div>
 </div>
 
 <script>
 (() => {
-  const VERSION = 'v0.17', TS = '202701010800';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
+  const VERSION = 'v0.18', TS = '202701010900';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
   const AGENT = 'agent_3901mb6wj3nfej9bd0kqx5p6k559';
   const SDK_ESM = 'https://esm.sh/@elevenlabs/client@1.45.0';
   const SDK_IIFE = 'https://unpkg.com/@elevenlabs/client@1.45.0/dist/lib.iife.js';
@@ -565,82 +565,33 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     bubble(who === 'user' ? 'u' : 'm', esc(smart(t)));
   };
 
-  /* ---------- v0.17: bridging to her. A flux capacitor charges while the call connects, and bursts the moment she’s through ---------- */
+  /* ---------- v0.18: bridging to her, kept simple. A small Y of light: pulses run down its three arms to the middle while the call connects, then it fades ---------- */
   const fx = $('.flux'), fc = fx.getContext('2d');
-  let fRAF = 0, fT0 = 0, fEnd = 0, fBox = null, fW = 0, fH = 0, fR = 0, fY = 0, fArcs = [], fArcT = 0, fSp = [], fOffT = 0;
-  const INK = '#0b0820', ENDS = [[-.64, -.6], [.64, -.6], [0, .76]], HUB = [0, .04];
-  const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-  const glow = (g, x, y, r, c, a) => { if (a <= 0 || r <= 0) return; const k = g.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, `rgba(${c},${a})`); k.addColorStop(.35, `rgba(${c},${a * .45})`); k.addColorStop(1, `rgba(${c},0)`); g.fillStyle = k; g.fillRect(x - r, y - r, r * 2, r * 2); };
-  const line = (g, a, b, w, c) => { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
-  function fluxSize() {
-    const d = Math.min(2, devicePixelRatio || 1), b = fx.parentNode; fW = b.clientWidth; fH = b.clientHeight; fx.width = fW * d; fx.height = fH * d; fc.setTransform(d, 0, 0, d, 0, 0);
-    fR = Math.min(fW * .3, fH * .17, 150); fY = fH * .58;
-    /* the machine itself, inked like her world; drawn once */
-    const R = fR, S = R * 4, o = fBox = document.createElement('canvas'); o.width = o.height = S * d; const g = o.getContext('2d'); g.scale(d, d); g.translate(S / 2, S / 2); g.lineCap = g.lineJoin = 'round';
-    const P = p => [p[0] * R, p[1] * R], ink = Math.max(3, R * .035);
-    [[-1, -.5, -.95, '#ED248E'], [1, -.34, -.75, '#84CFCA'], [-1, .5, .9, '#F4EC4B'], [1, .62, 1.02, '#ED248E']].forEach(([x, y, y1, c]) => { const q = (w, s) => { g.beginPath(); g.moveTo(x * R, y * R); g.bezierCurveTo(x * 1.45 * R, y * R, x * 1.35 * R, y1 * R, x * 2.1 * R, y1 * R); g.lineWidth = w; g.strokeStyle = s; g.stroke(); }; q(R * .12 + ink * 2, INK); q(R * .12, c); });   // cables, running off both sides
-    g.fillStyle = INK; rr(g, -1.06 * R + 6, -1.1 * R + 6, 2.12 * R, 2.24 * R, R * .2); g.fill();
-    const m = g.createLinearGradient(-R, -R, R, R); m.addColorStop(0, '#7d55b8'); m.addColorStop(.5, '#4F297C'); m.addColorStop(1, '#32175a');
-    rr(g, -1.06 * R, -1.1 * R, 2.12 * R, 2.24 * R, R * .2); g.fillStyle = m; g.fill(); g.lineWidth = ink * 1.3; g.strokeStyle = INK; g.stroke();
-    g.save(); g.clip(); g.fillStyle = 'rgba(11,8,32,.2)'; const st = Math.max(4, R * .05); for (let y = -1.1 * R, n = 0; y < 1.2 * R; y += st * .87, n++) for (let x = -1.1 * R + (n % 2) * st / 2; x < 1.1 * R; x += st) { const k = (x + y) / (2.2 * R) + .5; if (k > .1) { g.beginPath(); g.arc(x, y, st * .34 * Math.min(1, k), 0, 7); g.fill(); } } g.restore();
-    rr(g, -.9 * R, -.88 * R, 1.8 * R, 1.84 * R, R * .15); const w = g.createRadialGradient(0, 0, 0, 0, 0, 1.3 * R); w.addColorStop(0, '#241046'); w.addColorStop(1, '#0d0826'); g.fillStyle = w; g.fill(); g.stroke();
-    [[-.97, -.99], [.97, -.99], [-.97, 1.05], [.97, 1.05]].forEach(([x, y]) => { g.beginPath(); g.arc(x * R, y * R, R * .052, 0, 7); g.fillStyle = '#F4EC4B'; g.fill(); g.lineWidth = ink * .7; g.stroke(); });
-    ENDS.forEach(e => { line(g, P(e), P(HUB), R * .25 + ink * 2, INK); line(g, P(e), P(HUB), R * .25, '#3b2370'); line(g, P(e), P(HUB), R * .15, '#1a0d3a'); });
-    ENDS.forEach((e, i) => { const [x, y] = P(e); g.beginPath(); g.arc(x, y, R * .2, 0, 7); g.fillStyle = ['#ED248E', '#84CFCA', '#F4EC4B'][i]; g.fill(); g.lineWidth = ink * 1.2; g.strokeStyle = INK; g.stroke(); g.beginPath(); g.arc(x, y, R * .1, 0, 7); g.fillStyle = '#FEF1F8'; g.fill(); g.lineWidth = ink * .8; g.stroke(); });
-    { const [x, y] = P(HUB); g.beginPath(); g.arc(x, y, R * .19, 0, 7); g.fillStyle = '#4F297C'; g.fill(); g.lineWidth = ink * 1.2; g.stroke(); }
-    g.beginPath(); g.moveTo(-.8 * R, .2 * R); g.lineTo(-.8 * R, -.66 * R); g.quadraticCurveTo(-.8 * R, -.79 * R, -.66 * R, -.79 * R); g.lineTo(-.2 * R, -.79 * R); g.lineWidth = R * .03; g.strokeStyle = 'rgba(254,241,248,.16)'; g.stroke();
-  }
-  const bolt = (a, b, amp) => { const n = 8, p = []; for (let i = 0; i <= n; i++) { const k = i / n, j = Math.sin(k * Math.PI) * amp; p.push([a[0] + (b[0] - a[0]) * k + rnd(-j, j), a[1] + (b[1] - a[1]) * k + rnd(-j, j)]); } return p; };
-  const COL = ['237,36,142', '132,207,202', '244,236,75'];
-  let fPh = 0, fLast = 0;
+  let fRAF = 0, fT0 = 0, fEnd = 0, fOffT = 0, fW = 0, fH = 0;
+  const ENDS = [[-.78, -.62], [.78, -.62], [0, .92]], COL = ['237,36,142', '132,207,202', '244,236,75'];
+  function fluxSize() { const d = Math.min(2, devicePixelRatio || 1), b = fx.parentNode; fW = b.clientWidth; fH = b.clientHeight; fx.width = fW * d; fx.height = fH * d; fc.setTransform(d, 0, 0, d, 0, 0); }
   function fluxDraw(now) {
-    const t = (now - fT0) / 1000, dt = Math.min(.05, (now - fLast) / 1000); fLast = now;
-    const pw = STILL ? .6 : 1 - Math.exp(-t / 2.4), inn = STILL ? 1 : 1 - Math.pow(1 - Math.min(1, t / .5), 3), b = fEnd ? Math.min(1, (now - fEnd) / 850) : 0, R = fR, g = fc;
-    fPh += dt * (.75 + 1.5 * pw);   // the light runs faster as it charges; kept under three pulses a second, easy on the eyes
-    g.clearRect(0, 0, fW, fH); g.save(); g.translate(fW / 2, fY);
-    g.globalCompositeOperation = 'lighter'; const beat = STILL ? .5 : .5 + .5 * Math.cos(fPh * Math.PI * 2);
-    glow(g, 0, 0, R * (2.1 + pw * .9), '160,60,200', inn * (1 - b) * (.16 + .3 * pw * (.6 + .4 * beat)));
-    g.globalCompositeOperation = 'source-over';
-    const sh = STILL || b ? 0 : pw * 1.3, sc = (.86 + .14 * inn) * (1 + b * .35);
-    g.save(); g.globalAlpha = inn * Math.max(0, 1 - b * 1.7); g.translate(rnd(-sh, sh), rnd(-sh, sh) + (1 - inn) * 26); g.scale(sc, sc);
-    g.drawImage(fBox, -2 * R, -2 * R, 4 * R, 4 * R);
-    g.globalCompositeOperation = 'lighter'; g.lineCap = g.lineJoin = 'round';
-    const H = [HUB[0] * R, HUB[1] * R];
-    ENDS.forEach((e, i) => {
-      const A = [e[0] * R, e[1] * R], at = k => [A[0] + (H[0] - A[0]) * k, A[1] + (H[1] - A[1]) * k];
-      line(g, at(.2), H, R * .1, `rgba(${COL[i]},${.18 + .3 * pw})`);
-      for (let j = 0; j < 6; j++) {   // six lamps in each tube, lit one after another toward the middle
-        const k = .24 + j * .125; let d = STILL ? .25 : ((fPh - k) % 1 + 1) % 1; const l = Math.exp(-d * 3.4) * (.45 + .55 * pw), p = at(k);
-        glow(g, p[0], p[1], R * (.15 + .15 * l), COL[i], l * .9); glow(g, p[0], p[1], R * .075, '255,250,240', l);
-      }
-      glow(g, A[0], A[1], R * .34, COL[i], .2 + .35 * pw * beat);
+    const t = (now - fT0) / 1000, R = 46, g = fc, dot = (x, y, r, c, a) => { const k = g.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, `rgba(${c},${a})`); k.addColorStop(1, `rgba(${c},0)`); g.fillStyle = k; g.fillRect(x - r, y - r, r * 2, r * 2); };
+    const show = STILL ? 1 : Math.min(1, t / .5) * (fEnd ? Math.max(0, 1 - (now - fEnd) / 450) : 1), ph = STILL ? .7 : t / 1.5 % 1, e = ph * ph * (3 - 2 * ph);
+    g.clearRect(0, 0, fW, fH); g.save(); g.globalAlpha = show; g.translate(fW / 2, fH * .62); g.lineCap = 'round';
+    ENDS.forEach(([x, y], i) => {
+      g.beginPath(); g.moveTo(x * R, y * R); g.lineTo(0, 0); g.lineWidth = 2.5; g.strokeStyle = `rgba(${COL[i]},.45)`; g.stroke();
+      g.beginPath(); g.arc(x * R, y * R, 4, 0, 7); g.fillStyle = `rgb(${COL[i]})`; g.fill();
+      const px = x * R * (1 - e), py = y * R * (1 - e), a = Math.min(1, ph * 6); dot(px, py, 14, COL[i], .7 * a); dot(px, py, 5, '255,250,245', a);
     });
-    glow(g, H[0], H[1], R * (.34 + .4 * pw), '255,214,240', (.3 + .6 * pw) * (.55 + .45 * beat)); glow(g, H[0], H[1], R * .17, '255,255,255', .4 + .6 * pw);
-    if (!STILL) {
-      if (now - fArcT > 75) { fArcT = now; fArcs = []; if (Math.random() < .25 + .6 * pw) { const i = Math.floor(rnd(0, 3)), e = ENDS[i]; fArcs.push([bolt([e[0] * R, e[1] * R], H, R * .17), COL[i]]); }
-        if (Math.random() < pw * .5) { const i = Math.floor(rnd(0, 3)), e = ENDS[i], a = rnd(0, 6.28); fArcs.push([bolt([e[0] * R, e[1] * R], [Math.cos(a) * R * 1.45, Math.sin(a) * R * 1.45], R * .2), '200,190,255']); } }
-      fArcs.forEach(([p, c]) => [[R * .07, `rgba(${c},.35)`], [R * .018, 'rgba(255,250,255,.95)']].forEach(([w, s]) => { g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.lineWidth = w; g.strokeStyle = s; g.stroke(); }));
-    }
-    g.restore();
-    if (b && !STILL) {   // she’s through: one burst of light, a ring, and comic speed lines
-      const e = 1 - Math.pow(1 - b, 3), far = Math.hypot(fW, fH) * .75, f = 1 - b; g.globalCompositeOperation = 'lighter';
-      glow(g, 0, 0, R * 1.2 + far * e, '255,205,235', .85 * f * f);
-      g.beginPath(); g.arc(0, 0, R * .4 + far * e, 0, 7); g.lineWidth = R * .22 * f; g.strokeStyle = `rgba(132,207,202,${.9 * f})`; g.stroke();
-      g.beginPath(); g.arc(0, 0, R * .2 + far * e * .78, 0, 7); g.lineWidth = R * .1 * f; g.strokeStyle = `rgba(244,236,75,${.9 * f})`; g.stroke();
-      fSp.forEach(s => { const r0 = R * .5 + far * e * s.v, r1 = r0 + R * s.l * (.3 + f), w = s.w * f; g.beginPath(); g.moveTo(Math.cos(s.a) * r0, Math.sin(s.a) * r0); g.lineTo(Math.cos(s.a + w) * r1, Math.sin(s.a + w) * r1); g.lineTo(Math.cos(s.a - w) * r1, Math.sin(s.a - w) * r1); g.fillStyle = `rgba(${s.c},${.85 * f})`; g.fill(); });
-    }
-    g.restore();
-    if (fEnd && b >= 1) return fluxStop();
+    dot(0, 0, 26, '254,241,248', .25 + .45 * (STILL ? 1 : Math.pow(Math.max(0, Math.cos((ph < .5 ? ph : ph - 1) * Math.PI)), 3)));
+    g.beginPath(); g.arc(0, 0, 4.5, 0, 7); g.fillStyle = '#FEF1F8'; g.fill(); g.restore();
+    if (fEnd && now - fEnd >= 450) return fluxStop();
     if (!STILL) fRAF = requestAnimationFrame(fluxDraw);
   }
   function fluxStop() { cancelAnimationFrame(fRAF); clearTimeout(fOffT); fEnd = 0; fT0 = 0; mv.classList.remove('bridging'); fx.classList.remove('on'); fc.clearRect(0, 0, fW, fH); }
   function fluxOn() {
     if (fT0 && !fEnd) return; fluxStop(); mv.classList.add('bridging'); fx.classList.add('on'); fluxSize();
-    fT0 = fLast = performance.now(); fPh = 0; if (STILL) fluxDraw(fT0); else fRAF = requestAnimationFrame(fluxDraw);
+    fT0 = performance.now(); if (STILL) fluxDraw(fT0); else fRAF = requestAnimationFrame(fluxDraw);
   }
-  function fluxThrough(wait) {   // she’s connected: burst on her first word, or soon after if she’s waiting for theirs
+  function fluxThrough(wait) {   // she’s connected: it fades on her first word, or soon after if she’s waiting for theirs
     if (!fT0 || fEnd) return; clearTimeout(fOffT); if (wait) { fOffT = setTimeout(() => fluxThrough(), wait); return; }
-    if (STILL) return fluxStop(); mv.classList.remove('bridging'); fSp = Array.from({ length: 34 }, (_, i) => ({ a: i / 34 * 6.283 + rnd(-.08, .08), v: rnd(.35, 1), l: rnd(1, 2.6), w: rnd(.008, .026), c: [...COL, '254,241,248'][i % 4] })); fEnd = performance.now();
+    if (STILL) return fluxStop(); mv.classList.remove('bridging'); fEnd = performance.now();
   }
   addEventListener('resize', () => { if (fT0) { fluxSize(); if (STILL) fluxDraw(performance.now()); } });
   /* her call ticket, fetched while she’s still asking for the mic, so there’s less to wait for. Good for one call, and for 15 minutes */
