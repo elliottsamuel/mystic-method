@@ -9,8 +9,26 @@
 /* Add /stage to the end of any address to see that page’s stage version.
    app.mysticmethod.com/studio/stage shows /stage/studio/ while the address
    stays /studio/stage (the stage page is loaded in place, with a <base>). */
+/* Retired addresses: add an entry whenever a URL is deprecated (old path → new home). */
+var MOVED = {
+  '/confluence': '/studio/stage',
+  '/studio': '/studio/stage',
+  '/hub': '/hub/stage',
+  '/launch': '/hub/stage',
+  '/launchpad': '/hub/stage',
+  '/launch-pad': '/hub/stage',
+  '/home': '/hub/stage',
+  '/launch/stage': '/hub/stage',
+  '/stage/launch': '/hub/stage',
+  '/mystic-studios': '/studio/stage',
+  '/mysticstudios': '/studio/stage',
+  '/kumara': '/kum/',
+  '/stage/Mystica': '/mystica/stage'
+};
 (function () {
   var p = location.pathname, m = p.match(/^(.*?)\/stage\/?$/);
+  var k = p.replace(/\/+$/, '');
+  if (m && (MOVED[k] || MOVED[k.toLowerCase()])) { window.__aliasing = true; location.replace((MOVED[k] || MOVED[k.toLowerCase()]) + location.search + location.hash); return; }
   window.__live = /^\/stage\//.test(p) ? p.replace(/^\/stage/, '') : '';
   if (!m || /^\/stage(\/|$)/.test(p)) return;
   var target = '/stage' + (m[1] ? m[1] + '/' : '/');
@@ -65,22 +83,7 @@ a.go{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 2
   <p class="fine" id="f" hidden>If that’s not its new home, we trust you’ll find your way.</p>
 </main>
 <script>
-/* Retired addresses: add an entry whenever a URL is deprecated (old path → new home). */
-var MOVED = {
-  '/confluence': '/studio/stage',
-  '/studio': '/studio/stage',
-  '/hub': '/hub/stage',
-  '/launch': '/hub/stage',
-  '/launchpad': '/hub/stage',
-  '/launch-pad': '/hub/stage',
-  '/home': '/hub/stage',
-  '/launch/stage': '/hub/stage',
-  '/stage/launch': '/hub/stage',
-  '/mystic-studios': '/studio/stage',
-  '/mysticstudios': '/studio/stage',
-  '/kumara': '/kum/',
-  '/stage/Mystica': '/mystica/stage'
-};
+
 /* Where people can land, for a best guess when an address isn’t in MOVED. */
 var HOMES = ['/', '/mystica/', '/kum/', '/learn/', '/build/', '/app/stage', '/studio/stage', '/hub/stage', '/mystica/stage', '/kumara/stage', '/seeds/stage', '/method/stage'];
 
