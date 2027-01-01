@@ -15,10 +15,10 @@
       "stage": "Review",
       "status": "Sixth cut, ready for notes.",
       "poster": "img/guiding-light.jpg",
-      "video": "media/guiding-light.mp4",
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/guiding-light-1798822389.mp4",
       "length": "0:56",
       "alt": "Mystic in a beanie, a golden crown over his head, a starry sky behind",
-      "updated": "2027-01-01T18:51:46Z",
+      "updated": "2027-01-01T23:17:42Z",
       "rank": 5,
       "step": "Visualize"
     },
