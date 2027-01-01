@@ -35,10 +35,10 @@
     const rank = p => (typeof p.rank === 'number' ? p.rank : 1e6);
     const fl = (data.inFlight || []).map((p, i) => [p, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]).slice(0, data.maxInFlight || 5);
     /* quiet cards: the poster carries the card; a title, where it is and when it last changed, one short line */
-    $('#flight-list').innerHTML = fl.map(p => `
+    $('#flight-list').innerHTML = fl.map((p, i) => `
       <li class="card" data-id="${esc(p.id)}">
         ${p.video ? `<button type="button" class="poster${p.poster ? '' : ' type'} playable" data-play="${esc(p.id)}" aria-label="Play ${esc(p.title)}, and leave notes as you watch">` : `<div class="poster${p.poster ? '' : ' type'}">`}${p.poster
-          ? `<img src="${esc(p.poster)}" alt="${esc(p.alt)}" loading="lazy" decoding="async" width="540" height="960">`
+          ? `<img src="${esc(p.poster)}" alt="${esc(p.alt)}" ${i < 2 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="540" height="960">`
           : '<span class="aa" aria-hidden="true">Aa<b>101</b></span>'}${p.video ? `<span class="play-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg></span>${p.length ? `<span class="length">${esc(p.length)}</span>` : ''}</button>` : '</div>'}
         <div class="card-body">
           <h3>${p.video ? `<button type="button" class="title-play" data-play="${esc(p.id)}">${esc(p.title)}</button>` : esc(p.title)}</h3>
@@ -63,7 +63,9 @@
   }
 
   let music = null, films = {}, items = {}, STEPS = ['Clarify', 'Visualize', 'Feel', 'Follow', 'Enjoy'];
-  fetch('studio.json', { cache: 'no-cache' }).then(r => r.json()).then(data => {
+  /* behind the stage loader: the films and the first two posters are ready before the page is shown */
+  const firstPosters = () => Promise.all([...document.querySelectorAll('#flight-list img')].slice(0, 2).map(im => im.decode ? im.decode().catch(() => {}) : null));
+  const ready = fetch('studio.json', { cache: 'no-cache' }).then(r => r.json()).then(data => {
     (data.inFlight || []).forEach(p => { if (p.video) films[p.id] = p; items[p.id] = p; });
     (data.ideas || []).forEach(x => { items[x.id] = x; });
     if (Array.isArray(data.steps) && data.steps.length) STEPS = data.steps;
@@ -71,7 +73,8 @@
     reopenSketch();
     if (window.MysticPlayer) music = MysticPlayer.mount($('#player'), { tracks: data.tracks || [], skin: 'pill', label: 'Music', album: 'Mystic Studios',
       artwork: [{ src: '/kum/img/sky-2.jpg', sizes: '900x1600', type: 'image/jpeg' }] });
-  }).catch(() => { $('#flight-list').innerHTML = '<li class="card"><div class="card-body"><p>This didn’t load. Try the page again in a moment.</p></div></li>'; });
+  }).then(firstPosters).catch(() => { $('#flight-list').innerHTML = '<li class="card"><div class="card-body"><p>This didn’t load. Try the page again in a moment.</p></div></li>'; });
+  if (window.StageLoader) StageLoader.wait(ready);
 
   /* ---------- the screening room (v0.6): tap a poster or a title and the film fills the screen, in the page itself.
      The room is quiet: Back, the title and a hairline of progress, all stepping back while it plays. Tap the film and it pauses,

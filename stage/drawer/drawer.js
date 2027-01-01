@@ -42,7 +42,7 @@
   }
 
   function addHead() {
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'drawer.css?v=5'; document.head.appendChild(l);
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'drawer.css?v=6'; document.head.appendChild(l);
   }
 
   const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -111,7 +111,8 @@
     document.documentElement.classList.toggle('stg-open', s !== 'closed');
     handle.setAttribute('aria-expanded', String(s !== 'closed'));
     handle.setAttribute('aria-label', s === 'closed' ? 'Stage: about this page' : 'Close the stage drawer');
-    requestAnimationFrame(() => setH(s === 'closed' ? 0 : cardH));
+    if (opts.instant) { root.classList.remove('anim'); setH(s === 'closed' ? 0 : cardH); }
+    else requestAnimationFrame(() => setH(s === 'closed' ? 0 : cardH));
     if (s === 'closed') {
       closeT = setTimeout(() => {
         root.classList.remove('open', 'closing');
@@ -209,19 +210,22 @@
     const first = ds.reopen === 'never' ? seen == null : seen !== (C.version || '1');
     if (!first) return;
     let tries = 0;
-    const attempt = () => {
+    const attempt = instant => {
       const H = document.documentElement;
-      if (H.classList.contains('mmg-wait') && tries++ < 10) return setTimeout(attempt, 400);   // the gate is still deciding
+      if (!instant && H.classList.contains('mmg-wait') && tries++ < 10) return setTimeout(attempt, 400);   // the gate is still deciding
       if (ds.deferTo) { try { if (document.querySelector(ds.deferTo)) return; } catch (e) {} }
       const welcome = document.querySelector('[data-stage-welcome]:not([hidden])');
-      if (welcome || ['nux-open', 'mmg-on', 'mmg-wait', 'mfb-open', 'vp-open', 'sk-open'].some(c => H.classList.contains(c)) || state !== 'closed') return;
-      go('half');
+      if (welcome || ['nux-open', 'mmg-on', 'mmg-wait', 'mfb-open', 'vp-open', 'sk-open', 'sn-open'].some(c => H.classList.contains(c)) || state !== 'closed') return;
+      go('half', { instant });
       if (seen != null && C.notes.length) {   // a new version: what’s new, open at the top
         const b = root.querySelector('[data-stg="notes"]'), n = root.querySelector('#stg-notes');
         if (b && n) { n.hidden = false; b.setAttribute('aria-expanded', 'true'); measure(); setH(cardH); }
       }
     };
-    setTimeout(attempt, 900);
+    /* behind the stage loader (stage/gate): decided before the page is shown, so it’s already open when the loader lifts and can
+       never drop in late over a tap. A page without the loader waits a moment instead */
+    if (window.StageLoader && !StageLoader.revealed) StageLoader.before(() => attempt(true));
+    else setTimeout(attempt, 900);
   }
   window.StageDrawer = { open: s => go(s || 'half'), close: () => go('closed', { auto: true }), state: () => state };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

@@ -37,33 +37,68 @@
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const here = () => (window.__stageAlias && window.__stageAlias.alias) || location.pathname;
 
-  /* hold the page back until we know who’s looking (the gate itself stays visible). Mystic with a known pass never waits.
-     If it takes longer than a blink (150 ms: a slow phone, a first visit), the place’s name shows over the aurora rather
-     than a blank screen, and the page or the invitation takes its place. */
-  H.classList.add('mmg-wait');
+  /* ---------- the loader: one for every stage page (v0.14) ----------
+     From first paint, a calm loader covers the page: the place’s name on its own picture (the cached share image, or the script
+     tag’s data-loader-image, else plain night), with one soft pulse. Behind it everything gets decided: who’s looking (this gate),
+     the page’s own data and first pictures (pages add promises with StageLoader.wait(p)), and anything that must already be in
+     place when it lifts (StageLoader.before(fn): the stage drawer opening on a first visit). Then one crossfade (~.4 s) to the
+     finished page. At least 600 ms, so it never flashes; the page’s own waits get at most 4 s. Reduced motion: no pulse, one swap.
+     patterns/arrival.md: a loader until the page is fully decided, then one reveal. */
+  H.classList.add('mmg-wait', 'stg-loading');
   const hold = document.createElement('style');
-  hold.textContent = 'html.mmg-wait body>*:not(.mmg):not(.mmg-as):not(.mmg-pick){visibility:hidden!important}' +
-    '.mmg-hold{position:fixed;inset:0;z-index:2147483001;display:grid;place-items:center;padding:24px;background:#16111B center 60%/cover no-repeat;' +
-    'color:#FEF1F8;font:400 30px/1.2 Fraunces,Georgia,serif;text-align:center;text-wrap:balance;opacity:0;animation:mmg-hold .5s ease .05s forwards}' +
-    '.mmg-hold.out{animation:none;opacity:0;transition:opacity .25s ease}@keyframes mmg-hold{to{opacity:1}}' +
-    '@media (prefers-reduced-motion:reduce){.mmg-hold{animation:none;opacity:1}}';
+  hold.textContent = 'html.mmg-wait body>*:not(.mmg):not(.mmg-as):not(.mmg-pick),html.stg-loading body>*{visibility:hidden!important}' +
+    'html.stg-loading,html.stg-loading body{overflow:hidden}' +
+    '.stg-loader{position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;padding:24px;background:#16111B center 60%/cover no-repeat;pointer-events:auto;' +
+    'transition:opacity .4s ease}.stg-loader::before{content:"";position:absolute;inset:0;background:rgba(22,17,27,.45)}' +
+    '.stg-loader b{position:relative;font:600 30px/1.2 Fraunces,Georgia,serif;letter-spacing:-.01em;text-align:center;white-space:nowrap;' +
+    'opacity:.9;animation:stg-pulse 2.4s ease-in-out infinite}.stg-loader i{font-style:normal;color:#ED248E}.stg-loader em{font-weight:500;color:#F4EC4B}' +
+    '@keyframes stg-pulse{50%{opacity:.55}}' +
+    '.stg-loader.out{opacity:0;pointer-events:none}' +
+    '@media (prefers-reduced-motion:reduce){.stg-loader b{animation:none}.stg-loader{transition:none}}';
   document.head.appendChild(hold);
-  let holdEl = null;
-  let carried = false;   // 404.html’s alias loader may already be showing the name: carry it on, without a blink
-  try { carried = H.classList.contains('alias-wait') && +getComputedStyle(H, '::before').opacity > 0; } catch (e) {}
-  if (!carried) H.classList.remove('alias-wait');   // not showing yet: the gate’s own hold takes it from here
-  const holdT = setTimeout(() => {
-    if (!H.classList.contains('mmg-wait')) return;
-    const cached = (LS.json('mm-stage-shares') || {}).pages || {}, t = document.title.replace(/^\[STAGING\]\s*/, '');
-    holdEl = document.createElement('div'); holdEl.className = 'mmg-hold'; holdEl.setAttribute('aria-hidden', 'true');
-    holdEl.textContent = (cached[KEY] && cached[KEY].title) || t || 'Mystic';
-    if (cached[KEY] && cached[KEY].image) holdEl.style.backgroundImage = `url("${cached[KEY][innerWidth > innerHeight && cached[KEY].imageWide ? 'imageWide' : 'image']}")`;   // the page’s own picture, so nothing changes when it arrives
-    if (carried) holdEl.style.animation = 'none', holdEl.style.opacity = '1';
-    H.appendChild(holdEl); H.classList.remove('alias-wait');
-  }, carried ? 0 : 150);
+  H.classList.remove('alias-wait');   // 404.html’s alias loader hands straight over to this one (same name, same picture)
+  const loaderEl = document.createElement('div');
+  (function paintLoader() {
+    const cached = (LS.json('mm-stage-shares') || {}).pages || {}, c = cached[KEY] || {}, t = document.title.replace(/^\[STAGING\]\s*/, '');
+    loaderEl.className = 'stg-loader'; loaderEl.setAttribute('aria-hidden', 'true');
+    /* the name as the wordmark: the first word upright in pink, the rest in yellow italic (“mystic studios”) */
+    const name = (me.dataset.loaderName || c.title || t || 'Mystic').trim().toLowerCase(), sp = name.indexOf(' ');
+    loaderEl.innerHTML = '<b><i></i><em></em></b>';
+    loaderEl.querySelector('i').textContent = sp > 0 ? name.slice(0, sp) : name;
+    loaderEl.querySelector('em').textContent = sp > 0 ? name.slice(sp) : '';
+    const img = c.image ? c[innerWidth > innerHeight && c.imageWide ? 'imageWide' : 'image'] : me.dataset.loaderImage;
+    if (img) loaderEl.style.backgroundImage = `url("${img}")`;
+    H.appendChild(loaderEl);
+  })();
+  const waits = [], befores = [], T0 = Date.now();
+  let gateDone = false, revealed = false, domDone = document.readyState !== 'loading';
+  document.addEventListener('DOMContentLoaded', () => { domDone = true; settle(); }, { once: true });
+  let pageDone = false, pageT = null;
+  function settle() {
+    if (revealed || !gateDone || !domDone) return;
+    if (!pageT) {   // the page’s own waits, from the moment the page and the gate are both there
+      const all = () => Promise.all(waits.map(p => Promise.resolve(p).catch(() => {})));
+      let n = -1; const loop = () => { if (n === waits.length) { pageDone = true; return settle(); } n = waits.length; all().then(loop); };
+      pageT = setTimeout(() => { pageDone = true; settle(); }, Math.max(0, 4000 - (Date.now() - T0)));
+      loop(); return;
+    }
+    if (!pageDone) return;
+    const wait = 600 - (Date.now() - T0); if (wait > 0) return setTimeout(settle, wait);
+    reveal();
+  }
+  function reveal() {
+    if (revealed) return; revealed = true; clearTimeout(pageT);
+    befores.splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } });
+    H.classList.remove('stg-loading');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(() => { loaderEl.classList.add('out'); setTimeout(() => loaderEl.remove(), still ? 0 : 450); });
+    try { document.dispatchEvent(new Event('stage:revealed')); } catch (e) {}
+  }
+  window.StageLoader = { wait: p => { if (!revealed) waits.push(p); return p; }, before: f => { if (revealed) f(); else befores.push(f); },
+    get revealed() { return revealed; } };
   function unhold() {
-    clearTimeout(holdT); H.classList.remove('mmg-wait', 'alias-wait');
-    if (holdEl) { const el = holdEl; holdEl = null; el.classList.add('out'); setTimeout(() => el.remove(), 260); }
+    H.classList.remove('mmg-wait', 'alias-wait');
+    gateDone = true; settle();
   }
   let sheet = null;
   const css = new Promise(ok => {
