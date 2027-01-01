@@ -94,67 +94,6 @@ h1 em{font-style:italic;font-weight:300;color:var(--blush)}
 .foot .ver{font-size:12px;opacity:.7}
 
 
-/* ---------- the sheet ---------- */
-html.sheet-open,html.sheet-open body{overflow:hidden}
-.sheet-wrap{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center}
-.sheet-wrap[hidden]{display:none}
-.sheet-shade{position:absolute;inset:0;background:rgba(6,5,20,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .35s}
-.sheet{position:relative;width:100%;max-width:560px;max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain;
-  border-radius:28px 28px 0 0;padding:28px 22px calc(20px + env(safe-area-inset-bottom,0px));
-  background:radial-gradient(ellipse 100% 60% at 50% 0%,rgba(132,207,202,.14),transparent 70%),radial-gradient(ellipse 80% 50% at 100% 100%,rgba(237,36,142,.1),transparent 70%),#15123a;
-  border:1px solid rgba(255,255,255,.1);border-bottom:0;box-shadow:0 -30px 80px -20px rgba(0,0,0,.6);
-  transform:translateY(calc(100% + 40px));transition:transform .46s cubic-bezier(.2,.8,.2,1);
-  margin-bottom:var(--kb,0px)}
-.sheet-wrap.up .sheet{transform:none}
-.sheet-wrap.up .sheet-shade{opacity:1}
-@media (min-width:700px){.sheet-wrap{align-items:center}.sheet{border-radius:28px;border-bottom:1px solid rgba(255,255,255,.1);padding:34px 34px 28px;transform:translateY(24px) scale(.98);opacity:0;transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .3s}
-  .sheet-wrap.up .sheet{opacity:1}}
-.sheet-x{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.06);display:grid;place-items:center;cursor:pointer;color:var(--dim)}
-.sheet-x svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;fill:none}
-.sheet-x:hover{color:#fff;background:rgba(255,255,255,.1)}
-.sheet h2{font-size:clamp(28px,7vw,34px);line-height:1.12;color:#fff;padding-right:44px;font-weight:380}
-.sheet-sub{margin:8px 0 18px;color:var(--dim);font-size:16px}
-.about{display:flex;align-items:center;gap:6px;margin:0 0 14px;padding:6px 6px 6px 14px;width:fit-content;max-width:100%;border-radius:999px;background:rgba(132,207,202,.12);border:1px solid rgba(132,207,202,.3);font-size:14px;color:var(--teal)}
-.about b{font-weight:500;color:#fff}
-.about button{width:30px;height:30px;border-radius:50%;border:0;background:none;cursor:pointer;color:var(--dim);font-size:18px;line-height:1}
-.field-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.field-head label,.lbl-name{font:500 13px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
-.lbl-name{display:block;margin:16px 0 8px}
-.lbl-name span{text-transform:none;letter-spacing:0;opacity:.8}
-.talk{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px 0 11px;border-radius:999px;border:1px solid rgba(132,207,202,.4);background:rgba(132,207,202,.08);color:var(--teal);font:500 14px/1 var(--sans);cursor:pointer}
-.talk svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
-.talk:hover{background:rgba(132,207,202,.16)}
-.field{border-radius:16px;overflow:hidden;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);transition:border-color .25s,box-shadow .25s}
-.field:focus-within{border-color:rgba(132,207,202,.6);box-shadow:0 0 0 3px rgba(132,207,202,.14)}
-.field textarea,.field input{display:block;width:100%;border:0;outline:0;background:transparent;color:#fff;font:400 17px/1.5 var(--sans);padding:14px 16px;border-radius:inherit}
-.field textarea{resize:none;min-height:132px}
-.field input{height:50px}
-.field ::placeholder{color:rgba(255,255,255,.34)}
-.field input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #25224a inset;-webkit-text-fill-color:#fff;transition:background-color 99999s}
-.field.nudge{border-color:var(--pink);box-shadow:0 0 0 3px rgba(237,36,142,.18);animation:nudge .42s}
-@keyframes nudge{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
-.err{margin:8px 2px 0;min-height:0;font-size:14px;color:#ff8fc0;opacity:0;transition:opacity .25s}
-.err.on{opacity:1}
-.err:empty{margin:0}
-.sheet-foot{display:flex;gap:10px;margin-top:22px}
-.sheet-foot.one{justify-content:stretch}
-.btn{display:inline-flex;align-items:center;justify-content:center;height:50px;min-height:50px;padding:0 22px;border-radius:999px;border:1px solid transparent;font:500 16px/1 var(--sans);cursor:pointer;text-decoration:none;transition:transform .2s,box-shadow .25s,background .25s}
-.btn.primary{flex:1;background:var(--pink);color:#fff;box-shadow:0 10px 26px -12px var(--pink)}
-.btn.primary:hover{box-shadow:0 14px 32px -10px var(--pink)}
-.btn.primary[disabled]{opacity:.7;cursor:default}
-.btn.ghost{background:transparent;border-color:rgba(255,255,255,.2);color:var(--dim)}
-.btn.ghost:hover{color:#fff;border-color:rgba(255,255,255,.35)}
-.sheet-foot.one .btn{flex:1}
-.fb-thanks{position:relative;text-align:center;padding:26px 0 2px}
-.fb-thanks h2{padding:0;font-size:40px;font-style:italic}
-.fb-thanks p{margin:10px 0 4px;color:var(--dim);font-size:17px}
-.thanks-glow{width:84px;height:84px;margin:0 auto 18px;border-radius:50%;background:radial-gradient(circle,var(--blush) 0 14%,rgba(132,207,202,.5) 34%,transparent 70%);animation:glow 2.8s ease-in-out infinite}
-@keyframes glow{0%,100%{transform:scale(.92);opacity:.8}50%{transform:scale(1.06);opacity:1}}
-.fb-form,.fb-thanks{animation:fadeUp .4s cubic-bezier(.2,.7,.2,1)}
-@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-/* voice capture’s Done keeps to the same pink */
-.vc .btn.primary{flex:none}
-
 /* ---------- playable posters ---------- */
 button.poster{display:block;width:100%;padding:0;border:0;margin:0;cursor:pointer;text-align:inherit;font:inherit;color:inherit}
 button.poster:focus-visible,.title-play:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
@@ -200,8 +139,6 @@ html.vp-open .fb-open{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){
   .river video{display:none}
   .rise{opacity:1;transform:none;transition:none}
-  .thanks-glow,.fb-form,.fb-thanks{animation:none}
-  .sheet,.sheet-shade{transition-duration:.01s}
   .card:hover .poster img{transform:none}
   .vp{transition-duration:.01s}
 }

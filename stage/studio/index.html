@@ -32,6 +32,7 @@ d.setAttribute('data-mode',m);d.setAttribute('data-pref',p);var t=document.query
 <link rel="preload" as="image" href="img/river-wide.jpg" media="(min-aspect-ratio: 1/1)">
 <link rel="stylesheet" href="../player/player.css">
 <link rel="stylesheet" href="/voice.css">
+<link rel="stylesheet" href="/stage/feedback/feedback.css?v=1">
 <link rel="stylesheet" href="studio.css">
 <link rel="stylesheet" href="mode.css">
 </head>
@@ -87,47 +88,17 @@ d.setAttribute('data-mode',m);d.setAttribute('data-pref',p);var t=document.query
 
   <footer class="foot">
     <p>Made by Mystic, and built to grow with you.</p>
-    <p class="ver">Mystic Studios v0.1</p>
+    <p class="ver">Mystic Studios v0.2</p>
   </footer>
 </main>
 
-
-<div class="sheet-wrap" id="sheet" hidden>
-  <div class="sheet-shade" data-close></div>
-  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-    <button type="button" class="sheet-x" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <form class="fb-form" id="fb-form" novalidate>
-      <h2 id="sheet-title">What’s on your mind?</h2>
-      <p class="sheet-sub">Anything at all. It comes straight to me.</p>
-      <p class="about" id="fb-about" hidden><span>About <b id="fb-about-t"></b></span><button type="button" id="fb-about-x" aria-label="Not about this">×</button></p>
-      <div class="field-head">
-        <label for="fb-msg">Your thought</label>
-        <button type="button" class="talk" id="fb-talk" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Talk</button>
-      </div>
-      <div class="field"><textarea id="fb-msg" name="message" rows="5" placeholder="Type here…" autocomplete="off"></textarea></div>
-      <p class="err" id="fb-err" aria-live="polite"></p>
-      <label for="fb-name" class="lbl-name">Your name <span>(optional)</span></label>
-      <div class="field"><input id="fb-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="send"></div>
-      <div class="sheet-foot">
-        <button type="button" class="btn ghost" data-close>Back</button>
-        <button type="submit" class="btn primary" id="fb-send">Send</button>
-      </div>
-    </form>
-    <div class="fb-thanks" id="fb-thanks" hidden>
-      <div class="thanks-glow" aria-hidden="true"></div>
-      <h2>Thank you.</h2>
-      <p>I’ll read every word.</p>
-      <div class="sheet-foot one"><button type="button" class="btn primary" data-close>Done</button></div>
-    </div>
-  </section>
-</div>
-
 <script src="../player/player.js"></script>
 <script src="/voice.js"></script>
+<script src="/stage/feedback/feedback.js"></script>
 <script src="studio.js"></script>
 <script src="mode.js"></script>
-<script src="/stage/drawer/drawer.js" data-project="Mystic Studios" data-version="v0.1" data-status="Beta · Open to collaborators"
-  data-notes='[["v0.1","First light: everything in flight, the ideas we haven’t made yet, music while you look around, and a way to share a thought"]]'
+<script src="/stage/drawer/drawer.js" data-project="Mystic Studios" data-version="v0.2" data-status="Beta · Open to collaborators"
+  data-notes='[["v0.2","Day and night, and What’s on your mind? in Mystica’s look: blush paper, ink and a pink Send"],["v0.1","First light: everything in flight, the ideas we haven’t made yet, music while you look around, and a way to share a thought"]]'
   data-working='["A home for each video, from idea to out in the world","Notes on a video at the exact moment they’re about","Ways for collaborators to pick up an idea and run with it"]'></script>
 </body>
 </html>

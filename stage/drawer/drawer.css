@@ -134,46 +134,7 @@ html.stg-lock,html.stg-lock body{overflow:hidden}
 .stg.full .stg-go{margin-top:14px}
 .stg.full .stg-card{padding-bottom:34px}
 
-/* ---------- the drawer’s own feedback sheet (pages without one) ---------- */
-.stgf{position:fixed;inset:0;z-index:9450;display:flex;align-items:flex-end;justify-content:center;font-synthesis:none}
-.stgf[hidden]{display:none}
-.stgf-shade{position:absolute;inset:0;background:rgba(8,4,22,.6);opacity:0;transition:opacity .3s}
-.stgf.up .stgf-shade{opacity:1}
-.stgf-box{position:relative;width:100%;max-width:520px;max-height:calc(100dvh - 20px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain;
-  padding:24px 20px calc(20px + env(safe-area-inset-bottom,0px));margin-bottom:var(--kb,0px);background:#180a38;color:#FEF1F8;
-  box-shadow:inset 0 4px 0 #FEF1F8,inset 0 8px 0 #0c0620,0 -20px 60px -10px rgba(0,0,0,.6);transform:translateY(calc(100% + 30px));transition:transform .42s cubic-bezier(.2,1.1,.35,1)}
-.stgf.up .stgf-box{transform:none}
-@media (min-width:700px){.stgf{align-items:center}.stgf-box{box-shadow:0 -4px 0 0 #FEF1F8,0 4px 0 0 #FEF1F8,-4px 0 0 0 #FEF1F8,4px 0 0 0 #FEF1F8,0 0 0 8px #0c0620,14px 14px 0 8px rgba(0,0,0,.4);padding:28px 28px 24px}}
-.stgf h2{margin:0 44px 8px 0;font:400 16px/1.5 'Press Start 2P',monospace;color:#F4EC4B;text-wrap:balance;text-shadow:3px 3px 0 #4F297C}
-.stgf-sub{margin:0 0 18px;font:400 22px/1.15 VT323,monospace;color:rgba(254,241,248,.8);text-wrap:pretty}
-.stgf-x{position:absolute;top:12px;right:10px;width:44px;height:44px;border:0;background:none;color:rgba(254,241,248,.7);cursor:pointer;display:grid;place-items:center}
-.stgf-x svg{width:16px;height:16px;shape-rendering:crispEdges}
-.stgf-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.stgf label{font:400 9px/1.4 'Press Start 2P',monospace;letter-spacing:.1em;color:#84CFCA}
-.stgf label span{font:400 18px/1 VT323,monospace;letter-spacing:0;color:rgba(254,241,248,.6)}
-.stgf-lname{display:block;margin:18px 0 8px}
-.stgf-talk{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:0;cursor:pointer;background:rgba(132,207,202,.12);color:#84CFCA;font:400 20px/1 VT323,monospace;box-shadow:inset 0 0 0 2px rgba(132,207,202,.45)}
-.stgf-talk svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
-.stgf-field{overflow:hidden;background:#0c0620;box-shadow:inset 0 0 0 2px rgba(254,241,248,.25);transition:box-shadow .2s}
-.stgf-field:focus-within{box-shadow:inset 0 0 0 2px #84CFCA,0 0 0 3px rgba(132,207,202,.18)}
-.stgf-field textarea,.stgf-field input{display:block;width:100%;border:0;outline:0;background:transparent;color:#fff;font:400 22px/1.2 VT323,monospace;padding:12px 14px;border-radius:0}
-.stgf-field textarea{resize:none;min-height:130px}
-.stgf-field input{height:48px}
-.stgf-field ::placeholder{color:rgba(254,241,248,.35)}
-.stgf-field input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #0c0620 inset;-webkit-text-fill-color:#fff;transition:background-color 99999s}
-.stgf-field.nudge{box-shadow:inset 0 0 0 2px #ED248E,0 0 0 3px rgba(237,36,142,.2);animation:stgf-nudge .42s steps(5)}
-@keyframes stgf-nudge{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
-.stgf-err{margin:8px 0 0;font:400 20px/1.1 VT323,monospace;color:#ff8fc0}
-.stgf-err:empty{margin:0}
-.stgf-foot{display:flex;gap:12px;margin-top:22px}
-.stgf-btn{height:48px;padding:0 18px;border:0;cursor:pointer;font:400 11px/1 'Press Start 2P',monospace;letter-spacing:.04em}
-.stgf-back{background:none;color:rgba(254,241,248,.8);box-shadow:inset 0 0 0 2px rgba(254,241,248,.3)}
-.stgf-send{flex:1;background:#ED248E;color:#fff;box-shadow:inset 0 -4px 0 rgba(120,8,66,.55),inset 0 4px 0 rgba(255,140,200,.5),0 4px 0 #7a0c48}
-.stgf-send:active{transform:translateY(3px);box-shadow:inset 0 -4px 0 rgba(120,8,66,.55),inset 0 4px 0 rgba(255,140,200,.5),0 1px 0 #7a0c48}
-.stgf-send[disabled]{opacity:.7}
-.stgf-thanks{text-align:center;padding:16px 0 4px}
-.stgf-thanks[hidden],.stgf form[hidden]{display:none}
-.stgf-thanks h2{margin:14px 0 6px;font-size:18px}
-.stgf-thanks .stgf-coin{width:36px;height:42px;animation:stg-spin 1s steps(4) infinite}
-.stgf-thanks .stgf-foot .stgf-send{flex:1}
-@media (prefers-reduced-motion:reduce){.stg *,.stgf *{animation:none!important}}
+/* closed by code, never by them: the tab pulses once so they see where the drawer went */
+.stg-handle.stg-pulse{animation:stg-pulse 1.1s steps(6) 2;opacity:1}
+@keyframes stg-pulse{0%,100%{scale:1;filter:none}40%{scale:1.18;filter:drop-shadow(0 0 6px #ED248E) drop-shadow(0 0 2px #F4EC4B)}}
+@media (prefers-reduced-motion:reduce){.stg *{animation:none!important}}

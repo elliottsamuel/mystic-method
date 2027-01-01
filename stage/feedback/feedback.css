@@ -1,0 +1,170 @@
+/* “What’s on your mind?” (feedback.js): one sheet, three skins. The layout is shared; each skin is a set of variables plus a few modifiers. */
+.mfb{--mfb-pink:#ED248E;--mfb-yellow:#F4EC4B;--mfb-blush:#FEF1F8;--mfb-teal:#84CFCA;--mfb-purple:#4F297C;
+  --mfb-serif:Fraunces,Georgia,serif;--mfb-sans:Jost,"Futura","Century Gothic",system-ui,sans-serif;
+  position:fixed;inset:0;z-index:9450;display:flex;align-items:flex-end;justify-content:center;font-synthesis:none;-webkit-tap-highlight-color:transparent;
+  color:var(--mfb-ink);font:400 16px/1.45 var(--mfb-body)}
+.mfb[hidden],.mfb [hidden]{display:none!important}
+html.mfb-open,html.mfb-open body{overflow:hidden}
+.mfb *{box-sizing:border-box}
+.mfb p,.mfb h2{max-width:none;opacity:1}
+.mfb :where(button){font:inherit;color:inherit;-webkit-appearance:none;appearance:none}
+.mfb-shade{position:absolute;inset:0;background:var(--mfb-shade);-webkit-backdrop-filter:var(--mfb-shade-blur);backdrop-filter:var(--mfb-shade-blur);opacity:0;transition:opacity .35s ease}
+.mfb.up .mfb-shade{opacity:1}
+.mfb-box{position:relative;width:calc(100% - 2 * var(--mfb-gap));max-width:var(--mfb-max);max-height:calc(100dvh - 20px - env(safe-area-inset-top,0px) - var(--kb,0px));
+  overflow-y:auto;overscroll-behavior:contain;margin:0 var(--mfb-gap) calc(var(--mfb-gap-b) + var(--kb,0px));
+  padding:var(--mfb-pad);background:var(--mfb-bg);color:var(--mfb-ink);border:var(--mfb-border);border-radius:var(--mfb-radius);box-shadow:var(--mfb-shadow);
+  transform:var(--mfb-from);opacity:var(--mfb-from-o,1);transition:transform var(--mfb-rise,.46s) var(--mfb-curve,cubic-bezier(.2,.8,.2,1)),opacity .3s ease}
+.mfb.up .mfb-box{transform:none;opacity:1}
+@media (min-width:700px){.mfb{align-items:center}
+  .mfb-box{margin:0 24px var(--kb,0px);border-radius:var(--mfb-radius-wide,var(--mfb-radius));border:var(--mfb-border-wide,var(--mfb-border));box-shadow:var(--mfb-shadow-wide,var(--mfb-shadow));
+    padding:var(--mfb-pad-wide,var(--mfb-pad));transform:translateY(24px) scale(.98);opacity:0}}
+
+/* the top: a pink Back (Mystica), or a quiet ✕ in the corner (Meadow, retro) */
+.mfb-top{display:flex;align-items:center;min-height:0}
+.mfb-back-top{display:none}
+.mfb-x{position:absolute;top:12px;right:12px;z-index:2;width:44px;height:44px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;background:var(--mfb-x-bg,transparent);color:var(--mfb-dim)}
+.mfb-x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.mfb-x:hover{color:var(--mfb-ink)}
+
+.mfb-k{display:none}
+.mfb h2{margin:0 44px 6px 0;font:var(--mfb-h2);color:var(--mfb-head,var(--mfb-ink));text-wrap:balance;letter-spacing:var(--mfb-h2-ls,0)}
+.mfb h2 em{font-style:var(--mfb-em,normal)}
+.mfb h2:focus{outline:none}
+.mfb-sub{margin:0 0 16px;font:var(--mfb-subf);color:var(--mfb-dim);text-wrap:balance}
+.mfb-about{display:flex;align-items:center;gap:4px;width:fit-content;max-width:100%;margin:0 0 14px;padding:4px 4px 4px 14px;font:var(--mfb-chipf);
+  color:var(--mfb-chip-ink);background:var(--mfb-chip-bg);border:var(--mfb-chip-border);border-radius:var(--mfb-chip-radius,999px);box-shadow:var(--mfb-chip-shadow,none)}
+.mfb-about b{font-weight:600}
+.mfb-about span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mfb-about-x{flex:none;width:32px;height:32px;border:0;padding:0;border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center;color:inherit;opacity:.7}
+.mfb-about-x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+
+.mfb-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;min-height:36px}
+.mfb label{font:var(--mfb-labelf);letter-spacing:var(--mfb-label-ls,.1em);text-transform:uppercase;color:var(--mfb-label)}
+.mfb label span{text-transform:none;letter-spacing:0;font:var(--mfb-label-opt,inherit);opacity:.85}
+.mfb-lname{display:block;margin:16px 0 8px}
+.mfb-talk{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px 0 11px;cursor:pointer;font:var(--mfb-talkf);
+  color:var(--mfb-talk-ink);background:var(--mfb-talk-bg);border:var(--mfb-talk-border);border-radius:var(--mfb-talk-radius,999px);box-shadow:var(--mfb-talk-shadow,none)}
+.mfb-talk svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+
+.mfb-field{overflow:hidden;background:var(--mfb-field);border:var(--mfb-field-border);border-radius:var(--mfb-field-radius);box-shadow:var(--mfb-field-shadow,none);transition:box-shadow .25s,border-color .25s}
+.mfb-field:focus-within{border-color:var(--mfb-focus-border,currentColor);box-shadow:var(--mfb-focus)}
+.mfb-field textarea,.mfb-field input{display:block;width:100%;margin:0;border:0;outline:0;background:transparent;color:var(--mfb-field-ink);font:var(--mfb-fieldf);padding:12px 14px;border-radius:inherit;-webkit-appearance:none;appearance:none}
+.mfb-field textarea{resize:none;min-height:128px}
+.mfb-field input{height:48px}
+.mfb-field ::placeholder{color:var(--mfb-ph)}
+.mfb-field input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px var(--mfb-field-solid) inset;-webkit-text-fill-color:var(--mfb-field-ink);transition:background-color 99999s}
+.mfb-field.nudge{border-color:var(--mfb-pink);box-shadow:var(--mfb-nudge);animation:mfb-nudge .42s var(--mfb-nudge-steps,ease)}
+@keyframes mfb-nudge{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.mfb-err{margin:8px 2px 0;font:var(--mfb-errf);color:var(--mfb-err);opacity:0;transition:opacity .25s;text-wrap:pretty}
+.mfb-err.on{opacity:1}
+.mfb-err:empty{margin:0}
+
+.mfb-foot{display:flex;gap:10px;margin-top:20px}
+.mfb-btn{display:inline-flex;align-items:center;justify-content:center;height:48px;min-height:48px;padding:0 22px;cursor:pointer;font:var(--mfb-btnf);letter-spacing:var(--mfb-btn-ls,0);
+  border-radius:var(--mfb-btn-radius);transition:transform .15s,box-shadow .2s,background .2s}
+.mfb-back-foot{background:transparent;color:var(--mfb-dim);border:var(--mfb-ghost-border)}
+.mfb-back-foot:hover{color:var(--mfb-ink)}
+.mfb-send{flex:1;color:#fff;background:var(--mfb-send-bg);border:var(--mfb-send-border);box-shadow:var(--mfb-send-shadow)}
+.mfb-send[disabled]{opacity:.7;cursor:default}
+.mfb-send:active{transform:translateY(2px)}
+
+.mfb-thanks{text-align:center;padding:10px 0 0}
+.mfb-thanks h2{margin:0 0 6px;padding:0;font:var(--mfb-thanksf,var(--mfb-h2))}
+.mfb-thanks .mfb-sub{margin-bottom:4px}
+.mfb-art{display:flex;justify-content:center;margin:0 auto 14px}
+.mfb-art:empty{width:84px;height:84px;border-radius:50%;background:radial-gradient(circle,var(--mfb-blush) 0 14%,rgba(132,207,202,.5) 34%,transparent 70%);animation:mfb-glow 2.8s ease-in-out infinite}
+@keyframes mfb-glow{0%,100%{transform:scale(.92);opacity:.8}50%{transform:scale(1.06);opacity:1}}
+.mfb-form,.mfb-thanks{animation:mfb-in .4s cubic-bezier(.2,.7,.2,1)}
+@keyframes mfb-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.mfb .vc-landed{animation:vcLand 1.4s ease-out}
+/* voice capture rises over the sheet */
+html.mfb-open .vc{z-index:9460}
+/* voice capture’s Done, on pages that don’t style it themselves: pink, the one thing that matters there */
+.vc .vc-done{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:#ED248E;color:#fff;font:500 16px/1 Jost,system-ui,sans-serif;cursor:pointer;box-shadow:0 10px 26px -12px #ED248E}
+
+/* ---------- Mystica: her own feedback sheet. Blush paper with a fine dot, ink borders, hard shadows, a pink Back and a pink Send ---------- */
+.mfb--mystica{--mfb-ink:#1a1033;--mfb-line:#0b0820;--mfb-dim:rgba(26,16,51,.7);--mfb-label:rgba(26,16,51,.6);--mfb-body:var(--mfb-sans);
+  --mfb-shade:rgba(7,5,26,.55);--mfb-shade-blur:blur(6px);
+  --mfb-bg:radial-gradient(rgba(18,15,43,.07) 1px,transparent 1.5px) 0 0/4px 4px,var(--mfb-blush);
+  --mfb-border:3px solid var(--mfb-line);--mfb-radius:20px;--mfb-shadow:5px 5px 0 var(--mfb-line),0 30px 80px -30px rgba(0,0,0,.6);
+  --mfb-gap:10px;--mfb-gap-b:calc(12px + env(safe-area-inset-bottom,0px));--mfb-max:520px;--mfb-pad:14px 16px 18px;--mfb-pad-wide:18px 26px 26px;
+  --mfb-from:translateY(28px);--mfb-from-o:0;--mfb-rise:.7s;--mfb-curve:cubic-bezier(.2,.7,.2,1);
+  --mfb-h2:500 25px/1.15 var(--mfb-serif);--mfb-subf:400 15px/1.4 var(--mfb-sans);
+  --mfb-chipf:600 13px/1 var(--mfb-sans);--mfb-chip-ink:var(--mfb-ink);--mfb-chip-bg:radial-gradient(rgba(18,15,43,.07) 1px,transparent 1.5px) 0 0/4px 4px,var(--mfb-yellow);
+  --mfb-chip-border:2.5px solid var(--mfb-line);--mfb-chip-radius:10px;--mfb-chip-shadow:3px 3px 0 var(--mfb-line);
+  --mfb-labelf:600 12px/1 var(--mfb-sans);--mfb-label-ls:.14em;
+  --mfb-talkf:500 14px/1 var(--mfb-sans);--mfb-talk-ink:var(--mfb-ink);--mfb-talk-bg:#fff;--mfb-talk-border:2.5px solid var(--mfb-line);--mfb-talk-shadow:2px 2px 0 var(--mfb-line);
+  --mfb-field:#fff;--mfb-field-solid:#fff;--mfb-field-ink:var(--mfb-ink);--mfb-field-border:3px solid var(--mfb-line);--mfb-field-radius:14px;--mfb-field-shadow:3px 3px 0 var(--mfb-line);
+  --mfb-focus-border:var(--mfb-line);--mfb-focus:3px 3px 0 var(--mfb-line),0 0 0 3px rgba(237,36,142,.6);--mfb-nudge:3px 3px 0 var(--mfb-line),0 0 0 3px rgba(237,36,142,.75);
+  --mfb-fieldf:400 17px/1.4 var(--mfb-serif);--mfb-ph:rgba(26,16,51,.42);--mfb-errf:500 14.5px/1.4 var(--mfb-sans);--mfb-err:#b3136a;
+  --mfb-btnf:500 16px/1 var(--mfb-sans);--mfb-btn-radius:14px 14px 3px 14px;
+  --mfb-send-bg:radial-gradient(rgba(170,0,80,.22) 1px,transparent 1.6px) 0 0/4px 4px,var(--mfb-pink);--mfb-send-border:3px solid var(--mfb-line);
+  --mfb-send-shadow:4px 4px 0 var(--mfb-line),0 0 24px rgba(237,36,142,.45);--mfb-thanksf:450 30px/1.15 var(--mfb-serif)}
+.mfb--mystica .mfb-top{margin:0 0 14px}
+.mfb--mystica .mfb-back-top{display:inline-block;height:40px;padding:0 16px 0 32px;border-radius:99px;border:2px solid var(--mfb-pink);cursor:pointer;
+  color:var(--mfb-ink);font:500 14.5px/1 var(--mfb-sans);box-shadow:3px 3px 0 var(--mfb-line);
+  background:var(--mfb-blush) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ED248E' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E") 10px center/15px no-repeat}
+.mfb--mystica .mfb-x,.mfb--mystica .mfb-back-foot{display:none}
+.mfb--mystica h2{margin-right:0}
+.mfb--mystica .mfb-about{transform:rotate(-1deg)}
+.mfb--mystica .mfb-send{width:100%}
+.mfb--mystica .mfb-send:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--mfb-line)}
+.mfb--mystica .mfb-art svg{width:96px;height:72px;animation:mfb-bob 3s ease-in-out infinite}
+@keyframes mfb-bob{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) translateY(-3px)}}
+/* day: a lighter veil behind the paper, so the daylit page still shows through */
+html[data-mode=day] .mfb--mystica,html.day .mfb--mystica{--mfb-shade:rgba(40,22,70,.28);--mfb-shadow:5px 5px 0 var(--mfb-line),0 30px 70px -30px rgba(40,20,70,.45)}
+
+/* ---------- Meadow: the Meadow’s sheet. A plum sheet, a small orange kicker, the serif question with its italic last word ---------- */
+.mfb--meadow{--mfb-ink:#F4EDE3;--mfb-dim:#BCB1C0;--mfb-label:#8A7F90;--mfb-body:var(--mfb-sans);
+  --mfb-shade:rgba(10,7,13,.7);--mfb-shade-blur:blur(4px);
+  --mfb-bg:#17121f;--mfb-border:0;--mfb-radius:26px 26px 0 0;--mfb-radius-wide:26px;--mfb-border-wide:1px solid rgba(244,237,227,.12);
+  --mfb-shadow:0 -30px 80px -20px rgba(0,0,0,.9);--mfb-gap:0px;--mfb-gap-b:0px;--mfb-max:520px;
+  --mfb-pad:58px 24px calc(26px + env(safe-area-inset-bottom,0px));--mfb-pad-wide:58px 30px 28px;--mfb-from:translateY(calc(100% + 30px));--mfb-rise:.38s;
+  --mfb-h2:400 2rem/1.15 var(--mfb-serif);--mfb-em:italic;--mfb-subf:400 .95rem/1.55 var(--mfb-sans);
+  --mfb-chipf:500 .85rem/1 var(--mfb-sans);--mfb-chip-ink:#1a1206;--mfb-chip-bg:linear-gradient(135deg,#FFE36B,#FFB36B);--mfb-chip-border:0;
+  --mfb-labelf:500 .64rem/1 var(--mfb-sans);--mfb-label-ls:.2em;--mfb-label-opt:400 .8rem/1 var(--mfb-sans);
+  --mfb-talkf:500 .85rem/1 var(--mfb-sans);--mfb-talk-ink:var(--mfb-ink);--mfb-talk-bg:none;--mfb-talk-border:1px solid rgba(244,237,227,.16);
+  --mfb-x-bg:rgba(244,237,227,.08);
+  --mfb-field:rgba(244,237,227,.05);--mfb-field-solid:#221c2a;--mfb-field-ink:var(--mfb-ink);--mfb-field-border:1px solid rgba(244,237,227,.14);--mfb-field-radius:14px;
+  --mfb-focus-border:#FFB36B;--mfb-focus:0 0 0 1px #FFB36B;--mfb-nudge:0 0 0 1px var(--mfb-pink),0 0 0 4px rgba(237,36,142,.2);
+  --mfb-fieldf:400 1rem/1.5 var(--mfb-sans);--mfb-ph:rgba(188,177,192,.6);--mfb-errf:400 .9rem/1.4 var(--mfb-sans);--mfb-err:#ff8fc0;
+  --mfb-btnf:500 1.06rem/1 var(--mfb-sans);--mfb-btn-radius:999px;--mfb-ghost-border:1px solid rgba(244,237,227,.16);
+  --mfb-send-bg:var(--mfb-pink);--mfb-send-border:0;--mfb-send-shadow:0 14px 34px -14px var(--mfb-pink)}
+.mfb--meadow .mfb-k{display:block;margin:0 0 .15rem;font:500 .62rem/1.4 var(--mfb-sans);letter-spacing:.2em;text-transform:uppercase;color:#FFC98F}
+.mfb--meadow .mfb-x{top:14px;right:14px;width:36px;height:36px}
+.mfb--meadow .mfb-btn{height:52px}
+@media (min-width:700px){.mfb--meadow .mfb-box{transform:translateY(24px) scale(.98)}}
+
+/* ---------- retro: the stage drawer’s 8-bit sheet. Press Start 2P and VT323, pixel borders, a spinning coin ---------- */
+.mfb--retro{--mfb-ink:#FEF1F8;--mfb-dim:rgba(254,241,248,.8);--mfb-label:var(--mfb-teal);--mfb-body:VT323,monospace;
+  --mfb-shade:rgba(8,4,22,.6);--mfb-shade-blur:none;
+  --mfb-bg:#180a38;--mfb-border:0;--mfb-radius:0;--mfb-gap:0px;--mfb-gap-b:0px;--mfb-max:520px;
+  --mfb-shadow:inset 0 4px 0 #FEF1F8,inset 0 8px 0 #0c0620,0 -20px 60px -10px rgba(0,0,0,.6);
+  --mfb-shadow-wide:0 -4px 0 0 #FEF1F8,0 4px 0 0 #FEF1F8,-4px 0 0 0 #FEF1F8,4px 0 0 0 #FEF1F8,0 0 0 8px #0c0620,14px 14px 0 8px rgba(0,0,0,.4);
+  --mfb-pad:24px 20px calc(20px + env(safe-area-inset-bottom,0px));--mfb-pad-wide:28px 28px 24px;
+  --mfb-from:translateY(calc(100% + 30px));--mfb-rise:.42s;--mfb-curve:cubic-bezier(.2,1.1,.35,1);
+  --mfb-h2:400 16px/1.5 'Press Start 2P',monospace;--mfb-head:var(--mfb-yellow);--mfb-subf:400 22px/1.15 VT323,monospace;
+  --mfb-chipf:400 20px/1 VT323,monospace;--mfb-chip-ink:var(--mfb-yellow);--mfb-chip-bg:rgba(244,236,75,.1);--mfb-chip-border:0;--mfb-chip-radius:0;--mfb-chip-shadow:inset 0 0 0 2px rgba(244,236,75,.5);
+  --mfb-labelf:400 9px/1.4 'Press Start 2P',monospace;--mfb-label-opt:400 18px/1 VT323,monospace;
+  --mfb-talkf:400 20px/1 VT323,monospace;--mfb-talk-ink:var(--mfb-teal);--mfb-talk-bg:rgba(132,207,202,.12);--mfb-talk-border:0;--mfb-talk-radius:0;--mfb-talk-shadow:inset 0 0 0 2px rgba(132,207,202,.45);
+  --mfb-field:#0c0620;--mfb-field-solid:#0c0620;--mfb-field-ink:#fff;--mfb-field-border:0;--mfb-field-radius:0;--mfb-field-shadow:inset 0 0 0 2px rgba(254,241,248,.25);
+  --mfb-focus:inset 0 0 0 2px var(--mfb-teal),0 0 0 3px rgba(132,207,202,.18);--mfb-nudge:inset 0 0 0 2px var(--mfb-pink),0 0 0 3px rgba(237,36,142,.2);--mfb-nudge-steps:steps(5);
+  --mfb-fieldf:400 22px/1.2 VT323,monospace;--mfb-ph:rgba(254,241,248,.35);--mfb-errf:400 20px/1.1 VT323,monospace;--mfb-err:#ff8fc0;
+  --mfb-btnf:400 11px/1 'Press Start 2P',monospace;--mfb-btn-ls:.04em;--mfb-btn-radius:0;--mfb-ghost-border:0;
+  --mfb-send-bg:var(--mfb-pink);--mfb-send-border:0;--mfb-send-shadow:inset 0 -4px 0 rgba(120,8,66,.55),inset 0 4px 0 rgba(255,140,200,.5),0 4px 0 #7a0c48;
+  --mfb-thanksf:400 18px/1.5 'Press Start 2P',monospace}
+.mfb--retro h2{text-shadow:3px 3px 0 var(--mfb-purple);margin-bottom:10px}
+.mfb--retro .mfb-x{top:12px;right:10px;border-radius:0}
+.mfb--retro .mfb-x svg{shape-rendering:crispEdges;fill:currentColor;stroke:none}
+.mfb--retro .mfb-back-foot{box-shadow:inset 0 0 0 2px rgba(254,241,248,.3)}
+.mfb--retro .mfb-send:active{transform:translateY(3px);box-shadow:inset 0 -4px 0 rgba(120,8,66,.55),inset 0 4px 0 rgba(255,140,200,.5),0 1px 0 #7a0c48}
+.mfb--retro .mfb-field.nudge{border:0}
+.mfb--retro .mfb-art svg{width:36px;height:42px;animation:mfb-spin 1s steps(4) infinite}
+@keyframes mfb-spin{0%{transform:scaleX(1)}25%{transform:scaleX(.5)}50%{transform:scaleX(.12)}75%{transform:scaleX(.5)}100%{transform:scaleX(1)}}
+.mfb--retro h2 em{font-style:normal}
+@media (min-width:700px){.mfb--retro .mfb-box{transform:translateY(24px)}}
+
+@media (prefers-reduced-motion:reduce){
+  .mfb-box,.mfb-shade{transition-duration:.01s}
+  .mfb *{animation:none!important}
+}

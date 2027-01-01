@@ -106,27 +106,6 @@ html[data-mode=day] .idea.new{background:rgba(254,241,248,.64);border-color:rgba
 html[data-mode=day] .idea.new h3{color:var(--purple)}
 html[data-mode=day] .foot{color:var(--faint)}
 
-/* the feedback sheet, in daylight */
-html[data-mode=day] .sheet-shade{background:rgba(49,24,82,.28)}
-html[data-mode=day] .sheet{background:radial-gradient(ellipse 100% 60% at 50% 0%,rgba(132,207,202,.22),transparent 70%),radial-gradient(ellipse 80% 50% at 100% 100%,rgba(237,36,142,.08),transparent 70%),#fff8fc;
-  border-color:rgba(79,41,124,.1);box-shadow:0 -30px 80px -20px rgba(49,24,82,.35)}
-html[data-mode=day] .sheet h2{color:var(--purple)}
-html[data-mode=day] .sheet-x{background:rgba(79,41,124,.06)}
-html[data-mode=day] .sheet-x:hover{color:var(--purple);background:rgba(79,41,124,.1)}
-html[data-mode=day] .about{background:rgba(132,207,202,.18);border-color:rgba(29,106,101,.3);color:var(--deepteal)}
-html[data-mode=day] .about b{color:var(--purple)}
-html[data-mode=day] .talk{border-color:rgba(29,106,101,.45);background:rgba(132,207,202,.14);color:var(--deepteal)}
-html[data-mode=day] .talk:hover{background:rgba(132,207,202,.26)}
-html[data-mode=day] .field{background:#fff;border-color:rgba(79,41,124,.18)}
-html[data-mode=day] .field:focus-within{border-color:var(--deepteal);box-shadow:0 0 0 3px rgba(132,207,202,.3)}
-html[data-mode=day] .field textarea,html[data-mode=day] .field input{color:var(--purple)}
-html[data-mode=day] .field ::placeholder{color:rgba(79,41,124,.5)}
-html[data-mode=day] .field input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #fff inset;-webkit-text-fill-color:#4F297C}
-html[data-mode=day] .err{color:#b3126a}
-html[data-mode=day] .btn.ghost{border-color:rgba(79,41,124,.28);color:var(--purple)}
-html[data-mode=day] .btn.ghost:hover{border-color:rgba(79,41,124,.5)}
-html[data-mode=day] .thanks-glow{background:radial-gradient(circle,#fff 0 14%,rgba(132,207,202,.6) 34%,transparent 70%)}
-
 @media (prefers-reduced-motion:reduce){
   .river-day,.veil,.veil-day,.mode-btn svg,.mode-menu{transition:none}
   html.mode-shift body *{transition:none!important}

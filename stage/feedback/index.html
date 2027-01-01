@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>[STAGING] What’s on your mind? Three skins</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&family=Jost:wght@400;500&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="feedback.css?v=1">
+<style>
+  :root{--pink:#ED248E;--yellow:#F4EC4B;--blush:#FEF1F8;--teal:#84CFCA;--purple:#4F297C}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font:16px/1.5 Jost,system-ui,sans-serif;color:#f4f0ff;-webkit-font-smoothing:antialiased;
+    background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(79,41,124,.7),transparent 70%),#0b0a22;transition:background .5s,color .5s}
+  body.day{color:#1a1033;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(132,207,202,.5),transparent 70%),#FEF1F8}
+  main{max-width:720px;margin:0 auto;padding:calc(64px + env(safe-area-inset-top,0px)) 22px 64px}
+  .k{margin:0 0 12px;font:500 12px/1 Jost,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--teal)}
+  body.day .k{color:#2d6f74}
+  h1{margin:0 0 12px;font:350 clamp(36px,8vw,56px)/1.05 Fraunces,Georgia,serif;text-wrap:balance}
+  p{margin:0 0 28px;max-width:34ch;opacity:.78;text-wrap:pretty}
+  .skins{display:grid;gap:12px}
+  @media (min-width:700px){.skins{grid-template-columns:repeat(3,1fr)}}
+  .skin{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:18px;border-radius:18px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);
+    color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:112px}
+  body.day .skin{border-color:rgba(26,16,51,.16);background:rgba(255,255,255,.6)}
+  .skin b{font:450 22px/1.2 Fraunces,Georgia,serif}
+  .skin small{font-size:14px;opacity:.7;text-wrap:pretty}
+  .skin:hover{border-color:var(--pink)}
+  .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .opt{height:44px;padding:0 16px;border-radius:999px;border:1px solid currentColor;background:none;color:inherit;font:500 14px/1 Jost,sans-serif;cursor:pointer;opacity:.8}
+</style>
+</head>
+<body>
+<main>
+  <p class="k">Stage · One component</p>
+  <h1>What’s on your mind? Three&nbsp;skins.</h1>
+  <p>One feedback sheet for every site. Pick a skin to open&nbsp;it.</p>
+  <div class="skins">
+    <button class="skin" data-skin="mystica"><b>Mystica</b><small>Her blush paper and ink, for Mystic Studios and&nbsp;Mystica.</small></button>
+    <button class="skin" data-skin="meadow"><b>Meadow</b><small>The Meadow’s plum sheet and serif&nbsp;question.</small></button>
+    <button class="skin" data-skin="retro"><b>Retro</b><small>The stage drawer’s 8‑bit&nbsp;world.</small></button>
+  </div>
+  <div class="row">
+    <button class="opt" id="about">Add an “About” tag</button>
+    <button class="opt" id="day">Day mode</button>
+  </div>
+</main>
+<script src="feedback.js"></script>
+<script>
+  let tag = '';
+  document.querySelectorAll('[data-skin]').forEach(b => b.addEventListener('click', () =>
+    MysticFeedback.open({ skin: b.dataset.skin, project: 'Feedback demo', version: 'v0.1', about: tag })));
+  document.getElementById('about').addEventListener('click', e => {
+    tag = tag ? '' : 'Guiding Light'; e.currentTarget.textContent = tag ? 'Remove the “About” tag' : 'Add an “About” tag'; });
+  document.getElementById('day').addEventListener('click', e => {
+    const d = document.body.classList.toggle('day'); document.documentElement.classList.toggle('day', d);
+    e.currentTarget.textContent = d ? 'Night mode' : 'Day mode'; });
+</script>
+</body>
+</html>

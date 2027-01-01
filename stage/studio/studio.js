@@ -2,7 +2,6 @@
 (function () {
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const FORM = 'https://formspree.io/f/xzegdrar';
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 
   /* ---------- the river ---------- */
@@ -213,96 +212,13 @@
     if (b) { e.preventDefault(); openFilm(b.dataset.play); }
   });
 
-  /* ---------- feedback ---------- */
-  const wrap = $('#sheet'), form = $('#fb-form'), thanks = $('#fb-thanks'), msg = $('#fb-msg'), name = $('#fb-name'),
-    err = $('#fb-err'), send = $('#fb-send'), about = $('#fb-about'), aboutT = $('#fb-about-t'), talk = $('#fb-talk');
-  let idea = '', lastFocus = null, pushed = false, closing = false;
-  try { name.value = localStorage.getItem('confluence-name') || ''; } catch (_) {}
-  if (window.VoiceCapture && VoiceCapture.can) talk.hidden = false;
-
-  function setAbout(t) { idea = t || ''; about.hidden = !idea; aboutT.textContent = idea; }
-  function open(t) {
-    if (!wrap.hidden) { setAbout(t); return; }
-    lastFocus = document.activeElement;
-    setAbout(t);
-    form.hidden = false; thanks.hidden = true; clearErr();
-    wrap.hidden = false;
-    document.documentElement.classList.add('sheet-open');
-    requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('up')));
-    /* no focus moved into a field (forms-on-phones rule 1): the person taps in when they’re ready */
-    try { history.pushState({ sheet: 1 }, ''); pushed = true; } catch (_) { pushed = false; }
-    document.addEventListener('keydown', onKey);
-  }
-  function close(fromHistory) {
-    if (wrap.hidden || closing) return;
-    closing = true;
-    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    wrap.classList.remove('up');
-    document.removeEventListener('keydown', onKey);
-    setTimeout(() => {
-      wrap.hidden = true; closing = false;
-      document.documentElement.classList.remove('sheet-open');
-      if (!thanks.hidden) { msg.value = ''; setAbout(''); }   // a sent thought is cleared; an unsent one waits for next time
-      if (lastFocus && lastFocus.focus) try { lastFocus.focus({ preventScroll: true }); } catch (_) {}
-    }, 420);
-    if (pushed && !fromHistory) { pushed = false; history.back(); }
-    pushed = false;
-  }
-  addEventListener('popstate', () => { if (!wrap.hidden) close(true); });
-  function onKey(e) { if (e.key === 'Escape' && !(window.VoiceCapture && VoiceCapture.isOpen())) { e.preventDefault(); close(); } }
-
+  /* ---------- feedback: the one shared sheet (/stage/feedback), in Mystica’s skin ---------- */
+  const VERSION = 'v0.2';
+  const thought = about => window.MysticFeedback && MysticFeedback.open({ skin: 'mystica', project: 'Mystic Studios', version: VERSION, about: about || '' });
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-thought]');
-    if (t) { open(t.dataset.thought); return; }
-    if (e.target.closest('[data-close]') && !wrap.hidden) close();
+    if (t) thought(t.dataset.thought);
   });
-  /* the stage drawer’s Share a thought opens this same sheet (one way in) */
-  window.StageFeedback = { open: () => open('') };
-  $('#fb-about-x').addEventListener('click', () => setAbout(''));
-  /* buttons inside the form keep the keyboard up while typing (rule 2) */
-  wrap.addEventListener('mousedown', e => { const b = e.target.closest('button'); if (b && (document.activeElement === msg || document.activeElement === name)) e.preventDefault(); });
-
-  talk.addEventListener('click', () => {
-    VoiceCapture.open({ title: idea ? 'About ' + idea : 'Your thought', prompt: 'What’s on your mind?', initial: msg.value, field: msg,
-      placeholder: 'Start talking. Your words show up here.',
-      onDone: text => { msg.value = text; clearErr(); msg.parentNode.classList.remove('vc-landed'); void msg.offsetWidth; msg.parentNode.classList.add('vc-landed'); } });
-  });
-
-  /* the sheet fits what it holds, and eases between sizes (rule 4) */
-  function ease(swap) {
-    const sh = wrap.querySelector('.sheet'), a = sh.offsetHeight; swap(); const z = sh.offsetHeight;
-    if (still.matches || !sh.animate || Math.abs(a - z) < 4) return;
-    sh.style.overflow = 'hidden';
-    sh.animate([{ height: a + 'px' }, { height: z + 'px' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => { sh.style.overflow = ''; };
-  }
-  function clearErr() { err.textContent = ''; err.classList.remove('on'); msg.parentNode.classList.remove('nudge'); }
-  msg.addEventListener('input', clearErr);
-  function nudge(text) {
-    const f = msg.parentNode; f.classList.remove('nudge'); void f.offsetWidth; f.classList.add('nudge');
-    err.textContent = text; err.classList.add('on');
-  }
-  form.addEventListener('submit', e => {
-    e.preventDefault();
-    const message = msg.value.trim();
-    if (!message) return nudge('Write or say a few words first.');
-    const who = name.value.trim();
-    try { localStorage.setItem('confluence-name', who); } catch (_) {}
-    send.disabled = true; send.textContent = 'Sending…';
-    fetch(FORM, { method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ _subject: 'Mystic Studios feedback', message, name: who, idea, page: location.href }) })
-      .then(r => { if (!r.ok) throw new Error(r.status); })
-      .then(() => {
-        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-        ease(() => { form.hidden = true; thanks.hidden = false; });
-      })
-      .catch(() => nudge('That didn’t go through. Your words are still here: try again?'))
-      .finally(() => { send.disabled = false; send.textContent = 'Send'; });
-  });
-
-  /* the keyboard: lift the sheet above it, one mover (rule 8, simplified) */
-  if (window.visualViewport) {
-    const vv = visualViewport;
-    const lift = () => { const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop); wrap.style.setProperty('--kb', kb > 60 ? kb + 'px' : '0px'); };
-    vv.addEventListener('resize', lift); vv.addEventListener('scroll', lift);
-  }
+  /* the stage drawer’s Share a thought opens this same sheet (one way in); onClose hands back to whatever opened it */
+  window.StageFeedback = { open: o => window.MysticFeedback && MysticFeedback.open({ skin: 'mystica', project: 'Mystic Studios', version: VERSION, about: (o && o.about) || '', onClose: o && o.onClose }) };
 })();

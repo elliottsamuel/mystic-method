@@ -7,14 +7,16 @@
    - Halfway: what staging is, the project, its version and status, Share a thought (the one pink thing), the live version, version notes.
    - All the way down: another universe, 8-bit: a dithered sky, version notes, what’s being built, how to jump in.
    - Opens by itself on a page’s first visit (and again when its version changes, unless data-reopen="never").
-   - Share a thought uses the page’s own sheet when it has one (window.StageFeedback.open), otherwise its own.
+   - Share a thought opens the shared sheet (/stage/feedback/feedback.js): the page’s own skin when it has one (window.StageFeedback.open),
+     otherwise the retro skin. The drawer stays open under it, so closing the sheet returns to the drawer as it was.
+   - It only closes when they close it. If code ever closes it (StageDrawer.close()), it slides up and the STAGE tab pulses, so they see where it went.
    - data-app="mm": the Mystic Method app, whose version and notes come from MMApp. Never runs inside the New user view. */
 (function () {
   'use strict';
   if (window.__stageDrawer) return; window.__stageDrawer = true;
   try { if (window.name === 'mm-nux' || window.parent !== window) return; } catch (e) { return; }
   const me = document.currentScript; if (!me) return;
-  const BASE = me.src.replace(/[^/]*(\?.*)?$/, ''), ds = me.dataset, FORM = 'https://formspree.io/f/xzegdrar';
+  const BASE = me.src.replace(/[^/]*(\?.*)?$/, ''), ds = me.dataset;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const json = s => { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } };
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -37,7 +39,7 @@
 
   /* ---------- styles and fonts ---------- */
   function addHead() {
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'drawer.css?v=1'; document.head.appendChild(l);
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'drawer.css?v=2'; document.head.appendChild(l);
     if (!document.querySelector('link[href*="Press+Start+2P"]')) {
       const f = document.createElement('link'); f.rel = 'stylesheet';
       f.href = 'https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap'; document.head.appendChild(f);
@@ -168,7 +170,10 @@
     if (s === 'full' && !skyDrawn) requestAnimationFrame(drawSky);
     requestAnimationFrame(() => setH(target(s)));
     if (s === 'closed') {
-      closeT = setTimeout(() => { root.classList.remove('open', 'closing'); }, still.matches ? 10 : 380);
+      closeT = setTimeout(() => {
+        root.classList.remove('open', 'closing');
+        if (opts.auto && was !== 'closed') { handle.classList.remove('stg-pulse'); void handle.offsetWidth; handle.classList.add('stg-pulse'); }   // closed by code: show where it went
+      }, still.matches ? 10 : 380);
       if (root.contains(document.activeElement)) try { handle.focus({ preventScroll: true }); } catch (e) {}
       document.removeEventListener('keydown', onKey);
     } else {
@@ -235,89 +240,22 @@
     let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { measure(); if (state !== 'closed') { root.classList.remove('anim'); setH(target(state)); } skyDrawn = false; if (state === 'full') drawSky(); }, 120); });
   }
 
-  /* ---------- Share a thought ---------- */
-  function share() {
-    go('closed');
-    setTimeout(() => {
-      if (window.StageFeedback && typeof StageFeedback.open === 'function') StageFeedback.open({ from: 'stage-drawer' });
-      else openSheet();
-    }, still.matches ? 0 : 240);
+  /* ---------- Share a thought: the one shared sheet (/stage/feedback), retro skin unless the page has its own ----------
+     The drawer stays exactly where it was (open, at the same height) under the sheet, so closing the sheet hands him back to it. */
+  const FB = BASE.replace(/drawer\/$/, 'feedback/') + 'feedback.js?v=1';
+  const sheetOpen = () => !!(window.MysticFeedback && MysticFeedback.isOpen());
+  function loadFeedback(done) {
+    if (window.MysticFeedback) return done();
+    let s = document.querySelector('script[data-mfb-js]');
+    if (!s) { s = document.createElement('script'); s.src = FB; s.dataset.mfbJs = ''; document.head.appendChild(s); }
+    s.addEventListener('load', done, { once: true });
   }
-  let sh = null, pushed = false, closing = false;
-  const sheetOpen = () => !!(sh && !sh.wrap.hidden);
-  function loadVoice(done) {
-    if (window.VoiceCapture) return done();
-    if (!document.querySelector('link[href*="voice.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/voice.css'; document.head.appendChild(l); }
-    const s = document.createElement('script'); s.src = '/voice.js'; s.onload = done; s.onerror = () => {}; document.head.appendChild(s);
+  function share() {   // the sheet puts focus back on Share a thought when it closes
+    if (window.StageFeedback && typeof StageFeedback.open === 'function' && !StageFeedback.__drawer) return StageFeedback.open({ from: 'stage-drawer' });
+    loadFeedback(() => MysticFeedback.open({ skin: 'retro', project: C.project, version: C.version }));
   }
-  function buildSheet() {
-    const w = document.createElement('div'); w.className = 'stgf'; w.hidden = true;
-    w.innerHTML = `<div class="stgf-shade" data-f="close"></div>
-      <section class="stgf-box" role="dialog" aria-modal="true" aria-labelledby="stgf-t">
-        <button type="button" class="stgf-x" data-f="close" aria-label="Close">${XS}</button>
-        <form novalidate>
-          <h2 id="stgf-t">Share a thought</h2>
-          <p class="stgf-sub">About ${esc(C.project)}, or anything at all. It comes straight to&nbsp;me.</p>
-          <div class="stgf-head"><label for="stgf-msg">YOUR THOUGHT</label><button type="button" class="stgf-talk" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Talk</button></div>
-          <div class="stgf-field"><textarea id="stgf-msg" rows="5" placeholder="Type here…" autocomplete="off"></textarea></div>
-          <p class="stgf-err" aria-live="polite"></p>
-          <label for="stgf-name" class="stgf-lname">YOUR NAME <span>(optional)</span></label>
-          <div class="stgf-field"><input id="stgf-name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="send"></div>
-          <div class="stgf-foot"><button type="button" class="stgf-btn stgf-back" data-f="close">Back</button><button type="submit" class="stgf-btn stgf-send">Send</button></div>
-        </form>
-        <div class="stgf-thanks" hidden><span class="stgf-coin" style="display:inline-block">${COIN}</span><h2>Thank you!</h2><p class="stgf-sub">I’ll read every word.</p>
-          <div class="stgf-foot"><button type="button" class="stgf-btn stgf-send" data-f="close">Done</button></div></div>
-      </section>`;
-    document.body.appendChild(w);
-    const q = s => w.querySelector(s);
-    sh = { wrap: w, form: q('form'), thanks: q('.stgf-thanks'), msg: q('#stgf-msg'), name: q('#stgf-name'), err: q('.stgf-err'), send: q('form .stgf-send'), talk: q('.stgf-talk'), box: q('.stgf-box') };
-    try { sh.name.value = localStorage.getItem('confluence-name') || ''; } catch (e) {}
-    w.addEventListener('click', e => { if (e.target.closest('[data-f="close"]')) closeSheet(); });
-    /* buttons keep the keyboard up while typing (forms-on-phones rule 2) */
-    w.addEventListener('mousedown', e => { const b = e.target.closest('button'); if (b && (document.activeElement === sh.msg || document.activeElement === sh.name)) e.preventDefault(); });
-    sh.msg.addEventListener('input', clearErr);
-    sh.talk.addEventListener('click', () => VoiceCapture.open({ title: 'Your thought', prompt: 'What’s on your mind?', initial: sh.msg.value, field: sh.msg,
-      placeholder: 'Start talking. Your words show up here.', onDone: t => { sh.msg.value = t; clearErr(); } }));
-    sh.form.addEventListener('submit', submit);
-    if (window.visualViewport) {   // lift the sheet above the keyboard, one mover (rule 8, simplified)
-      const vv = visualViewport, lift = () => { const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop); w.style.setProperty('--kb', kb > 60 ? kb + 'px' : '0px'); };
-      vv.addEventListener('resize', lift); vv.addEventListener('scroll', lift);
-    }
-    addEventListener('popstate', () => { if (sheetOpen()) closeSheet(true); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetOpen() && !(window.VoiceCapture && VoiceCapture.isOpen && VoiceCapture.isOpen())) { e.preventDefault(); closeSheet(); } });
-  }
-  function clearErr() { sh.err.textContent = ''; sh.msg.parentNode.classList.remove('nudge'); }
-  function nudge(t) { const f = sh.msg.parentNode; f.classList.remove('nudge'); void f.offsetWidth; f.classList.add('nudge'); sh.err.textContent = t; }
-  function openSheet() {
-    if (!sh) buildSheet();
-    loadVoice(() => { if (window.VoiceCapture && VoiceCapture.can) sh.talk.hidden = false; });
-    lastFocus = document.activeElement;
-    sh.form.hidden = false; sh.thanks.hidden = true; clearErr();
-    sh.wrap.hidden = false; document.documentElement.classList.add('stg-lock');
-    requestAnimationFrame(() => requestAnimationFrame(() => sh.wrap.classList.add('up')));   // no focus moved into a field (rule 1)
-    try { history.pushState({ stgf: 1 }, ''); pushed = true; } catch (e) { pushed = false; }
-  }
-  function closeSheet(fromHistory) {
-    if (!sheetOpen() || closing) return; closing = true;
-    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    sh.wrap.classList.remove('up');
-    setTimeout(() => { sh.wrap.hidden = true; closing = false; if (state !== 'full') document.documentElement.classList.remove('stg-lock');
-      if (!sh.thanks.hidden) sh.msg.value = '';
-      try { (lastFocus && lastFocus.focus ? lastFocus : handle).focus({ preventScroll: true }); } catch (e) {} }, 380);
-    if (pushed && !fromHistory) { pushed = false; history.back(); } pushed = false;
-  }
-  function submit(e) {
-    e.preventDefault();
-    const message = sh.msg.value.trim(); if (!message) return nudge('Write or say a few words first.');
-    const name = sh.name.value.trim(); try { localStorage.setItem('confluence-name', name); } catch (err) {}
-    sh.send.disabled = true; sh.send.textContent = 'Sending…';
-    fetch(FORM, { method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ _subject: C.project + ' feedback', message, name, page: location.href, version: C.version }) })
-      .then(r => { if (!r.ok) throw new Error(r.status); })
-      .then(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); sh.form.hidden = true; sh.thanks.hidden = false; })
-      .catch(() => nudge('That didn’t go through. Your words are still here: try again?'))
-      .finally(() => { sh.send.disabled = false; sh.send.textContent = 'Send'; });
-  }
+  /* a page without its own sheet gets the retro one through the same alias */
+  if (!window.StageFeedback) window.StageFeedback = { __drawer: true, open: o => loadFeedback(() => MysticFeedback.open(Object.assign({ skin: 'retro', project: cfg().project, version: cfg().version }, o || {}))) };
 
   /* ---------- first visit: open by itself ---------- */
   function start() {
@@ -331,6 +269,6 @@
       go('half');
     }, ds.deferTo ? 1500 : 650);
   }
-  window.StageDrawer = { open: s => go(s || 'half'), close: () => go('closed'), state: () => state };
+  window.StageDrawer = { open: s => go(s || 'half'), close: () => go('closed', { auto: true }), state: () => state };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
