@@ -8,8 +8,25 @@
       "open": "/studio/stage",
       "live": "/",
       "for": "invited",
-      "invite": "Mystic’s videos, before they’re out",
-      "image": "/kum/img/sky-2.jpg"
+      "invite": "My videos, before they’re out",
+      "image": "/kum/img/sky-2.jpg",
+      "about": [
+        {
+          "h": "Where my videos get made",
+          "p": "Step inside while they’re still coming together.",
+          "img": "/stage/studio/img/sales-pitch.jpg"
+        },
+        {
+          "h": "Every cut, before it’s out",
+          "p": "See each video change as it comes together.",
+          "img": "/stage/studio/img/release-old-identity.jpg"
+        },
+        {
+          "h": "Tap to leave a note",
+          "p": "Right at the moment you feel it.",
+          "img": "/stage/studio/img/guiding-light.jpg"
+        }
+      ]
     },
     "app": {
       "title": "Mystic Method app, next version",
@@ -37,5 +54,6 @@
       "studio"
     ]
   },
-  "note_links": "Friend links: app.mysticmethod.com/studio/stage?with=friends lets that browser into the projects listed here, with no account, for 60 days. Anyone with the link gets in."
+  "note_links": "Friend links: app.mysticmethod.com/studio/stage?with=friends lets that browser into the projects listed here, with no account, for 60 days. Anyone with the link gets in.",
+  "note_about": "about (optional): the full-frame screens behind “Tell me more”, one image, one headline and one line each. Without it, Tell me more shows the project card, what a climber gets and how it works."
 }

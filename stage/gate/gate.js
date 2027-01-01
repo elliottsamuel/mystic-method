@@ -210,6 +210,8 @@
   const GETS = ['See videos before they’re out, and say what you think', 'Try new software before anyone else', 'Help shape what he builds next'];
   const HOW = ['Tap “I’m in” and add your email', 'Open the link we send, and tell Mystic your name', 'He lets you in. It’s free, with nothing to commit to'];
   function moreSteps() {
+    if (Array.isArray(page.about) && page.about.length)   // full-frame screens about the place itself
+      return page.about.map((a, i, all) => ({ next: 'Next', h: nb(a.h), body: `<p class="mmg-lede">${nb(a.p || '')}</p>`, img: a.img, about: true, last: i === all.length - 1 }));
     const s = [];
     if (page.for !== 'mystic') s.push({ next: 'What Mystic is sharing', h: 'What Mystic is sharing with&nbsp;you', body: `<section class="mmg-share">${card(page, false)}</section>` });
     s.push({ next: 'What you get', h: 'What a stage climber&nbsp;gets', body: `<ul class="mmg-gets">${GETS.map(g => `<li>${nb(g)}</li>`).join('')}</ul>` });
@@ -244,7 +246,7 @@
         <div class="mmg-quiet">${liveLink()}</div></div>`;
     }
     if (name === 'invite') {   // a billboard: the place, one line, one pink yes, and a quiet way to hear more
-      return `<div class="mmg-bill"><p class="mmg-eye">${esc(page.title || 'Mystic')} · Beta</p>
+      return `<div class="mmg-bill"><p class="mmg-eye">Beta</p>
         <h1 id="mmg-h" tabindex="-1">${nb(page.invite || 'Come see what Mystic is making')}</h1>
         ${asked() ? listed('You’re on the list.') : '<button type="button" class="mmg-go" data-g="join">I’m in</button>'}
         <button type="button" class="mmg-more" data-g="more">Tell me more</button>
@@ -252,6 +254,10 @@
     }
     if (/^more\d$/.test(name)) {   // Tell me more: one small thing per tap, each with a Back, and the same yes
       const all = moreSteps(), i = +name.slice(4), st = all[i], next = all[i + 1];
+      if (st.about) return `<div class="mmg-step mmg-about"><button type="button" class="mmg-back" data-g="back">${ARROW}Back</button>
+        <div class="mmg-about-t"><p class="mmg-eye">${i + 1} of ${all.length}</p><h1 id="mmg-h" tabindex="-1">${st.h}</h1>${st.body}</div>
+        <div class="mmg-acts">${asked() ? '' : '<button type="button" class="mmg-go" data-g="join">I’m in</button>'}
+        ${next ? `<button type="button" class="mmg-more" data-g="more" data-i="${i + 1}">Next</button>` : ''}</div></div>`;
       return `<div class="mmg-step mmg-more-step"><button type="button" class="mmg-back" data-g="back">${ARROW}Back</button>
         <p class="mmg-eye">${i + 1} of ${all.length}</p>
         <h1 id="mmg-h" tabindex="-1">${st.h}</h1>
@@ -264,7 +270,7 @@
       return `<div class="mmg-step"><button type="button" class="mmg-back" data-g="back">${ARROW}Back</button>
         <p class="mmg-eye"><i></i>${join ? 'Step 1 of 2' : 'Stage climbers'}</p>
         <h1 id="mmg-h" tabindex="-1">${join ? 'First, your account' : 'Welcome back'}</h1>
-        <p class="mmg-lede">We’ll email you a link to sign in. It’s the same account as the Mystic Method&nbsp;app.</p>
+        <p class="mmg-lede">We’ll email you a link to sign&nbsp;in.</p>
         <form class="mmg-form" data-form="email" novalidate>
           <label for="mmg-email">Your email</label>
           <div class="mmg-field"><input id="mmg-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="send"></div>
@@ -277,7 +283,7 @@
         <p class="mmg-eye"><i></i>Almost there</p>
         <h1 id="mmg-h" tabindex="-1">Check your email</h1>
         <p class="mmg-lede">Tap the link we sent, and you’ll come right back&nbsp;here.</p>
-        ${view !== 'mystic' ? '<p class="mmg-fine">Preview: no email was sent.</p>' : ''}</div>`;
+        ${view !== 'mystic' ? '<p class="mmg-fine">Preview: no email was sent.</p><button type="button" class="mmg-more" data-g="tapped">Continue as if I tapped the&nbsp;link</button>' : ''}</div>`;
     }
     if (name === 'name') {
       const md = (S && S.user && S.user.user_metadata) || {}, nm = md.name || md.full_name || '';
@@ -300,16 +306,32 @@
     if (name === 'invite' && curLv === 'signed' && LS.get('mm-gate-join') && !asked()) { LS.set('mm-gate-join', null); joined = true; name = 'name'; }   // back from the sign-in link
     if (!root) {
       root = document.createElement('div'); root.className = 'mmg'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'mmg-h');
-      root.innerHTML = '<div class="mmg-sky" aria-hidden="true"></div><div class="mmg-scroll"><div class="mmg-col"></div></div>';
+      root.innerHTML = '<div class="mmg-sky" aria-hidden="true"></div><div class="mmg-scroll"><div class="mmg-col"></div></div>' + brand();
       const img = page.image || '/kum/img/sky-3.jpg';
       root.style.setProperty('--mmg-img', `url("${img}")`); root.style.setProperty('--mmg-img-wide', `url("${page.imageWide || img}")`);
       document.body.appendChild(root); wire();
     }
-    const col = root.querySelector('.mmg-col'), first = !col.innerHTML;
-    cur = name; col.className = 'mmg-col is-' + name; col.innerHTML = screens(name, curLv);
-    root.classList.toggle('mmg-deep', name !== 'invite');
-    if (!first) { col.classList.add('mmg-in'); root.querySelector('.mmg-scroll').scrollTop = 0; try { col.querySelector('#mmg-h').focus({ preventScroll: true }); } catch (e) {} }
-    const em = col.querySelector('#mmg-email'); if (em && email) em.value = email;
+    const col = root.querySelector('.mmg-col'), first = !col.innerHTML, back = trail.length < depth;
+    depth = trail.length; cur = name;
+    const draw = () => {
+      col.className = 'mmg-col is-' + name + (back ? ' mmg-rev' : ''); col.innerHTML = screens(name, curLv);
+      const m = /^more(\d)$/.exec(name), st = m && moreSteps()[+m[1]], img = (st && st.img) || page.image || '/kum/img/sky-3.jpg';
+      root.style.setProperty('--mmg-img', `url("${img}")`); root.style.setProperty('--mmg-img-wide', `url("${(st && st.img) || page.imageWide || img}")`);
+      root.classList.toggle('mmg-deep', name !== 'invite' && !(st && st.about)); root.classList.toggle('mmg-full', !!(st && st.about)); root.classList.toggle('mmg-branded', name === 'invite' || !!(st && st.about));
+      if (!first) { void col.offsetWidth; col.classList.add('mmg-in'); root.querySelector('.mmg-scroll').scrollTop = 0; try { col.querySelector('#mmg-h').focus({ preventScroll: true }); } catch (e) {} }
+      const em = col.querySelector('#mmg-email'); if (em && email) em.value = email;
+    };
+    /* the screen in view lifts away first (about a fifth of a second), so nothing ever jumps; a quick second tap just lands on the newest */
+    clearTimeout(swap);
+    if (first || CALM) return draw();
+    col.classList.remove('mmg-in'); col.classList.toggle('mmg-rev', back); col.classList.add('mmg-out');
+    swap = setTimeout(draw, 220);
+  }
+  let swap = 0, depth = 0; const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* the wordmark, the way Midlife Mystic writes its own name: the first word in pink, the avatar, the second in italic yellow */
+  function brand() {
+    const w = (page.title || 'Mystic Studios').split(' '), a = w.shift() || '', b = w.join(' ');
+    return `<div class="mmg-brand" aria-label="${esc(page.title || 'Mystic Studios')}"><span class="mmg-lg-a">${esc(a.toLowerCase())}</span><img src="/img/midlife-mystic-avatar.jpg" alt="" width="40" height="40"><span class="mmg-lg-b">${esc(b.toLowerCase())}</span></div>`;
   }
   function close() { if (root) { root.remove(); root = null; } H.classList.remove('mmg-on'); }
   function nudge(form, msg) {
@@ -325,6 +347,7 @@
       else if (g === 'signin') go('signin');
       else if (g === 'more') go('more' + (b.dataset.i || 0));
       else if (g === 'back') show(trail.length ? trail.pop() : home);
+      else if (g === 'tapped') { joined = true; go('name'); }   // a preview carries on as the friend would, after the email link
       else if (g === 'back-email') show(LS.get('mm-gate-join') ? 'join-signin' : 'signin');
     });
     root.addEventListener('input', e => { const f = e.target.closest('.mmg-form'); if (f) { f.querySelector('.mmg-field').classList.remove('bad'); f.querySelector('.mmg-err').classList.remove('on'); } });

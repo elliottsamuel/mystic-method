@@ -6,16 +6,26 @@ html.mmg-on,html.mmg-on body{overflow:hidden!important}
 .mmg *{box-sizing:border-box}
 .mmg-sky{position:absolute;inset:0;background:var(--night) var(--mmg-img,url(/kum/img/sky-3.jpg)) center 30%/cover no-repeat;animation:mmg-drift 50s ease-in-out infinite alternate}
 .mmg-sky::after{content:"";position:absolute;inset:0;transition:background-color .5s ease;
-  background:linear-gradient(180deg,rgba(11,8,32,.25) 0%,rgba(11,8,32,0) 30%,rgba(11,8,32,.1) 50%,rgba(11,8,32,.78) 76%,rgba(11,8,32,.92) 100%)}
+  background:linear-gradient(180deg,rgba(11,8,32,.55) 0%,rgba(11,8,32,0) 24%,rgba(11,8,32,.1) 50%,rgba(11,8,32,.78) 76%,rgba(11,8,32,.92) 100%)}
 /* one step deeper (Tell me more, the join steps): the same image, under a deeper veil */
+.mmg .mmg-sky::after{transition:background-color .7s ease}
 .mmg.mmg-deep .mmg-sky::after{background-color:rgba(11,8,32,.55)}
 @keyframes mmg-drift{to{transform:scale(1.05)}}
 .mmg-scroll{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .mmg-col{position:relative;min-height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;
   padding:calc(34px + env(safe-area-inset-top)) 24px calc(22px + env(safe-area-inset-bottom))}
 html.mmg-viewing .mmg-col{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-.mmg-col.mmg-in{animation:mmg-in .45s ease both}
-@keyframes mmg-in{from{opacity:0;transform:translateY(8px)}}
+/* moving between screens: the old one lifts away softly, then the new one settles in, its parts one after another */
+.mmg-col.mmg-out{transition:opacity .22s ease,transform .22s ease;opacity:0;transform:translateY(-10px)}
+.mmg-col.mmg-out.mmg-rev{transform:translateY(10px)}
+.mmg-col.mmg-in>*,.mmg-col.mmg-in>*>*{animation:mmg-in .6s cubic-bezier(.2,.7,.2,1) both}
+.mmg-col.mmg-in.mmg-rev>*,.mmg-col.mmg-in.mmg-rev>*>*{animation-name:mmg-in-rev}
+.mmg-col.mmg-in>*:nth-child(2),.mmg-col.mmg-in>*>*:nth-child(2){animation-delay:.06s}
+.mmg-col.mmg-in>*:nth-child(3),.mmg-col.mmg-in>*>*:nth-child(3){animation-delay:.12s}
+.mmg-col.mmg-in>*:nth-child(4),.mmg-col.mmg-in>*>*:nth-child(4){animation-delay:.18s}
+.mmg-col.mmg-in>*:nth-child(n+5),.mmg-col.mmg-in>*>*:nth-child(n+5){animation-delay:.24s}
+@keyframes mmg-in{from{opacity:0;transform:translateY(14px)}}
+@keyframes mmg-in-rev{from{opacity:0;transform:translateY(-14px)}}
 .mmg-top{flex:0 0 auto}
 .mmg-bottom{margin-top:auto;padding-top:26px}
 .mmg-eye{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;font:600 12px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--teal)}
@@ -109,7 +119,7 @@ a.mmg-card:hover{background:rgba(254,241,248,.13)}
   .mmg .mmg-step h1{font-size:40px}
 }
 @media (prefers-reduced-motion:reduce){.mmg-sky,html.mmg-viewing .mmg-col{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-.mmg-col.mmg-in{animation:none}}
+.mmg-col.mmg-in>*,.mmg-col.mmg-in>*>*{animation:none}.mmg-col.mmg-out{transform:none}}
 
 /* View as: the slim pill while he looks as someone else, and the chooser */
 .mmg-as{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483600;
@@ -155,3 +165,23 @@ html.nux-open .mmg-as,html.mfb-open .mmg-as,html.vc-open .mmg-as{display:none}
 @media (prefers-reduced-motion:reduce){.mmg-welcome{animation:none}}
 .mmg-pick-list .mmg-pick-you{margin-top:6px}
 .mmg-pick-list small{text-wrap:pretty}
+
+/* Tell me more, full frame: one picture, one headline, one line, low on the screen */
+.mmg-sky{transition:background-image .7s ease}
+.mmg.mmg-full .mmg-sky::after{background:linear-gradient(180deg,rgba(11,8,32,.25) 0%,rgba(11,8,32,0) 30%,rgba(11,8,32,.35) 58%,rgba(11,8,32,.88) 100%)}
+.mmg-col.is-more0,.mmg-col.is-more1,.mmg-col.is-more2,.mmg-col.is-more3{min-height:100%}
+.mmg-about{flex:1;display:flex;flex-direction:column;margin:0;padding:0 0 4px}
+.mmg-about-t{margin-top:auto}
+.mmg-about h1{font-size:clamp(38px,10.5vw,60px);line-height:1.02;margin:0 0 12px;text-wrap:balance}
+.mmg-about .mmg-lede{font-size:19px;margin:0 0 26px;text-wrap:pretty}
+.mmg-about .mmg-acts{display:flex;flex-direction:column}
+
+/* the wordmark at the top of the invitation and the full-frame screens */
+.mmg-brand{position:absolute;top:calc(22px + env(safe-area-inset-top));left:0;right:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:11px;
+  white-space:nowrap;font:600 22px/1 var(--serif);letter-spacing:-.01em;pointer-events:none;opacity:0;transform:translateY(-6px);transition:opacity .6s ease,transform .6s ease}
+.mmg.mmg-branded .mmg-brand{opacity:1;transform:none}
+.mmg-brand img{width:40px;height:40px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #F4EC4B,0 0 0 4px rgba(237,36,142,.35),0 0 14px rgba(237,36,142,.55)}
+.mmg-lg-a{justify-self:end;color:#ED248E;text-shadow:0 1px 2px rgba(20,8,24,.9),0 2px 12px rgba(20,8,24,.65)}
+.mmg-lg-b{justify-self:start;font-style:italic;font-weight:500;color:#F4EC4B;text-shadow:0 1px 10px rgba(20,8,24,.6),0 0 2px rgba(20,8,24,.5)}
+.mmg.mmg-full .mmg-col{padding-top:calc(84px + env(safe-area-inset-top))}
+@media (prefers-reduced-motion:reduce){.mmg-brand{transition:none}}
