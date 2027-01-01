@@ -287,12 +287,12 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     <div class="c-foot"><button class="mt-o pink" type="button" data-a="unglitch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to Mystica</button></div>
   </div>
   <div class="ks" aria-hidden="true"><button class="mt-x" type="button" data-a="story-back">Back</button></div>
-  <div class="ver">Mystica v0.15</div>
+  <div class="ver">Mystica v0.16</div>
 </div>
 
 <script>
 (() => {
-  const VERSION = 'v0.15', TS = '202701010600';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
+  const VERSION = 'v0.16', TS = '202701010700';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
   const AGENT = 'agent_3901mb6wj3nfej9bd0kqx5p6k559';
   const SDK_ESM = 'https://esm.sh/@elevenlabs/client@1.45.0';
   const SDK_IIFE = 'https://unpkg.com/@elevenlabs/client@1.45.0/dist/lib.iife.js';
@@ -450,7 +450,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
   function intro() { go('intro'); clearLog(); setState('idle'); sayLines([HI, WHO]); }   // coming back from her first question
   function askName(m) {
     if (m) mode = m; micCheck(); go('name'); clearLog();
-    sayLines(['First, what should I call you?<small>You can skip this.</small>']);
+    sayLines(['First, what should I call you?<small>You can skip this.</small>']); late(2100);   // v0.16: she asks, then the field
   }
   function ended(msg) { stopGreet(); stopClock(); go('ended'); setState('idle'); clearLog(); sayLines([msg]); }
   function setName(v) {   // remembered on this device, so she knows you next time
