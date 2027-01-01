@@ -177,3 +177,6 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
   .sheet,.sheet-shade{transition-duration:.01s}
   .card:hover .poster img{transform:none}
 }
+
+/* The floating “Share a thought” bubble is gone: the stage drawer holds it now. */
+.fb-open{display:none!important}
