@@ -48,13 +48,11 @@
   pickRiver();
 
   /* the veil deepens as you scroll down into the work */
-  const top = $('.top'), fab = $('#fb-open');
+  const top = $('.top');
   function onScroll() {
     const d = Math.min(1, scrollY / (innerHeight * 0.8));
     document.documentElement.style.setProperty('--deep', d.toFixed(3));
     top.classList.toggle('solid', scrollY > innerHeight * 0.5);
-    const nearEnd = scrollY + innerHeight > document.documentElement.scrollHeight - 160;
-    fab.classList.toggle('tuck', scrollY > innerHeight * 0.6 && !nearEnd);   // on a phone it tucks into a small glow while you read, and opens again at the end
   }
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
@@ -214,7 +212,7 @@
 
   /* ---------- feedback ---------- */
   const wrap = $('#sheet'), form = $('#fb-form'), thanks = $('#fb-thanks'), msg = $('#fb-msg'), name = $('#fb-name'),
-    err = $('#fb-err'), send = $('#fb-send'), about = $('#fb-about'), aboutT = $('#fb-about-t'), talk = $('#fb-talk'), opener = $('#fb-open');
+    err = $('#fb-err'), send = $('#fb-send'), about = $('#fb-about'), aboutT = $('#fb-about-t'), talk = $('#fb-talk');
   let idea = '', lastFocus = null, pushed = false, closing = false;
   try { name.value = localStorage.getItem('confluence-name') || ''; } catch (_) {}
   if (window.VoiceCapture && VoiceCapture.can) talk.hidden = false;
@@ -253,9 +251,10 @@
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-thought]');
     if (t) { open(t.dataset.thought); return; }
-    if (e.target.closest('#fb-open')) { open(''); return; }
     if (e.target.closest('[data-close]') && !wrap.hidden) close();
   });
+  /* the stage drawer’s Share a thought opens this same sheet (one way in) */
+  window.StageFeedback = { open: () => open('') };
   $('#fb-about-x').addEventListener('click', () => setAbout(''));
   /* buttons inside the form keep the keyboard up while typing (rule 2) */
   wrap.addEventListener('mousedown', e => { const b = e.target.closest('button'); if (b && (document.activeElement === msg || document.activeElement === name)) e.preventDefault(); });

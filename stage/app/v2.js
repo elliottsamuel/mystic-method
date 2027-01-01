@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.155 (staging)';
+const VERSION = 'v1.156 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -5089,6 +5089,7 @@ const lakeEmpty = () => !active().length && ![1, 2, 3, 4, 5].some(p => named(p) 
 /* v1.154: what’s new on staging, small and calm: a card at the bottom with up to three one-line notes, never in the way.
    Got it, ✕, Esc, a tap anywhere else or a swipe down put it away; left alone it folds into a tiny chip after a few seconds */
 const NOTES = {
+  156: 'A stage drawer at the top: pull it down for notes',
   155: 'Home: your top five goals as dots; choose your #1',
   154: 'This note: smaller, calmer, out of your way',
   153: 'See the app as a new user, from the first screen',
@@ -5098,6 +5099,7 @@ const NOTES = {
   149: 'The River is a board: Later, Waiting, Sent, Done',
   148: 'A one-page front door that says what the app is'
 };
+window.MMApp.NOTES = NOTES;   // v1.156: the stage drawer shows these too
 const vMinor = s => { const m = /v?\d+\.(\d+)/.exec(s || ''); return m ? +m[1] : 0; };
 function verNote() {
   if (!/staging/.test(VERSION) || NUX || (window.MMNux && MMNux.isOpen && MMNux.isOpen())) return;

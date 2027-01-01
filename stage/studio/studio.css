@@ -24,10 +24,12 @@ button{font:inherit;color:inherit}
 .top{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:calc(12px + env(safe-area-inset-top,0px)) var(--pad) 12px;transition:background .4s,backdrop-filter .4s}
 .top.solid{background:rgba(11,10,34,.55);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);box-shadow:0 1px 0 rgba(255,255,255,.05)}
-.mark{display:inline-flex;align-items:center;gap:9px;color:#fff;text-decoration:none;font:italic 400 19px/1 var(--serif);letter-spacing:.005em}
-/* two streams meeting */
-.mark-glyph{width:22px;height:22px;flex:none;display:block}
-.mark-glyph svg{display:block;width:100%;height:100%;overflow:visible}
+/* the logo: an M in a sun, with the Midlife Mystic type (pink upright, then yellow italic) */
+.mark{display:inline-flex;align-items:center;gap:8px;color:#fff;text-decoration:none;white-space:nowrap;font:600 21px/1 var(--serif);font-variation-settings:'SOFT' 100;letter-spacing:-.01em;-webkit-tap-highlight-color:transparent}
+.mark-glyph{width:40px;height:40px;flex:none;display:block;margin:-4px 2px -4px -6px;filter:drop-shadow(0 0 10px rgba(237,36,142,.35));transition:transform .8s cubic-bezier(.3,1.4,.5,1)}
+.mark:hover .mark-glyph{transform:rotate(22.5deg)}
+.mark .lg-a{color:var(--pink);text-shadow:0 1px 2px rgba(20,8,24,.9),0 2px 12px rgba(20,8,24,.65)}
+.mark .lg-b{font-style:italic;font-weight:500;color:var(--yellow);text-shadow:0 1px 10px rgba(20,8,24,.6),0 0 2px rgba(20,8,24,.5)}
 .top-player{--mp-max:118px}
 
 /* ---------- hero ---------- */
@@ -87,23 +89,10 @@ h1 em{font-style:italic;font-weight:300;color:var(--blush)}
 .idea.new{background:transparent;border:1px dashed rgba(255,255,255,.2);-webkit-backdrop-filter:none;backdrop-filter:none;justify-content:center;align-items:flex-start}
 .idea.new h3{font-style:italic;color:rgba(255,255,255,.86)}
 
-.foot{max-width:1280px;margin:0 auto;padding:clamp(64px,12vw,120px) var(--pad) calc(120px + env(safe-area-inset-bottom,0px));text-align:center;color:var(--faint);font-size:14px}
+.foot{max-width:1280px;margin:0 auto;padding:clamp(64px,12vw,120px) var(--pad) calc(56px + env(safe-area-inset-bottom,0px));text-align:center;color:var(--faint);font-size:14px}
 .foot p{margin:0 0 4px;text-wrap:balance}
 .foot .ver{font-size:12px;opacity:.7}
 
-/* ---------- the feedback bubble: always there, softly ---------- */
-.fb-open{position:fixed;z-index:30;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));
-  display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 20px 0 16px;border-radius:999px;border:0;cursor:pointer;
-  background:rgba(254,241,248,.94);color:var(--purple);font:500 15px/1 var(--sans);letter-spacing:.01em;
-  box-shadow:0 10px 34px -10px rgba(237,36,142,.45),0 0 0 1px rgba(255,255,255,.5) inset;transition:transform .3s cubic-bezier(.3,1.4,.5,1),box-shadow .3s}
-.fb-open:hover{transform:translateY(-2px);box-shadow:0 14px 40px -10px rgba(237,36,142,.55),0 0 0 1px rgba(255,255,255,.6) inset}
-.fb-dot{width:8px;height:8px;border-radius:50%;background:var(--pink);box-shadow:0 0 0 0 rgba(237,36,142,.5);animation:breathe 3.2s ease-in-out infinite}
-@keyframes breathe{0%,100%{box-shadow:0 0 0 0 rgba(237,36,142,.45)}50%{box-shadow:0 0 0 6px rgba(237,36,142,0)}}
-.fb-label{display:inline-block;max-width:160px;overflow:hidden;white-space:nowrap;transition:max-width .4s cubic-bezier(.2,.7,.2,1),opacity .3s}
-.fb-open{transition:transform .3s cubic-bezier(.3,1.4,.5,1),box-shadow .3s,padding .4s cubic-bezier(.2,.7,.2,1),gap .4s}
-.fb-ico{display:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
-@media (max-width:699px){.fb-open.tuck{padding:0 14px;gap:0}.fb-open.tuck .fb-label{max-width:0;opacity:0}.fb-open.tuck .fb-dot{display:none}.fb-open.tuck .fb-ico{display:block}}
-html.sheet-open .fb-open{opacity:0;pointer-events:none}
 
 /* ---------- the sheet ---------- */
 html.sheet-open,html.sheet-open body{overflow:hidden}
@@ -211,7 +200,7 @@ html.vp-open .fb-open{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){
   .river video{display:none}
   .rise{opacity:1;transform:none;transition:none}
-  .fb-dot,.thanks-glow,.fb-form,.fb-thanks{animation:none}
+  .thanks-glow,.fb-form,.fb-thanks{animation:none}
   .sheet,.sheet-shade{transition-duration:.01s}
   .card:hover .poster img{transform:none}
   .vp{transition-duration:.01s}
