@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.146 (staging)';
+const VERSION = 'v1.147 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -1135,9 +1135,10 @@ function attTile({ kind, src, big = false, title = '' }) {
   return `<button class="att-th${big ? ' big' : ''}" data-act="att-view" data-src="${esc(src)}" data-kind="${kind}" data-title="${esc(title)}" aria-label="Play ${esc(title || 'the video')} full screen">
     ${kind === 'image' ? `<img alt="" data-attsrc="${esc(src)}">` : kind === 'video' ? `<video muted playsinline preload="metadata" data-attsrc="${esc(src)}"></video>` : ''}${kind === 'image' ? '' : PLAY}${big ? '<span class="att-hint">Tap to watch full screen</span>' : ''}</button>`;
 }
+const attCache = {};   // v1.147: sources already fetched, so a tap can go full screen straight away
 function attPaint(root = document) {
   $$('[data-attsrc]:not([data-painted])', root).forEach(async m => { m.dataset.painted = '1';
-    try { const u = await attSrc(m.dataset.attsrc); if (!u || !document.contains(m)) return; m.src = m.tagName === 'VIDEO' ? u + (u.includes('#') ? '' : '#t=0.1') : u; } catch (e) {} });
+    try { const u = await attSrc(m.dataset.attsrc); if (u) attCache[m.dataset.attsrc] = u; if (!u || !document.contains(m)) return; m.src = m.tagName === 'VIDEO' ? u + (u.includes('#') ? '' : '#t=0.1') : u; } catch (e) {} });
 }
 new MutationObserver(() => { if (document.querySelector('[data-attsrc]:not([data-painted])')) attPaint(); }).observe(document.documentElement, { childList: true, subtree: true });
 function attachHtml(c) {
@@ -1225,12 +1226,15 @@ async function viewOpen(ref, kind, title, from) {
   dimBars(true); requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('in')));
   const stage = $('.mv-stage', box), wait = $('.mv-wait', box);
   try {
-    let src = pv ? pv.src : await attSrc(ref); if (!src) throw new Error();
+    const now = !pv && kind === 'video' ? attCache[ref] : null;   // v1.147: known already, so the tap itself goes full screen
+    if (now) { const v = document.createElement('video'); v.setAttribute('playsinline', ''); v.controls = true; v.autoplay = true; v.preload = 'auto'; v.src = now; stage.appendChild(v); v.play().catch(() => {}); goFull(box, v); }
+    let src = now || (pv ? pv.src : await attSrc(ref)); if (!src) throw new Error();
     if (mv !== box) return;
     if (pv && pv.kind === 'embed') stage.insertAdjacentHTML('beforeend', `<iframe src="${esc(src)}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen title="${esc(title || 'Video')}"></iframe>`);
     else if (kind === 'image') stage.insertAdjacentHTML('beforeend', `<img alt="" src="${esc(src)}">`);
+    else if (now) {}
     else { const v = document.createElement('video'); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.controls = true; v.autoplay = true; v.preload = 'auto'; v.src = src; stage.appendChild(v);
-      v.play().catch(() => {}); }
+      v.play().catch(() => {}); goFull(box, v); }
     const m = stage.lastElementChild; m.addEventListener(m.tagName === 'VIDEO' ? 'loadeddata' : 'load', () => { wait.hidden = true; }, { once: true });
     track('attachment_view', { kind });
   } catch (e) { wait.textContent = 'Couldn’t load it. Go back and try again.'; }
@@ -1241,8 +1245,24 @@ async function viewOpen(ref, kind, title, from) {
   box.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 8) { box.classList.add('drag'); box.style.setProperty('--dy', dy + 'px'); } }, { passive: true });
   box.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; box.classList.remove('drag'); if (dy > 110) viewClose(); else box.style.setProperty('--dy', '0px'); });
 }
+/* v1.147: a tap opens the video truly full screen (no hunting for the small icon); leaving full screen closes the viewer too */
+function goFull(box, v) {
+  try {
+    const rq = box.requestFullscreen || box.webkitRequestFullscreen;
+    if (rq) { const p = rq.call(box); if (p && p.catch) p.catch(() => iosFull(v)); }
+    else iosFull(v);
+  } catch (e) { iosFull(v); }
+  const off = () => { if (!document.fullscreenElement && !document.webkitFullscreenElement && mv === box) viewClose(); };
+  box.addEventListener('fullscreenchange', off); box.addEventListener('webkitfullscreenchange', off);
+  v.addEventListener('webkitendfullscreen', () => { if (mv === box) viewClose(); });
+}
+function iosFull(v) {   // iPhone: only the video itself can go full screen
+  if (!v.webkitEnterFullscreen) return;
+  try { v.webkitEnterFullscreen(); } catch (e) { v.addEventListener('loadedmetadata', () => { try { v.webkitEnterFullscreen(); } catch (_) {} }, { once: true }); }
+}
 function viewClose(now) {
   const box = mv; if (!box) return; mv = null;
+  try { if (document.fullscreenElement) document.exitFullscreen(); else if (document.webkitFullscreenElement) document.webkitExitFullscreen(); } catch (e) {}
   const v = $('video', box); if (v) { v.pause(); }
   dimBars(false); document.documentElement.classList.remove('mv-open');
   if (now) return box.remove();
