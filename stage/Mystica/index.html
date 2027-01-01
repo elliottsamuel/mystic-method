@@ -142,19 +142,13 @@ button{font:inherit}
 /* ---------- the call: like FaceTime. She fills the screen, close; you in a small tile; mute and end ---------- */
 .mt-her{transform-origin:49% 17.5%;transition:transform 1.5s cubic-bezier(.32,.72,0,1)}
 .mv.ft .mt-her{transform:translateY(var(--ft-y,15%)) scale(var(--ft-s,2.25))}
-.mt-head,.pip,.ft-top{transition:opacity .5s ease,transform .7s cubic-bezier(.32,.72,0,1)}
+.mt-head,.ft-top{transition:opacity .5s ease,transform .7s cubic-bezier(.32,.72,0,1)}
 .mv.ft .mt-head{opacity:0;transform:translateY(8px);pointer-events:none}
 .mv.ft .mt-top .mt-st{display:none}
 .ft-top{position:absolute;z-index:3;left:112px;right:112px;top:calc(16px + env(safe-area-inset-top));min-height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;pointer-events:none;opacity:0;transform:translateY(-8px);text-shadow:0 1px 12px rgba(0,0,0,.45)}
 .ft-top b{font:450 21px/1 var(--display);letter-spacing:-.005em}
 .ft-time{font:400 13.5px/1 var(--body);font-variant-numeric:tabular-nums;opacity:.8}
-.pip{position:absolute;z-index:3;right:16px;top:calc(70px + env(safe-area-inset-top));width:88px;height:122px;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
-  background:radial-gradient(120% 90% at 30% 10%,#6a3aa6 0,#2a1458 62%,#1a0f3a 100%);border:1.5px solid rgba(254,241,248,.28);box-shadow:0 12px 32px rgba(0,0,0,.5);
-  opacity:0;transform:translateY(-10px) scale(.86);transform-origin:100% 0;pointer-events:none}
-.pip b{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--pink);color:#fff;font:500 23px/1 var(--display)}
-.pip span{max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 12px/1 var(--body);color:var(--ml-paper);opacity:.85}
 .mv.ft .ft-top{opacity:1;transform:none;transition-delay:.45s}
-.mv.ft .pip{opacity:1;transform:none;transition-delay:.7s}
 /* her words become captions */
 .mv.ft .mt-log{max-height:28%;align-items:center;gap:8px;padding:0 22px 14px;-webkit-mask-image:linear-gradient(transparent 0,#000 24px);mask-image:linear-gradient(transparent 0,#000 24px)}
 .mv.ft .mt-log .m,.mv.ft .mt-log .u{align-self:center;max-width:100%;margin:0;padding:8px 14px 9px;border:0;border-radius:12px;background:rgba(11,8,32,.52);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:none;color:var(--ml-paper);font:400 16.5px/1.4 var(--body);text-align:center;text-wrap:pretty}
@@ -168,7 +162,7 @@ button{font:inherit}
 .fc[aria-pressed="true"] i{background:var(--blush);color:var(--ml-ink)}
 .fc.end i{background:var(--pink);color:#fff;box-shadow:0 8px 26px rgba(237,36,142,.5)}
 .fc.end{animation-delay:.58s}
-@media (prefers-reduced-motion:reduce){.mt-her,.mt-head,.pip,.ft-top{transition:opacity .4s ease}.fc{animation:none}}
+@media (prefers-reduced-motion:reduce){.mt-her,.mt-head,.ft-top{transition:opacity .4s ease}.fc{animation:none}}
 
 /* beta badge, the same module as the Meadow’s (learn.css v1.46) */
 .beta{display:inline-block;padding:3px 6px 2px;border-radius:999px;font:600 .52rem/1 var(--body);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:#0f1a14;background:linear-gradient(135deg,#C8F07A,#7BD88F);flex:none}
@@ -238,7 +232,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
 
 /* ---------- v0.10: calm. Her name, her balloons and the buttons each keep a fixed place, so nothing jumps;
    balloons arrive softly (fade, a small rise, a little focus) and leave by fading where they are ---------- */
-.mv:not(.ft):not([data-step="text"]) .mt-opts{min-height:calc(132px + env(safe-area-inset-bottom));align-content:flex-end}
+/* v0.14: no room kept above the buttons, so her balloons sit just over them; what’s leaving holds its place while it fades (was, in go) */
 .mt-log>*{opacity:0;transform:translateY(8px);transition:opacity .8s cubic-bezier(.22,1,.36,1),transform 1s cubic-bezier(.22,1,.36,1),filter .8s cubic-bezier(.22,1,.36,1)}
 .mv:not(.ft) .mt-log>*{filter:blur(5px)}
 .mt-log>.in,.mv:not(.ft) .mt-log>.in{opacity:1;transform:none;filter:none}
@@ -271,7 +265,6 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
       <div class="mt-top"><button class="mt-x" type="button" data-a="back">Back</button>
         <span class="mt-r"><span class="mt-st" role="status"><i></i><span class="st-t"></span></span><button class="mt-c" type="button" data-a="coach"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>Coach her</button><button class="beta" type="button" data-a="feedback" aria-label="Beta: send feedback">Beta</button></span></div>
       <div class="ft-top" aria-hidden="true"><b>Mystica</b><span class="ft-time"></span></div>
-      <div class="pip" aria-hidden="true"><b></b><span></span></div>
       <div class="mt-head"><b>Mystica</b></div>
       <div class="mt-log" aria-live="polite"></div>
       <div class="mt-opts"></div>
@@ -294,12 +287,12 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     <div class="c-foot"><button class="mt-o pink" type="button" data-a="unglitch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to Mystica</button></div>
   </div>
   <div class="ks" aria-hidden="true"><button class="mt-x" type="button" data-a="story-back">Back</button></div>
-  <div class="ver">Mystica v0.13</div>
+  <div class="ver">Mystica v0.14</div>
 </div>
 
 <script>
 (() => {
-  const VERSION = 'v0.13', TS = '202701010430';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
+  const VERSION = 'v0.14', TS = '202701010500';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
   const AGENT = 'agent_3901mb6wj3nfej9bd0kqx5p6k559';
   const SDK_ESM = 'https://esm.sh/@elevenlabs/client@1.45.0';
   const SDK_IIFE = 'https://unpkg.com/@elevenlabs/client@1.45.0/dist/lib.iife.js';
@@ -342,13 +335,10 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
   const smart = s => String(s).replace(/(^|[\s(\[{“‘—-])"/g, '$1“').replace(/"/g, '”').replace(/(^|[\s(\[{“—-])'/g, '$1‘').replace(/'/g, '’');
   const one = s => smart(s).replace(/\s*\n+\s*/g, ' ').trim();
   const named = (pre, post) => you ? `${pre} <b>${esc(smart(you))}</b>${post}` : null;
+  let was = null;   // where her name and balloons are as a step changes, so what’s leaving fades where it is
   function go(step) {
+    was = { head: $('.mt-head').getBoundingClientRect().top, top: log.offsetTop, h: log.offsetHeight }; queueMicrotask(() => { was = null; });
     mv.dataset.step = step; mv.classList.toggle('ft', !!FT[step]);
-    if (FT[step]) {   // your tile: your initial and name (no camera)
-      const pip = $('.pip'); pip.querySelector('b').innerHTML = you ? esc(you.charAt(0).toUpperCase())
-        : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.5-4 4.3-5.5 7.5-5.5s6 1.5 7.5 5.5"/></svg>';
-      pip.querySelector('span').textContent = you || 'You';
-    }
     $('meta[name=theme-color]').content = '#120f2b'; drawOpts();
   }
   function setState(s) {
@@ -426,10 +416,13 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     helloT.forEach(clearTimeout); helloT = []; typingOff();
     if (!log.children.length) return;
     if (STILL) { log.innerHTML = ''; return; }
+    const at = was || { head: $('.mt-head').getBoundingClientRect().top, top: log.offsetTop, h: log.offsetHeight };
     const g = log.cloneNode(true); g.removeAttribute('aria-live'); g.classList.add('log-ghost'); g.setAttribute('aria-hidden', 'true');
-    Object.assign(g.style, { top: log.offsetTop + 'px', left: log.offsetLeft + 'px', width: log.offsetWidth + 'px', height: log.offsetHeight + 'px' });
+    Object.assign(g.style, { top: at.top + 'px', left: log.offsetLeft + 'px', width: log.offsetWidth + 'px', height: at.h + 'px' });
     const st = log.scrollTop; log.parentNode.appendChild(g); g.scrollTop = st;
     mv.classList.add('hush'); log.innerHTML = '';
+    const hd = $('.mt-head'), dh = at.head - hd.getBoundingClientRect().top;
+    if (Math.abs(dh) > .5 && hd.animate) hd.animate([{ translate: `0 ${dh}px` }, { translate: `0 ${dh}px` }], { duration: 310 });   // gone by then; it slides back in at its new place
     requestAnimationFrame(() => g.classList.add('gone')); setTimeout(() => g.remove(), 500);
   }
   /* reading pace: about 1.2–1.9 s between balloons, by length */
@@ -466,7 +459,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     try { you ? localStorage.setItem(NAME_KEY, you) : localStorage.removeItem(NAME_KEY); } catch (e) {}
   }
   function nameDone(v) {   // Next with nothing written does the same as Skip. Runs inside the tap, so her hello may play with sound
-    setName(v); const i = $('#nmIn'); if (i) i.blur();
+    setName(v); hist = []; wasLost = false; const i = $('#nmIn'); if (i) i.blur();
     if (mode === 'read') { via = 'text'; toText({ first: (you ? `Hi ${smart(you)}.` : 'Hi.') + ' I’m Mystica. What can I help you with?', switched: 'none' }); }
     else if (micOk) greet(); else { via = 'direct'; prime(); }
   }
@@ -480,6 +473,15 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     return wd === 5 ? 'Friday' : wd === 6 || wd === 0 ? 'the weekend' : 'none';
   }
   const whenWord = () => new Date().getHours() < 17 ? 'today' : 'tonight';
+  /* v0.14: what’s been said so far, kept only in this page, so a dropped call or a switch between voice and text carries on instead of starting over */
+  let hist = [];
+  const remember = (who, t) => { hist.push([who, one(t)]); if (hist.length > 24) hist.shift(); };
+  const talked = () => hist.some(h => h[0] === 'Them');
+  const recap = () => hist.map(h => h[0] + ': ' + h[1]).join('\n').slice(-2400) || 'none';
+  const LOST1 = () => (you ? `Hey ${smart(you)}.` : 'Hey.') + ' Looks like we lost each other. I can be a little glitchy sometimes…', LOST2 = 'Sorry about that. Now, where were we?';
+  /* her first words go in as a variable ({{opening}}): ElevenLabs refuses a first-message override, which ended every first call */
+  const openingFor = o => o.first !== undefined ? o.first : o.lost ? LOST1() + ' ' + LOST2
+    : talked() ? (you ? `Hey ${smart(you)}.` : 'Hey.') + ' Now, where were we?' : (you ? `Hey ${smart(you)}.` : 'Hey.') + ` Glad you’re here. So… what are you up to ${whenWord()}?`;
   async function vars(o) {
     const d = new Date(), h = d.getHours(), a = await authWait();
     let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
@@ -490,7 +492,8 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
       local_time: `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`,
       part_of_day: h < 5 ? 'night' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 21 ? 'evening' : 'night',
       timezone: tz || 'unknown', occasion: occasion(d), when_word: whenWord(),
-      mode: o.mode, switched: o.switched || 'none', greeted: o.greeted || 'no', is_mystic: a && a.admin ? 'yes' : 'no'
+      mode: o.mode, switched: o.switched || 'none', greeted: o.greeted || 'no', is_mystic: a && a.admin ? 'yes' : 'no',
+      opening: openingFor(o), resumed: o.lost ? 'lost' : talked() ? 'yes' : 'no', recap: recap()
     };
   }
   const tools = () => ({
@@ -514,7 +517,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     helloT.push(setTimeout(fin, 9000));   // never stuck
   }
   function stopGreet() { greetTok++; greetA.onended = null; try { greetA.pause(); } catch (e) {} greetA.onended = null; }
-  function afterGreet() { setState('listening'); startVoice({ first: '', greeted: 'yes', switched: 'none' }); }   // she’s asked her question: she waits for their answer
+  function afterGreet() { remember('You', `Hey. Glad you’re here. So… what are you up to ${whenWord()}?`); setState('listening'); startVoice({ first: '', greeted: 'yes', switched: 'none' }); }   // she’s asked her question: she waits for their answer
   /* the microphone: v0.12, the first thing she does is ask for it. Known ahead of the tap, so her voice can start inside it */
   let micOk = false;
   const micCheck = () => micGranted().then(ok => { if (ok) micOk = true; });
@@ -534,6 +537,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
   }
   function voice(o) {   // Talk again, or switching from the chat: a call, with the priming only if the mic isn’t allowed yet
     if (!micOk) return prime(o.switched);
+    if (wasLost) o.lost = true;
     go('call'); clearLog(); setState('idle'); startVoice(o);
   }
 
@@ -544,12 +548,17 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
       const s = document.createElement('script'); s.src = SDK_IIFE; s.onload = () => window.ElevenLabsClient ? ok(window.ElevenLabsClient) : no(new Error('sdk')); s.onerror = no; document.head.appendChild(s);
     })).catch(e => { sdkP = null; throw e; }));
   }
-  const onMsg = my => m => {
+  const onMsg = (my, o = {}) => m => {
     if (my !== sid) return; const who = m.role || (m.source === 'ai' ? 'agent' : 'user'), t = m.message;
     if (!t) return;
     if (convKind === 'text') {
       if (who === 'user') { const i = sentQ.indexOf(one(t)); if (i >= 0) { sentQ.splice(i, 1); return; } }   // what they typed is already on screen
       else typingOff();
+    }
+    remember(who === 'user' ? 'Them' : 'You', t);
+    if (o.lost && who !== 'user') {   // “I can be a little glitchy sometimes…”, she glitches, “Sorry about that.” (timed to her voice)
+      o.lost = false; const at = (f, ms) => helloT.push(setTimeout(() => { if (my === sid) f(); }, ms));
+      bubble('m', esc(LOST1())); at(glitchBurst, 4900); at(() => bubble('m', LOST2), 5700); return;
     }
     bubble(who === 'user' ? 'u' : 'm', esc(smart(t)));
   };
@@ -558,7 +567,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
   function gotIt(my) {
     return new Promise(ok => {
       let done = false; const fin = () => { if (done) return; done = true; greetA.onended = null; ok(); };
-      clearLog(); tm.textContent = ''; setState('speaking');
+      clearLog(); tm.textContent = ''; setState('speaking'); remember('You', 'Great, we can talk now. Let’s see if I can hear you. Why don’t you tell me something, like… what are you up to?');
       const say = (t, at) => helloT.push(setTimeout(() => { if (my === sid && !done) bubble('m', t); }, at));
       say('Great, we can talk now.', 120); say('Let’s see if I can hear you.', 2300); say('Why don’t you tell me something, like… what are you up to?', 3950);
       try { greetA.onended = fin; greetA.src = media['gotit'] || IMG('gotit.mp3'); const pr = greetA.play(); if (pr && pr.catch) pr.catch(() => setTimeout(fin, 6500)); } catch (e) { setTimeout(fin, 6500); }
@@ -574,18 +583,17 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     try {
       if (!window.__MV_SDK && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop());
       if (my !== sid) return; micOk = true;
-      const dvP = vars({ mode: 'voice', switched: o.switched, greeted: o.greeted });   // ready by the time she’s finished her line, so the call starts sooner
+      const dvP = vars({ ...o, mode: 'voice' });   // ready by the time she’s finished her line, so the call starts sooner
       if (o.asked) await gotIt(my);   // the moment they allow it, she says so
       const { Conversation } = await sdk(); if (my !== sid) return;
       const dv = await dvP; if (my !== sid) return;
       const c = await Conversation.startSession({
         agentId: AGENT, dynamicVariables: dv, clientTools: tools(),
-        ...(o.first !== undefined ? { overrides: { agent: { firstMessage: o.first } } } : {}),
-        onConnect: () => { if (my !== sid) return; startClock(); if (state === 'connecting') setState('listening'); },
-        onDisconnect: () => { if (my !== sid) return; conv = null; sid++; unGlitch(); closeStory(); ended('I lost you for a second. Tap to talk again, and we’ll pick it up.'); },
+        onConnect: () => { if (my !== sid) return; wasLost = false; startClock(); if (state === 'connecting') setState('listening'); },
+        onDisconnect: d => { if (my !== sid) return; conv = null; sid++; unGlitch(); closeStory(); lost(d); },
         onError: () => {},
         onModeChange: ({ mode }) => { if (my !== sid || state === 'idle') return; setState(mode === 'speaking' ? 'speaking' : 'listening'); },
-        onMessage: onMsg(my),
+        onMessage: onMsg(my, o),
       });
       if (my !== sid) { try { c.endSession(); } catch (e) {} return; }
       conv = c; convKind = 'voice'; startClock(); micMute();
@@ -595,9 +603,17 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
       ended(e && /denied|NotAllowed|Permission/i.test((e.name || '') + (e.message || '')) ? 'I need your microphone to hear you. Allow it in your browser, then tap to talk again.' : 'I couldn’t connect just now. Tap to talk again.');
     }
   }
+  /* the call dropped: she comes straight back by herself, once; if that doesn’t hold, a tap does it. Either way she picks up where you were */
+  let lostAt = 0, wasLost = false;
+  function lost(d) {
+    wasLost = true;
+    if ((d && d.reason === 'agent') || Date.now() - lostAt < 30000) return ended('I lost you for a second. Tap to talk again, and we’ll pick it up.');
+    lostAt = Date.now(); stopClock(); clearLog(); setState('connecting'); smallGlitch('chroma');
+    helloT.push(setTimeout(() => { if (mv.dataset.step === 'call' && !conv) startVoice({ greeted: 'no', switched: 'none', lost: true }); }, 1200));
+  }
   function hangUp() { sid++; const c = conv; conv = null; convKind = ''; unGlitch(); stopGreet(); if (c) try { Promise.resolve(c.endSession()).catch(() => {}); } catch (e) {} }
   function endCall() {   // End steps out of the call, back to her full view
-    hangUp(); stopClock(); setState('idle');
+    hangUp(); wasLost = false; stopClock(); setState('idle');
     ended((named('Thank you for talking with me,', '.') || 'Thank you for talking with me.') + ' I’m here whenever you want to pick it up again.');
   }
 
@@ -612,10 +628,10 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     const my = ++sid;
     try {
       const { Conversation } = await sdk(); if (my !== sid) return false;
-      const dv = await vars({ mode: 'text', switched: o.switched, greeted: 'no' }); if (my !== sid) return false;
+      const dv = await vars({ ...o, mode: 'text', greeted: 'no' }); if (my !== sid) return false;
       const c = await Conversation.startSession({
         agentId: AGENT, dynamicVariables: dv, clientTools: tools(),
-        overrides: { conversation: { textOnly: true }, ...(o.first !== undefined ? { agent: { firstMessage: o.first } } : {}) },
+        overrides: { conversation: { textOnly: true } },
         onConnect: () => {}, onError: () => {}, onModeChange: () => {},
         onDisconnect: () => { if (my !== sid) return; conv = null; convKind = ''; typingOff(); },   // the next message reconnects quietly
         onMessage: onMsg(my),
@@ -630,6 +646,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     i.value = ''; bubble('u', esc(smart(v))); sentQ.push(one(v)); if (sentQ.length > 20) sentQ.shift();
     setTimeout(typingOn, STILL ? 0 : 500);
     if (!conv || convKind !== 'text') { if (textP) await textP; if (!conv || convKind !== 'text') { textP = startText({ first: '', switched: 'none' }); await textP; } }
+    remember('Them', v);
     if (conv && convKind === 'text') try { conv.sendUserMessage(v); } catch (e) { typingOff(); }
   }
   function toVoice() { const i = $('#txIn'); if (i) i.blur(); via = 'text'; hangUp(); voice({ greeted: 'no', switched: 'to_voice' }); }   // her own first words, and she knows they came from the chat
@@ -749,6 +766,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     }
     const g = document.querySelectorAll('.mt-her .ghost'); g.forEach(x => x.classList.add('on')); setTimeout(() => g.forEach(x => x.classList.remove('on')), d);
   }
+  function glitchBurst() { [['chroma', 0], ['slice', 130], ['slice', 300], ['stick', 420], ['slice', 520], ['chroma', 640]].forEach(([k, t]) => setTimeout(() => smallGlitch(k), t)); }   // v0.14: her own glitch, under a second, soft
   (function loop() { setTimeout(() => { smallGlitch(); loop(); }, q.get('glitch') === '2' ? 2200 : rnd(7000, 16000)); })();
 
   /* ---------- the big glitch ---------- */
