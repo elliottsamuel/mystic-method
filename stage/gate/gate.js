@@ -67,7 +67,7 @@
   }
   let sheet = null;
   const css = new Promise(ok => {
-    const l = sheet = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'gate.css?v=3';
+    const l = sheet = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'gate.css?v=5';
     l.onload = l.onerror = ok; document.head.appendChild(l);
     if (!document.querySelector('link[href*="family=Fraunces"]')) {
       const f = document.createElement('link'); f.rel = 'stylesheet';
@@ -211,7 +211,7 @@
   const HOW = ['Tap “I’m in” and add your email', 'Open the link we send, and tell Mystic your name', 'He lets you in. It’s free, with nothing to commit to'];
   function moreSteps() {
     if (Array.isArray(page.about) && page.about.length)   // full-frame screens about the place itself
-      return page.about.map((a, i, all) => ({ next: 'Next', h: nb(a.h), body: `<p class="mmg-lede">${nb(a.p || '')}</p>`, img: a.img, about: true, last: i === all.length - 1 }));
+      return page.about.map((a, i, all) => ({ next: 'Next', h: nb(a.h), body: a.p ? `<p class="mmg-lede">${nb(a.p)}</p>` : '', img: a.img, about: true, last: i === all.length - 1 }));
     const s = [];
     if (page.for !== 'mystic') s.push({ next: 'What Mystic is sharing', h: 'What Mystic is sharing with&nbsp;you', body: `<section class="mmg-share">${card(page, false)}</section>` });
     s.push({ next: 'What you get', h: 'What a stage climber&nbsp;gets', body: `<ul class="mmg-gets">${GETS.map(g => `<li>${nb(g)}</li>`).join('')}</ul>` });

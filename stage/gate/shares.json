@@ -12,19 +12,19 @@
       "image": "/kum/img/sky-2.jpg",
       "about": [
         {
-          "h": "Where my videos get made",
-          "p": "Step inside while they’re still coming together.",
-          "img": "/stage/studio/img/sales-pitch.jpg"
+          "h": "I’ve been making videos",
+          "p": "To promote my new business, Midlife Mystic.",
+          "img": "/stage/studio/img/about-1.jpg"
         },
         {
-          "h": "Every cut, before it’s out",
-          "p": "See each video change as it comes together.",
-          "img": "/stage/studio/img/release-old-identity.jpg"
+          "h": "And posting them on social media",
+          "p": "",
+          "img": "/stage/studio/img/about-2.jpg"
         },
         {
-          "h": "Tap to leave a note",
-          "p": "Right at the moment you feel it.",
-          "img": "/stage/studio/img/guiding-light.jpg"
+          "h": "Would you like to give me feedback on upcoming videos?",
+          "p": "Or propose ideas for videos, or suggest something we might like to do together.",
+          "img": "/stage/studio/img/about-3.jpg"
         }
       ]
     },
