@@ -263,6 +263,19 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
 .log-ghost{position:absolute!important;margin:0!important;z-index:1;pointer-events:none;max-height:none!important;overflow:hidden!important;transition:opacity .45s cubic-bezier(.4,0,.2,1)}
 .log-ghost.gone{opacity:0}
 @media (prefers-reduced-motion:reduce){.mv.hush .mt-head{transform:none}.mt-log>*,.mv:not(.ft) .mt-log>*{transform:none;filter:none}.mt-opts>*,.mt-o,.nm,.cmp{animation:none}}
+
+/* v0.20: subtitles on the call. Clean and clear: a line or two, words arriving softly, gone when she’s done */
+.cap{position:absolute;z-index:3;left:0;right:0;bottom:calc(150px + env(safe-area-inset-bottom));display:grid;justify-items:center;padding:0 26px;pointer-events:none}
+.mv:not(.ft) .cap{display:none}
+.mv.ft .mt-log{display:none}
+.cap::before{content:'';position:absolute;left:0;right:0;bottom:-40px;height:180px;background:linear-gradient(transparent,rgba(11,8,32,.5) 60%,rgba(11,8,32,.62));z-index:-1;opacity:0;transition:opacity .6s ease}
+.cap:has(.cl.in:not(.go))::before{opacity:1}
+.cl{grid-area:1/1;margin:0;max-width:21em;text-align:center;text-wrap:balance;font:500 19px/1.38 var(--body);letter-spacing:.005em;color:#fff;text-shadow:0 1px 2px rgba(11,8,32,.55),0 0 18px rgba(11,8,32,.35)}
+.cl span{display:inline-block;opacity:0;transform:translateY(5px);filter:blur(3px);transition:opacity .5s ease calc(var(--i) * 38ms),transform .6s cubic-bezier(.2,.7,.2,1) calc(var(--i) * 38ms),filter .5s ease calc(var(--i) * 38ms)}
+.cl.in span{opacity:1;transform:none;filter:none}
+.cl.go{transition:opacity .4s ease,transform .45s ease;opacity:0;transform:translateY(-6px)}
+.cl.go span{transition:none}
+@media (prefers-reduced-motion:reduce){.cl span{transition:opacity .2s ease;transform:none;filter:none}}
 </style>
 </head>
 <body>
@@ -279,6 +292,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
       <div class="ft-top" aria-hidden="true"><b>Mystica</b><span class="ft-time"></span></div>
       <div class="mt-head"><b>Mystica</b></div>
       <div class="mt-log" aria-live="polite"></div>
+      <div class="cap" aria-live="polite"></div>
       <div class="mt-opts"></div>
       <div class="ch" aria-hidden="true"><div class="ch-p" role="dialog" aria-label="Feedback">
         <div class="ch-top"><button class="mt-x" type="button" data-a="sheet-back">Back</button></div>
@@ -299,19 +313,19 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     <div class="c-foot"><button class="mt-o pink" type="button" data-a="unglitch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to Mystica</button></div>
   </div>
   <div class="ks" aria-hidden="true"><button class="mt-x" type="button" data-a="story-back">Back</button></div>
-  <div class="ver">Mystica v0.19</div>
+  <div class="ver">Mystica v0.20</div>
 </div>
 
 <script>
 (() => {
-  const VERSION = 'v0.19', TS = '202701011000';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
+  const VERSION = 'v0.20', TS = '202701010700';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
   const AGENT = 'agent_3901mb6wj3nfej9bd0kqx5p6k559';
   const SDK_ESM = 'https://esm.sh/@elevenlabs/client@1.45.0';
   const SDK_IIFE = 'https://unpkg.com/@elevenlabs/client@1.45.0/dist/lib.iife.js';
   const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';   // the app’s public key (v2.js)
   const q = new URLSearchParams(location.search);
   const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const $ = s => document.querySelector(s), mv = $('.mv'), log = $('.mt-log'), opts = $('.mt-opts');
+  const $ = s => document.querySelector(s), mv = $('.mv'), log = $('.mt-log'), opts = $('.mt-opts'), capEl = $('.cap');
   const IMG = n => `/stage/mystica/img/${n}?v=` + TS;
   /* the loops: H.264 on Apple devices, VP9 elsewhere (both are the same picture) */
   const tv = document.createElement('video'), APPLE = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && !/Chrome|CriOS|Android|Firefox|FxiOS/.test(navigator.userAgent);
@@ -350,7 +364,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
   let was = null;   // where her name and balloons are as a step changes, so what’s leaving fades where it is
   function go(step) {
     was = { head: $('.mt-head').getBoundingClientRect().top, top: log.offsetTop, h: log.offsetHeight }; queueMicrotask(() => { was = null; });
-    mv.dataset.step = step; mv.classList.toggle('ft', !!FT[step]);
+    mv.dataset.step = step; mv.classList.toggle('ft', !!FT[step]); if (!FT[step]) capStop();
     $('meta[name=theme-color]').content = '#120f2b'; drawOpts();
   }
   function setState(s) {
@@ -552,6 +566,31 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
       const s = document.createElement('script'); s.src = SDK_IIFE; s.onload = () => window.ElevenLabsClient ? ok(window.ElevenLabsClient) : no(new Error('sdk')); s.onerror = no; document.head.appendChild(s);
     })).catch(e => { sdkP = null; throw e; }));
   }
+  /* ---------- v0.20: on the call her words come as subtitles: a line or two at a time, timed to her voice, then gone ---------- */
+  let capQ = [], capT = 0, capOff = 0;
+  function capChunks(t) {   // sentences, then phrases of about 44 characters, at most two lines each
+    const out = [];
+    String(t).replace(/\s+/g, ' ').trim().split(/(?<=[.!?…])\s+/).forEach(sen => {
+      let words = sen.split(' '), cur = '';
+      words.forEach(w => { if ((cur + ' ' + w).trim().length > 84 && cur) { out.push(cur.trim()); cur = w; } else cur = (cur + ' ' + w).trim(); });
+      if (cur) out.push(cur);
+    });
+    return out;
+  }
+  function capShow(txt) {
+    clearTimeout(capOff);
+    const old = capEl.querySelector('.cl:not(.go)'); if (old) { old.classList.add('go'); setTimeout(() => old.remove(), STILL ? 0 : 420); }
+    const l = document.createElement('p'); l.className = 'cl';
+    l.innerHTML = esc(txt).split(' ').map((w, i) => `<span style="--i:${i}">${w}</span>`).join(' ');
+    capEl.appendChild(l); requestAnimationFrame(() => requestAnimationFrame(() => l.classList.add('in')));
+  }
+  function capClear(ms = 0) { clearTimeout(capOff); capOff = setTimeout(() => { capEl.querySelectorAll('.cl').forEach(c => { c.classList.add('go'); setTimeout(() => c.remove(), 420); }); }, ms); }
+  function capStop() { clearTimeout(capT); capQ = []; capClear(0); }
+  function capSay(t, delay = 0) {   // about 15 characters a second, like her speech
+    capQ.push(...capChunks(smart(t)));
+    const next = () => { const c = capQ.shift(); if (!c) { capClear(2600); return; } capShow(c); capT = setTimeout(next, STILL ? 900 : Math.max(1300, c.length * 66)); };
+    if (!capEl.querySelector('.cl:not(.go)') || delay) { clearTimeout(capT); capT = setTimeout(next, delay); }
+  }
   const onMsg = (my, o = {}) => m => {
     if (my !== sid) return; const who = m.role || (m.source === 'ai' ? 'agent' : 'user'), t = m.message;
     if (!t) return;
@@ -562,11 +601,12 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     remember(who === 'user' ? 'Them' : 'You', t); loadThrough();
     if (o.parts && who !== 'user') {   // her opening, line by line as she says it; they can cut in, and then the rest doesn’t show
       const parts = o.parts; o.parts = null; clearLog();
-      parts.forEach(([p, at]) => helloT.push(setTimeout(() => { if (my === sid && !o.cut) bubble('m', esc(p)); }, at || 60)));
+      parts.forEach(([p, at]) => helloT.push(setTimeout(() => { if (my === sid && !o.cut) { if (mv.classList.contains('ft')) { capStop(); capShow(p); } else bubble('m', esc(p)); } }, at || 60)));
       if (o.lost) helloT.push(setTimeout(() => { if (my === sid && !o.cut) glitchBurst(); }, 4900));   // “I can be a little glitchy sometimes…”
       return;
     }
     if (who === 'user') o.cut = true;
+    if (mv.classList.contains('ft')) { if (who === 'user') capStop(); else capSay(t); return; }   // on the call: subtitles, only her words
     bubble(who === 'user' ? 'u' : 'm', esc(smart(t)));
   };
 
