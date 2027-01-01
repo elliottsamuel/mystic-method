@@ -1,6 +1,11 @@
 {
   "name": "Mystic Studios",
-  "stages": ["Idea", "Making", "Review", "Out"],
+  "stages": [
+    "Idea",
+    "Making",
+    "Review",
+    "Out"
+  ],
   "inFlight": [
     {
       "id": "guiding-light",
@@ -16,10 +21,10 @@
       "id": "release-old-identity",
       "title": "Release Old Identity",
       "stage": "Review",
-      "status": "The music video, second cut.",
+      "status": "The music video, third cut: new track, yarn logo.",
       "poster": "img/release-old-identity.jpg",
-      "video": "media/release-old-identity.mp4",
-      "length": "1:32",
+      "video": "media/release-old-identity.mp4?v=1798830358",
+      "length": "2:07",
       "alt": "A marble face with closed eyes inside rings of pink light"
     },
     {
@@ -70,8 +75,20 @@
     }
   ],
   "tracks": [
-    { "title": "Hold On to Me", "by": "Mystic", "src": "https://midlife-mystic.com/relax/listen/hold-onto-me.mp3" },
-    { "title": "Mystica’s song", "by": "Mystic", "src": "/img/mystica-song.m4a" },
-    { "title": "Evena", "by": "Sorel", "src": "/learn/audio/evena-sorel.mp3" }
+    {
+      "title": "Hold On to Me",
+      "by": "Mystic",
+      "src": "https://midlife-mystic.com/relax/listen/hold-onto-me.mp3"
+    },
+    {
+      "title": "Mystica’s song",
+      "by": "Mystic",
+      "src": "/img/mystica-song.m4a"
+    },
+    {
+      "title": "Evena",
+      "by": "Sorel",
+      "src": "/learn/audio/evena-sorel.mp3"
+    }
   ]
 }
