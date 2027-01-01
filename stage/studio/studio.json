@@ -99,7 +99,11 @@
       "step": "Visualize",
       "poster": "img/mlam-trailer.jpg",
       "brief": "A trailer for Market Like a Mystic, cut from a conversation with a friend: close on whoever is talking, over the Market Like a Mystic theme, ending on our own end frame.",
-      "first": "The first cut is being made now."
+      "first": "The first cut is being made now.",
+      "status": "Trailer v1: first cut",
+      "length": "0:49",
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/mlam-trailer-1798846450.mp4",
+      "updated": "2027-01-01T23:50:30Z"
     },
     {
       "id": "teaching-series",
