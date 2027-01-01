@@ -1,14 +1,16 @@
 /* “What’s on your mind?”: one feedback sheet for every site, with skins (v0.1).
    <script src="/stage/feedback/feedback.js"></script>, then:
      MysticFeedback.open({ skin: 'mystica' | 'meadow' | 'retro', project: 'Mystic Studios', version: 'v0.1',
-       about: 'A video title' (optional tag), onSent: payload => {}, onClose: sent => {} })
+       about: 'A video title' (optional tag), fields: { at: '0:42', seconds: 42 } (optional, sent with the about tag),
+       onSent: payload => {}, onClose: sent => {} })
    - One component: a text field, Talk (voice.js, loaded when needed), an optional name, Back and Send, then a thank-you.
    - Skins are CSS variable sets and class modifiers (.mfb--mystica, .mfb--meadow, .mfb--retro) in feedback.css; only the
      little thank-you art differs in here.
      mystica: Mystica’s own feedback sheet (blush paper, ink borders, pink Send). It reads the same in day and night.
      meadow: the Meadow’s sheet (the plum sheet, the “Feedback” kicker, the serif question with its italic last word).
      retro: the stage drawer’s 8-bit sheet.
-   - Sends to Formspree: { _subject: '<project> feedback', message, name, page, version, about }.
+   - Sends to Formspree: { _subject: '<project> feedback', message, name, page, version, about }, plus any fields (a video note’s
+     time, say). Fields belong to the about tag: if they tap it away (“Not about this”), the fields stay behind too.
    - forms-on-phones: no focus moved on open (rule 1), buttons keep the keyboard up (2), errors nudge without grabbing focus (3),
      the sheet eases between sizes (4), the page holds still (7), the sheet lifts above the keyboard (8), autofill keeps its shape (9).
    - Back, Esc, the shade and the browser’s own back all close it; whatever opened it (the stage drawer) stays exactly as it was. */
@@ -124,7 +126,7 @@
     opts = opts || {};
     head(); if (!el) build();
     if (isOpen() && !closing) {   // already open: just take the new tag
-      if ('about' in opts) ease(() => setAbout(opts.about));
+      if ('about' in opts) { o.fields = opts.fields; ease(() => setAbout(opts.about)); }
       return;
     }
     if (closing) { clearTimeout(closing); closing = 0; el.hidden = true; }
@@ -160,7 +162,8 @@
     const message = msg.value.trim(); if (!message) return nudge('Write or say a few words first.');
     const name = $('#mfb-name').value.trim(); try { localStorage.setItem('confluence-name', name); } catch (err) {}
     const project = o.project || document.title.replace(/^\[STAGING\]\s*/, '') || 'Mystic';
-    const payload = { _subject: project + ' feedback', message, name, page: location.href, version: o.version || '', about };
+    const extra = about && o.fields && typeof o.fields === 'object' ? o.fields : {};
+    const payload = Object.assign({}, extra, { _subject: project + ' feedback', message, name, page: location.href, version: o.version || '', about });
     send.disabled = true; send.textContent = 'Sending…';
     fetch(FORM, { method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       .then(r => { if (!r.ok) throw new Error(r.status); })

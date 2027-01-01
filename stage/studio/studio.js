@@ -68,9 +68,9 @@
     const fl = data.inFlight || [];
     $('#flight-list').innerHTML = fl.map(p => `
       <li class="card rise" data-id="${esc(p.id)}">
-        ${p.video ? `<button type="button" class="poster${p.poster ? '' : ' type'} playable" data-play="${esc(p.id)}" aria-label="Play ${esc(p.title)}">` : `<div class="poster${p.poster ? '' : ' type'}">`}${p.poster
+        ${p.video ? `<button type="button" class="poster${p.poster ? '' : ' type'} playable" data-play="${esc(p.id)}" aria-label="Play ${esc(p.title)}, and leave notes as you watch">` : `<div class="poster${p.poster ? '' : ' type'}">`}${p.poster
           ? `<img src="${esc(p.poster)}" alt="${esc(p.alt)}" loading="lazy" decoding="async" width="540" height="960">`
-          : '<span class="aa" aria-hidden="true">Aa<b>101</b></span>'}${p.video ? `<span class="play-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg></span>${p.length ? `<span class="length">${esc(p.length)}</span>` : ''}</button>` : '</div>'}
+          : '<span class="aa" aria-hidden="true">Aa<b>101</b></span>'}${p.video ? `<span class="play-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg></span><span class="play-note" aria-hidden="true"><b>Play</b>Leave notes as you watch</span>${p.length ? `<span class="length">${esc(p.length)}</span>` : ''}</button>` : '</div>'}
         <div class="card-body">
           <div class="stage" aria-label="Stage: ${esc(p.stage)}"><span class="steps" aria-hidden="true">${steps(stages, p.stage)}</span>${esc(p.stage)}</div>
           <h3>${p.video ? `<button type="button" class="title-play" data-play="${esc(p.id)}">${esc(p.title)}</button>` : esc(p.title)}</h3>
@@ -123,21 +123,25 @@
       <button type="button" class="vp-back" aria-label="Back to the studio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>Back</button>
       <div class="vp-meta"><p class="vp-stage"></p><h2 id="vp-title"></h2></div>
     </div>
-    <div class="vp-stagebox"><video class="vp-video" playsinline controls preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture></video></div>
+    <div class="vp-stagebox"><video class="vp-video" playsinline webkit-playsinline controls preload="metadata" controlslist="nodownload noplaybackrate nofullscreen" disablepictureinpicture></video></div>
+    <div class="vp-foot">
+      <button type="button" class="vp-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14v10H10l-4.5 3.5v-3.5H5z"/><path d="M12 8.5v4M10 10.5h4"/></svg><span class="vp-note-add">Add a note at <b class="vp-at">0:00</b></span><span class="vp-note-sent" aria-hidden="true"></span></button>
+      <p class="vp-sent" role="status" aria-live="polite"></p>
+    </div>
     <p class="vp-hint" aria-hidden="true">Swipe down to close</p>`;
   document.body.appendChild(vp);
   const film = vp.querySelector('video'), vpBack = vp.querySelector('.vp-back');
-  let vpFocus = null, vpPushed = false, vpFull = false, musicWas = false, vpClosing = false;
+  const vpNote = vp.querySelector('.vp-note'), vpAt = vp.querySelector('.vp-at'), vpSent = vp.querySelector('.vp-sent');
+  let vpFocus = null, vpPushed = false, vpFull = false, musicWas = false, vpClosing = false, noting = false, sentT = null;
+  film.setAttribute('webkit-playsinline', '');
 
   function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
   function goFull() {
-    /* inside the tap: the whole room goes full screen, so Back stays with the film; iPhone falls back to its own player */
+    /* inside the tap: the whole room goes full screen, so Back and the note button stay with the film.
+       iPhone can’t do that, and its own player hides our buttons, so there the room itself fills the screen (it already does) */
     const el = vp, req = el.requestFullscreen || el.webkitRequestFullscreen;
     if (req) {
       try { const r = req.call(el, { navigationUI: 'hide' }); vpFull = true; if (r && r.catch) r.catch(() => { vpFull = false; }); } catch (_) { vpFull = false; }
-    } else if (film.webkitEnterFullscreen) {
-      const enter = () => { try { film.webkitEnterFullscreen(); vpFull = true; } catch (_) {} };
-      if (film.readyState >= 1) enter(); else { enter(); film.addEventListener('loadedmetadata', enter, { once: true }); }
     }
   }
   function openFilm(id) {
@@ -151,6 +155,7 @@
     film.poster = p.poster || '';
     film.src = p.video;
     film.dataset.id = id;
+    vpAt.textContent = '0:00'; unsent();
     vp.hidden = false; vp.style.transform = ''; vp.style.opacity = '';
     document.documentElement.classList.add('vp-open');
     const go = film.play(); if (go && go.catch) go.catch(() => {});   // a tap is a gesture, so it plays with sound
@@ -161,7 +166,7 @@
     document.addEventListener('keydown', vpKey);
   }
   function closeFilm(fromHistory) {
-    if (vp.hidden || vpClosing) return;
+    if (vp.hidden || vpClosing || noting) return;
     vpClosing = true;
     film.pause();
     if (fsEl()) { const x = document.exitFullscreen || document.webkitExitFullscreen; if (x) try { const r = x.call(document); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
@@ -181,16 +186,17 @@
   }
   function vpKey(e) { if (e.key === 'Escape' && !fsEl()) { e.preventDefault(); closeFilm(); } }
   vpBack.addEventListener('click', () => closeFilm());
-  addEventListener('popstate', () => { if (!vp.hidden) closeFilm(true); });
+  /* the note sheet sits on top of the film in history, so coming back to the film’s own entry isn’t a close */
+  addEventListener('popstate', e => { if (!vp.hidden && !(e.state && e.state.film)) closeFilm(true); });
   /* leaving full screen on a phone (system back, the iPhone Done) means you’re done watching */
-  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (!fsEl() && vpFull && !vp.hidden) closeFilm(); }));
-  film.addEventListener('webkitendfullscreen', () => { if (!vp.hidden) closeFilm(); });
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (!fsEl() && vpFull && !vp.hidden && !noting) closeFilm(); }));
+  /* iPhone: if they choose its own full-screen player, coming out of it lands back in the room, not the studio */
   film.addEventListener('ended', () => { if (vpFull && phone()) closeFilm(); });
 
   /* swipe down to close: the room follows your finger, then lets go */
   let sy = null, sx = 0, dy = 0;
   vp.addEventListener('touchstart', e => {
-    if (e.touches.length !== 1) { sy = null; return; }
+    if (e.touches.length !== 1 || e.target.closest('.vp-foot')) { sy = null; return; }
     const t = e.touches[0], r = film.getBoundingClientRect();
     if (t.clientY > r.bottom - 64 && t.clientY < r.bottom) { sy = null; return; }   // leave the scrubber alone
     sy = t.clientY; sx = t.clientX; dy = 0; vp.style.transition = 'none';
@@ -207,13 +213,38 @@
     if (dy > 110) closeFilm(); else { vp.style.transform = ''; vp.style.opacity = ''; }
   });
 
+  /* ---------- notes at the moment they’re about: “Add a note at 0:42” ---------- */
+  const clock = t => { t = Math.max(0, Math.floor(t || 0)); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = String(t % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
+  const tick = () => { vpAt.textContent = clock(film.currentTime); };
+  ['timeupdate', 'seeked', 'loadedmetadata'].forEach(ev => film.addEventListener(ev, tick));
+  vpNote.addEventListener('click', () => {
+    const p = films[film.dataset.id]; if (!p || !window.MysticFeedback || noting) return;
+    const t = film.currentTime || 0, at = clock(t);
+    film.pause(); noting = true;
+    unsent();
+    /* the sheet can’t show over a full-screen room, so the room steps back into the page (it still fills it) */
+    if (fsEl()) { const x = document.exitFullscreen || document.webkitExitFullscreen; vpFull = false; if (x) try { const r = x.call(document); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
+    MysticFeedback.open({ skin: 'mystica', project: 'Mystic Studios', version: VERSION, about: `${p.title} at ${at}`,
+      fields: { at, seconds: Math.floor(t) },
+      onClose: sent => {
+        noting = false;
+        if (vp.hidden) return;
+        try { if (Math.abs(film.currentTime - t) > 0.25) film.currentTime = t; } catch (_) {}
+        film.pause(); tick();
+        /* the button itself says so for a moment, then goes back to taking notes */
+        if (sent) { vpSent.textContent = vpNote.querySelector('.vp-note-sent').textContent = `Note sent at ${at}`; vpNote.classList.add('sent'); sentT = setTimeout(unsent, 3500); }
+      } });
+  });
+  function unsent() { clearTimeout(sentT); vpNote.classList.remove('sent'); vpSent.textContent = ''; }
+  film.addEventListener('play', () => { if (vpNote.classList.contains('sent')) sentT = setTimeout(unsent, 1200); });
+
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-play]');
     if (b) { e.preventDefault(); openFilm(b.dataset.play); }
   });
 
   /* ---------- feedback: the one shared sheet (/stage/feedback), in Mystica’s skin ---------- */
-  const VERSION = 'v0.2';
+  const VERSION = 'v0.3';
   const thought = about => window.MysticFeedback && MysticFeedback.open({ skin: 'mystica', project: 'Mystic Studios', version: VERSION, about: about || '' });
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-thought]');
