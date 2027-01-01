@@ -18,7 +18,7 @@
     if (p && p.catch) p.catch(() => {
       /* Low Power Mode and friends: try once more on the first touch */
       if (waitingTap) return; waitingTap = true;
-      const again = () => { waitingTap = false; removeEventListener('touchstart', again, true); removeEventListener('click', again, true); if (!still.matches) { const q = video.play(); if (q && q.catch) q.catch(() => {}); } };
+      const again = () => { waitingTap = false; removeEventListener('touchstart', again, true); removeEventListener('click', again, true); if (!still.matches && !isDay()) { const q = video.play(); if (q && q.catch) q.catch(() => {}); } };
       addEventListener('touchstart', again, { capture: true, passive: true, once: true }); addEventListener('click', again, { capture: true, once: true });
     });
   }
@@ -26,9 +26,11 @@
     const want = video.dataset.shape; if (!want || video.dataset.kind === 'mp4') return;
     video.dataset.kind = 'mp4'; video.src = `img/river-${want}.mp4`; kick();
   }
-  function pickRiver() {
+  const isDay = () => document.documentElement.dataset.mode === 'day';   // by day the night river rests (mode.js wakes it)
+  function pickRiver(wake) {
     if (still.matches) { clearTimeout(stall); video.removeAttribute('src'); video.load(); return; }
     const tall = innerHeight >= innerWidth, want = tall ? 'tall' : 'wide';
+    if (isDay() && wake !== true) { if (video.dataset.shape && video.dataset.shape !== want) { video.pause(); video.dataset.shape = ''; } return; }
     if (video.dataset.shape === want) return;
     video.dataset.shape = want;
     video.classList.remove('on');
@@ -42,10 +44,11 @@
   }
   video.addEventListener('error', () => { if (!still.matches) toMp4(); });
   video.addEventListener('playing', () => { clearTimeout(stall); video.playbackRate = 0.8; video.classList.add('on'); });   // a little slower than life
-  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(pickRiver, 250); });
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => pickRiver(), 250); });
   still.addEventListener && still.addEventListener('change', () => { video.dataset.shape = ''; pickRiver(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !still.matches && video.dataset.shape) kick(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !still.matches && video.dataset.shape && !isDay()) kick(); });
   pickRiver();
+  window.StudioRiver = { wake() { if (still.matches) return; if (video.dataset.shape) kick(); pickRiver(true); } };
 
   /* the veil deepens as you scroll down into the work */
   const top = $('.top');

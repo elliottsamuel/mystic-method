@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0b0a22">
+<script>/* day or night, chosen before the first paint so the page never flashes the wrong one */
+(function(){var d=document.documentElement,p='auto',m;try{p=localStorage.getItem('studio-mode')||'auto'}catch(e){}
+if(p==='day'||p==='night')m=p;else{p='auto';var h=new Date().getHours();m=matchMedia('(prefers-color-scheme: dark)').matches?'night':matchMedia('(prefers-color-scheme: light)').matches?'day':(h>=7&&h<19?'day':'night')}
+d.setAttribute('data-mode',m);d.setAttribute('data-pref',p);var t=document.querySelector('meta[name="theme-color"]');if(t&&m==='day')t.content='#FEF1F8'})();</script>
 <title>Mystic Studios</title>
 <meta name="description" content="Where Mystic’s videos get made, and where the next ones begin.">
 <meta property="og:type" content="website">
@@ -29,16 +33,33 @@
 <link rel="stylesheet" href="../player/player.css">
 <link rel="stylesheet" href="/voice.css">
 <link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="mode.css">
 </head>
 <body>
 <div class="river" aria-hidden="true">
   <video id="river" muted playsinline loop preload="auto" disablepictureinpicture></video>
+  <div class="river-day"><video id="river-day" muted playsinline loop preload="none" disablepictureinpicture></video></div>
   <div class="veil"></div>
+  <div class="veil-day"></div>
 </div>
 
 <header class="top">
   <a class="mark" href="./" aria-label="Mystic Studios, top of the page"><img class="mark-glyph" src="img/mark.svg" alt="" width="40" height="40"><span class="lg-a">mystic</span><span class="lg-b">studios</span></a>
-  <div id="player" class="top-player"></div>
+  <div class="top-end">
+    <div id="player" class="top-player"></div>
+    <div class="mode">
+      <button type="button" class="mode-btn" id="mode-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="mode-menu" aria-label="Day or night">
+        <svg class="g-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.6 7.6 0 0 1 9.4 4.5a7.6 7.6 0 1 0 10.1 10.1z"/></svg>
+        <svg class="g-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.8"/><path d="M12 2.8v2.1M12 19.1v2.1M2.8 12h2.1M19.1 12h2.1M5.5 5.5l1.5 1.5M17 17l1.5 1.5M5.5 18.5L7 17M17 7l1.5-1.5"/></svg>
+      </button>
+      <div class="mode-menu" id="mode-menu" role="menu" aria-label="Day or night" hidden>
+        <button type="button" role="menuitemradio" aria-checked="false" data-mode="day"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.8"/><path d="M12 2.8v2.1M12 19.1v2.1M2.8 12h2.1M19.1 12h2.1M5.5 5.5l1.5 1.5M17 17l1.5 1.5M5.5 18.5L7 17M17 7l1.5-1.5"/></svg><span class="ml">Day</span><svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-mode="night"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.6 7.6 0 0 1 9.4 4.5a7.6 7.6 0 1 0 10.1 10.1z"/></svg><span class="ml">Night</span><svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+        <hr>
+        <button type="button" role="menuitemradio" aria-checked="false" data-mode="auto"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg><span class="ml">Auto<small>Matches your device</small></span><svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+      </div>
+    </div>
+  </div>
 </header>
 
 <main>
@@ -104,6 +125,7 @@
 <script src="../player/player.js"></script>
 <script src="/voice.js"></script>
 <script src="studio.js"></script>
+<script src="mode.js"></script>
 <script src="/stage/drawer/drawer.js" data-project="Mystic Studios" data-version="v0.1" data-status="Beta · Open to collaborators"
   data-notes='[["v0.1","First light: everything in flight, the ideas we haven’t made yet, music while you look around, and a way to share a thought"]]'
   data-working='["A home for each video, from idea to out in the world","Notes on a video at the exact moment they’re about","Ways for collaborators to pick up an idea and run with it"]'></script>

@@ -1,0 +1,133 @@
+/* Mystic Studios: day and night. Night is the studio as it was; day is a river seen from above, in soft light,
+   with frosted blush cards and deep purple words so everything reads clearly on the bright water. */
+
+/* ---------- the day river, over the night one ---------- */
+.river-day{position:absolute;inset:0;opacity:0;background:#cfe6d6 center/cover no-repeat;transition:opacity 1.2s cubic-bezier(.4,0,.2,1)}
+.river-day.ready{background-image:url(img/river-day-tall.jpg)}
+@media (min-aspect-ratio:1/1){.river-day.ready{background-image:url(img/river-day-wide.jpg)}}
+html[data-mode=day] .river-day{opacity:1}
+/* the night veil and the day wash cross over each other */
+.veil{transition:opacity 1.2s cubic-bezier(.4,0,.2,1)}
+.veil-day{position:absolute;inset:0;opacity:0;transition:opacity 1.2s cubic-bezier(.4,0,.2,1);
+  background:linear-gradient(180deg,rgba(254,241,248,.9) 0%,rgba(254,241,248,.66) 8%,rgba(254,241,248,0) 19%,rgba(254,241,248,0) 36%,rgba(254,241,248,.84) 74%,rgba(254,241,248,.92) 100%),
+             rgba(254,241,248,calc(var(--deep,0) * .5))}
+html[data-mode=day] .veil{opacity:0}
+html[data-mode=day] .veil-day{opacity:1}
+
+/* while the mode changes, colours ease at the same pace as the water */
+html.mode-shift body *,html.mode-shift body *::before,html.mode-shift body *::after{
+  transition-property:color,background-color,border-color,fill,stroke,box-shadow,text-shadow,opacity!important;
+  transition-duration:1.2s!important;transition-timing-function:cubic-bezier(.4,0,.2,1)!important;transition-delay:0s!important}
+html.mode-shift,html.mode-shift body{transition:background-color 1.2s cubic-bezier(.4,0,.2,1)}
+
+/* ---------- the switch ---------- */
+.top-end{display:flex;align-items:center;gap:8px;min-width:0}
+.mode{position:relative;flex:none}
+.mode-btn{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  background:rgba(14,12,38,.42);border:1px solid rgba(255,255,255,.14);color:#fff;
+  -webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);transition:background .3s,border-color .3s,color .3s}
+.mode-btn:hover{background:rgba(14,12,38,.6)}
+.mode-btn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.mode-btn svg{grid-area:1/1;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
+  transition:opacity .6s cubic-bezier(.4,0,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}
+.mode-btn .g-sun{opacity:0;transform:rotate(-45deg) scale(.6)}
+.mode-btn[data-glyph=day] .g-sun{opacity:1;transform:none}
+.mode-btn[data-glyph=day] .g-moon{opacity:0;transform:rotate(30deg) scale(.6)}
+
+.mode-menu{position:absolute;top:calc(100% + 10px);right:0;z-index:40;min-width:224px;margin:0;padding:6px;list-style:none;border-radius:18px;
+  background:rgba(20,17,52,.82);border:1px solid rgba(255,255,255,.12);color:var(--ink);
+  -webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);box-shadow:0 24px 60px -24px rgba(0,0,0,.7);
+  transform-origin:top right;opacity:0;transform:translateY(-6px) scale(.96);transition:opacity .18s ease,transform .22s cubic-bezier(.2,.8,.2,1)}
+.mode-menu.up{opacity:1;transform:none}
+.mode-menu[hidden]{display:none}
+.mode-menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 12px;border:0;border-radius:12px;background:none;cursor:pointer;text-align:left;color:inherit;-webkit-tap-highlight-color:transparent}
+.mode-menu button:hover,.mode-menu button:focus-visible{background:rgba(255,255,255,.08);outline:0}
+.mode-menu .mi{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.86}
+.mode-menu .ml{flex:1;display:flex;flex-direction:column;gap:3px;font:500 15px/1.15 var(--sans)}
+.mode-menu .ml small{font:400 12.5px/1.2 var(--sans);color:var(--dim)}
+.mode-menu .ck{width:16px;height:16px;flex:none;fill:none;stroke:var(--teal);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .2s}
+.mode-menu [aria-checked=true] .ck{opacity:1}
+.mode-menu hr{height:1px;margin:4px 10px;border:0;background:rgba(255,255,255,.1)}
+
+/* keep the top tidy on a phone */
+@media (max-width:420px){
+  .top{gap:8px}
+  .mark{font-size:19px;gap:6px}
+  .mark-glyph{width:36px;height:36px}
+  .top-player{--mp-max:64px}
+  .top-player .mp-toggle{padding-right:12px}
+  /* once music plays the pill keeps to its controls, so the switch always fits */
+  .top-player.mp-started .mp-text{display:none}
+  .top-player.mp-started .mp-toggle{gap:8px;padding-right:10px}
+}
+@media (max-width:359px){.mark .lg-b{display:none}}
+
+/* ---------- day palette ---------- */
+html[data-mode=day]{--ink:#4F297C;--dim:#52347a;--faint:#5c4283;--deepteal:#175e5a;
+  --glass:rgba(254,241,248,.72);--line:rgba(79,41,124,.12);background:#eef6ef}
+html[data-mode=day] body{color:var(--ink)}
+html[data-mode=day] .river{background-color:#eef6ef}
+
+html[data-mode=day] .top.solid{background:rgba(254,241,248,.84);box-shadow:0 1px 0 rgba(79,41,124,.08)}
+/* the logo by day: pink stays pink, and the yellow word turns deep purple so it reads on the light */
+html[data-mode=day] .mark-glyph{filter:drop-shadow(0 2px 8px rgba(79,41,124,.25))}
+html[data-mode=day] .mark .lg-a{font-weight:700;text-shadow:0 0 3px rgba(254,241,248,.95),0 0 14px rgba(254,241,248,.9)}
+html[data-mode=day] .mark .lg-b{color:var(--purple);text-shadow:0 0 3px rgba(254,241,248,.95),0 0 14px rgba(254,241,248,.9)}
+html[data-mode=day] .mode-btn{background:rgba(254,241,248,.78);border-color:rgba(79,41,124,.16);color:var(--purple)}
+html[data-mode=day] .mode-btn:hover{background:rgba(254,241,248,.95)}
+html[data-mode=day] .mode-menu{background:rgba(254,241,248,.9);border-color:rgba(79,41,124,.12);box-shadow:0 24px 60px -26px rgba(49,24,82,.45)}
+html[data-mode=day] .mode-menu button:hover,html[data-mode=day] .mode-menu button:focus-visible{background:rgba(79,41,124,.07)}
+html[data-mode=day] .mode-menu .ck{stroke:var(--deepteal)}
+html[data-mode=day] .mode-menu hr{background:rgba(79,41,124,.1)}
+html[data-mode=day] .mp{--mp-bg:rgba(254,241,248,.78);--mp-ink:#4F297C;--mp-dim:#52347a;--mp-accent:#1d6a65;--mp-border:rgba(79,41,124,.16)}
+html[data-mode=day] .mp-icon{background:rgba(79,41,124,.08)}
+
+/* hero: deep purple on the soft wash */
+html[data-mode=day] .eyebrow{color:#0f4f4b;text-shadow:0 0 12px rgba(254,241,248,.9)}
+html[data-mode=day] h1{color:var(--purple);text-shadow:0 1px 30px rgba(254,241,248,.9)}
+html[data-mode=day] h1 em{color:#1d6a65}
+html[data-mode=day] .lede{color:rgba(63,30,104,.9);text-shadow:0 1px 16px rgba(254,241,248,.95)}
+
+/* bands and cards: frosted blush */
+html[data-mode=day] .band h2{color:var(--purple);text-shadow:0 1px 20px rgba(254,241,248,.8)}
+html[data-mode=day] .band-note{color:var(--dim);text-shadow:0 0 10px rgba(254,241,248,.95)}
+html[data-mode=day] .card{box-shadow:0 24px 50px -30px rgba(49,24,82,.35);border-color:rgba(255,255,255,.6)}
+html[data-mode=day] .poster{background:#e9dff0}
+html[data-mode=day] .card h3,html[data-mode=day] .idea h3{color:var(--purple)}
+html[data-mode=day] .stage,html[data-mode=day] .idea .kicker{color:var(--deepteal)}
+html[data-mode=day] .stage .steps i{background:rgba(79,41,124,.14)}
+html[data-mode=day] .stage .steps i.done{background:rgba(29,106,101,.45)}
+html[data-mode=day] .stage .steps i.now{background:var(--deepteal);box-shadow:0 0 8px rgba(132,207,202,.9)}
+html[data-mode=day] .quiet:hover{color:var(--purple)}
+html[data-mode=day] .quiet::before{border-color:rgba(79,41,124,.28)}
+html[data-mode=day] .quiet:hover::before{border-color:var(--deepteal);background:rgba(132,207,202,.2)}
+html[data-mode=day] .idea{border-color:rgba(255,255,255,.6);box-shadow:0 20px 44px -30px rgba(49,24,82,.3)}
+html[data-mode=day] .idea.new{background:rgba(254,241,248,.64);border-color:rgba(79,41,124,.3);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+html[data-mode=day] .idea.new h3{color:var(--purple)}
+html[data-mode=day] .foot{color:var(--faint)}
+
+/* the feedback sheet, in daylight */
+html[data-mode=day] .sheet-shade{background:rgba(49,24,82,.28)}
+html[data-mode=day] .sheet{background:radial-gradient(ellipse 100% 60% at 50% 0%,rgba(132,207,202,.22),transparent 70%),radial-gradient(ellipse 80% 50% at 100% 100%,rgba(237,36,142,.08),transparent 70%),#fff8fc;
+  border-color:rgba(79,41,124,.1);box-shadow:0 -30px 80px -20px rgba(49,24,82,.35)}
+html[data-mode=day] .sheet h2{color:var(--purple)}
+html[data-mode=day] .sheet-x{background:rgba(79,41,124,.06)}
+html[data-mode=day] .sheet-x:hover{color:var(--purple);background:rgba(79,41,124,.1)}
+html[data-mode=day] .about{background:rgba(132,207,202,.18);border-color:rgba(29,106,101,.3);color:var(--deepteal)}
+html[data-mode=day] .about b{color:var(--purple)}
+html[data-mode=day] .talk{border-color:rgba(29,106,101,.45);background:rgba(132,207,202,.14);color:var(--deepteal)}
+html[data-mode=day] .talk:hover{background:rgba(132,207,202,.26)}
+html[data-mode=day] .field{background:#fff;border-color:rgba(79,41,124,.18)}
+html[data-mode=day] .field:focus-within{border-color:var(--deepteal);box-shadow:0 0 0 3px rgba(132,207,202,.3)}
+html[data-mode=day] .field textarea,html[data-mode=day] .field input{color:var(--purple)}
+html[data-mode=day] .field ::placeholder{color:rgba(79,41,124,.5)}
+html[data-mode=day] .field input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #fff inset;-webkit-text-fill-color:#4F297C}
+html[data-mode=day] .err{color:#b3126a}
+html[data-mode=day] .btn.ghost{border-color:rgba(79,41,124,.28);color:var(--purple)}
+html[data-mode=day] .btn.ghost:hover{border-color:rgba(79,41,124,.5)}
+html[data-mode=day] .thanks-glow{background:radial-gradient(circle,#fff 0 14%,rgba(132,207,202,.6) 34%,transparent 70%)}
+
+@media (prefers-reduced-motion:reduce){
+  .river-day,.veil,.veil-day,.mode-btn svg,.mode-menu{transition:none}
+  html.mode-shift body *{transition:none!important}
+}
