@@ -135,7 +135,7 @@
       <div class="stg-panel" id="stg-panel" role="region" aria-label="About this stage page">
         <div class="stg-world">${worldHtml()}</div>
         <div class="stg-card">${cardHtml()}</div>
-        <button type="button" class="stg-handle" aria-controls="stg-panel" aria-expanded="false" aria-label="Stage: about this page"><span class="stg-lbl">STAGE</span><span class="stg-grip" aria-hidden="true"><i></i><i></i><i></i></span><span class="stg-tri" aria-hidden="true"></span></button>
+        <button type="button" class="stg-handle" aria-controls="stg-panel" aria-expanded="false" aria-label="Stage: about this page"><span class="stg-lbl">STAGE${C.version ? ' <b class="stg-ver">' + esc(C.version.replace(/^v?/, 'v')) + '</b>' : ''}</span><span class="stg-grip" aria-hidden="true"><i></i><i></i><i></i></span><span class="stg-tri" aria-hidden="true"></span></button>
       </div>`;
     document.body.appendChild(root);
     panel = root.querySelector('.stg-panel'); card = root.querySelector('.stg-card'); world = root.querySelector('.stg-world');
