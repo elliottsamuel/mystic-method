@@ -30,34 +30,37 @@
 <style>
 :root{--pink:#ED248E;--yellow:#F4EC4B;--blush:#FEF1F8;--teal:#84CFCA;--purple:#4F297C}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 0%,#2a1550 0%,#0b0820 62%);color:var(--blush);font:17px/1.55 system-ui,-apple-system,sans-serif;text-align:center;padding:28px;overflow:hidden}
-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+body{margin:0;min-height:100vh;display:grid;place-items:start center;padding-top:max(12vh,48px)!important;background:#0b0820;color:var(--blush);font:17px/1.55 system-ui,-apple-system,sans-serif;text-align:center;padding:28px;overflow:hidden}
+.sky{position:fixed;inset:0;z-index:0;background:#0b0820 url(/kum/img/sky-2.jpg) center top/auto 128% no-repeat;animation:drift 40s ease-in-out infinite alternate}
+.sky::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,8,32,.35) 0%,rgba(11,8,32,.5) 50%,rgba(11,8,32,.05) 85%)}
+@keyframes drift{to{transform:scale(1.04)}}
+@media (min-aspect-ratio:3/4){.sky{background-size:cover;background-position:center 70%}}
 main{position:relative;z-index:1;max-width:440px;opacity:0;transform:translateY(10px);animation:in .9s .15s ease forwards}
 @keyframes in{to{opacity:1;transform:none}}
 .glyph{font-size:44px;line-height:1;margin-bottom:14px;display:inline-block;animation:float 4s ease-in-out infinite}
 @keyframes float{50%{transform:translateY(-6px) rotate(-4deg)}}
 h1{font:500 30px/1.18 Georgia,'Times New Roman',serif;margin:0 0 12px;text-wrap:balance}
 p{margin:0 0 20px;color:rgba(254,241,248,.78);text-wrap:balance}
-.guess{display:block;margin:0 auto 18px;padding:14px 18px;border:1px solid rgba(132,207,202,.35);border-radius:16px;background:rgba(132,207,202,.08);color:var(--teal);font:15px/1.4 ui-monospace,Menlo,monospace;word-break:break-all}
+.guess{display:block;margin:0 auto 18px;padding:14px 18px;border:1px solid rgba(132,207,202,.4);border-radius:16px;background:rgba(11,8,32,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--teal);font:15px/1.4 ui-monospace,Menlo,monospace;word-break:break-all}
 a.go{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 26px;border-radius:999px;background:var(--pink);color:#fff;text-decoration:none;font-weight:600;box-shadow:0 10px 30px rgba(237,36,142,.35)}
 .ring{width:18px;height:18px}
 .ring circle{fill:none;stroke:#fff;stroke-width:2.4;stroke-dasharray:50.3;stroke-dashoffset:0;transform:rotate(-90deg);transform-origin:50% 50%}
 .ring.run circle{animation:ring var(--t,6s) linear forwards}
 @keyframes ring{to{stroke-dashoffset:50.3}}
 .stay{display:block;margin:16px auto 0;background:none;border:0;color:rgba(254,241,248,.6);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
-.fine{margin-top:6px;font-size:14px;color:rgba(254,241,248,.55)}
-@media (prefers-reduced-motion:reduce){main,.glyph{animation:none;opacity:1;transform:none}}
+.fine{margin-top:6px;font-size:14px;color:rgba(254,241,248,.65);text-wrap:balance}
+@media (prefers-reduced-motion:reduce){main,.glyph,.sky{animation:none;opacity:1;transform:none}}
 </style>
 </head>
 <body>
-<canvas id="sky" aria-hidden="true"></canvas>
+<div class="sky" aria-hidden="true"></div>
 <main>
   <div class="glyph" aria-hidden="true">✦</div>
   <h1 id="t">This path has wandered off</h1>
   <p id="s">The page you were looking for isn’t here anymore.</p>
   <span class="guess" id="g" hidden></span>
   <a class="go" id="go" href="/"><svg class="ring" id="ring" viewBox="0 0 20 20" aria-hidden="true" hidden><circle cx="10" cy="10" r="8"/></svg><span id="gol">Take me home</span></a>
-  <button class="stay" id="stay" type="button" hidden>Stay here a moment</button>
+  <button class="stay" id="stay" type="button" hidden>Stop, I’ll stay here</button>
   <p class="fine" id="f" hidden>If that’s not its new home, we trust you’ll find your way.</p>
 </main>
 <script>
@@ -142,28 +145,6 @@ var HOMES = ['/', '/mystica/', '/kum/', '/learn/', '/build/', '/app/stage', '/st
   }
 })();
 
-/* A quiet sky: slow stars and the odd shooting star. */
-(function () {
-  var c = document.getElementById('sky'), x = c.getContext('2d'), W, H, stars = [], dpr = Math.min(2, devicePixelRatio || 1);
-  var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function size() { W = c.width = innerWidth * dpr; H = c.height = innerHeight * dpr;
-    stars = []; for (var i = 0; i < Math.round(innerWidth * innerHeight / 5000); i++)
-      stars.push({ x: Math.random() * W, y: Math.random() * H, r: (Math.random() * 1.2 + .3) * dpr, p: Math.random() * 6.28, s: Math.random() * .02 + .004,
-        col: Math.random() < .08 ? '244,236,75' : Math.random() < .08 ? '132,207,202' : '254,241,248' }); }
-  var shoot = null;
-  function frame() {
-    x.clearRect(0, 0, W, H);
-    stars.forEach(function (s) { s.p += s.s; x.fillStyle = 'rgba(' + s.col + ',' + (.35 + .45 * Math.sin(s.p) ** 2) + ')';
-      x.beginPath(); x.arc(s.x, s.y, s.r, 0, 6.28); x.fill(); });
-    if (!shoot && Math.random() < .004) shoot = { x: Math.random() * W * .7, y: Math.random() * H * .4, l: 0 };
-    if (shoot) { shoot.l += 1; var len = 90 * dpr, px = shoot.x + shoot.l * 9 * dpr, py = shoot.y + shoot.l * 4 * dpr;
-      var g = x.createLinearGradient(px, py, px - len, py - len * .45); g.addColorStop(0, 'rgba(254,241,248,.9)'); g.addColorStop(1, 'rgba(237,36,142,0)');
-      x.strokeStyle = g; x.lineWidth = 1.6 * dpr; x.beginPath(); x.moveTo(px, py); x.lineTo(px - len, py - len * .45); x.stroke();
-      if (shoot.l > 40) shoot = null; }
-    if (!still) requestAnimationFrame(frame);
-  }
-  addEventListener('resize', size); size(); frame();
-})();
 </script>
 </body>
 </html>
