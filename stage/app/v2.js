@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.152 (staging)';
+const VERSION = 'v1.153 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -11,6 +11,8 @@ const NAMES = ['Self', 'Ohana', 'Collective', 'Afterglow', 'Kumara'];
 const COL = { 1: '#ff8fc4', 2: '#ffd27a', 3: '#7fe0c8', 4: '#b79bff', 5: '#8fc8ff' };
 const STEPS = ['Clarify', 'Visualize', 'Feel', 'Follow', 'Enjoy'];
 const GROWTH = { seed: 'Seed', sapling: 'Sapling', branch: 'Branch', tree: 'Tree', stump: 'Timber' };
+/* v1.153: New user view (stage/app/nux.js). NUX: this page is the sandbox inside it; NUX_CAN: the real stage page can open it */
+const NUX = !!(window.MMNux && window.MMNux.on), NUX_CAN = !NUX && !!window.MMNux && /staging/.test(VERSION);
 const FEELS = ['Peaceful', 'Connected', 'Joyful', 'Loved', 'Free', 'Trusting', 'Alive', 'Abundant', 'Grateful', 'Proud', 'Playful', 'Safe'];
 
 /* ---------- helpers ---------- */
@@ -3361,6 +3363,7 @@ function openMenu() {
       <a class="mi" href="learn/" target="_blank" rel="noopener" role="menuitem"><img src="img/menu-meadow.png" alt=""><span><b>The Meadow</b><small>Your courses and meditations</small></span></a>
       <button class="mi" data-door="how" role="menuitem"><img src="img/menu-tour.png" alt=""><span><b>How it works</b><small>The Mystic Method in five frames</small></span></button>
       ${/staging/.test(VERSION) && store ? `<button class="mi" data-l5="open-proto" role="menuitem"><img src="img/menu-tour.png" alt=""><span><b>The Lake, five by five</b><small>A prototype, on stage only</small></span></button>` : ''}
+      ${NUX_CAN ? `<button class="mi" data-nux="open" role="menuitem"><img src="img/menu-tour.png" alt=""><span><b>See it as a new user</b><small>From the very first screen. Your account stays as it is</small></span></button>` : ''}
       ${isGuest() ? `<button class="mi mi-save" data-door="signin" role="menuitem"><img src="img/menu-signout.png" alt=""><span><b>Keep your Lake</b><small>Sign in with your email, open it anywhere</small></span></button>` : ''}
       ${S.user ? `<button class="mi" data-act="sign-out" role="menuitem"><img src="img/menu-signout.png" alt=""><span><b>Sign out</b></span></button>` : ''}
       <p class="menu-ver">Mystic Method ${VERSION}</p>
@@ -3547,7 +3550,7 @@ document.addEventListener('click', async e => {
     case 'edit-avatar': return openMeadow('avatar');
     case 'sign-out': closeMenu(true); return openSheet(`<p class="eyebrow">Your account</p><h2>Sign out?</h2><p class="lede">Everything stays saved. Come back anytime with a link to your email.</p>
       <div class="btns"><button class="btn" data-act="close">Stay</button><button class="btn primary" data-act="sign-out-yes">Sign out</button></div>`);
-    case 'sign-out-yes': try { localStorage.removeItem(GUEST_KEY); } catch (e) {} el.disabled = true; el.textContent = 'Signing out…'; await client.auth.signOut(); closeSheet(true); location.reload(); return;
+    case 'sign-out-yes': try { localStorage.removeItem(GUEST_KEY); } catch (e) {} if (NUX) MMNux.signOut(); el.disabled = true; el.textContent = 'Signing out…'; await client.auth.signOut(); closeSheet(true); location.reload(); return;
     case 'replay-tour': closeSheet(true); closeMenu(true); return openTour(true);
   }
 });
@@ -4488,6 +4491,7 @@ tour.addEventListener('submit', async e => {
   btn.disabled = false;
   if (error) { btn.textContent = back ? 'Send my link' : 'Save and step in'; note.textContent = 'Couldn’t send it. ' + error.message; return; }
   f.outerHTML = back ? `<p class="f-sent">Your link is on its way to ${esc(email)}. Open it on this phone and you’ll arrive in your lake.</p>` : `<p class="f-sent">Your link is on its way to ${esc(email)}. Open it on this phone, and who you’re becoming will be waiting in your lake.</p>`;
+  if (NUX) { const sent = $('.f-sent', tour); if (sent) sent.insertAdjacentHTML('afterend', nuxLink(email)); }
   { const ft = $('.tour-foot', tour); if (ft && !back) { footFor(ft); const sl = $('.slide.on', tour); softHtml(sl && $('h1', sl), 'Check <em>your email.</em>'); } }   // the link is sent: no button left to press, so the paper foot steps away and the note stands alone
   /* the offer comes only after they’ve felt what Mystica gives them. If they haven’t talked with her yet, the wait for
      their email becomes the invitation: make who they’re becoming even bigger, with her */
@@ -4578,7 +4582,7 @@ async function start() {
       if (g && !qs.has('door') && !qs.has('share')) { store = guestStore(); await reload(); await reveal(() => render()); return; }
       store = null; await reveal(() => { app.innerHTML = ''; doorOpen(); }); return; }
     if (started && S.user && S.user.id === session.user.id) return;
-    started = true; S.user = session.user; store = supaStore(client); window.__mmSigned = true; track('signed_in');
+    started = true; S.user = session.user; store = session.user.nux ? guestStore('mm-v2-nux-acct', 'nux') : supaStore(client); window.__mmSigned = true; track('signed_in');
     if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname + location.search);
     try { await reload(); } catch (e) { console.error(e); await reveal(() => { app.innerHTML = '<div class="loading"><p>Couldn’t load your lake. Pull down to try again.</p></div>'; }); return; }
     if (!tour.hidden && !tourSigned) closeTour();
@@ -4590,8 +4594,9 @@ async function start() {
     if (f && (f.new || f.old)) { try { const ci = await plantSelf(f); if (ci) { S.tab = 'lake'; S.circle = +f.circle || 1; render(); toast('Who you’re becoming is in your lake.'); } } catch (e) { console.error(e); } }
     else if (f && f.want && !S.currents.length) { try { const c = await plantFirst(f); if (c) { openCurrent(c.id); toast('Your first current is flowing.'); } } catch (e) { console.error(e); } }
     else if (f) firstSet(null);
-    if ((session.user.user_metadata || {}).mm_first) client.auth.updateUser({ data: { mm_first: null } }).catch(() => {});   // their words live only in their own rows
+    if (!session.user.nux && (session.user.user_metadata || {}).mm_first) client.auth.updateUser({ data: { mm_first: null } }).catch(() => {});   // their words live only in their own rows
   };
+  if (NUX && MMNux.user()) { onSession({ user: MMNux.user() }); return; }   // the pretend account, kept only in the sandbox
   client.auth.onAuthStateChange((_e, s) => setTimeout(() => onSession(s), 0));
 }
 /* arriving from the journey page’s third step: a full-screen word that echoes the card, then the welcome */
@@ -4857,7 +4862,7 @@ async function updCheck() {
   try { const r = await fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const m = (await r.text()).match(/v2\.js\?v=(\d+)/), mine = myKey(); if (m && mine && m[1] !== mine && sessionStorage.getItem('mm-upd-to') !== m[1]) { upd.want = m[1]; track('update_ready', { from: mine, to: m[1] }); } } catch (e) {}
 }
-const updCalm = () => ov.hidden && !kumEl && !$('.mm-moment') && !$('.vc') && !$('.cflow') && !$('.fiveflow') && tour.hidden && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+const updCalm = () => !(window.MMNux && MMNux.isOpen && MMNux.isOpen()) && ov.hidden && !kumEl && !$('.mm-moment') && !$('.vc') && !$('.cflow') && !$('.fiveflow') && tour.hidden && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
 function updReload(tab) { try { sessionStorage.setItem('mm-upd-to', upd.want); sessionStorage.setItem('mm-upd-tab', tab || S.tab); } catch (e) {} track('update_reload', { to: upd.want }); location.reload(); }   // once per new version: a stale copy can’t loop
 function updNow() { if (upd.want && updCalm()) { updReload(); return true; } return false; }
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (!updNow()) updCheck().then(() => { if (upd.want && performance.now() > 5000) updNow(); }); });
@@ -4870,11 +4875,11 @@ try { const t = sessionStorage.getItem('mm-upd-tab'); if (t) { sessionStorage.re
 const SELL = 'The Mystic Method is an app that teaches you how to use your creativity to make money.';
 const SELL_HTML = 'The Mystic Method is an app that teaches you how to use your creativity to <em>make&nbsp;money.</em>';
 const GUEST_KEY = 'mm-guest', GUEST_DB = 'mm-v2-guest', GUEST_IMPORT = 'mm-guest-import';
-function guestStore() {
-  let db = null; try { db = JSON.parse(localStorage.getItem(GUEST_DB) || 'null'); } catch (e) {}
+function guestStore(KEY = GUEST_DB, kind = 'guest') {
+  let db = null; try { db = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   db = db || {}; [...TABLES, 'current_attachments', 'approvals'].forEach(t => (db[t] = db[t] || []));
-  const save = () => { try { localStorage.setItem(GUEST_DB, JSON.stringify(db)); } catch (e) {} }; save();
-  return { kind: 'guest',
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} }; save();
+  return { kind,
     async load() { return JSON.parse(JSON.stringify(db)); },
     async insert(t, row) { const r = { id: uid(), created_at: nowIso(), ...row }; (db[t] = db[t] || []).push(r); save(); return { ...r }; },
     async update(t, id, patch) { const r = (db[t] || []).find(x => x.id === id); if (r) Object.assign(r, patch); save(); },
@@ -5032,7 +5037,7 @@ document.addEventListener('submit', async e => {
   b.disabled = false; b.textContent = 'Send my link';
   if (error) { softText(note, 'Couldn’t send it. ' + (error.message || 'Try again in a moment.')); return; }
   track('door_link_sent', { guest: isGuest() });
-  f.innerHTML = `<p class="door-k">Check your email</p><h2 class="door-h2">Your link is on its way</h2><p class="door-lede">It’s going to ${esc(email)}. Open it on this phone and you’ll arrive in your Lake.</p><div class="btns"><button type="button" class="btn primary" data-door="sign-back">Back</button></div>`;
+  f.innerHTML = `<p class="door-k">Check your email</p><h2 class="door-h2">Your link is on its way</h2><p class="door-lede">It’s going to ${esc(email)}. Open it on this phone and you’ll arrive in your Lake.</p>${nuxLink(email)}<div class="btns"><button type="button" class="btn${NUX ? '' : ' primary'}" data-door="sign-back">Back</button></div>`;
 });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-door]'); if (!b) return; const k = b.dataset.door; if ($('#menu')) closeMenu(true);
@@ -5051,16 +5056,26 @@ const lakeEmpty = () => !active().length && ![1, 2, 3, 4, 5].some(p => named(p) 
 
 /* v1.123: on staging, the first load of a new version says so, so there's no refreshing and checking the menu */
 function verNote() {
-  if (!/staging/.test(VERSION)) return;
+  if (!/staging/.test(VERSION) || NUX) return;
   const v = VERSION.replace(/\s*\(staging\)/, ''), K = 'mm-stage-ver';
   let seen = null; try { seen = localStorage.getItem(K); localStorage.setItem(K, v); } catch (e) { return; }
   if (seen === v) return;
   const d = document.createElement('div'); d.className = 'vn';
-  d.innerHTML = `<div class="vn-card" role="dialog" aria-modal="true" aria-labelledby="vn-t"><p class="vn-k">Staging</p><h2 id="vn-t">You’re now on <em>${esc(v)}</em></h2>${seen ? `<p class="vn-was">You were on ${esc(seen)}.</p>` : ''}<button type="button" class="vn-ok">Got it</button></div>`;
+  /* v1.153: see the new version the way a brand-new person would (New user view), or carry on in the account as it is */
+  d.innerHTML = `<div class="vn-card" role="dialog" aria-modal="true" aria-labelledby="vn-t"><p class="vn-k">Staging</p><h2 id="vn-t">You’re now on <em>${esc(v)}</em></h2>${seen ? `<p class="vn-was">You were on ${esc(seen)}.</p>` : ''}
+    ${NUX_CAN ? `<button type="button" class="vn-ok vn-nux">See it as a new user</button><button type="button" class="vn-no">Dismiss</button>` : `<button type="button" class="vn-ok">Got it</button>`}</div>`;
   const close = () => { d.classList.remove('in'); setTimeout(() => d.remove(), 220); };
-  d.addEventListener('click', e => { if (e.target === d || e.target.closest('.vn-ok')) close(); });
+  d.addEventListener('click', e => { if (e.target.closest('.vn-nux')) { close(); track('vn_nux'); return MMNux.enter({ from: 'version' }); }
+    if (e.target === d || e.target.closest('.vn-ok,.vn-no')) close(); });
   document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('in'));
 }
+/* the New user view from the menu, and the sandbox’s pretend “Open the link” (no email is sent there) */
+function nuxLink(email) {
+  return NUX ? `<div class="nux-link"><p>New user view: no email was sent. This opens the app as if ${esc(email)} had tapped the link.</p><button type="button" class="btn primary" data-nux="link" data-email="${esc(email)}">Open the link</button></div>` : '';
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-nux]'); if (!b) return;
+  if (b.dataset.nux === 'open' && NUX_CAN) { if ($('#menu')) closeMenu(true); return MMNux.enter({ from: 'menu' }); }
+  if (b.dataset.nux === 'link' && NUX) { b.disabled = true; b.textContent = 'Opening…'; return MMNux.signIn(b.dataset.email); } });
 start();
 setTimeout(verNote, 900);
 })();
