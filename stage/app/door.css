@@ -126,8 +126,7 @@ html.how-open{overflow:hidden}
 .door-sell{margin-top:22px;font-size:14.5px;line-height:1.5;color:rgba(42,31,61,.65);text-align:center;text-wrap:balance}
 .door-sell button{font:600 14.5px var(--sans);color:var(--mm-purple);padding:4px}
 .door-art-s{height:min(26vh,200px)}
-/* v1.153: the new-version note offers the New user view; in the sandbox, signing up offers a pretend “Open the link” */
-.vn-no{margin-top:8px;width:100%;min-height:44px;border:1px solid rgba(255,255,255,.22);border-radius:6px;background:transparent;color:rgba(238,241,247,.85);font:500 15px/1 var(--sans);cursor:pointer}
+/* v1.153: in the New user view sandbox, signing up offers a pretend “Open the link” */
 .nux-link{margin:18px 0 8px;padding:12px 14px;border:1px dashed rgba(79,41,124,.55);border-radius:10px;background:rgba(79,41,124,.06);text-align:left}
 .nux-link p{margin:0 0 10px;font:400 13px/1.4 var(--sans);text-wrap:pretty;opacity:.85}
 .nux-link .btn{width:100%;min-height:48px}

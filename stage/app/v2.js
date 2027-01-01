@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.153 (staging)';
+const VERSION = 'v1.154 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -5054,20 +5054,59 @@ function sellHtml({ line = '', act = 'new-current', attrs = '', label = 'Get sta
 }
 const lakeEmpty = () => !active().length && ![1, 2, 3, 4, 5].some(p => named(p) || qualsOf(p).length || stmtOf(p));
 
-/* v1.123: on staging, the first load of a new version says so, so there's no refreshing and checking the menu */
+/* v1.154: what’s new on staging, small and calm: a card at the bottom with up to three one-line notes, never in the way.
+   Got it, ✕, Esc, a tap anywhere else or a swipe down put it away; left alone it folds into a tiny chip after a few seconds */
+const NOTES = {
+  154: 'This note: smaller, calmer, out of your way',
+  153: 'See the app as a new user, from the first screen',
+  152: 'The Lake, five by five: a prototype in the menu',
+  151: 'A current keeps its updates and their history',
+  150: 'Pause a video to leave a note at that moment',
+  149: 'The River is a board: Later, Waiting, Sent, Done',
+  148: 'A one-page front door that says what the app is'
+};
+const vMinor = s => { const m = /v?\d+\.(\d+)/.exec(s || ''); return m ? +m[1] : 0; };
 function verNote() {
-  if (!/staging/.test(VERSION) || NUX) return;
-  const v = VERSION.replace(/\s*\(staging\)/, ''), K = 'mm-stage-ver';
+  if (!/staging/.test(VERSION) || NUX || (window.MMNux && MMNux.isOpen && MMNux.isOpen())) return;
+  const v = VERSION.replace(/\s*\(staging\)/, ''), K = 'mm-stage-ver', cur = vMinor(v);
   let seen = null; try { seen = localStorage.getItem(K); localStorage.setItem(K, v); } catch (e) { return; }
   if (seen === v) return;
+  const from = seen && vMinor(seen) < cur ? vMinor(seen) : cur - 3;
+  const notes = Object.keys(NOTES).map(Number).filter(n => n > from && n <= cur).sort((a, b) => b - a).map(n => NOTES[n]);
+  if (!notes.length) notes.push('Small fixes');
+  const li = t => `<li>${esc(t)}</li>`, more = notes.length - 3;
   const d = document.createElement('div'); d.className = 'vn';
-  /* v1.153: see the new version the way a brand-new person would (New user view), or carry on in the account as it is */
-  d.innerHTML = `<div class="vn-card" role="dialog" aria-modal="true" aria-labelledby="vn-t"><p class="vn-k">Staging</p><h2 id="vn-t">You’re now on <em>${esc(v)}</em></h2>${seen ? `<p class="vn-was">You were on ${esc(seen)}.</p>` : ''}
-    ${NUX_CAN ? `<button type="button" class="vn-ok vn-nux">See it as a new user</button><button type="button" class="vn-no">Dismiss</button>` : `<button type="button" class="vn-ok">Got it</button>`}</div>`;
-  const close = () => { d.classList.remove('in'); setTimeout(() => d.remove(), 220); };
-  d.addEventListener('click', e => { if (e.target.closest('.vn-nux')) { close(); track('vn_nux'); return MMNux.enter({ from: 'version' }); }
-    if (e.target === d || e.target.closest('.vn-ok,.vn-no')) close(); });
-  document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('in'));
+  d.innerHTML = `<div class="vn-card" role="dialog" aria-modal="false" aria-labelledby="vn-t">
+    <div class="vn-top"><p id="vn-t" class="vn-t">What’s new <span>${esc(v)}</span></p><button type="button" class="vn-x" aria-label="Close">✕</button></div>
+    <ul class="vn-list">${notes.slice(0, 3).map(li).join('')}${more > 0 ? `<li class="vn-rest" hidden><ul>${notes.slice(3).map(li).join('')}</ul></li>` : ''}</ul>
+    ${more > 0 ? `<button type="button" class="vn-more">+${more} more</button>` : ''}
+    <div class="vn-acts">${NUX_CAN ? `<button type="button" class="vn-nux">See it as a new user</button>` : '<span></span>'}<button type="button" class="vn-ok">Got it</button></div></div>
+    <div class="vn-chip" hidden><button type="button" class="vn-open">${esc(v)} · what’s new</button><button type="button" class="vn-cx" aria-label="Dismiss">✕</button></div>`;
+  const card = $('.vn-card', d), chip = $('.vn-chip', d);
+  let timer = 0, gone = false;
+  const arm = () => { clearTimeout(timer); timer = setTimeout(fold, 9000); };
+  const fold = () => { if (gone || card.hidden) return; card.classList.add('out'); setTimeout(() => { card.hidden = true; card.classList.remove('out'); chip.hidden = false; requestAnimationFrame(() => chip.classList.add('in')); }, 220); track('vn_fold'); };
+  const unfold = () => { chip.classList.remove('in'); chip.hidden = true; card.hidden = false; card.style.transform = ''; arm(); };
+  const close = how => { if (gone) return; gone = true; clearTimeout(timer); d.classList.remove('in'); chip.classList.remove('in');
+    document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onOut, true); setTimeout(() => d.remove(), 240); if (how) track('vn_close', { how }); };
+  const onKey = e => { if (e.key === 'Escape' && !card.hidden) close('esc'); };
+  const onOut = e => { if (!card.hidden && !card.contains(e.target)) close('outside'); };
+  d.addEventListener('click', e => { arm();
+    if (e.target.closest('.vn-nux')) { close(); track('vn_nux'); return MMNux.enter({ from: 'version' }); }
+    if (e.target.closest('.vn-ok')) return close('ok');
+    if (e.target.closest('.vn-x')) return close('x');
+    if (e.target.closest('.vn-cx')) return close('chip');
+    if (e.target.closest('.vn-open')) return unfold();
+    const m = e.target.closest('.vn-more'); if (m) { $('.vn-rest', d).hidden = false; m.remove(); } });
+  ['pointerenter', 'focusin', 'touchstart'].forEach(t => card.addEventListener(t, () => clearTimeout(timer), { passive: true }));
+  ['pointerleave', 'focusout'].forEach(t => card.addEventListener(t, arm));
+  /* swipe it down to put it away */
+  let y0 = null, dy = 0;
+  card.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0; card.style.transition = 'none'; }, { passive: true });
+  card.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); card.style.transform = `translateY(${dy}px)`; }, { passive: true });
+  card.addEventListener('touchend', () => { card.style.transition = ''; if (dy > 60) close('swipe'); else { card.style.transform = ''; arm(); } y0 = null; });
+  document.addEventListener('keydown', onKey); document.addEventListener('pointerdown', onOut, true);
+  document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('in')); arm();
 }
 /* the New user view from the menu, and the sandbox’s pretend “Open the link” (no email is sent there) */
 function nuxLink(email) {

@@ -834,15 +834,34 @@ html.cv-on #fab{display:none}
 .qm-ad p{margin:0 0 18px;font:400 14.5px/1.4 var(--sans);color:rgba(238,241,247,.72);text-wrap:pretty}
 
 /* v1.123: staging tells you its new version */
-.vn{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(6,10,22,.5);opacity:0;transition:opacity .22s ease}
+/* v1.154: what’s new, small and calm at the bottom; never blocks the app (no backdrop); folds into a chip */
+.vn{position:fixed;left:0;right:0;bottom:0;z-index:200;display:flex;flex-direction:column;align-items:center;padding:0 12px calc(100px + env(safe-area-inset-bottom,0px));pointer-events:none;opacity:0;transition:opacity .22s ease}
 .vn.in{opacity:1}
-.vn-card{width:min(340px,100%);padding:26px 24px 20px;border-radius:10px;background:rgba(18,20,40,.98);border:1px solid rgba(237,36,142,.35);text-align:center;transform:translateY(8px);transition:transform .3s cubic-bezier(.2,.7,.3,1);box-shadow:0 30px 60px -20px rgba(0,0,0,.8)}
+.vn-card{pointer-events:auto;box-sizing:border-box;width:min(380px,100%);padding:14px 16px 12px 18px;border-radius:14px;background:rgba(20,22,42,.96);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.1);color:#eef1f7;box-shadow:0 18px 40px -14px rgba(0,0,0,.7);transform:translateY(16px);transition:transform .3s cubic-bezier(.2,.7,.3,1),opacity .22s ease;touch-action:pan-x}
 .vn.in .vn-card{transform:none}
-.vn-k{margin:0 0 8px;font:500 11px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:#ff8fc0}
-.vn-card h2{margin:0 0 6px;font:400 28px/1.15 var(--serif);color:#fff;text-wrap:balance}
-.vn-card h2 em{color:#ff8fc0}
-.vn-was{margin:0 0 4px;font:400 14px/1.4 var(--sans);color:rgba(238,241,247,.6)}
-.vn-ok{margin-top:16px;width:100%;min-height:48px;border:0;border-radius:6px;background:#ED248E;color:#fff;font:600 15px/1 var(--sans);cursor:pointer}
+.vn-card.out{opacity:0;transform:translateY(16px)!important}
+.vn-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.vn-t{margin:0;font:500 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:rgba(238,241,247,.62)}
+.vn-t::before{content:"";display:inline-block;width:6px;height:6px;margin:0 8px 1px 0;border-radius:50%;background:#ED248E;vertical-align:middle}
+.vn-t span{margin-left:6px;letter-spacing:.04em;text-transform:none;color:rgba(238,241,247,.9)}
+.vn-x{flex:none;width:36px;height:36px;margin:-8px -8px -8px 0;border:0;background:none;color:rgba(238,241,247,.55);font:400 15px/1 var(--sans);cursor:pointer;border-radius:50%}
+.vn-x:hover,.vn-x:focus-visible{color:#fff;background:rgba(255,255,255,.08)}
+.vn-list,.vn-list ul{margin:0;padding:0;list-style:none}
+.vn-list{margin-top:10px;max-height:40vh;overflow:auto}
+.vn-list li{position:relative;padding:5px 0 5px 14px;font:400 15px/1.35 var(--sans);color:#eef1f7;text-wrap:pretty}
+.vn-list li::before{content:"";position:absolute;left:0;top:13px;width:4px;height:4px;border-radius:50%;background:rgba(238,241,247,.4)}
+.vn-list li.vn-rest{padding:0}
+.vn-list li.vn-rest::before{display:none}
+.vn-list li li{color:rgba(238,241,247,.72)}
+.vn-more{margin:2px 0 0 14px;padding:4px 0;border:0;background:none;color:rgba(238,241,247,.55);font:500 13px/1 var(--sans);cursor:pointer}
+.vn-acts{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+.vn-nux{padding:10px 0;border:0;background:none;color:rgba(238,241,247,.78);font:500 14px/1 var(--sans);text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(238,241,247,.3);cursor:pointer}
+.vn-ok{min-width:96px;min-height:40px;padding:0 18px;border:0;border-radius:999px;background:#FEF1F8;color:#4F297C;font:600 15px/1 var(--sans);cursor:pointer}
+.vn-chip{pointer-events:auto;align-self:flex-end;display:flex;align-items:center;border-radius:999px;background:rgba(20,22,42,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 20px -8px rgba(0,0,0,.6);opacity:0;transform:translateY(8px);transition:opacity .22s ease,transform .3s cubic-bezier(.2,.7,.3,1)}
+.vn-chip.in{opacity:1;transform:none}
+.vn-open{padding:9px 4px 9px 14px;border:0;background:none;color:rgba(238,241,247,.85);font:500 13px/1 var(--sans);cursor:pointer}
+.vn-cx{width:32px;height:32px;border:0;background:none;color:rgba(238,241,247,.5);font:400 12px/1 var(--sans);cursor:pointer}
+.vn [hidden]{display:none!important}
 
 /* v1.126: the intention card has no outline; it sits in the scene like the rest (the Circle badge above keeps its) */
 .in-cap,.cv-int{border-color:transparent!important;box-shadow:0 18px 40px -26px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.08)}
