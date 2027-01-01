@@ -249,11 +249,12 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
 .opts-ghost{position:absolute!important;margin:0!important;z-index:1;pointer-events:none;transition:opacity .32s cubic-bezier(.4,0,.2,1)}
 .opts-ghost *{animation:none!important}
 .opts-ghost.gone{opacity:0}
-.mt-head{transition:opacity .6s ease,transform .8s cubic-bezier(.22,1,.36,1)}
-.mv.hush .mt-head{opacity:0;transform:translateY(14px);transition:opacity .35s ease,transform 0s .35s}
+/* v0.12: her name tag slides in from the left, all the way from off the screen */
+.mt-head{transition:opacity .45s ease,transform 1s cubic-bezier(.22,1,.36,1)}
+.mv.hush .mt-head{opacity:0;transform:translateX(-190px);transition:opacity .3s ease,transform 0s .3s}
 .log-ghost{position:absolute!important;margin:0!important;z-index:1;pointer-events:none;max-height:none!important;overflow:hidden!important;transition:opacity .45s cubic-bezier(.4,0,.2,1)}
 .log-ghost.gone{opacity:0}
-@media (prefers-reduced-motion:reduce){.mt-log>*,.mv:not(.ft) .mt-log>*{transform:none;filter:none}.mt-opts>*,.mt-o,.nm,.cmp{animation:none}}
+@media (prefers-reduced-motion:reduce){.mv.hush .mt-head{transform:none}.mt-log>*,.mv:not(.ft) .mt-log>*{transform:none;filter:none}.mt-opts>*,.mt-o,.nm,.cmp{animation:none}}
 </style>
 </head>
 <body>
@@ -290,12 +291,12 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     <div class="c-foot"><button class="mt-o pink" type="button" data-a="unglitch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to Mystica</button></div>
   </div>
   <div class="ks" aria-hidden="true"><button class="mt-x" type="button" data-a="story-back">Back</button></div>
-  <div class="ver">Mystica v0.11</div>
+  <div class="ver">Mystica v0.12</div>
 </div>
 
 <script>
 (() => {
-  const VERSION = 'v0.11', TS = '202701010220';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
+  const VERSION = 'v0.12', TS = '202701010330';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
   const AGENT = 'agent_3901mb6wj3nfej9bd0kqx5p6k559';
   const SDK_ESM = 'https://esm.sh/@elevenlabs/client@1.45.0';
   const SDK_IIFE = 'https://unpkg.com/@elevenlabs/client@1.45.0/dist/lib.iife.js';
@@ -326,7 +327,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
   const wake = () => { play(vIdle); play(vSpeak); };   // iPhones in low-power mode wait for a tap
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 
-  /* ---------- steps. intro → name → Talk: greet (her recorded hello) → prime (only if the mic isn’t allowed yet) → call → ended
+  /* ---------- steps. intro → name → Talk: prime (she asks for the mic first; then “we can talk now”) or, if the mic’s already allowed, greet (her recorded hello) → call → ended
      or Read: text (a real chat with her, typed). Talk in the chat switches to a call; Text in that call switches back.
      Back always returns to what they were asked before ---------- */
   const NAME_KEY = 'mystica-name';
@@ -384,7 +385,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
           <div class="nm-f"><input id="nmIn" name="given-name" type="text" autocomplete="given-name" autocapitalize="words" enterkeyhint="go" maxlength="40" placeholder="Your name" value="${esc(you)}"></div>
           <div class="nm-foot"><button class="mt-o quiet" type="button" data-a="skip">Skip</button><button class="mt-o pink" type="submit">Next</button></div></form>`
       : k === 'greet' ? ''
-      : k === 'prime' ? (via === 'text' ? textBtn : '') + `<button class="mt-o pink" type="button" data-a="answer">${MIC}<span>Answer</span></button>`
+      : k === 'prime' ? (via === 'text' ? textBtn : '') + `<button class="mt-o pink" type="button" data-a="answer">${MIC}<span>Turn on mic</span></button>`
       : k === 'text' ? `<button class="mt-o sw" type="button" data-a="to-voice">${EARI}<span>Talk</span></button>
           <form class="cmp" novalidate autocomplete="off"><label class="vh" for="txIn">Write to Mystica</label>
           <div class="nm-f"><input id="txIn" name="message" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" maxlength="1000" placeholder="Write to Mystica"></div>
@@ -429,23 +430,24 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
   /* reading pace: about 1.2–1.9 s between balloons, by length */
   const pace = h => STILL ? 40 : Math.min(1900, Math.max(1200, 500 + h.replace(/<[^>]+>/g, '').length * 22));
   function sayLines(lines, first) {
-    let t = STILL ? 40 : Math.max(first || 0, mv.classList.contains('hush') ? 1100 : 700);
-    helloT.push(setTimeout(() => mv.classList.remove('hush'), STILL ? 0 : 120));   // v0.11: her name first, on its own
+    const hush = mv.classList.contains('hush'), tag = first === 'arrive' ? 1500 : 420;   // v0.12: her name slides in only once it can be seen: after she’s faded in (arrive), or after the old tag has left
+    let t = STILL ? 40 : hush ? tag + 1000 : 700;
+    helloT.push(setTimeout(() => mv.classList.remove('hush'), STILL ? 0 : tag));
     lines.forEach(l => { helloT.push(setTimeout(() => bubble('m', l), t)); t += pace(l); });
   }
   let typingEl = null, typingT = 0;
   function typingOn() { if (typingEl) return; typingEl = bubble('m typing', '<i></i><i></i><i></i>'); typingEl.setAttribute('aria-label', 'Mystica is writing'); clearTimeout(typingT); typingT = setTimeout(typingOff, 25000); }
   function typingOff() { clearTimeout(typingT); if (typingEl) { const t = typingEl; typingEl = null; t.remove(); } }
 
-  function intro() {   // meet her: a very short introduction, then read or talk
+  function intro(arrive) {   // meet her: a very short introduction, then read or talk
     go('intro'); clearLog(); setState('idle');
-    sayLines(['Hi, I’m <b>Mystica.</b>', 'A marketing coach, from the planet Kumara. You can talk with me, or just read.'], 900);
+    sayLines(['Hi, I’m <b>Mystica.</b>', 'A marketing coach, from the planet Kumara. You can talk with me, or just read.'], arrive);
   }
   function askName(m) {
-    if (m) mode = m; go('name'); clearLog();
+    if (m) mode = m; micCheck(); go('name'); clearLog();
     sayLines(['First, what should I call you?<small>You can skip this.</small>']);
   }
-  function ended(msg) { stopClock(); go('ended'); setState('idle'); clearLog(); sayLines([msg], 900); }
+  function ended(msg) { stopGreet(); stopClock(); go('ended'); setState('idle'); clearLog(); sayLines([msg]); }
   function setName(v) {   // remembered on this device, so she knows you next time
     you = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 40);
     try { you ? localStorage.setItem(NAME_KEY, you) : localStorage.removeItem(NAME_KEY); } catch (e) {}
@@ -453,7 +455,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
   function nameDone(v) {   // Next with nothing written does the same as Skip. Runs inside the tap, so her hello may play with sound
     setName(v); const i = $('#nmIn'); if (i) i.blur();
     if (mode === 'read') { via = 'text'; toText({ first: (you ? `Hi ${smart(you)}.` : 'Hi.') + ' I’m Mystica. What can I help you with?', switched: 'none' }); }
-    else greet();
+    else if (micOk) greet(); else { via = 'direct'; prime(); }
   }
 
   /* ---------- what she knows about now: their day, time and any occasion ---------- */
@@ -484,7 +486,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     show_kumara_story: () => { openStory(); }
   });
 
-  /* ---------- Talk, straight in: her recorded hello plays in the call view before anything asks for the mic ---------- */
+  /* ---------- Talk, when the mic’s already allowed: her recorded hello plays in the call view, then the call begins ---------- */
   const greetA = new Audio(); greetA.preload = 'auto';
   let greetTok = 0;
   function greet() {   // inside the Next/Skip tap, so iPhones let her be heard
@@ -499,31 +501,27 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     helloT.push(setTimeout(fin, 9000));   // never stuck
   }
   function stopGreet() { greetTok++; greetA.onended = null; try { greetA.pause(); } catch (e) {} greetA.onended = null; }
-  async function afterGreet() {
-    setState('listening');
-    const o = { first: '', greeted: 'yes', switched: 'none' };   // she’s asked her question: she waits for their answer
-    if (await micGranted()) { if (mv.dataset.step === 'greet') startVoice(o); } else if (mv.dataset.step === 'greet') prime(o, true);
-  }
-  /* the microphone: asked for only when it’s their turn to talk, and she tells them first */
+  function afterGreet() { setState('listening'); startVoice({ first: '', greeted: 'yes', switched: 'none' }); }   // she’s asked her question: she waits for their answer
+  /* the microphone: v0.12, the first thing she does is ask for it. Known ahead of the tap, so her voice can start inside it */
+  let micOk = false;
+  const micCheck = () => micGranted().then(ok => { if (ok) micOk = true; });
   async function micGranted() {
     try { return !!(navigator.permissions && (await navigator.permissions.query({ name: 'microphone' })).state === 'granted'); } catch (e) { return false; }
   }
-  function prime(o, keepLog) {
-    pend = o; go('prime'); if (!keepLog) clearLog();
-    /* v0.10: she says it out loud too, with the caption, then waits for the tap */
+  function prime(switched) {   // runs inside the tap, so iPhones let her be heard. Her next line asks the question, so the call itself opens with their answer
+    pend = { first: '', greeted: 'mic', switched: switched || 'none' }; stopGreet(); stopClock(); go('prime'); clearLog(); wake();
     const tok = ++greetTok; let said = false;
     const spoke = () => { if (said || tok !== greetTok) return; said = true; if (mv.dataset.step === 'prime') setState('listening'); };
-    helloT.push(setTimeout(() => {
-      if (tok !== greetTok || mv.dataset.step !== 'prime') return;
-      bubble('m', 'Okay, your browser’s going to ask for your mic, so I can hear you. Just tap <b>Allow</b>.');
-      try { greetA.onended = spoke; greetA.src = media['prime'] || IMG('prime.mp3'); setState('speaking');
-        const pr = greetA.play(); if (pr && pr.catch) pr.catch(spoke); } catch (e) { spoke(); }
-      helloT.push(setTimeout(spoke, 7000));
-    }, keepLog ? 700 : 500));
+    setState('speaking');
+    try { greetA.onended = spoke; greetA.src = media['prime'] || IMG('prime.mp3');
+      const pr = greetA.play(); if (pr && pr.catch) pr.catch(spoke); } catch (e) { spoke(); }
+    helloT.push(setTimeout(() => bubble('m', 'Hey. In order for us to talk, I need your mic.'), 120));
+    helloT.push(setTimeout(() => bubble('m', 'Just tap the little button, then tap <b>Allow</b>.'), 3550));
+    helloT.push(setTimeout(spoke, 9000));
   }
-  async function voice(o) {   // Talk again, or switching from the chat: a call, with the priming only if the mic isn’t allowed yet
-    go('call'); clearLog(); setState('idle');
-    if (await micGranted()) startVoice(o); else prime(o);
+  function voice(o) {   // Talk again, or switching from the chat: a call, with the priming only if the mic isn’t allowed yet
+    if (!micOk) return prime(o.switched);
+    go('call'); clearLog(); setState('idle'); startVoice(o);
   }
 
   let sdkP = null;
@@ -543,13 +541,15 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     bubble(who === 'user' ? 'u' : 'm', esc(smart(t)));
   };
 
-  /* the mic was just allowed: she lets them know she can hear them, then the call begins */
+  /* the mic was just allowed: she says so and asks her easy question, then the call begins with their answer */
   function gotIt(my) {
     return new Promise(ok => {
       let done = false; const fin = () => { if (done) return; done = true; greetA.onended = null; ok(); };
-      bubble('m', 'Mm, got it. I can hear you now.'); setState('speaking');
-      try { greetA.onended = fin; greetA.src = media['gotit'] || IMG('gotit.mp3'); const pr = greetA.play(); if (pr && pr.catch) pr.catch(() => setTimeout(fin, 1800)); } catch (e) { setTimeout(fin, 1800); }
-      setTimeout(fin, 4200);
+      clearLog(); tm.textContent = ''; setState('speaking');
+      const say = (t, at) => helloT.push(setTimeout(() => { if (my === sid && !done) bubble('m', t); }, at));
+      say('Great, we can talk now.', 120); say('Let’s see if I can hear you.', 2300); say('Why don’t you tell me something, like… what are you up to?', 3950);
+      try { greetA.onended = fin; greetA.src = media['gotit'] || IMG('gotit.mp3'); const pr = greetA.play(); if (pr && pr.catch) pr.catch(() => setTimeout(fin, 6500)); } catch (e) { setTimeout(fin, 6500); }
+      setTimeout(fin, 11000);
     }).then(() => { if (my === sid) setState('connecting'); });
   }
   async function startVoice(o) {
@@ -560,9 +560,11 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { const a = new AC(); a.resume().then(() => a.close()).catch(() => {}); } } catch (e) {}   // wakes the phone’s audio inside the tap
     try {
       if (!window.__MV_SDK && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop());
-      if (o.asked && my === sid) await gotIt(my);   // v0.11: the moment they allow it, she says so
+      if (my !== sid) return; micOk = true;
+      const dvP = vars({ mode: 'voice', switched: o.switched, greeted: o.greeted });   // ready by the time she’s finished her line, so the call starts sooner
+      if (o.asked) await gotIt(my);   // the moment they allow it, she says so
       const { Conversation } = await sdk(); if (my !== sid) return;
-      const dv = await vars({ mode: 'voice', switched: o.switched, greeted: o.greeted }); if (my !== sid) return;
+      const dv = await dvP; if (my !== sid) return;
       const c = await Conversation.startSession({
         agentId: AGENT, dynamicVariables: dv, clientTools: tools(),
         ...(o.first !== undefined ? { overrides: { agent: { firstMessage: o.first } } } : {}),
@@ -851,14 +853,15 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
   const pct = () => { let t = 0, g = 0; items.forEach(it => { const T = it.total || it.est; t += T; g += it.done ? T : Math.min(it.got, T * .99); }); return t ? g / t : 0; };
   const fontsP = document.fonts && document.fonts.load ? Promise.all(['300 56px Fraunces', '400 18px Fraunces', '400 16px Jost', '500 16px Jost'].map(f => document.fonts.load(f))) : Promise.resolve();
   Promise.race([fontsP, new Promise(ok => setTimeout(ok, 500))]).then(() => plIn.classList.add('on'));   // the number shows in its own type, not a stand-in
+  micCheck();
   const loads = Promise.all([
     grab('idle', IMG('mystica-idle.' + EXT), EXT === 'mp4' ? 761000 : 507000, 'video/' + EXT),   // the orb in the big glitch uses this same loop
     grab('speak', IMG('mystica-speak.' + EXT), EXT === 'mp4' ? 1016000 : 814000, 'video/' + EXT),
     grab('poster', IMG('mystica-poster.jpg'), 174000, 'image/jpeg'),
     grab('greet-today', IMG('greet-today.mp3'), 103000, 'audio/mpeg'),
     grab('greet-tonight', IMG('greet-tonight.mp3'), 105000, 'audio/mpeg'),
-    grab('prime', IMG('prime.mp3'), 104000, 'audio/mpeg'),
-    grab('gotit', IMG('gotit.mp3'), 60000, 'audio/mpeg'),
+    grab('prime', IMG('prime.mp3'), 125000, 'audio/mpeg'),
+    grab('gotit', IMG('gotit.mp3'), 150000, 'audio/mpeg'),
     after(fontsP, 90000), after(sdk(), 220000), after(authP, 20000)
   ]);
   let shown = 0, ready = false, revealed = false;
@@ -883,7 +886,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     await new Promise(ok => setTimeout(ok, STILL ? 0 : 250));   // a breath at 100%
     pl.classList.add('gone'); setTimeout(() => pl.remove(), 1300);
     $('.mt-wrap').classList.add('up');
-    intro();
+    intro('arrive');
     if (q.get('glitch') === '1') setTimeout(bigGlitch, 2400);
   }
 
