@@ -23,10 +23,12 @@ var MOVED = {
   '/mystic-studios': '/studio/stage',
   '/mysticstudios': '/studio/stage',
   '/kumara': '/kum/',
-  '/stage/Mystica': '/mystica/stage'
+  '/stage/Mystica': '/mystica/stage',
+  '/fifty': '/birthday/stage',
+  '/birthday': '/birthday/stage'
 };
 /* What each stage place is called, for the quiet hold while a slow connection brings it in. */
-var NAMES = { studio: 'Mystic Studios', hub: 'Hub', app: 'Mystic Method', mystica: 'Mystica' };
+var NAMES = { studio: 'Mystic Studios', hub: 'Hub', app: 'Mystic Method', mystica: 'Mystica', birthday: 'Midlife Mystic' };
 (function () {
   var p = location.pathname, m = p.match(/^(.*?)\/stage\/?$/), H = document.documentElement;
   var k = p.replace(/\/+$/, '');
@@ -104,7 +106,7 @@ html.alias-wait::after{content:attr(data-name);visibility:visible;position:fixed
 <script>
 
 /* Where people can land, for a best guess when an address isn’t in MOVED. */
-var HOMES = ['/', '/mystica/', '/kum/', '/learn/', '/build/', '/app/stage', '/studio/stage', '/hub/stage', '/mystica/stage', '/kumara/stage', '/seeds/stage', '/method/stage'];
+var HOMES = ['/', '/mystica/', '/kum/', '/learn/', '/build/', '/app/stage', '/studio/stage', '/hub/stage', '/mystica/stage', '/kumara/stage', '/seeds/stage', '/method/stage', '/birthday/stage'];
 
 (function () {
   var $ = function (id) { return document.getElementById(id); };

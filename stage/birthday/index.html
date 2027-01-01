@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0820">
+<title>Midlife Mystic</title>
+<meta name="description" content="Today’s my birthday. Welcome to Midlife Mystic.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Today’s my birthday.">
+<meta property="og:description" content="Welcome to Midlife Mystic. I hope you enjoy yourself.">
+<meta property="og:image" content="https://app.mysticmethod.com/stage/birthday/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://app.mysticmethod.com/birthday/stage">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Today’s my birthday.">
+<meta name="twitter:description" content="Welcome to Midlife Mystic. I hope you enjoy yourself.">
+<meta name="twitter:image" content="https://app.mysticmethod.com/stage/birthday/img/og.jpg">
+<link rel="icon" href="/stage/studio/img/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..700,0..100;1,9..144,300..600,0..100&family=Caveat:wght@500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="/kum/img/sky-3.jpg">
+<link rel="preload" as="image" href="/img/mystic.jpg">
+<link rel="stylesheet" href="/voice.css">
+<script>
+/* The birthday welcome (v0.1). Whoever opens this link is a friend of Mystic’s, so this browser gets the same friend access
+   to Mystic Studios that ?with=friends gives (stage/gate/gate.js: localStorage 'mm-stage-friend', 60 days).
+   A returning friend lands on the doors (screen 3), not the whole intro again. Progress: localStorage 'mm-birthday'. */
+(function () {
+  var FRIEND = 'mm-stage-friend', DAYS60 = 60 * 864e5, now = Date.now();
+  function grant(list) {
+    try {
+      var f = JSON.parse(localStorage.getItem(FRIEND) || 'null'), have = f && f.until > now ? (f.projects || []) : [];
+      var all = have.concat(list.filter(function (p) { return have.indexOf(p) < 0; }));
+      localStorage.setItem(FRIEND, JSON.stringify({ link: (f && f.until > now && f.link) || 'friends', projects: all, until: Math.max(now + DAYS60, (f && f.until) || 0) }));
+    } catch (e) {}
+  }
+  grant(['studio']);
+  try { sessionStorage.setItem('mm-stage-welcome', '1'); } catch (e) {}   // the Studio’s one warm line, on this visit
+  fetch('/stage/gate/shares.json', { cache: 'no-cache' }).then(function (r) { return r.json(); })
+    .then(function (s) { var l = s && s.links && s.links.friends; if (l && l.length) grant(l); }).catch(function () {});
+  /* where to begin, before the first paint: a friend who has been here before starts at the doors */
+  var st = null, ss = null;
+  try { st = JSON.parse(localStorage.getItem('mm-birthday') || 'null'); } catch (e) {}
+  try { ss = sessionStorage.getItem('mm-birthday-at'); } catch (e) {}
+  document.documentElement.setAttribute('data-start', ss || (st && st.doors ? 'd' : 's1'));
+})();
+</script>
+<style>
+:root{--pink:#ED248E;--yellow:#F4EC4B;--blush:#FEF1F8;--teal:#84CFCA;--purple:#4F297C;--night:#0b0820;
+  --serif:Fraunces,Georgia,'Times New Roman',serif;--sans:Jost,system-ui,-apple-system,sans-serif;--hand:Caveat,'Bradley Hand','Segoe Print',cursive;
+  --kb:0px;--foot:calc(84px + env(safe-area-inset-bottom,0px))}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--night);color:var(--blush);overflow:hidden;overscroll-behavior:none}
+body{font:300 17px/1.55 var(--sans);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;font-synthesis:none}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+
+/* the skies behind: a different one for each part of the walk, easing between them */
+.sky{position:fixed;inset:0;z-index:0;background:var(--night) center/cover no-repeat;opacity:0;transition:opacity 1.2s ease;transform:scale(1.04)}
+.sky.on{opacity:1;animation:drift 38s ease-in-out infinite alternate}
+@keyframes drift{from{transform:scale(1.04)}to{transform:scale(1.1) translateY(-1.5%)}}
+.sky-lake{background-image:url(/kum/img/sky-3.jpg);background-position:center 28%}
+.sky-milky{background-image:url(/kum/img/sky-1.jpg);background-position:center 40%}
+.sky-tree{background-image:url(/kum/img/sky-2.jpg);background-position:center 60%}
+.veil{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(11,8,32,.34) 0%,rgba(11,8,32,.08) 30%,rgba(11,8,32,.26) 64%,rgba(11,8,32,.78) 100%)}
+
+/* screens: one billboard at a time */
+.bd{position:fixed;inset:0;z-index:2}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  padding:calc(env(safe-area-inset-top,0px) + 52px) 24px calc(var(--foot) + clamp(18px,4vh,48px));text-align:center;
+  overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  opacity:0;visibility:hidden;transform:translateX(28px);transition:opacity .55s ease,transform .6s cubic-bezier(.2,.8,.2,1),visibility 0s linear .6s}
+.scr.past{transform:translateX(-28px)}
+.scr.on{opacity:1;visibility:visible;transform:none;transition:opacity .6s ease .08s,transform .7s cubic-bezier(.2,.8,.2,1) .08s,visibility 0s}
+.in{width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center}
+html.ready .scr{transition:none}
+
+h1,h2{font-family:var(--serif);font-weight:350;font-variation-settings:'SOFT' 100,'opsz' 72;letter-spacing:-.02em;text-shadow:0 2px 24px rgba(11,8,32,.45);margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,10vw,58px);line-height:1.06}
+h2{font-size:clamp(28px,7.4vw,44px);line-height:1.14}
+#s2 h2,#s3 h2{font-size:clamp(31px,8.4vw,50px);line-height:1.14;max-width:13em}
+h1 em,h2 em{font-style:italic;color:var(--yellow)}
+.sub{margin:16px 0 0;max-width:30em;font-size:clamp(17px,4.4vw,20px);line-height:1.5;color:rgba(254,241,248,.86);text-wrap:pretty}
+.sub b{font-weight:500;color:var(--blush)}
+
+/* the polaroids: now, and (when baby.jpg is there) then */
+.pics{opacity:0;transition:opacity .6s ease;position:relative;display:flex;justify-content:center;align-items:flex-start;margin:0 0 clamp(22px,4vh,40px);height:clamp(250px,40vh,380px)}
+html.probed .pics{opacity:1}
+.pol{position:relative;margin:0;padding:9px 9px 0;background:#fbf6ee;border-radius:3px;box-shadow:0 22px 50px -14px rgba(0,0,0,.75),0 2px 0 rgba(0,0,0,.08);
+  transform:rotate(var(--r,2.5deg));height:100%;aspect-ratio:443/680;display:flex;flex-direction:column}
+.pol img{display:block;width:100%;flex:1;min-height:0;object-fit:cover;object-position:center 30%;border-radius:1px;background:#d9d0c4}
+.pol figcaption{flex:0 0 auto;padding:6px 0 8px;font:500 clamp(20px,5vw,26px)/1 var(--hand);color:#3a2a55;letter-spacing:.02em}
+.pol.then{display:none;--r:-5deg;filter:saturate(.92)}
+.pics.pair .pol.then{display:flex}
+.pics.pair .pol{height:min(88%,calc((100vw - 64px) / 2 * 680 / 443))}
+.pics.pair .pol.now{--r:4deg;margin-left:-14px;margin-top:22px}
+.pol.then img{object-position:center 35%}
+
+/* the doors */
+.doors{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin-top:clamp(20px,3.4vh,32px)}
+.door{position:relative;display:block;aspect-ratio:4/4.6;border-radius:20px;overflow:hidden;text-decoration:none;text-align:left;color:#fff;
+  box-shadow:0 0 0 1px rgba(254,241,248,.16),0 18px 40px -18px rgba(0,0,0,.8);transition:transform .25s ease,box-shadow .25s ease;isolation:isolate}
+.door img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;transition:transform .6s ease}
+.door.studio img{object-position:center 18%}
+.door.mystica img{object-position:center 22%}
+.door::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(11,8,32,0) 38%,rgba(11,8,32,.9) 100%)}
+.door span{position:absolute;left:12px;right:10px;bottom:12px}
+.door b{display:block;font:400 clamp(19px,4.8vw,24px)/1.1 var(--serif);text-wrap:balance}
+.door small{display:block;margin-top:4px;font-size:13.5px;line-height:1.3;color:rgba(254,241,248,.82);text-wrap:balance}
+.door .nb{display:none}@media (max-width:560px){.door .nb{display:inline}}
+.door:hover{transform:translateY(-2px)}.door:hover img{transform:scale(1.04)}
+.door:focus-visible{outline:2px solid var(--yellow);outline-offset:3px}
+
+/* a quiet way on to the 3 E’s */
+.more{display:inline-flex;align-items:center;gap:8px;margin-top:18px;min-height:44px;padding:0 18px;border:1px solid rgba(254,241,248,.24);border-radius:999px;
+  background:rgba(11,8,32,.34);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:rgba(254,241,248,.9);font-size:15px;letter-spacing:.01em}
+.more i{font-style:normal;font-family:var(--serif)}
+.more i .e{margin:0 .04em}
+
+/* the 3 E’s */
+.lead{margin:0;font:350 clamp(20px,5.3vw,26px)/1.34 var(--serif);text-wrap:balance;color:rgba(254,241,248,.92)}
+.trio{list-style:none;margin:clamp(18px,3vh,28px) 0 0;padding:0;font:400 clamp(40px,11.5vw,64px)/1.04 var(--serif);font-variation-settings:'SOFT' 80,'opsz' 96;letter-spacing:-.015em}
+.trio li{opacity:0;transform:translateY(10px)}
+.scr.on .trio li{animation:rise .7s cubic-bezier(.2,.8,.2,1) forwards}
+.scr.on .trio li:nth-child(2){animation-delay:.18s}.scr.on .trio li:nth-child(3){animation-delay:.36s}
+.trio .and{font-size:.42em;font-style:italic;color:rgba(254,241,248,.6);margin-right:.2em;vertical-align:.5em}
+.e{color:var(--yellow);font-style:italic;font-weight:400;display:inline-block}
+.trio li:first-child .e{transform:rotate(-7deg) translateY(-.04em);text-shadow:0 0 24px rgba(244,236,75,.35)}
+@keyframes rise{to{opacity:1;transform:none}}
+.honour{margin:clamp(20px,3.4vh,30px) 0 0;font-size:clamp(17px,4.4vw,20px);line-height:1.5;color:rgba(254,241,248,.86);text-wrap:balance;max-width:24em}
+.cta{margin-top:clamp(20px,3.4vh,30px);width:100%;max-width:380px}
+.sent-note{margin:clamp(20px,3.4vh,30px) 0 0;font:400 22px/1.3 var(--serif);color:var(--blush);text-wrap:balance}
+.sent-note .sig{display:block;margin-top:6px;font:500 30px/1 var(--hand);color:var(--yellow)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;border:0;border-radius:999px;font-weight:500;font-size:17px;text-decoration:none;white-space:nowrap}
+.btn.go{background:var(--pink);color:#fff;box-shadow:0 12px 30px -8px rgba(237,36,142,.6)}
+.btn.go:active{transform:scale(.98)}
+.btn.go svg{width:18px;height:18px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.btn.wide{width:100%;white-space:normal;text-align:center;line-height:1.25;padding:10px 24px}
+.btn.quiet{background:transparent;color:rgba(254,241,248,.86);border:1px solid rgba(254,241,248,.28);min-height:48px;padding:0 20px}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:0 14px 0 8px;border:0;background:none;color:rgba(254,241,248,.8);font-size:16px}
+.back svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.btn:focus-visible,.back:focus-visible,.more:focus-visible{outline:2px solid var(--yellow);outline-offset:3px}
+
+/* the foot of each screen: Back on the left, the way on at the right (where a right thumb rests) */
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px max(18px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));pointer-events:none}
+.foot>*{pointer-events:auto}
+.foot .sp{flex:1}
+.dots{display:flex;gap:7px;position:absolute;left:50%;transform:translateX(-50%);pointer-events:none}
+.dots i{width:6px;height:6px;border-radius:50%;background:rgba(254,241,248,.3)}
+.dots i.on{background:var(--blush)}
+
+/* the form: one question a screen, near the top so the keyboard never covers it */
+.scr.q{justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + clamp(64px,14vh,140px))}
+.scr.q .in{align-items:stretch;text-align:left;max-width:480px}
+.k{display:block;margin:0 0 12px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--teal)}
+.scr.q h2{font-size:clamp(28px,7.6vw,40px)}
+.intro-p{margin:0;font:350 clamp(20px,5.2vw,24px)/1.42 var(--serif);text-wrap:pretty;color:var(--blush)}
+.intro-p+.intro-p{margin-top:20px}
+.intro-p.ask{color:var(--yellow);font-style:italic}
+.fld{position:relative;margin-top:22px;border-radius:16px;overflow:hidden;background:rgba(254,241,248,.96);box-shadow:0 0 0 1px rgba(254,241,248,.4);transition:box-shadow .2s}
+.fld input,.fld textarea{display:block;width:100%;border:0;border-radius:inherit;background:transparent;color:#24163f;padding:13px 16px;font-size:18px;line-height:1.4;outline:none;resize:none}
+.fld input{height:52px}
+.fld textarea{min-height:140px}
+.fld input::placeholder,.fld textarea::placeholder{color:rgba(36,22,63,.42)}
+.fld:focus-within{box-shadow:0 0 0 2px var(--teal)}
+.fld input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #fdf6fa inset;-webkit-text-fill-color:#24163f;transition:background-color 99999s}
+.fld.bad{box-shadow:0 0 0 2px var(--pink);animation:nudge .36s ease}
+.fld.vc-landed{animation:landed 1.1s ease}
+@keyframes nudge{20%{transform:translateX(-6px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}}
+@keyframes landed{0%{box-shadow:0 0 0 2px var(--pink),0 0 0 8px rgba(237,36,142,.28)}100%{box-shadow:0 0 0 1px rgba(254,241,248,.4)}}
+.wrapn{padding:0 6px}
+.err{min-height:0;margin:0;max-height:0;overflow:hidden;font-size:15px;color:#ffc2e0;transition:max-height .3s ease,margin .3s ease}
+.err.show{max-height:60px;margin-top:10px}
+.talk{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;margin-top:12px;min-height:44px;padding:0 16px 0 12px;border:1px solid rgba(254,241,248,.3);border-radius:999px;background:rgba(11,8,32,.3);color:var(--blush);font-size:15px}
+.talk svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round}
+.talk[hidden]{display:none}
+.skip{margin-right:8px}
+
+/* thanks */
+.thanks h2{font-size:clamp(34px,9vw,52px)}
+.sig{display:block;margin-top:14px;font:500 clamp(34px,9vw,44px)/1 var(--hand);color:var(--yellow);transform:rotate(-4deg)}
+
+@media (min-width:760px){
+  .scr{padding-left:40px;padding-right:40px}
+  .in{max-width:600px}
+  .doors{gap:18px}
+  .foot{padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:max(32px,env(safe-area-inset-right,0px))}
+}
+@media (min-width:760px) and (max-height:880px){.doors{max-width:480px}}
+@media (min-width:1100px){
+  .pics{height:min(44vh,400px)}
+}
+@media (max-height:700px){
+  .pics{height:clamp(210px,36vh,300px)}
+  .doors{grid-template-columns:1fr 1fr}
+  .door{aspect-ratio:4/4}
+}
+@media (prefers-reduced-motion:reduce){
+  .sky,.sky.on{animation:none;transform:none;transition:opacity .3s}
+  .scr,.scr.past,.scr.on{transform:none;transition:opacity .25s ease,visibility 0s}
+  .scr.on .trio li{animation:none;opacity:1;transform:none}
+  .trio li{opacity:1;transform:none}
+  .fld.bad,.fld.vc-landed{animation:none}
+  .door,.door img{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="sky sky-lake" data-sky="lake" aria-hidden="true"></div>
+<div class="sky sky-milky" data-sky="milky" aria-hidden="true"></div>
+<div class="sky sky-tree" data-sky="tree" aria-hidden="true"></div>
+<div class="veil" aria-hidden="true"></div>
+
+<main class="bd" id="bd">
+  <!-- 1: today -->
+  <section class="scr" id="s1" data-sky="lake" data-tap="s2" aria-label="Today’s my birthday">
+    <div class="in">
+      <div class="pics" id="pics">
+        <figure class="pol then"><img id="baby" alt="Mystic as a baby" width="443" height="614"><figcaption>1977</figcaption></figure>
+        <figure class="pol now"><img src="/img/mystic.jpg" alt="Mystic, today" width="443" height="614"><figcaption>2027</figcaption></figure>
+      </div>
+      <h1>Today’s my&nbsp;birthday.</h1>
+      <p class="sub">January 1st, 2027. I was born on January&nbsp;1st,&nbsp;1977.</p>
+    </div>
+    <nav class="foot"><span class="sp"></span><span class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span><button class="btn go" type="button" data-go="s2">Next <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg></button></nav>
+  </section>
+
+  <!-- 2: the journey -->
+  <section class="scr" id="s2" data-sky="milky" data-tap="s3" aria-label="The journey">
+    <div class="in">
+      <h2>I’ve had an incredible journey through this life to this point, and I know you have as&nbsp;well.</h2>
+    </div>
+    <nav class="foot"><button class="back" type="button" data-go="s1"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l-6 6 6 6"/></svg>Back</button><span class="dots" aria-hidden="true"><i></i><i class="on"></i><i></i><i></i></span><button class="btn go" type="button" data-go="s3">Next <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg></button></nav>
+  </section>
+
+  <!-- 3: the present -->
+  <section class="scr" id="s3" data-sky="tree" data-tap="d" aria-label="My birthday present">
+    <div class="in">
+      <h2>My birthday present to myself is what you’re holding in your&nbsp;hands.</h2>
+    </div>
+    <nav class="foot"><button class="back" type="button" data-go="s2"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l-6 6 6 6"/></svg>Back</button><span class="dots" aria-hidden="true"><i></i><i></i><i class="on"></i><i></i></span><button class="btn go" type="button" data-go="d">Next <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg></button></nav>
+  </section>
+
+  <!-- the doors: where a returning friend lands -->
+  <section class="scr" id="d" data-sky="tree" aria-label="Welcome to Midlife Mystic">
+    <div class="in">
+      <h2>Welcome to Midlife&nbsp;Mystic.</h2>
+      <p class="sub">I hope you enjoy&nbsp;yourself.</p>
+      <div class="doors">
+        <a class="door studio" href="/studio/stage"><img src="/stage/studio/img/guiding-light.jpg" alt=""><span><b>Mystic Studios</b><small>Where my videos<br class="nb"> get made</small></span></a>
+        <a class="door mystica" href="/mystica/"><img src="/img/comic/hello.webp" alt=""><span><b>Mystica</b><small>Talk with her</small></span></a>
+      </div>
+      <button class="more" type="button" data-go="s4">The <i>3 <span class="e">E</span>’s</i> <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg></button>
+    </div>
+    <nav class="foot"><button class="back" type="button" data-go="s3"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l-6 6 6 6"/></svg>Back</button><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i class="on"></i></span><a class="btn go" href="/studio/stage">Come in <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg></a></nav>
+  </section>
+
+  <!-- 4: the 3 E’s -->
+  <section class="scr" id="s4" data-sky="tree" aria-label="The 3 E’s">
+    <div class="in">
+      <p class="lead">Midlife Mystic is a brand I’m building, dedicated to the 3&nbsp;<span class="e">E</span>’s:</p>
+      <ul class="trio" aria-label="reinvention, equality and expression">
+        <li>reinv<span class="e">E</span>ntion,</li>
+        <li><span class="e">E</span>quality</li>
+        <li><span class="and">and</span><span class="e">E</span>xpression.</li>
+      </ul>
+      <p class="honour">If you believe in these too, I’d be honored to have you along for the&nbsp;ride.</p>
+      <button class="btn go wide cta" type="button" id="build" data-go="f0">Interested in building this with&nbsp;me?</button>
+      <p class="sent-note" id="sentNote" hidden>Thank you. I’ll be in touch.<span class="sig">Mystic</span></p>
+    </div>
+    <nav class="foot"><button class="back" type="button" data-go="d"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l-6 6 6 6"/></svg>Back</button><span class="sp"></span></nav>
+  </section>
+
+  <!-- the form: one question a screen -->
+  <form id="form" novalidate autocomplete="on">
+  <section class="scr q" id="f0" data-sky="tree" aria-label="Building this together">
+    <div class="in">
+      <p class="intro-p">Over the last 10 years I learned how to go from a scrappy startup all the way to the&nbsp;top.</p>
+      <p class="intro-p">I don’t know exactly where this is going yet, but the other way wasn’t what I really&nbsp;wanted.</p>
+      <p class="intro-p ask">If you have something in you that wants to be bigger, or you’d like to be part of this, tell me a little about&nbsp;you.</p>
+    </div>
+    <nav class="foot"><button class="back" type="button" data-go="s4"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l-6 6 6 6"/></svg>Back</button><button class="btn go" type="button" data-go="f1">Start <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg></button></nav>
+  </section>
+
+  <section class="scr q" id="f1" data-sky="tree" data-field="name" aria-label="Your name">
+    <div class="in">
+      <span class="k">1 of 4</span>
+      <h2><label for="q-name">Your name</label></h2>
+      <div class="fld"><input id="q-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="80" required></div>
+      <p class="err" aria-live="polite"></p>
+    </div>
+    <nav class="foot"><button class="back" type="button" data-go="f0"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l-6 6 6 6"/></svg>Back</button><button class="btn go" type="button" data-next="f2">Next <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg></button></nav>
+  </section>
+
+  <section class="scr q" id="f2" data-sky="tree" data-field="reach" aria-label="The best way to reach you">
+    <div class="in">
+      <span class="k">2 of 4</span>
+      <h2><label for="q-reach">The best way to reach&nbsp;you</label></h2>
+      <div class="fld"><input id="q-reach" name="reach" type="text" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="next" maxlength="160" placeholder="Email or phone" required></div>
+      <p class="err" aria-live="polite"></p>
+    </div>
+    <nav class="foot"><button class="back" type="button" data-go="f1"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l-6 6 6 6"/></svg>Back</button><button class="btn go" type="button" data-next="f3">Next <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg></button></nav>
+  </section>
+
+  <section class="scr q" id="f3" data-sky="tree" data-field="skills" data-optional aria-label="What you love doing">
+    <div class="in">
+      <span class="k">3 of 4</span>
+      <h2><label for="q-skills">What you love&nbsp;doing</label></h2>
+      <div class="fld"><textarea id="q-skills" name="skills" rows="4" maxlength="3000" autocapitalize="sentences" placeholder="Your skills, and the things you could do all day"></textarea></div>
+      <button class="talk" type="button" data-talk="q-skills" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Talk instead</button>
+      <p class="err" aria-live="polite"></p>
+    </div>
+    <nav class="foot"><button class="back" type="button" data-go="f2"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l-6 6 6 6"/></svg>Back</button><span class="sp"></span><button class="btn quiet skip" type="button" data-skip="f4">Skip</button><button class="btn go" type="button" data-next="f4">Next <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg></button></nav>
+  </section>
+
+  <section class="scr q" id="f4" data-sky="tree" data-field="pulling" data-optional aria-label="What’s pulling at you right now">
+    <div class="in">
+      <span class="k">4 of 4</span>
+      <h2><label for="q-pulling">What’s pulling at you right&nbsp;now</label></h2>
+      <div class="fld"><textarea id="q-pulling" name="pulling" rows="4" maxlength="3000" autocapitalize="sentences"></textarea></div>
+      <button class="talk" type="button" data-talk="q-pulling" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Talk instead</button>
+      <p class="err" aria-live="polite"></p>
+    </div>
+    <nav class="foot"><button class="back" type="button" data-go="f3"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l-6 6 6 6"/></svg>Back</button><button class="btn go" type="submit" id="send">Send</button></nav>
+  </section>
+  </form>
+
+  <!-- thanks -->
+  <section class="scr thanks" id="t" data-sky="lake" aria-label="Thank you">
+    <div class="in">
+      <h2>Thank you.<br>I’ll be in&nbsp;touch.</h2>
+      <span class="sig">Mystic</span>
+    </div>
+    <nav class="foot"><span class="sp"></span><button class="btn go" type="button" data-go="d"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l-6 6 6 6"/></svg>Back to the doors</button></nav>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var FORM = 'https://formspree.io/f/xzegdrar', LS = 'mm-birthday', DRAFT = 'mm-birthday-draft';
+  var H = document.documentElement, $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var ORDER = ['s1', 's2', 's3', 'd', 's4', 'f0', 'f1', 'f2', 'f3', 'f4', 't'];
+  var still = matchMedia('(prefers-reduced-motion: reduce)');
+  var state = read(LS) || {}, draft = read(DRAFT) || {}, cur = null;
+  function read(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function save() { try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {} }
+
+  /* move between screens: one billboard at a time, sliding the way they’re going */
+  function show(id, opts) {
+    var next = document.getElementById(id); if (!next || id === cur) return;
+    var from = cur ? ORDER.indexOf(cur) : -1, to = ORDER.indexOf(id);
+    $$('.scr').forEach(function (s) {
+      var i = ORDER.indexOf(s.id);
+      s.classList.toggle('on', s === next);
+      s.classList.toggle('past', i < to);
+      s.setAttribute('aria-hidden', s === next ? 'false' : 'true');
+      if (s !== next) s.inert = true; else s.inert = false;
+    });
+    var sky = next.getAttribute('data-sky');
+    $$('.sky').forEach(function (s) { s.classList.toggle('on', s.getAttribute('data-sky') === sky); });
+    cur = id;
+    if (to >= 3 && !state.doors) { state.doors = 1; save(); }   // from here on, a return visit starts at the doors
+    try { sessionStorage.setItem('mm-birthday-at', id === 't' ? 'd' : id); } catch (e) {}
+    if (id === 's4') sentView();
+    next.scrollTop = 0;
+    if (opts && opts.focusField) { var f = $('input,textarea', next); if (f) f.focus({ preventScroll: true }); }
+    else if (document.activeElement && document.activeElement.blur && from >= 0 && !(opts && opts.keepFocus)) document.activeElement.blur();
+  }
+  function sentView() { var s = !!state.sent; $('#build').hidden = s; $('#sentNote').hidden = !s; }
+
+  /* the baby photo: drop stage/birthday/img/baby.jpg in and a then-and-now pair appears */
+  var baby = new Image(), probed = false;
+  function begin() { if (probed) return; probed = true; H.classList.add('probed'); }
+  baby.onload = function () { $('#baby').src = baby.src; $('#pics').classList.add('pair'); begin(); };
+  baby.onerror = begin;
+  baby.src = 'img/baby.jpg';
+  setTimeout(begin, 300);
+
+  /* first paint: straight onto the right screen, with no slide */
+  H.classList.add('ready');
+  var start = H.getAttribute('data-start') || 's1';
+  if (start === 't' || (start.charAt(0) === 'f' && state.sent)) start = 'd';
+  if (ORDER.indexOf(start) < 0) start = 's1';
+  show(start);
+  requestAnimationFrame(function () { requestAnimationFrame(function () { H.classList.remove('ready'); }); });
+
+  /* answers survive a reload */
+  var fields = { name: $('#q-name'), reach: $('#q-reach'), skills: $('#q-skills'), pulling: $('#q-pulling') };
+  try { if (!draft.name) draft.name = localStorage.getItem('confluence-name') || ''; } catch (e) {}
+  Object.keys(fields).forEach(function (k) {
+    if (draft[k]) fields[k].value = draft[k];
+    fields[k].addEventListener('input', function () { draft[k] = fields[k].value; try { localStorage.setItem(DRAFT, JSON.stringify(draft)); } catch (e) {} clearErr(fields[k]); });
+  });
+
+  function typing() { var a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA)$/.test(a.tagName)); }
+  function err(field, msg) {
+    var box = field.parentNode, e = $('.err', box.parentNode);
+    box.classList.remove('bad'); void box.offsetWidth; box.classList.add('bad');
+    e.textContent = msg; e.classList.add('show');
+  }
+  function clearErr(field) { var box = field.parentNode, e = $('.err', box.parentNode); box.classList.remove('bad'); e.classList.remove('show'); }
+  function check(scr) {
+    var k = scr.getAttribute('data-field'), f = fields[k]; if (!f || scr.hasAttribute('data-optional')) return true;
+    var v = f.value.trim();
+    if (!v) { err(f, k === 'name' ? 'Your name, so I know who this is.' : 'Somewhere I can find you.'); return false; }
+    return true;
+  }
+
+  /* buttons keep the keyboard up while typing (forms-on-phones rule 2) */
+  document.addEventListener('mousedown', function (e) { if (typing() && e.target.closest('button')) e.preventDefault(); });
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-go],[data-next],[data-skip],[data-talk]');
+    if (!t) {
+      /* the first screens: a tap anywhere moves on */
+      var scr = e.target.closest('.scr[data-tap]');
+      if (scr && scr.id === cur && !e.target.closest('a,button,input,textarea')) show(scr.getAttribute('data-tap'));
+      return;
+    }
+    if (t.hasAttribute('data-go')) return show(t.getAttribute('data-go'));
+    if (t.hasAttribute('data-skip')) {   // skip clears only this one answer (rule 17)
+      var sf = fields[t.closest('.scr').getAttribute('data-field')]; if (sf) { sf.value = ''; draft[sf.name] = ''; try { localStorage.setItem(DRAFT, JSON.stringify(draft)); } catch (x) {} }
+      return show(t.getAttribute('data-skip'), { focusField: typing(), keepFocus: true });
+    }
+    if (t.hasAttribute('data-next')) {
+      var here = t.closest('.scr'); if (!check(here)) return;
+      return show(t.getAttribute('data-next'), { focusField: typing(), keepFocus: true });   // keyboard already up: the cursor moves on with it
+    }
+    if (t.hasAttribute('data-talk')) return talk(document.getElementById(t.getAttribute('data-talk')));
+  });
+
+  /* Enter moves on in a one-line field */
+  $$('input', $('#form')).forEach(function (inp) {
+    inp.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return; e.preventDefault();
+      var b = $('[data-next]', inp.closest('.scr')); if (b) b.click();
+    });
+  });
+
+  /* swipe between the first screens, and arrow keys on a computer */
+  var sx = null, sy = null;
+  $('#bd').addEventListener('touchstart', function (e) { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
+  $('#bd').addEventListener('touchend', function (e) {
+    if (sx == null) return; var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+    if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4 || typing()) return;
+    var i = ORDER.indexOf(cur);
+    if (dx < 0 && i < 3) show(ORDER[i + 1]);
+    else if (dx > 0 && i > 0 && i <= 4) show(ORDER[i - 1]);
+  }, { passive: true });
+  document.addEventListener('keydown', function (e) {
+    if (typing() || e.metaKey || e.ctrlKey || e.altKey) return;
+    var i = ORDER.indexOf(cur);
+    if (e.key === 'ArrowRight' && i < 3) show(ORDER[i + 1]);
+    else if (e.key === 'ArrowLeft' && i > 0 && i <= 4) show(ORDER[i - 1]);
+  });
+
+  /* speaking instead of typing: the one shared voice capture (forms-on-phones rule 14), when the browser can listen */
+  var vs = document.createElement('script'); vs.src = '/voice.js';
+  vs.onload = function () { if (window.VoiceCapture && VoiceCapture.can) $$('.talk').forEach(function (b) { b.hidden = false; }); };
+  document.head.appendChild(vs);
+  function talk(field) {
+    if (!window.VoiceCapture) return;
+    var title = field.closest('.scr').getAttribute('aria-label');
+    VoiceCapture.open({ title: title, prompt: title, initial: field.value, field: field, placeholder: 'Start talking. Your words show up here.',
+      onDone: function (t) {
+        field.value = t; field.dispatchEvent(new Event('input'));
+        var box = field.parentNode; box.classList.remove('vc-landed'); void box.offsetWidth; box.classList.add('vc-landed');
+      } });
+  }
+
+  /* the keyboard: the foot rides just above it, so Back and Next are always in reach */
+  if (window.visualViewport) {
+    var vv = visualViewport, lift = function () { var kb = Math.max(0, innerHeight - vv.height - vv.offsetTop); H.style.setProperty('--kb', kb > 60 ? kb + 'px' : '0px'); $$('.scr.q .foot').forEach(function (f) { f.style.bottom = kb > 60 ? kb + 'px' : ''; }); };
+    vv.addEventListener('resize', lift); vv.addEventListener('scroll', lift);
+  }
+
+  /* send */
+  var sending = false;
+  $('#form').addEventListener('submit', function (e) {
+    e.preventDefault(); if (sending) return;
+    for (var i = 1; i <= 3; i++) { var s = document.getElementById('f' + i); if (!check(s)) { show(s.id); return; } }
+    var d = { name: fields.name.value.trim(), reach: fields.reach.value.trim(), skills: fields.skills.value.trim(), pulling: fields.pulling.value.trim() };
+    try { localStorage.setItem('confluence-name', d.name); } catch (x) {}   // so a note in the Studio already knows their name
+    var btn = $('#send'); sending = true; btn.disabled = true; btn.textContent = 'Sending…';
+    fetch(FORM, { method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ _subject: 'Birthday: wants to build with Mystic', from: 'birthday', name: d.name, reach: d.reach,
+        'what they love doing': d.skills, 'what’s pulling at them': d.pulling, page: location.href }) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); })
+      .then(function () {
+        state.sent = Date.now(); save();
+        try { localStorage.removeItem(DRAFT); } catch (x) {}
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        show('t');
+      })
+      .catch(function () { err(fields.pulling, 'That didn’t go through. Your words are still here: try again?'); })
+      .then(function () { sending = false; btn.disabled = false; btn.textContent = 'Send'; });
+  });
+})();
+</script>
+<script src="/stage/drawer/drawer.js?v=3" data-project="Birthday" data-version="v0.1" data-status="For friends" data-defer-to=".bd"
+  data-notes='[["v0.1","Today’s my birthday: a welcome for friends, the two doors, the 3 E’s and a way to build this together"]]'></script>
+</body>
+</html>
