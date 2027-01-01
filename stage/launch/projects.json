@@ -3,30 +3,30 @@
   "note": "Kept up to date by Claude: the five featured are the ones we’re talking about most.",
   "featured": [
     {
-      "name": "Mystic Method app",
-      "why": "New front door, River board, video notes, the Lake five by five",
-      "live": "https://app.mysticmethod.com/",
-      "stage": "https://app.mysticmethod.com/stage/app/",
-      "emoji": "🌊"
-    },
-    {
-      "name": "Reels and videos",
-      "why": "Guiding light v6 and Release Old Identity v2 are waiting for you",
-      "river": true,
-      "emoji": "📼"
-    },
-    {
-      "name": "Market Like a Mystic",
-      "why": "Begins 1/11. Watching the sales page every hour",
-      "live": "https://marketlikeamystic.com/",
-      "emoji": "✨"
-    },
-    {
       "name": "Mystica",
       "why": "Subtitles on calls; Customize and membership next",
       "live": "https://app.mysticmethod.com/mystica/",
       "stage": "https://app.mysticmethod.com/stage/mystica/",
       "emoji": "🔮"
+    },
+    {
+      "name": "Mystic Studios",
+      "why": "Everything in flight: videos, the animatic, ideas. Day and night",
+      "live": "https://app.mysticmethod.com/studio/stage",
+      "emoji": "🎬"
+    },
+    {
+      "name": "Mystic Method app",
+      "why": "Stage v1.156: the drawer, your top five, a calmer what’s new",
+      "live": "https://app.mysticmethod.com/",
+      "stage": "https://app.mysticmethod.com/app/stage",
+      "emoji": "🌊"
+    },
+    {
+      "name": "Market Like a Mystic",
+      "why": "A 5-week program in identity design, starting 1/11",
+      "live": "https://marketlikeamystic.com/",
+      "emoji": "✨"
     },
     {
       "name": "Midlife Mystic",
