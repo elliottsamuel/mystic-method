@@ -6,12 +6,25 @@
 <meta name="robots" content="noindex">
 <title>Mystic Method</title>
 <script>
-/* Add /stage to the end of any address to see that page’s stage version:
-   app.mysticmethod.com/studio/stage  →  /stage/studio/ */
+/* Add /stage to the end of any address to see that page’s stage version.
+   app.mysticmethod.com/studio/stage shows /stage/studio/ while the address
+   stays /studio/stage (the stage page is loaded in place, with a <base>). */
 (function () {
   var p = location.pathname, m = p.match(/^(.*?)\/stage\/?$/);
-  if (m && !/^\/stage(\/|$)/.test(p)) { location.replace('/stage' + (m[1] ? m[1] + '/' : '/') + location.search + location.hash); return; }
   window.__live = /^\/stage\//.test(p) ? p.replace(/^\/stage/, '') : '';
+  if (!m || /^\/stage(\/|$)/.test(p)) return;
+  var target = '/stage' + (m[1] ? m[1] + '/' : '/');
+  document.documentElement.style.visibility = 'hidden';
+  function go() { location.replace(target + location.search + location.hash); }
+  fetch(target, { credentials: 'same-origin' }).then(function (r) {
+    if (!r.ok || r.redirected) throw 0;
+    return r.text();
+  }).then(function (html) {
+    if (/http-equiv=["']?refresh|location\.replace\(/i.test(html.slice(0, 4000)) && html.length < 4000) throw 0;
+    var base = '<base href="' + target + '"><script>window.__stageAlias=' + JSON.stringify({ stage: target, alias: p.replace(/\/?$/, ''), live: m[1] || '/' }) + ';<\/script>';
+    html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (h) { return h + base; }) : base + html;
+    document.open(); document.write(html); document.close();
+  }).catch(go);
 })();
 </script>
 <style>
