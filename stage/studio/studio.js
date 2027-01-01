@@ -1,4 +1,4 @@
-/* Confluence: Mystic’s studio. Everything comes from studio.json, so it’s easy to update. */
+/* Mystic Studio: Mystic’s studio. Everything comes from studio.json, so it’s easy to update. */
 (function () {
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -84,7 +84,7 @@
 
   fetch('studio.json', { cache: 'no-cache' }).then(r => r.json()).then(data => {
     render(data);
-    if (window.MysticPlayer) MysticPlayer.mount($('#player'), { tracks: data.tracks || [], skin: 'pill', label: 'Music', album: 'Confluence',
+    if (window.MysticPlayer) MysticPlayer.mount($('#player'), { tracks: data.tracks || [], skin: 'pill', label: 'Music', album: 'Mystic Studio',
       artwork: [{ src: '/stage/studio/img/river-tall.jpg', sizes: '720x1280', type: 'image/jpeg' }] });
   }).catch(() => { $('#flight-list').innerHTML = '<li class="card"><div class="card-body"><p>This didn’t load. Try the page again in a moment.</p></div></li>'; });
 
@@ -163,7 +163,7 @@
     try { localStorage.setItem('confluence-name', who); } catch (_) {}
     send.disabled = true; send.textContent = 'Sending…';
     fetch(FORM, { method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ _subject: 'Confluence feedback', message, name: who, idea, page: location.href }) })
+      body: JSON.stringify({ _subject: 'Mystic Studio feedback', message, name: who, idea, page: location.href }) })
       .then(r => { if (!r.ok) throw new Error(r.status); })
       .then(() => {
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
