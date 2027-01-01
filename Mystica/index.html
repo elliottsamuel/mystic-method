@@ -164,11 +164,16 @@ button{font:inherit}
 .fc.end{animation-delay:.58s}
 @media (prefers-reduced-motion:reduce){.mt-her,.mt-head,.ft-top{transition:opacity .4s ease}.fc{animation:none}}
 
-/* v0.17: while the call connects, she dims a little behind the Y of light */
-.flux{position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none;visibility:hidden}
-.flux.on{visibility:visible}
-.mt-bg{transition:filter .6s ease}
-.mv.bridging .mt-bg{filter:brightness(.62)}
+/* v0.19: while the call connects: a small inked comic burst, three dots popping in turn */
+.ld{position:absolute;z-index:1;left:0;right:0;top:61%;display:grid;place-items:center;pointer-events:none;opacity:0;visibility:hidden;transform:scale(.7);transition:opacity .25s ease,transform .25s ease,visibility 0s .25s}
+.mv.bridging .ld{opacity:1;visibility:visible;transform:none;transition:opacity .2s ease,transform .45s cubic-bezier(.3,1.5,.5,1)}
+.ld svg{display:block;overflow:visible}
+.ld circle{transform-box:fill-box;transform-origin:center}
+.mv.bridging .ld g circle{animation:ldPop 1.2s ease-in-out infinite}
+.mv.bridging .ld g circle:nth-child(2){animation-delay:.18s}
+.mv.bridging .ld g circle:nth-child(3){animation-delay:.36s}
+@keyframes ldPop{0%,55%,100%{transform:scale(.62)}25%{transform:scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.ld,.mv.bridging .ld{transition:none;transform:none}.mv.bridging .ld g circle{animation:none}}
 
 /* beta badge, the same module as the Meadow’s (learn.css v1.46) */
 .beta{display:inline-block;padding:3px 6px 2px;border-radius:999px;font:600 .52rem/1 var(--body);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:#0f1a14;background:linear-gradient(135deg,#C8F07A,#7BD88F);flex:none}
@@ -268,7 +273,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     <section class="mt" aria-label="Mystica">
       <h1 class="vh">Talk with Mystica</h1>
       <div class="mt-bg" aria-hidden="true"><div class="mt-her" id="her"></div></div>
-      <canvas class="flux" aria-hidden="true"></canvas>
+      <div class="ld" aria-hidden="true"><svg viewBox="0 0 150 112" width="132" height="99"><defs><pattern id="ldp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="3" cy="3" r="1.25" fill="#ED248E"/></pattern><linearGradient id="ldg" x1="0" y1="0" x2="1" y2="1"><stop offset=".45" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="ldm"><rect width="150" height="112" fill="url(#ldg)"/></mask></defs><path d="M75.0 8.0L86.7 21.2L102.6 17.5L107.4 29.0L131.5 27.2L120.7 42.7L135.9 49.7L123.5 59.2L136.7 71.7L115.2 74.8L113.5 86.0L97.7 85.8L91.6 102.9L75.0 89.8L60.0 98.4L52.3 85.8L35.6 86.7L34.8 74.8L11.4 72.2L26.5 59.2L14.7 49.8L29.3 42.7L20.7 28.3L42.6 29.0L46.2 15.9L63.3 21.2Z" fill="#0b0820" transform="translate(4 4)"/><path d="M75.0 8.0L86.7 21.2L102.6 17.5L107.4 29.0L131.5 27.2L120.7 42.7L135.9 49.7L123.5 59.2L136.7 71.7L115.2 74.8L113.5 86.0L97.7 85.8L91.6 102.9L75.0 89.8L60.0 98.4L52.3 85.8L35.6 86.7L34.8 74.8L11.4 72.2L26.5 59.2L14.7 49.8L29.3 42.7L20.7 28.3L42.6 29.0L46.2 15.9L63.3 21.2Z" fill="#F4EC4B"/><path d="M75.0 8.0L86.7 21.2L102.6 17.5L107.4 29.0L131.5 27.2L120.7 42.7L135.9 49.7L123.5 59.2L136.7 71.7L115.2 74.8L113.5 86.0L97.7 85.8L91.6 102.9L75.0 89.8L60.0 98.4L52.3 85.8L35.6 86.7L34.8 74.8L11.4 72.2L26.5 59.2L14.7 49.8L29.3 42.7L20.7 28.3L42.6 29.0L46.2 15.9L63.3 21.2Z" fill="url(#ldp)" mask="url(#ldm)"/><path d="M75.0 8.0L86.7 21.2L102.6 17.5L107.4 29.0L131.5 27.2L120.7 42.7L135.9 49.7L123.5 59.2L136.7 71.7L115.2 74.8L113.5 86.0L97.7 85.8L91.6 102.9L75.0 89.8L60.0 98.4L52.3 85.8L35.6 86.7L34.8 74.8L11.4 72.2L26.5 59.2L14.7 49.8L29.3 42.7L20.7 28.3L42.6 29.0L46.2 15.9L63.3 21.2Z" fill="none" stroke="#0b0820" stroke-width="3.5" stroke-linejoin="round"/><g fill="#ED248E" stroke="#0b0820" stroke-width="2.6"><circle cx="52" cy="55" r="7"/><circle cx="75" cy="55" r="7"/><circle cx="98" cy="55" r="7"/></g></svg></div>
       <div class="mt-top"><button class="mt-x" type="button" data-a="back">Back</button>
         <span class="mt-r"><span class="mt-st" role="status"><i></i><span class="st-t"></span></span><button class="mt-c" type="button" data-a="coach"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>Coach her</button><button class="beta" type="button" data-a="feedback" aria-label="Beta: send feedback">Beta</button></span></div>
       <div class="ft-top" aria-hidden="true"><b>Mystica</b><span class="ft-time"></span></div>
@@ -294,12 +299,12 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     <div class="c-foot"><button class="mt-o pink" type="button" data-a="unglitch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to Mystica</button></div>
   </div>
   <div class="ks" aria-hidden="true"><button class="mt-x" type="button" data-a="story-back">Back</button></div>
-  <div class="ver">Mystica v0.18</div>
+  <div class="ver">Mystica v0.19</div>
 </div>
 
 <script>
 (() => {
-  const VERSION = 'v0.18', TS = '202701010900';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
+  const VERSION = 'v0.19', TS = '202701011000';   // beta: stays 0.x until Mystic says it’s out of beta; bump the second number with every push (v0.3 … v0.10); TS keeps phones from showing an old copy
   const AGENT = 'agent_3901mb6wj3nfej9bd0kqx5p6k559';
   const SDK_ESM = 'https://esm.sh/@elevenlabs/client@1.45.0';
   const SDK_IIFE = 'https://unpkg.com/@elevenlabs/client@1.45.0/dist/lib.iife.js';
@@ -459,7 +464,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     if (m) mode = m; if (mode === 'talk') ticket(); micCheck(); go('name'); clearLog();
     sayLines(['First, what should I call you?<small>You can skip this.</small>']); late(2100);   // v0.16: she asks, then the field
   }
-  function ended(msg) { fluxStop(); stopGreet(); stopClock(); go('ended'); setState('idle'); clearLog(); sayLines([msg]); }
+  function ended(msg) { loadOff(); stopGreet(); stopClock(); go('ended'); setState('idle'); clearLog(); sayLines([msg]); }
   function setName(v) {   // remembered on this device, so she knows you next time
     you = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 40);
     try { you ? localStorage.setItem(NAME_KEY, you) : localStorage.removeItem(NAME_KEY); } catch (e) {}
@@ -554,7 +559,7 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
       if (who === 'user') { const i = sentQ.indexOf(one(t)); if (i >= 0) { sentQ.splice(i, 1); return; } }   // what they typed is already on screen
       else typingOff();
     }
-    remember(who === 'user' ? 'Them' : 'You', t); fluxThrough();
+    remember(who === 'user' ? 'Them' : 'You', t); loadThrough();
     if (o.parts && who !== 'user') {   // her opening, line by line as she says it; they can cut in, and then the rest doesn’t show
       const parts = o.parts; o.parts = null; clearLog();
       parts.forEach(([p, at]) => helloT.push(setTimeout(() => { if (my === sid && !o.cut) bubble('m', esc(p)); }, at || 60)));
@@ -565,35 +570,11 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     bubble(who === 'user' ? 'u' : 'm', esc(smart(t)));
   };
 
-  /* ---------- v0.18: bridging to her, kept simple. A small Y of light: pulses run down its three arms to the middle while the call connects, then it fades ---------- */
-  const fx = $('.flux'), fc = fx.getContext('2d');
-  let fRAF = 0, fT0 = 0, fEnd = 0, fOffT = 0, fW = 0, fH = 0;
-  const ENDS = [[-.78, -.62], [.78, -.62], [0, .92]], COL = ['237,36,142', '132,207,202', '244,236,75'];
-  function fluxSize() { const d = Math.min(2, devicePixelRatio || 1), b = fx.parentNode; fW = b.clientWidth; fH = b.clientHeight; fx.width = fW * d; fx.height = fH * d; fc.setTransform(d, 0, 0, d, 0, 0); }
-  function fluxDraw(now) {
-    const t = (now - fT0) / 1000, R = 46, g = fc, dot = (x, y, r, c, a) => { const k = g.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, `rgba(${c},${a})`); k.addColorStop(1, `rgba(${c},0)`); g.fillStyle = k; g.fillRect(x - r, y - r, r * 2, r * 2); };
-    const show = STILL ? 1 : Math.min(1, t / .5) * (fEnd ? Math.max(0, 1 - (now - fEnd) / 450) : 1), ph = STILL ? .7 : t / 1.5 % 1, e = ph * ph * (3 - 2 * ph);
-    g.clearRect(0, 0, fW, fH); g.save(); g.globalAlpha = show; g.translate(fW / 2, fH * .62); g.lineCap = 'round';
-    ENDS.forEach(([x, y], i) => {
-      g.beginPath(); g.moveTo(x * R, y * R); g.lineTo(0, 0); g.lineWidth = 2.5; g.strokeStyle = `rgba(${COL[i]},.45)`; g.stroke();
-      g.beginPath(); g.arc(x * R, y * R, 4, 0, 7); g.fillStyle = `rgb(${COL[i]})`; g.fill();
-      const px = x * R * (1 - e), py = y * R * (1 - e), a = Math.min(1, ph * 6); dot(px, py, 14, COL[i], .7 * a); dot(px, py, 5, '255,250,245', a);
-    });
-    dot(0, 0, 26, '254,241,248', .25 + .45 * (STILL ? 1 : Math.pow(Math.max(0, Math.cos((ph < .5 ? ph : ph - 1) * Math.PI)), 3)));
-    g.beginPath(); g.arc(0, 0, 4.5, 0, 7); g.fillStyle = '#FEF1F8'; g.fill(); g.restore();
-    if (fEnd && now - fEnd >= 450) return fluxStop();
-    if (!STILL) fRAF = requestAnimationFrame(fluxDraw);
-  }
-  function fluxStop() { cancelAnimationFrame(fRAF); clearTimeout(fOffT); fEnd = 0; fT0 = 0; mv.classList.remove('bridging'); fx.classList.remove('on'); fc.clearRect(0, 0, fW, fH); }
-  function fluxOn() {
-    if (fT0 && !fEnd) return; fluxStop(); mv.classList.add('bridging'); fx.classList.add('on'); fluxSize();
-    fT0 = performance.now(); if (STILL) fluxDraw(fT0); else fRAF = requestAnimationFrame(fluxDraw);
-  }
-  function fluxThrough(wait) {   // she’s connected: it fades on her first word, or soon after if she’s waiting for theirs
-    if (!fT0 || fEnd) return; clearTimeout(fOffT); if (wait) { fOffT = setTimeout(() => fluxThrough(), wait); return; }
-    if (STILL) return fluxStop(); mv.classList.remove('bridging'); fEnd = performance.now();
-  }
-  addEventListener('resize', () => { if (fT0) { fluxSize(); if (STILL) fluxDraw(performance.now()); } });
+  /* ---------- v0.19: while the call connects, a small comic burst with three dots (.ld) ---------- */
+  let ldT = 0;
+  function loadOff() { clearTimeout(ldT); mv.classList.remove('bridging'); }
+  function loadOn() { clearTimeout(ldT); mv.classList.add('bridging'); }
+  function loadThrough(wait) { clearTimeout(ldT); if (wait) ldT = setTimeout(loadOff, wait); else loadOff(); }   // she’s connected: gone on her first word, or soon after if she’s waiting for theirs
   /* her call ticket, fetched while she’s still asking for the mic, so there’s less to wait for. Good for one call, and for 15 minutes */
   let tick1 = null;
   function ticket() { if (window.__MV_SDK || (tick1 && Date.now() - tick1.at < 6e5)) return; const k = tick1 = { at: Date.now() };
@@ -609,15 +590,15 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
     try {
       stopGreet(); clearLog(); o.parts = firstParts(o);
       const dvP = vars({ ...o, mode: 'voice' }); dvP.catch(() => {}); ticket();
-      if (micOk) fluxOn(); else if (!window.__MV_SDK && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop());
-      if (my !== sid) return; micOk = true; fluxOn();
+      if (micOk) loadOn(); else if (!window.__MV_SDK && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop());
+      if (my !== sid) return; micOk = true; loadOn();
       const [{ Conversation }, dv] = await Promise.all([sdk(), dvP]), tk = await useTicket(); if (my !== sid) return;
       const c = await Conversation.startSession({
         ...(tk ? { conversationToken: tk, connectionType: 'webrtc' } : { agentId: AGENT }), dynamicVariables: dv, clientTools: tools(),
-        onConnect: () => { if (my !== sid) return; wasLost = false; fluxThrough(2500); startClock(); if (state === 'connecting') setState('listening'); },
+        onConnect: () => { if (my !== sid) return; wasLost = false; loadThrough(2500); startClock(); if (state === 'connecting') setState('listening'); },
         onDisconnect: d => { if (my !== sid) return; conv = null; sid++; unGlitch(); closeStory(); lost(d); },
         onError: () => {},
-        onModeChange: ({ mode }) => { if (my !== sid || state === 'idle') return; if (mode === 'speaking') fluxThrough(); setState(mode === 'speaking' ? 'speaking' : 'listening'); },
+        onModeChange: ({ mode }) => { if (my !== sid || state === 'idle') return; if (mode === 'speaking') loadThrough(); setState(mode === 'speaking' ? 'speaking' : 'listening'); },
         onMessage: onMsg(my, o),
       });
       if (my !== sid) { try { c.endSession(); } catch (e) {} return; }
@@ -633,10 +614,10 @@ button.beta::after{content:"";position:absolute;inset:-12px -8px}
   function lost(d) {
     wasLost = true;
     if ((d && d.reason === 'agent') || Date.now() - lostAt < 30000) return ended('I lost you for a second. Tap to talk again, and we’ll pick it up.');
-    lostAt = Date.now(); stopClock(); clearLog(); setState('connecting'); smallGlitch('chroma'); ticket(); fluxOn();
+    lostAt = Date.now(); stopClock(); clearLog(); setState('connecting'); smallGlitch('chroma'); ticket(); loadOn();
     helloT.push(setTimeout(() => { if (mv.dataset.step === 'call' && !conv) startVoice({ greeted: 'no', switched: 'none', lost: true }); }, 1200));
   }
-  function hangUp() { sid++; fluxStop(); const c = conv; conv = null; convKind = ''; unGlitch(); stopGreet(); if (c) try { Promise.resolve(c.endSession()).catch(() => {}); } catch (e) {} }
+  function hangUp() { sid++; loadOff(); const c = conv; conv = null; convKind = ''; unGlitch(); stopGreet(); if (c) try { Promise.resolve(c.endSession()).catch(() => {}); } catch (e) {} }
   function endCall() {   // End steps out of the call, back to her full view
     hangUp(); wasLost = false; stopClock(); setState('idle');
     ended((named('Thank you for talking with me,', '.') || 'Thank you for talking with me.') + ' I’m here whenever you want to pick it up again.');
