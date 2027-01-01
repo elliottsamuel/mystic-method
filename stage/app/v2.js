@@ -3,7 +3,7 @@
    circles.feelings, currents.target_date, drops.step, resources and ripples. */
 (() => {
 'use strict';
-const VERSION = 'v1.145 (staging)';
+const VERSION = 'v1.146 (staging)';
 const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co';
 const SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
 const TABLES = ['circles', 'currents', 'drops', 'links', 'resources', 'ripples', 'keep_close'];
@@ -1045,7 +1045,8 @@ function apprSheet(a) {
     ${field({ name: 'caption', label: 'Caption', ph: 'The words that go with it', value: a.caption || '', tall: true })}`}
     <button class="btn primary ap-ok" data-appr="ok" data-id="${a.id}">${okText()}</button>
     ${field({ name: 'notes', label: st === 'notes' ? 'Your notes' : 'Notes', ph: 'What would you change?', value: a.notes || '', tall: true })}
-    <div class="btns"><button class="btn ap-back" data-act="close">Back</button><button class="btn" data-appr="notes" data-id="${a.id}">${st === 'notes' ? 'Send new notes' : 'Send notes'}</button></div>`);
+    <div class="btns"><button class="btn ap-back" data-act="close">Back</button><button class="btn" data-appr="notes" data-id="${a.id}">${st === 'notes' ? 'Send new notes' : 'Send notes'}</button></div>
+    <button type="button" class="ap-del" data-appr="del" data-id="${a.id}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>Remove from my River</button>`);
   $$('[data-appr]', card).forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));   // keep the keyboard up while typing
   const cap = $('[name="caption"]', card);
   if (cap) { let t; const save = () => { clearTimeout(t); const v = cap.value.trim(); if (v !== (a.caption || '')) patch('approvals', a, { caption: v }).catch(() => {}); };
@@ -1060,6 +1061,24 @@ function apprSheet(a) {
     $$('.ap-copy', card).forEach(x => { x.classList.remove('done'); x.textContent = 'Copy'; }); b.classList.add('done'); b.textContent = 'Copied'; }));
   attPaint(card);
 }
+/* v1.146: remove an item, with a gentle “let it float away?” check first. It closes (kept in the record), never deleted. */
+function apprDelAsk(a) {
+  const d = document.createElement('div'); d.className = 'ap-dl';
+  d.innerHTML = `<div class="ap-dl-card" role="alertdialog" aria-modal="true" aria-labelledby="ap-dl-t">
+    <div class="ap-dl-river" aria-hidden="true"><span class="w w1"></span><span class="w w2"></span><span class="w w3"></span><span class="boat">${apprIcon(a.kind)}</span></div>
+    <h2 id="ap-dl-t">Let this one float away?</h2><p><b>${esc(apprName(a))}</b> leaves your River. I’ll keep a note of it, so nothing is lost.</p>
+    <div class="ap-dl-btns"><button type="button" class="btn" data-dl="keep">Keep it</button><button type="button" class="btn primary" data-dl="go">Let it go</button></div></div>`;
+  document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('in'));
+  const close = () => { d.classList.remove('in'); setTimeout(() => d.remove(), 300); };
+  d.addEventListener('click', async e => {
+    const b = e.target.closest('[data-dl]'); if (!b) { if (e.target === d) close(); return; }
+    if (b.dataset.dl === 'keep') return close();
+    b.disabled = true; d.classList.add('going');
+    try { await patch('approvals', a, { status: 'closed', decided_at: nowIso(), notes: ((a.notes || '') + (a.notes ? ' — ' : '') + 'Removed by you from the River.') }); } catch (err) { b.disabled = false; d.classList.remove('going'); return; }
+    setTimeout(() => { close(); closeSheet(); render(); toast('Floated away. Your River is a little lighter.'); }, 900);
+  });
+  setTimeout(() => $('[data-dl="keep"]', d)?.focus(), 60);
+}
 async function apprDecide(a, status) {
   const notes = smart(val('notes')).trim(), cap = $('[name="caption"]', card);
   if (status === 'notes' && !notes) return need('notes', 'Write a note first.');
@@ -1073,6 +1092,7 @@ document.addEventListener('click', e => {
   if (el) { if (el.dataset.appr === 'sent') return apprSentSheet();
     const a = (S.approvals || []).find(x => x.id === el.dataset.id); if (!a) return;
     if (el.dataset.appr === 'open') return apprSheet(a);
+    if (el.dataset.appr === 'del') return apprDelAsk(a);
     if (el.disabled) return; el.disabled = true;
     return apprDecide(a, el.dataset.appr === 'ok' ? 'approved' : 'notes').finally(() => { el.disabled = false; }); }
 });
