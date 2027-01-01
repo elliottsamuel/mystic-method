@@ -68,28 +68,30 @@ a.go{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 2
 var MOVED = {
   '/confluence': '/studio/stage',
   '/studio': '/studio/stage',
-  '/launch': '/launch/stage',
-  '/launchpad': '/launch/stage',
-  '/hub': '/launch/stage',
-  '/home': '/launch/stage',
-  '/launch-pad': '/launch/stage',
+  '/hub': '/hub/stage',
+  '/launch': '/hub/stage',
+  '/launchpad': '/hub/stage',
+  '/launch-pad': '/hub/stage',
+  '/home': '/hub/stage',
+  '/launch/stage': '/hub/stage',
+  '/stage/launch': '/hub/stage',
   '/mystic-studios': '/studio/stage',
   '/mysticstudios': '/studio/stage',
   '/kumara': '/kum/',
   '/stage/Mystica': '/mystica/stage'
 };
 /* Where people can land, for a best guess when an address isn’t in MOVED. */
-var HOMES = ['/', '/mystica/', '/kum/', '/learn/', '/build/', '/app/stage', '/studio/stage', '/launch/stage', '/mystica/stage', '/kumara/stage', '/seeds/stage', '/method/stage'];
+var HOMES = ['/', '/mystica/', '/kum/', '/learn/', '/build/', '/app/stage', '/studio/stage', '/hub/stage', '/mystica/stage', '/kumara/stage', '/seeds/stage', '/method/stage'];
 
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var path = location.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '') || '/';
   var dest = null, why = 'moved';
 
-  if (window.__live) {            // a /stage address with no stage twin
-    dest = window.__live; why = 'nostage';
-  } else if (MOVED[path] || MOVED[path.toLowerCase()]) {
+  if (MOVED[path] || MOVED[path.toLowerCase()]) {   // first, so a retired stage address (/stage/launch) still finds its new home
     dest = MOVED[path] || MOVED[path.toLowerCase()];
+  } else if (window.__live) {     // a /stage address with no stage twin
+    dest = window.__live; why = 'nostage';
   } else {
     dest = guess(path); why = 'guess';
   }

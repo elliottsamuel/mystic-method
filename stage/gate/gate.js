@@ -1,0 +1,323 @@
+/* The stage gate (v0.1): one script tag, early in the <head> of a stage page.
+   <script src="/stage/gate/gate.js" data-share="studio"></script>   (data-share: the project’s key in shares.json)
+   - Access is per project (shares.json “for”): climbers (any stage climber), invited (climbers this project is shared with)
+     or mystic (Mystic only). Mystic sees everything.
+   - Everyone else sees an invitation over the aurora lake: what stage climbing is, what Mystic is sharing with them, and one
+     pink “Join the stage climbers” (sign in with the app’s own account, then ask to join). A climber without this project
+     sees “Ask Mystic for access”; a Mystic-only page shows what they can open instead.
+   - Who is who: the app’s Supabase session on this origin (localStorage), profiles.role = 'admin' for Mystic, and the
+     tables in supabase/044 (not applied yet: until then they’re missing, so only admin counts as a climber).
+   - View as (Mystic only): Mystic, Stage climber (with this project shared), Signed in, Visitor. Kept in localStorage
+     'mm-view-as' until he switches back; a slim pill says so. The switch is “View as” in the stage drawer (or a small pill).
+   - Not security: these are public static files. See README.md. */
+(function () {
+  'use strict';
+  if (window.__stageGate) return; window.__stageGate = true;
+  try { if (window.name === 'mm-nux' || window.parent !== window) return; } catch (e) { return; }
+  const me = document.currentScript; if (!me) return;
+  const BASE = me.src.replace(/[^/]*(\?.*)?$/, ''), KEY = me.dataset.share || '';
+  const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
+  const TOKEN = 'sb-gnxytgyakfpplgbwnbij-auth-token', FORM = 'https://formspree.io/f/xzegdrar';
+  const LEVELS = [['mystic', 'Mystic', 'Everything, as you see it'], ['climber', 'Stage climber', 'Someone you’ve shared this with'],
+    ['signed', 'Signed in', 'Has an account, isn’t a climber yet'], ['visitor', 'Visitor', 'Not signed in']];
+  const NAME = Object.fromEntries(LEVELS.map(l => [l[0], l[1]]));
+  const LS = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} },
+    json(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const H = document.documentElement, qs = new URLSearchParams(location.search);
+  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const here = () => (window.__stageAlias && window.__stageAlias.alias) || location.pathname;
+
+  /* hold the page back until we know who’s looking (the gate itself stays visible) */
+  H.classList.add('mmg-wait');
+  const hold = document.createElement('style');
+  hold.textContent = 'html.mmg-wait body>*:not(.mmg):not(.mmg-as):not(.mmg-pick){visibility:hidden!important}';
+  document.head.appendChild(hold);
+  let sheet = null;
+  const css = new Promise(ok => {
+    const l = sheet = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'gate.css?v=1';
+    l.onload = l.onerror = ok; document.head.appendChild(l);
+    if (!document.querySelector('link[href*="family=Fraunces"]')) {
+      const f = document.createElement('link'); f.rel = 'stylesheet';
+      f.href = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Jost:wght@400;500;600&display=swap';
+      document.head.appendChild(f);
+    }
+  });
+  const body = new Promise(ok => document.body ? ok() : document.addEventListener('DOMContentLoaded', ok, { once: true }));
+  const shares = fetch(BASE + 'shares.json?v=' + Math.floor(Date.now() / 6e5)).then(r => r.json()).catch(() => ({ pages: {} }));
+
+  /* ---------- who is this ---------- */
+  function fromHash() {   // just back from a sign-in link: the session is in the address until a client stores it
+    const h = new URLSearchParams(location.hash.slice(1)), at = h.get('access_token'); if (!at) return null;
+    try { const p = JSON.parse(atob(at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      return { access_token: at, expires_at: +h.get('expires_at') || p.exp, user: { id: p.sub, user_metadata: p.user_metadata || {} } }; } catch (e) { return null; }
+  }
+  function stored() { const s = LS.json(TOKEN), x = s && (s.currentSession || s); return x && x.access_token && x.user ? x : null; }
+  const fresh = s => s && (s.expires_at || 0) * 1000 > Date.now() + 60000;
+  let clientP = null;
+  function client() {   // only when needed: to keep a session from a sign-in link, refresh an old one, or send a sign-in email.
+    // In the app, the app’s own client reads sign-in links, so this one never does.
+    return clientP || (clientP = new Promise((ok, no) => {
+      const make = () => ok(window.supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: KEY !== 'app' } }));
+      if (window.supabase && window.supabase.createClient) return make();
+      const sc = document.createElement('script'); sc.src = '/vendor/supabase.js'; sc.onload = make; sc.onerror = no; document.head.appendChild(sc);
+    }));
+  }
+  async function session() {
+    let s = fromHash();
+    if (s && KEY !== 'app') { try { const c = await client(); const { data } = await c.auth.getSession(); s = (data && data.session) || s; } catch (e) {} }
+    return s || stored();
+  }
+  async function rest(path, tok, opt = {}) {
+    const r = await fetch(SB_URL + '/rest/v1/' + path, { method: opt.method || 'GET', body: opt.body,
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', Prefer: 'return=minimal' } });
+    if (!r.ok) throw new Error(String(r.status));
+    return opt.method === 'POST' ? null : r.json();
+  }
+  const askedHere = uid => { const a = LS.json('mm-stage-asked'); return a && a.uid === uid ? a.projects || [] : []; };
+  async function check(s) {
+    const uid = s.user.id, tok = s.access_token, out = { uid, admin: false, climber: false, projects: [], asked: [], t: Date.now() };
+    try { const d = await rest('profiles?select=role&user_id=eq.' + uid, tok); out.admin = !!(d[0] && d[0].role === 'admin'); }
+    catch (e) { if (e.message === '401') throw e; }
+    // the 044 tables; while they don’t exist these fail, and the person simply isn’t a climber yet
+    try { const d = await rest('stage_climbers?select=user_id&user_id=eq.' + uid, tok); out.climber = d.length > 0; } catch (e) {}
+    try { const d = await rest('stage_access?select=project&user_id=eq.' + uid, tok); out.projects = d.map(r => r.project); } catch (e) {}
+    try { const d = await rest('stage_climber_requests?select=project&user_id=eq.' + uid, tok); out.asked = d.map(r => r.project || ''); } catch (e) {}
+    out.climber = out.climber || out.admin;
+    out.asked = [...new Set(out.asked.concat(askedHere(uid)))];
+    LS.set('mm-stage-pass', JSON.stringify(out));
+    return out;
+  }
+  async function refreshed() { try { const c = await client(); const { data } = await c.auth.getSession(); return data && data.session; } catch (e) { return null; } }
+
+  /* ---------- deciding ---------- */
+  let real = null, S = null, page = null, P = {}, root = null, view = 'mystic';
+  const preview = { asked: false };
+  function level() {
+    view = real && real.admin ? (LS.get('mm-view-as') || 'mystic') : 'mystic';
+    if (!NAME[view]) view = 'mystic';
+    if (real && real.admin) return view;
+    return !real ? 'visitor' : real.climber ? 'climber' : 'signed';
+  }
+  const projects = () => view === 'climber' ? [KEY] : (real && real.projects) || [];   // “view as a climber” = someone this page is shared with
+  function can(lv, p, key) {
+    if (lv === 'mystic') return true;
+    if (lv !== 'climber' || !p || p.for === 'mystic') return false;
+    return p.for === 'climbers' || projects().indexOf(key) >= 0;
+  }
+  const asked = () => view !== 'mystic' ? preview.asked : !!(real && real.asked && real.asked.indexOf(KEY) >= 0);
+  async function decide() {
+    const lv = level(); P = (await shares).pages || {};
+    page = P[KEY] || { title: document.title.replace(/^\[STAGING\]\s*/, ''), live: '/', for: 'invited' };
+    await body;
+    if (real && real.admin) { document.head.appendChild(sheet); mystic(lv); }
+    if (can(lv, page, KEY)) { close(); H.classList.remove('mmg-wait'); return; }
+    await css; document.head.appendChild(sheet);   // last in the head, so the page’s own styles can’t reach in
+    H.classList.add('mmg-on');
+    show(lv === 'climber' ? (page.for === 'mystic' ? 'mine' : 'ask') : 'invite', lv);
+    H.classList.remove('mmg-wait');
+    document.querySelectorAll('video,audio').forEach(m => { try { m.pause(); } catch (e) {} });
+  }
+  (async function start() {
+    if (local && qs.has('demo')) { real = { uid: 'demo', admin: qs.has('admin'), climber: true, projects: [KEY], asked: [] }; return decide(); }   // the app’s demo mode, on this computer only
+    S = await session();
+    if (!S) { real = null; return decide(); }
+    const cached = LS.json('mm-stage-pass');
+    if (cached && cached.uid === S.user.id) { real = cached; decide(); }   // known: no wait, then check again quietly
+    const fallback = () => { if (!real) { real = { uid: S.user.id, admin: false, climber: false, projects: [], asked: askedHere(S.user.id) }; decide(); } };
+    const stop = setTimeout(fallback, 7000);
+    try {
+      if (!fresh(S)) S = (await refreshed()) || S;
+      const now = await check(S); clearTimeout(stop);
+      const sig = r => JSON.stringify(r && [r.admin, r.climber, r.projects, r.asked]), was = sig(real); real = now;
+      if (was !== sig(now)) decide();
+    } catch (e) { clearTimeout(stop); fallback(); }
+  })();
+
+  /* ---------- the screens ---------- */
+  const GETS = ['See videos before they’re out, and say what you think', 'Try new software before anyone else', 'Help shape what he builds next'];
+  const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  const nb = t => esc(t).replace(/ (\S+)$/, '&nbsp;$1');   // no word left alone on the last line
+  const card = (p, link) => `<${link ? `a href="${esc(p.open)}"` : 'div'} class="mmg-card">${p.poster ? `<img src="${esc(p.poster)}" alt="" width="72" height="96">` : ''}
+    <span class="mmg-card-t"><b>${esc(p.title)}</b><span>${nb(p.line || '')}</span></span>${link ? '<i class="mmg-card-go" aria-hidden="true">→</i>' : ''}</${link ? 'a' : 'div'}>`;
+  const openToMe = () => Object.keys(P).filter(k => k !== KEY && can('climber', P[k], k)).map(k => P[k]);
+  const liveLink = () => page.live ? `<a class="mmg-q" href="${esc(page.live)}">Go to the live site</a>` : '';
+  const listed = who => `<div class="mmg-listed" role="status"><b>${who}</b><span>Mystic will let you in&nbsp;soon.</span>${view !== 'mystic' ? '<small>Preview: nothing was sent.</small>' : ''}</div>`;
+
+  function screens(name, lv) {
+    if (name === 'mine') {   // a climber on a page that’s Mystic’s alone
+      const list = openToMe();
+      return `<div class="mmg-top"><p class="mmg-eye"><i></i>Stage</p>
+        <h1 id="mmg-h" tabindex="-1">This one’s just for&nbsp;Mystic</h1>
+        <p class="mmg-lede">${list.length ? 'Here’s what he’s sharing with you right&nbsp;now.' : 'He’ll share more with you&nbsp;soon.'}</p></div>
+        <div class="mmg-bottom">${list.length ? `<section class="mmg-share">${list.map(p => card(p, true)).join('')}</section>` : ''}
+        <div class="mmg-quiet">${liveLink()}</div></div>`;
+    }
+    if (name === 'ask') {   // a climber on a project that isn’t shared with them yet
+      const list = openToMe();
+      return `<div class="mmg-top"><p class="mmg-eye"><i></i>Stage</p>
+        <h1 id="mmg-h" tabindex="-1">This one isn’t shared with you&nbsp;yet</h1>
+        <p class="mmg-lede">You’re a stage climber. Mystic shares each project on its own, and this one is still just&nbsp;his.</p></div>
+        <div class="mmg-bottom"><section class="mmg-share">${card(page, false)}</section>
+        ${asked() ? listed('Mystic has your request.') : '<button type="button" class="mmg-go" data-g="join">Ask Mystic for access</button>'}
+        ${list.length ? `<section class="mmg-share mmg-also"><h2>Open to you now</h2>${list.map(p => card(p, true)).join('')}</section>` : ''}
+        <div class="mmg-quiet">${liveLink()}</div></div>`;
+    }
+    if (name === 'invite') {
+      return `<div class="mmg-top"><p class="mmg-eye"><i></i>An invitation from Mystic</p>
+        <h1 id="mmg-h" tabindex="-1">You’re invited on&nbsp;stage</h1>
+        <p class="mmg-lede">This link goes to Mystic’s site for stage climbers: people he’s inviting to see new things while they’re still in&nbsp;flight.</p></div>
+        <div class="mmg-bottom"><ul class="mmg-gets">${GETS.map(g => `<li>${nb(g)}</li>`).join('')}</ul>
+        ${page.for !== 'mystic' ? `<section class="mmg-share"><h2>What Mystic is sharing with&nbsp;you</h2>${card(page, false)}</section>` : ''}
+        ${asked() ? listed('You’re on the list.') : '<button type="button" class="mmg-go" data-g="join">Join the stage climbers</button><p class="mmg-fine">It’s free, and there’s nothing to commit&nbsp;to.</p>'}
+        <div class="mmg-quiet">${lv === 'visitor' && !asked() ? '<button type="button" class="mmg-q" data-g="signin">Already a climber? Sign&nbsp;in</button>' : ''}${liveLink()}</div></div>`;
+    }
+    if (name === 'signin' || name === 'join-signin') {
+      const join = name === 'join-signin';
+      return `<div class="mmg-step"><button type="button" class="mmg-back" data-g="back">${ARROW}Back</button>
+        <p class="mmg-eye"><i></i>${join ? 'Step 1 of 2' : 'Stage climbers'}</p>
+        <h1 id="mmg-h" tabindex="-1">${join ? 'First, your account' : 'Welcome back'}</h1>
+        <p class="mmg-lede">We’ll email you a link to sign in. It’s the same account as the Mystic Method&nbsp;app.</p>
+        <form class="mmg-form" data-form="email" novalidate>
+          <label for="mmg-email">Your email</label>
+          <div class="mmg-field"><input id="mmg-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="send"></div>
+          <p class="mmg-err" aria-live="polite"></p>
+          <button type="submit" class="mmg-go">Email me a link</button>
+        </form></div>`;
+    }
+    if (name === 'check') {
+      return `<div class="mmg-step"><button type="button" class="mmg-back" data-g="back-email">${ARROW}Back</button>
+        <p class="mmg-eye"><i></i>Almost there</p>
+        <h1 id="mmg-h" tabindex="-1">Check your email</h1>
+        <p class="mmg-lede">Tap the link we sent, and you’ll come right back&nbsp;here.</p>
+        ${view !== 'mystic' ? '<p class="mmg-fine">Preview: no email was sent.</p>' : ''}</div>`;
+    }
+    if (name === 'name') {
+      const md = (S && S.user && S.user.user_metadata) || {}, nm = md.name || md.full_name || '';
+      return `<div class="mmg-step"><button type="button" class="mmg-back" data-g="back">${ARROW}Back</button>
+        <p class="mmg-eye"><i></i>${joined ? 'Step 2 of 2' : 'One last thing'}</p>
+        <h1 id="mmg-h" tabindex="-1">What should Mystic call&nbsp;you?</h1>
+        <p class="mmg-lede">He’ll see your name with your request, so he knows who’s&nbsp;asking.</p>
+        <form class="mmg-form" data-form="name" novalidate>
+          <label for="mmg-name">Your name</label>
+          <div class="mmg-field"><input id="mmg-name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="send" value="${esc(nm)}"></div>
+          <p class="mmg-err" aria-live="polite"></p>
+          <button type="submit" class="mmg-go">${lv === 'climber' ? 'Ask for access' : 'Ask to join'}</button>
+        </form></div>`;
+    }
+    return '';
+  }
+  let cur = 'invite', home = 'invite', curLv = 'visitor', email = '', joined = false;
+  function show(name, lv) {
+    if (lv) { curLv = lv; home = name; }
+    if (name === 'invite' && curLv === 'signed' && LS.get('mm-gate-join') && !asked()) { LS.set('mm-gate-join', null); joined = true; name = 'name'; }   // back from the sign-in link
+    if (!root) {
+      root = document.createElement('div'); root.className = 'mmg'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'mmg-h');
+      root.innerHTML = '<div class="mmg-sky" aria-hidden="true"></div><div class="mmg-scroll"><div class="mmg-col"></div></div>';
+      document.body.appendChild(root); wire();
+    }
+    const col = root.querySelector('.mmg-col'), first = !col.innerHTML;
+    cur = name; col.className = 'mmg-col is-' + name; col.innerHTML = screens(name, curLv);
+    if (!first) { col.classList.add('mmg-in'); root.querySelector('.mmg-scroll').scrollTop = 0; try { col.querySelector('#mmg-h').focus({ preventScroll: true }); } catch (e) {} }
+    const em = col.querySelector('#mmg-email'); if (em && email) em.value = email;
+  }
+  function close() { if (root) { root.remove(); root = null; } H.classList.remove('mmg-on'); }
+  function nudge(form, msg) {
+    const f = form.querySelector('.mmg-field'), e = form.querySelector('.mmg-err');
+    f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); e.textContent = msg; e.classList.add('on');
+  }
+  function busy(form, on, label) { const b = form.querySelector('.mmg-go'); b.disabled = on; if (label) b.textContent = label; }
+  function wire() {
+    root.addEventListener('click', e => {
+      const b = e.target.closest('[data-g]'); if (!b) return; const g = b.dataset.g;
+      if (g === 'join') show(curLv === 'visitor' ? 'join-signin' : 'name');
+      else if (g === 'signin') show('signin');
+      else if (g === 'back') show(home);
+      else if (g === 'back-email') show(LS.get('mm-gate-join') ? 'join-signin' : 'signin');
+    });
+    root.addEventListener('input', e => { const f = e.target.closest('.mmg-form'); if (f) { f.querySelector('.mmg-field').classList.remove('bad'); f.querySelector('.mmg-err').classList.remove('on'); } });
+    root.addEventListener('mousedown', e => { if (e.target.closest('.mmg-form .mmg-go')) e.preventDefault(); });   // keep the keyboard up
+    root.addEventListener('submit', async e => {
+      e.preventDefault(); const form = e.target, kind = form.dataset.form;
+      if (kind === 'email') {
+        const v = form.querySelector('input').value.trim(); email = v;
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return nudge(form, 'That email doesn’t look right yet.');
+        if (cur === 'join-signin') LS.set('mm-gate-join', '1');
+        if (view !== 'mystic') return show('check');
+        busy(form, true, 'Sending…');
+        try {
+          const c = await client();
+          const { error } = await c.auth.signInWithOtp({ email: v, options: { emailRedirectTo: location.origin + here() } });
+          if (error) throw error; show('check');
+        } catch (err) { busy(form, false, 'Email me a link'); nudge(form, 'Couldn’t send it just now. Try again in a moment.'); }
+      } else if (kind === 'name') {
+        const v = form.querySelector('input').value.trim();
+        if (!v) return nudge(form, 'Add your name, so he knows who’s asking.');
+        if (view !== 'mystic') { preview.asked = true; return show(home); }
+        const label = form.querySelector('.mmg-go').textContent; busy(form, true, 'Sending…');
+        const uid = real && real.uid, where = page.title + ' (' + here() + ')';
+        let ok = false;
+        try { if (S && fresh(S)) { await rest('stage_climber_requests', S.access_token, { method: 'POST', body: JSON.stringify({ user_id: uid, project: KEY, page: where }) }); ok = true; } } catch (err) {}
+        try {   // a note to Mystic either way: the user id only, no email (the account has it)
+          const r = await fetch(FORM, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ _subject: 'Stage climber request', name: v, page: where, project: KEY, user_id: uid }) });
+          ok = ok || r.ok;
+        } catch (err) {}
+        if (!ok) { busy(form, false, label); return nudge(form, 'Couldn’t send it just now. Try again in a moment.'); }
+        const a = askedHere(uid); if (a.indexOf(KEY) < 0) a.push(KEY);
+        LS.set('mm-stage-asked', JSON.stringify({ uid, projects: a })); LS.set('mm-gate-join', null);
+        if (real) { real.asked = [...new Set((real.asked || []).concat(KEY))]; LS.set('mm-stage-pass', JSON.stringify(real)); }
+        show(home);
+      }
+    });
+  }
+
+  /* ---------- view as (Mystic only) ---------- */
+  let pillEl = null, pickEl = null;
+  function mystic(lv) {
+    if (view !== 'mystic') {
+      if (!pillEl) { pillEl = document.createElement('div'); pillEl.className = 'mmg-as'; document.body.appendChild(pillEl); H.classList.add('mmg-viewing'); }
+      pillEl.innerHTML = `<span>Viewing as <b>${esc(NAME[lv])}</b></span><button type="button" data-as="pick">Switch</button><button type="button" class="mmg-as-x" data-as="mystic" aria-label="Back to viewing as Mystic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>`;
+      pillEl.onclick = e => { const b = e.target.closest('[data-as]'); if (!b) return; b.dataset.as === 'pick' ? pick() : set('mystic'); };
+    } else if (pillEl) { pillEl.remove(); pillEl = null; H.classList.remove('mmg-viewing'); }
+    drawerSwitch();
+  }
+  function set(v) { LS.set('mm-view-as', v === 'mystic' ? null : v); location.reload(); }
+  function pick() {
+    if (pickEl) return;
+    pickEl = document.createElement('div'); pickEl.className = 'mmg-pick';
+    pickEl.innerHTML = `<div class="mmg-pick-shade" data-p="close"></div>
+      <section class="mmg-pick-card" role="dialog" aria-modal="true" aria-labelledby="mmg-pick-h">
+        <h2 id="mmg-pick-h" tabindex="-1">View as</h2>
+        <p>See stage pages the way someone else would. It stays this way until you switch&nbsp;back.</p>
+        <div class="mmg-pick-list" role="radiogroup" aria-labelledby="mmg-pick-h">${LEVELS.map(([k, n, d]) => `<button type="button" role="radio" aria-checked="${k === view}" data-p="${k}"><span><b>${n}</b><small>${d}</small></span><i aria-hidden="true"></i></button>`).join('')}</div>
+        <button type="button" class="mmg-back" data-p="close">${ARROW}Back</button>
+      </section>`;
+    document.body.appendChild(pickEl);
+    requestAnimationFrame(() => requestAnimationFrame(() => pickEl && pickEl.classList.add('in')));
+    try { pickEl.querySelector('#mmg-pick-h').focus({ preventScroll: true }); } catch (e) {}
+    const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); off(); } };
+    const off = () => { if (!pickEl) return; const el = pickEl; pickEl = null; el.classList.remove('in'); setTimeout(() => el.remove(), 260); document.removeEventListener('keydown', key, true); };
+    document.addEventListener('keydown', key, true);
+    pickEl.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; const p = b.dataset.p; if (p === 'close' || p === view) return off(); set(p); });
+  }
+  let watched = false;
+  function drawerSwitch() {   // a “View as” line in the stage drawer’s links (the drawer redraws its card, so keep putting it back)
+    const label = `View as: ${NAME[view]} <span aria-hidden="true">▾</span>`;
+    const add = () => document.querySelectorAll('.stg-links').forEach(l => {
+      let b = l.querySelector('.mmg-viewas');
+      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'stg-link mmg-viewas'; b.onclick = e => { e.stopPropagation(); pick(); }; l.appendChild(b); }
+      if (b.innerHTML !== label) b.innerHTML = label;
+    });
+    add(); if (watched) return; watched = true;
+    new MutationObserver(add).observe(document.body, { childList: true, subtree: true });
+    setTimeout(() => {   // no drawer on this page: a small pill of its own
+      if (document.querySelector('.stg-links, .mmg-as')) return;
+      const o = document.createElement('button'); o.type = 'button'; o.className = 'mmg-as mmg-own'; o.innerHTML = '<span>View as</span>'; o.onclick = pick; document.body.appendChild(o);
+    }, 2500);
+  }
+  window.StageGate = { viewAs: v => v ? set(v) : view, pick };
+})();

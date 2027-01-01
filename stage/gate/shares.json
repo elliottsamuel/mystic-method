@@ -1,0 +1,29 @@
+{
+  "note": "What the stage gate shows, per project. for: climbers (any stage climber), invited (climbers this project is shared with: stage_access in supabase/044) or mystic (Mystic only). Each has a title, one line on what it is, a poster from the visual library, the address to open it, and where its live version is.",
+  "pages": {
+    "studio": {
+      "title": "Mystic Studios",
+      "line": "A place for storing and making creative work together. See his videos while they’re still being made.",
+      "poster": "/stage/studio/img/river-tall.jpg",
+      "open": "/studio/stage",
+      "live": "/",
+      "for": "invited"
+    },
+    "app": {
+      "title": "Mystic Method app, next version",
+      "line": "The app for where you are and where you’re going, with the newest changes before they go live.",
+      "poster": "/img/lake.webp",
+      "open": "/app/stage",
+      "live": "/",
+      "for": "climbers"
+    },
+    "hub": {
+      "title": "Hub",
+      "line": "Mystic’s own starting point for everything he’s building.",
+      "poster": "/kum/img/sky-1.jpg",
+      "open": "/hub/stage",
+      "live": "/",
+      "for": "mystic"
+    }
+  }
+}

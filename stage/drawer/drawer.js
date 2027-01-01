@@ -39,7 +39,7 @@
 
   /* ---------- styles and fonts ---------- */
   function addHead() {
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'drawer.css?v=2'; document.head.appendChild(l);
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'drawer.css?v=3'; document.head.appendChild(l);
     if (!document.querySelector('link[href*="Press+Start+2P"]')) {
       const f = document.createElement('link'); f.rel = 'stylesheet';
       f.href = 'https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap'; document.head.appendChild(f);
@@ -67,10 +67,11 @@
     return `<div class="stg-in">
       <div class="stg-row"><span class="stg-chip"><i></i>STAGE</span><button type="button" class="stg-x" data-stg="close" aria-label="Close">${XS}</button></div>
       <h2 class="stg-h" id="stg-t" tabindex="-1">You’re on stage</h2>
-      <p class="stg-p">This is a staging server: where new versions get tried before they go live. Things here may change, or&nbsp;break.</p>
+      <p class="stg-p">${ds.app === 'mm' ? 'This is the stage version of the app: the next version, tried here before it goes live. Things may change, or&nbsp;break.' : 'This is a staging server: where new versions get tried before they go live. Things here may change, or&nbsp;break.'}</p>
       <p class="stg-status"><i class="stg-dot" aria-hidden="true"></i><b>${esc(C.project)}${C.version ? ' ' + esc(C.version) : ''}</b>${C.status ? `<span>${esc(C.status)}</span>` : ''}</p>
       <button type="button" class="stg-go" data-stg="share">${BUBBLE}Share a thought</button>
       <div class="stg-links">${C.live ? `<a class="stg-link" href="${esc(C.live)}">Go to the live version <span aria-hidden="true">→</span></a>` : ''}${C.notes.length ? `<button type="button" class="stg-link" data-stg="notes" aria-expanded="false" aria-controls="stg-notes">Version notes <span class="stg-car" aria-hidden="true">▾</span></button>` : ''}</div>
+      ${ds.app === 'mm' && window.MMNux ? `<div class="stg-fresh"><button type="button" class="stg-link" data-stg="fresh">Start fresh: see the new onboarding <span aria-hidden="true">→</span></button><small>Your real account stays as it&nbsp;is.</small></div>` : ''}
       ${C.notes.length ? `<div class="stg-notes" id="stg-notes" hidden><ul class="stg-list">${notesLi(C.notes.slice(0, 4), 4)}</ul>${more ? '<button type="button" class="stg-more" data-stg="full">ALL NOTES ▾</button>' : ''}</div>` : ''}
     </div><p class="stg-hint" aria-hidden="true">PULL FOR MORE</p>`;
   }
@@ -230,6 +231,7 @@
       const act = b.dataset.stg;
       if (act === 'close') return go('closed');
       if (act === 'share') return share();
+      if (act === 'fresh') { go('closed'); return window.MMNux && MMNux.enter({ from: 'drawer' }); }   // the New user view: a sandbox, the real account untouched
       if (act === 'full') return go('full');
       if (act === 'notes') {
         const n = root.querySelector('#stg-notes'), open = n.hidden; n.hidden = !open; b.setAttribute('aria-expanded', String(open));

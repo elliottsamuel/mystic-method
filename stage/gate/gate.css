@@ -1,0 +1,119 @@
+/* The stage gate: the invitation over the aurora lake, and Mystic’s “View as” */
+.mmg,.mmg-as,.mmg-pick{--pink:#ED248E;--yellow:#F4EC4B;--blush:#FEF1F8;--teal:#84CFCA;--purple:#4F297C;--night:#0b0820;
+  --serif:Fraunces,Georgia,serif;--sans:Jost,system-ui,-apple-system,sans-serif}
+html.mmg-on,html.mmg-on body{overflow:hidden!important}
+.mmg{position:fixed;inset:0;z-index:2147483000;color:var(--blush);font:17px/1.5 var(--sans);-webkit-font-smoothing:antialiased;text-align:left}
+.mmg *{box-sizing:border-box}
+.mmg-sky{position:absolute;inset:0;background:var(--night) url(/kum/img/sky-3.jpg) center 30%/cover no-repeat;animation:mmg-drift 50s ease-in-out infinite alternate}
+.mmg-sky::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(11,8,32,.55) 0%,rgba(11,8,32,.15) 26%,rgba(11,8,32,.35) 46%,rgba(11,8,32,.82) 64%,rgba(11,8,32,.94) 100%)}
+@keyframes mmg-drift{to{transform:scale(1.05)}}
+.mmg-scroll{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.mmg-col{position:relative;min-height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;
+  padding:calc(34px + env(safe-area-inset-top)) 24px calc(22px + env(safe-area-inset-bottom))}
+html.mmg-viewing .mmg-col{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.mmg-col.mmg-in{animation:mmg-in .45s ease both}
+@keyframes mmg-in{from{opacity:0;transform:translateY(8px)}}
+.mmg-top{flex:0 0 auto}
+.mmg-bottom{margin-top:auto;padding-top:26px}
+.mmg-eye{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;font:600 12px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--teal)}
+.mmg-eye i{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal)}
+.mmg .mmg-col h1{margin:0 0 12px;font:400 40px/1.06 var(--serif);letter-spacing:-.01em;color:#fff;text-wrap:balance;outline:none;text-shadow:0 2px 24px rgba(11,8,32,.5)}
+.mmg-lede{margin:0;font-size:18px;line-height:1.45;color:rgba(254,241,248,.9);text-wrap:pretty;text-shadow:0 1px 14px rgba(11,8,32,.7)}
+.mmg-gets{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:10px}
+.mmg-gets li{position:relative;padding-left:26px;font-size:16px;line-height:1.35;color:rgba(254,241,248,.88);text-wrap:pretty}
+.mmg-gets li::before{content:"";position:absolute;left:2px;top:.42em;width:10px;height:10px;border-radius:50%;
+  background:radial-gradient(circle,var(--yellow) 0 30%,rgba(244,236,75,0) 70%);box-shadow:0 0 10px rgba(244,236,75,.6)}
+.mmg-share{margin:0 0 20px}
+.mmg-share h2{margin:0 0 10px;font:600 12px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:rgba(254,241,248,.62)}
+.mmg-also{margin-top:22px}
+.mmg-card{display:flex;align-items:center;gap:14px;padding:10px 14px 10px 10px;border-radius:18px;text-decoration:none;color:inherit;
+  background:rgba(254,241,248,.08);border:1px solid rgba(254,241,248,.16);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.mmg-card+.mmg-card{margin-top:10px}
+a.mmg-card:hover{background:rgba(254,241,248,.13)}
+.mmg-card img{flex:none;width:60px;height:80px;border-radius:11px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.mmg-card-t{display:grid;gap:3px;min-width:0;flex:1}
+.mmg-card-t b{font:500 20px/1.15 var(--serif);color:#fff}
+.mmg-card-t span{font-size:14.5px;line-height:1.35;color:rgba(254,241,248,.75);text-wrap:pretty}
+.mmg-card-go{font-style:normal;color:var(--teal);font-size:20px}
+.mmg-go{display:flex;align-items:center;justify-content:center;width:100%;height:56px;margin:0;border:0;border-radius:999px;cursor:pointer;
+  background:var(--pink);color:#fff;font:600 17px/1 var(--sans);letter-spacing:.01em;box-shadow:0 12px 34px rgba(237,36,142,.42);transition:transform .12s,filter .12s}
+.mmg-go:hover{filter:brightness(1.07)}
+.mmg-go:active{transform:scale(.98)}
+.mmg-go:disabled{opacity:.7;cursor:default}
+.mmg-fine{margin:10px 0 0;text-align:center;font-size:14px;color:rgba(254,241,248,.62)}
+.mmg-quiet{display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px;margin:12px 0 0}
+.mmg-q{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;cursor:pointer;
+  color:rgba(254,241,248,.7);font:15px/1 var(--sans);text-decoration:underline;text-decoration-color:rgba(254,241,248,.3);text-underline-offset:4px}
+.mmg-q:hover{color:#fff}
+.mmg-listed{display:grid;gap:4px;padding:16px 18px;border-radius:18px;text-align:center;
+  background:rgba(132,207,202,.14);border:1px solid rgba(132,207,202,.42);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.mmg-listed b{font:500 22px/1.2 var(--serif);color:#fff}
+.mmg-listed span{color:rgba(254,241,248,.85)}
+.mmg-listed small{margin-top:4px;font-size:13px;color:var(--teal)}
+/* the steps: sign in, check your email, your name */
+.mmg-step{margin:auto 0;padding:12px 0 40px}
+.mmg-back{display:flex;width:max-content;align-items:center;gap:6px;min-height:44px;margin:0 0 26px -6px;padding:0 14px 0 6px;border:0;border-radius:999px;cursor:pointer;
+  background:rgba(254,241,248,.1);color:var(--blush);font:500 15px/1 var(--sans)}
+.mmg-back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mmg-back:hover{background:rgba(254,241,248,.18)}
+.mmg .mmg-step h1{font-size:36px}
+.mmg-form{margin:24px 0 0}
+.mmg-form label{display:block;margin:0 0 8px;font-size:15px;font-weight:500;color:rgba(254,241,248,.85)}
+.mmg-field{border-radius:14px;overflow:hidden;background:rgba(254,241,248,.96);box-shadow:0 0 0 0 rgba(237,36,142,0);transition:box-shadow .2s;padding:0}
+.mmg-field input{display:block;width:100%;height:52px;margin:0;padding:0 16px;border:0;border-radius:inherit;outline:none;background:transparent;
+  color:#1d1233;font:17px/1 var(--sans)}
+.mmg-field input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #FEF1F8 inset;-webkit-text-fill-color:#1d1233;transition:background-color 99999s}
+.mmg-field:focus-within{box-shadow:0 0 0 3px rgba(132,207,202,.7)}
+.mmg-field.bad{box-shadow:0 0 0 3px var(--pink);animation:mmg-nudge .36s ease}
+@keyframes mmg-nudge{20%{transform:translateX(-6px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}}
+.mmg-err{max-height:0;overflow:hidden;margin:0;font-size:14.5px;color:#ffd0e6;opacity:0;transition:max-height .25s,opacity .25s,margin .25s}
+.mmg-err.on{max-height:60px;opacity:1;margin:8px 0 0}
+.mmg-form .mmg-go{margin-top:16px}
+@media (min-width:760px){
+  .mmg-sky{background-position:center 38%}
+  .mmg-sky::after{background:linear-gradient(90deg,rgba(11,8,32,.15) 0%,rgba(11,8,32,.15) 30%,rgba(11,8,32,.72) 58%,rgba(11,8,32,.9) 100%)}
+  .mmg-col{max-width:none;margin:0;padding:48px 64px 32px calc(50% + 24px);justify-content:center}
+  .mmg-col>*{max-width:460px}
+  .mmg-bottom{margin-top:0}
+  .mmg .mmg-col h1{font-size:46px}
+  .mmg .mmg-step h1{font-size:40px}
+}
+@media (prefers-reduced-motion:reduce){.mmg-sky,html.mmg-viewing .mmg-col{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.mmg-col.mmg-in{animation:none}}
+
+/* View as: the slim pill while he looks as someone else, and the chooser */
+.mmg-as{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483600;
+  display:flex;align-items:center;gap:2px;padding:4px 4px 4px 16px;border-radius:999px;white-space:nowrap;
+  background:rgba(11,8,32,.86);border:1px solid rgba(132,207,202,.38);color:rgba(254,241,248,.82);font:14px/1 var(--sans);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.mmg-as b{color:#fff;font-weight:600}
+.mmg-as button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 12px;border:0;border-radius:999px;background:none;cursor:pointer;color:var(--teal);font:600 14px/1 var(--sans)}
+.mmg-as button:hover{background:rgba(132,207,202,.14)}
+.mmg-as .mmg-as-x{width:36px;padding:0}
+.mmg-as svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.mmg-as.mmg-own{padding:0 16px;min-height:40px;cursor:pointer;color:var(--teal);font-weight:600}
+html.nux-open .mmg-as{display:none}
+.mmg-pick{position:fixed;inset:0;z-index:2147483640;display:flex;align-items:flex-end;justify-content:center;font:16px/1.45 var(--sans);color:var(--blush)}
+.mmg-pick *{box-sizing:border-box}
+.mmg-pick-shade{position:absolute;inset:0;background:rgba(6,4,18,.55);opacity:0;transition:opacity .25s}
+.mmg-pick-card{position:relative;width:100%;max-width:440px;padding:24px 20px calc(18px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;
+  background:linear-gradient(180deg,#221447,#120b2a);border:1px solid rgba(132,207,202,.25);border-bottom:0;box-shadow:0 -20px 60px rgba(0,0,0,.45);
+  transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.mmg-pick.in .mmg-pick-shade{opacity:1}
+.mmg-pick.in .mmg-pick-card{transform:none}
+.mmg-pick h2{margin:0 0 6px;font:400 30px/1.1 Fraunces,Georgia,serif;color:#fff;outline:none}
+.mmg-pick-card>p{margin:0 0 16px;color:rgba(254,241,248,.72);font-size:15px;text-wrap:pretty}
+.mmg-pick-list{display:grid;gap:8px;margin:0 0 14px}
+.mmg-pick-list button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:60px;padding:10px 16px;border-radius:16px;cursor:pointer;text-align:left;
+  background:rgba(254,241,248,.06);border:1px solid rgba(254,241,248,.12);color:inherit;font:inherit}
+.mmg-pick-list button:hover{background:rgba(254,241,248,.1)}
+.mmg-pick-list b{display:block;font-weight:600;color:#fff}
+.mmg-pick-list small{display:block;font-size:14px;color:rgba(254,241,248,.65)}
+.mmg-pick-list i{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid rgba(254,241,248,.35)}
+.mmg-pick-list [aria-checked="true"]{border-color:rgba(132,207,202,.6);background:rgba(132,207,202,.12)}
+.mmg-pick-list [aria-checked="true"] i{border-color:var(--teal);background:radial-gradient(circle,var(--teal) 0 45%,transparent 50%)}
+.mmg-pick .mmg-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 6px;border:0;border-radius:999px;cursor:pointer;
+  background:rgba(254,241,248,.1);color:var(--blush);font:500 15px/1 var(--sans)}
+.mmg-pick .mmg-back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media (min-width:760px){.mmg-pick{align-items:center}.mmg-pick-card{border-radius:26px;border-bottom:1px solid rgba(132,207,202,.25);padding-bottom:20px;transform:translateY(24px);opacity:0;transition:transform .3s,opacity .25s}.mmg-pick.in .mmg-pick-card{opacity:1}}
