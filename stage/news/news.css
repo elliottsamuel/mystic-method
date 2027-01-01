@@ -1,0 +1,20 @@
+/* What’s new: quiet as the control room. Hairline chip; a small dark card with a short list */
+.news-chip{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(10,10,14,.25);
+  font:400 11px/1 var(--sans,'Jost',system-ui,sans-serif);letter-spacing:.02em;color:rgba(255,255,255,.78);cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.news-chip:hover,.news-chip:focus-visible{border-color:rgba(255,255,255,.45);color:#fff;outline:none}
+.news-chip::before{content:"";width:5px;height:5px;margin-right:7px;border-radius:50%;background:rgba(255,255,255,.7)}
+.news-sheet{position:fixed;inset:0;z-index:2147483100;display:grid;align-items:end;justify-items:center;padding:12px}
+@media (min-width:700px){.news-sheet{align-items:center}}
+.news-scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;transition:opacity .25s}
+.news-card{position:relative;width:100%;max-width:420px;padding:22px 22px calc(14px + env(safe-area-inset-bottom,0px));border-radius:14px;background:#141416;border:1px solid rgba(255,255,255,.1);
+  color:rgba(255,255,255,.9);font:400 15px/1.5 var(--sans,'Jost',system-ui,sans-serif);opacity:0;transform:translateY(10px);transition:opacity .25s,transform .25s cubic-bezier(.2,.8,.2,1)}
+.news-sheet.in .news-scrim,.news-sheet.in .news-card{opacity:1;transform:none}
+.news-eye{margin:0 0 6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+.news-card h2{margin:0 0 8px;font:500 19px/1.25 var(--sans,'Jost',system-ui,sans-serif);text-wrap:balance}
+.news-line{margin:0 0 12px;color:rgba(255,255,255,.72);text-wrap:pretty}
+.news-list{margin:0 0 14px;padding:0;list-style:none}
+.news-list li{position:relative;padding:9px 0 9px 16px;border-top:1px solid rgba(255,255,255,.08);text-wrap:pretty}
+.news-list li::before{content:"";position:absolute;left:2px;top:19px;width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.5)}
+.news-done{display:block;width:100%;min-height:46px;margin-top:4px;border:1px solid rgba(255,255,255,.16);border-radius:10px;background:none;color:#fff;font:500 15px/1 inherit;font-family:inherit;cursor:pointer}
+.news-done:hover,.news-done:focus-visible{background:rgba(255,255,255,.06);outline:none}
+@media (prefers-reduced-motion:reduce){.news-scrim,.news-card{transition:none}}

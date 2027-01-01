@@ -247,3 +247,7 @@ html .mmg-welcome::before{width:5px;height:5px;background:rgba(255,255,255,.7)}
 @media (min-width:900px){.flight{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
 /* a phone on its side: the headline keeps to two calm lines under the header */
 @media (max-height:500px){html .hero h1{font-size:clamp(30px,10vh,42px);line-height:1.05}html .hero h1 br.nar{display:inline}}
+/* the quiet tags by the name: Beta, and what’s new when there is something */
+.top .tags{display:inline-flex;align-items:center;gap:8px;margin-right:auto;margin-left:2px}
+.top .tags .beta{margin-left:0}
+@media (max-width:519px){.top [data-news]{position:absolute;left:max(20px,env(safe-area-inset-left,0px));top:calc(100% - 4px)}}
