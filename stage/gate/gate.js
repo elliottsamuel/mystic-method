@@ -25,6 +25,7 @@
     ['friend', 'Friend, coming back', 'Came in through your link before: straight to the page'],
     ['welcome', 'Let in, first visit', 'Just let in by you: a warm welcome first, then the page'],
     ['climber', 'Stage climber', 'Signed in, and let in by you'],
+    ...(KEY === 'studio' ? [['collab', 'Tagged on a project', 'Let in, and tagged on a project with you: sees the notes you share there']] : []),
     ['visitor', 'Someone new', 'Not invited yet: sees the invitation'],
     ['signed', 'Signed in, not let in yet', 'Has an account: tells Mystic their name, to ask to join'],
     ['mystic', 'You', 'Everything, as you see it']];
@@ -201,7 +202,7 @@
     if (real && real.admin) return view;
     return !real ? 'visitor' : real.climber ? 'climber' : 'signed';
   }
-  const projects = () => view === 'climber' || view === 'welcome' ? [KEY] : (real && real.projects) || [];   // “view as a climber” = someone this page is shared with
+  const projects = () => view === 'climber' || view === 'welcome' || view === 'collab' ? [KEY] : (real && real.projects) || [];   // “view as a climber” = someone this page is shared with
   function can(lv, p, key) {
     if (lv === 'mystic') return true;
     if (!p || p.for === 'mystic') return false;
@@ -252,7 +253,7 @@
     page = P[KEY] || { title: document.title.replace(/^\[STAGING\]\s*/, ''), live: '/', for: 'invited' };
     await body;
     if (real && real.admin) { document.head.appendChild(sheet); mystic(lv); }
-    const eff = lv === 'welcome' ? 'climber' : lv;
+    const eff = lv === 'welcome' || lv === 'collab' ? 'climber' : lv;
     if (can(eff, page, KEY)) {
       if (needsWelcome(lv)) {   // loader, then the welcome, with the page already finished underneath it
         await css; document.head.appendChild(sheet); H.classList.add('mmg-on'); show('welcome', eff); unhold(); return;
@@ -554,7 +555,7 @@
     } else if (pillEl) { pillEl.remove(); pillEl = null; H.classList.remove('mmg-viewing'); }
     drawerSwitch();
   }
-  const AS = { 'friend-new': 'a first-time friend', friend: 'a friend coming back', welcome: 'someone just let in', climber: 'a stage climber',
+  const AS = { 'friend-new': 'a first-time friend', friend: 'a friend coming back', welcome: 'someone just let in', climber: 'a stage climber', collab: 'someone tagged on a project',
     visitor: 'someone new', signed: 'someone signed in' };
   /* a View as choice applies here and now, on whatever is open: the loader comes back up, the gate decides again as that person,
      and the right screen shows (the page underneath stays as it was, so “Back to me” returns to it). The choice is kept in

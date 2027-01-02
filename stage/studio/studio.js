@@ -360,7 +360,7 @@
   }
   document.addEventListener('stage:welcomed', () => setTimeout(watchArrivals, 700));   // after the first-visit welcome fades
   /* View as changed while the page is open: what depends on who’s looking is drawn again (Mystic’s notes show only as himself) */
-  document.addEventListener('stage:viewas', () => { if (skId && !sk.hidden) notesFor(skId); });
+  document.addEventListener('stage:viewas', () => { if (skId && !sk.hidden) notesFor(skId); loadCollab(); });
   function renderNow(id) {
     const box = skCol.querySelector('.sk-now'); if (!box) return;
     const r = statusOf(items[id]); if (!r) { box.hidden = true; box.innerHTML = ''; return; }
@@ -404,7 +404,7 @@
       d.inFlight.forEach(p => { items[p.id] = p; if (p.video) films[p.id] = p; else delete films[p.id]; });
       d.ideas.forEach(x => { items[x.id] = x; if (x.video) films[x.id] = x; });
       const row = $('#flight-list'), sl = row ? row.scrollLeft : 0;
-      DATA = d; render(d); if (row) row.scrollLeft = sl;
+      DATA = d; render(d); if (row) row.scrollLeft = sl; coPaint();
       catchUp();
     }).catch(() => {});
   }
@@ -421,7 +421,7 @@
     (data.inFlight || []).forEach(p => { if (p.video) films[p.id] = p; items[p.id] = p; });
     (data.ideas || []).forEach(x => { items[x.id] = x; if (x.video) films[x.id] = x; });
     if (Array.isArray(data.steps) && data.steps.length) STEPS = data.steps;
-    DATA = data; render(data); saveFirst(); reopenStart();
+    DATA = data; render(data); saveFirst(); reopenStart(); loadCollab();
     reopenSketch();
     if (window.MysticPlayer) music = MysticPlayer.mount($('#player'), { tracks: data.tracks || [], skin: 'pill', label: 'Music', album: 'Mystic Studios',
       artwork: [{ src: '/kum/img/sky-2.jpg', sizes: '900x1600', type: 'image/jpeg' }] });
@@ -447,7 +447,8 @@
     <div class="vp-stagebox"><video class="vp-video" playsinline webkit-playsinline preload="metadata" disablepictureinpicture tabindex="-1"></video></div>
     <div class="vp-foot"><button type="button" class="vp-restart" data-vp="restart" aria-label="Start again from the beginning"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v3.6h3.6"/></svg></button><button type="button" class="vp-skip" data-back="5" aria-label="Back 5 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 12a6.8 6.8 0 1 0 2-4.8"/><path d="M5.2 4.6v3.2h3.2"/></svg><b>5</b></button><button type="button" class="vp-skip" data-back="15" aria-label="Back 15 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 12a6.8 6.8 0 1 0 2-4.8"/><path d="M5.2 4.6v3.2h3.2"/></svg><b>15</b></button>
       <span class="vp-time"><b class="vp-at">0:00</b> / <span class="vp-len">0:00</span></span>
-      <input class="vp-scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Where you are in the video"></div>
+      <span class="vp-track"><input class="vp-scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Where you are in the video"><span class="vp-marks" aria-hidden="true"></span></span></div>
+    <button type="button" class="vp-cvp" data-cv="open" hidden></button>
     <i class="vp-tap" aria-hidden="true"></i>
     <div class="vp-pop" role="group" aria-label="Paused" hidden><div class="vp-pop-acts"><button type="button" data-vp="resume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg><span>Resume</span></button><button type="button" data-vp="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.8 5.2l4 4L9 19H5v-4z"/><path d="M12.8 7.2l4 4"/></svg><span>Leave a note</span></button></div></div>
 `;
@@ -469,7 +470,7 @@
     vp.style.setProperty('--vp-poster', p.poster ? `url("${p.poster}")` : 'none');
     film.poster = p.poster || '';
     film.src = p.video;
-    film.dataset.id = id; film.dataset.v = p._v ? p._v.id : ''; film.dataset.cut = p._cut ? p._cut.n : ''; vpVer(true);
+    film.dataset.id = id; film.dataset.v = p._v ? p._v.id : ''; film.dataset.cut = p._cut ? p._cut.n : ''; vpVer(true); cvPaint();
     vpFresh(false);
     if (at > 0) film.addEventListener('loadedmetadata', () => { try { film.currentTime = Math.min(at, (film.duration || at + 1) - 0.5); } catch (_) {} }, { once: true });
     vpAt.textContent = '0:00'; vpLen.textContent = p.length || '0:00'; scrub.value = 0; unpop(true);
@@ -524,6 +525,7 @@
     }
   }
   function closeFilm(fromHistory) {
+    if (typeof cv !== 'undefined' && !cv.hidden) { cv.classList.remove('on'); vp.classList.remove('cv-open'); cv.hidden = true; }
     if (vp.hidden || vpClosing || noting) return;
     vpClosing = true;
     film.pause(); unpop(true);
@@ -660,7 +662,7 @@
   /* swipe down to close: the room follows your finger, then lets go */
   let sy = null, sx = 0, dy = 0, swiped = false;
   vp.addEventListener('touchstart', e => {
-    if (e.touches.length !== 1 || e.target.closest('.vp-foot,.vp-pop,.vp-bar')) { sy = null; return; }
+    if (e.touches.length !== 1 || e.target.closest('.vp-foot,.vp-pop,.vp-bar,.cv,.vp-cvp,.vp-ver')) { sy = null; return; }
     const t = e.touches[0]; sy = t.clientY; sx = t.clientX; dy = 0; vp.style.transition = 'none';
   }, { passive: true });
   vp.addEventListener('touchmove', e => {
@@ -682,6 +684,7 @@
   let dragging = false;
   const tick = () => { vpAt.textContent = clock(film.currentTime); if (film.duration) { vpLen.textContent = clock(film.duration); if (!dragging) scrub.value = Math.round(film.currentTime / film.duration * 1000); } scrub.style.setProperty('--p', scrub.value / 10 + '%'); };
   ['timeupdate', 'seeked', 'loadedmetadata'].forEach(ev => film.addEventListener(ev, tick));
+  film.addEventListener('loadedmetadata', () => cvPaint());
   /* watched: a fifth of the cut actually played (not skipped through) */
   film.addEventListener('timeupdate', () => {
     const id = film.dataset.id, d = film.duration; if (!id || !d || !isFinite(d)) return;
@@ -704,6 +707,7 @@
         if (vp.hidden) return;
         try { if (Math.abs(film.currentTime - t) > 0.25) film.currentTime = t; } catch (_) {}
         tick();
+        if (sent) loadCollab();
         if (sent) return play();   // sent: straight back into the film, nothing in the way (a small line says it went)
         film.pause(); showPop(innerWidth / 2, innerHeight / 2);   // not sent: back where they were, paused, with Resume
       } });
@@ -735,7 +739,7 @@
   }
   const sheet = o => window.MysticFeedback && MysticFeedback.open(Object.assign({ skin: 'studio', project: 'Mystic Studios', version: ver(), quiet: true, audio: canUpload(),
     save: async pl => { const audio = pl.voiceNote ? await upAudio(pl.voiceNote) : null;
-      return keepNote({ kind: o.kind || 'thought', film: pl.film || null, seconds: pl.seconds != null ? +pl.seconds : null, about: pl.about || null, message: pl.message, name: pl.name || null, film_version: pl.film_version || null, audio }); } }, o));
+      return keepNote({ kind: o.kind || 'thought', film: pl.film || null, seconds: pl.seconds != null ? +pl.seconds : null, about: pl.about || null, message: pl.message, name: pl.name || null, film_version: pl.film_version || null, parent_id: pl.parent_id || null, audio }); } }, o));
   const thought = about => sheet({ about: about || '' });
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-thought]');
@@ -807,13 +811,14 @@
       <section class="sk-now" aria-live="polite" hidden></section>
       ${where(p.step)}${p.next ? `<p class="sk-next"><b>Next</b> ${esc(p.next)}</p>` : ''}
       <div class="sk-acts"><button type="button" data-sk="note">Leave a note</button><button type="button" data-sk="idea">Add an idea</button></div>
+      <section class="sk-co" aria-live="polite" hidden></section>
       <section class="sk-notes" aria-live="polite" hidden></section>`;
   }
   function openSketch(id, o = {}) {
     const p = items[id]; if (!p) return;
     if (!sk.hidden && skId === id) return;
     if (sk.hidden) skFocus = document.activeElement;
-    skId = id; skCol.innerHTML = sketchHtml(p); sk.querySelector('.sk-scroll').scrollTop = 0; notesFor(id); renderNow(id); seen(id);
+    skId = id; skCol.innerHTML = sketchHtml(p); sk.querySelector('.sk-scroll').scrollTop = 0; notesFor(id); coSketch(id, true); renderNow(id); seen(id);
     front(sk); sk.hidden = false;
     document.documentElement.classList.add('sk-open');
     setTimeout(() => { if (!sk.hidden) document.documentElement.classList.add('sk-lock'); }, 360);   // the page behind locks once the project is open (no relayout mid-motion)
@@ -898,7 +903,7 @@
       return sheet({ kind: 'preference', about: `${p.title} · prefers ${v.label || v.id}`, prompt: 'What makes it the one?', fields: { film: fid, film_version: v.id },
         onClose: sent => { if (sent && skId === p.id) notesFor(p.id); } }); }
     if (act === 'note' || act === 'idea') return sheet({ kind: act, about: `${p.title} · ${act}`, fields: { film: filmOf(p) || p.id },
-      prompt: act === 'idea' ? 'What’s your idea for it?' : '', onClose: sent => { if (sent && skId === p.id) notesFor(p.id); } });
+      prompt: act === 'idea' ? 'What’s your idea for it?' : '', onClose: sent => { if (sent && skId === p.id) notesFor(p.id); if (sent) loadCollab(); } });
     if (act === 'at') { const at = +b.dataset.at || 0, fid = filmOf(p); if (!fid) return; if (!vp.hidden && film.dataset.id === fid) { closeSketch(); try { film.currentTime = at; } catch (_) {} return play(); } return openFilm(fid, at); }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sk.hidden && !(window.MysticFeedback && MysticFeedback.isOpen()) && (vp.hidden || +sk.style.zIndex > +vp.style.zIndex)) { e.preventDefault(); e.stopImmediatePropagation(); closeSketch(); } }, true);
@@ -978,6 +983,183 @@
           .then(r => r.ok ? r.json() : []).then(l => (Array.isArray(l) ? l : []).forEach(x => { const m = au.find(a => a.dataset.path === x.path); if (m && x.signedURL) m.src = 'https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1' + x.signedURL; })).catch(() => {});
       }).catch(() => {});
   }
+
+  /* ---------- v0.35: people on a project, and the conversation they share (supabase/053_studio_collab.sql). Mystic tags stage
+     members onto a film or project; he and everyone tagged on it see the notes any of them leave there, and reply to each other
+     (a reply keeps the moment of the note it answers). The database decides who reads what; the page only draws it. Cards show
+     who it’s with and how many notes are new; the player marks the notes on the scrubber, and a quiet “3 notes” opens them. ---------- */
+  const CO_RPC = 'https://gnxytgyakfpplgbwnbij.supabase.co/rest/v1/rpc/studio_collab_people', COLLAB = 'https://gnxytgyakfpplgbwnbij.supabase.co/rest/v1/studio_collab';
+  let CO = {}, SN = {}, coGen = 0;
+  const viewNow = () => { try { return sessionStorage.getItem('mm-view-as') || 'mystic'; } catch (_) { return 'mystic'; } };
+  const coPreview = () => isMystic() && viewNow() === 'collab';   // Mystic, viewing as someone tagged on a project
+  const coMystic = () => isMystic() && viewNow() === 'mystic';
+  const coKey = fid => filmOf(items[fid]) || fid;
+  function meOn(fid) { const a = CO[coKey(fid)]; if (!a || !a.length) return false; return isMystic() ? coMystic() || coPreview() : a.some(u => u.user_id === who()); }
+  const selfId = fid => coPreview() ? ((CO[coKey(fid)] || [])[0] || {}).user_id : who();
+  function author(n, fid) {
+    if (n.is_mystic) return { name: 'Mystic', self: coMystic() };
+    const u = (CO[coKey(fid)] || []).find(x => x.user_id === n.user_id);
+    return { name: (u && u.name) || 'A friend', self: !!n.user_id && n.user_id === selfId(fid) };
+  }
+  function withLine(fid) {   // “With you: Mystic, Israel” (everyone on it but you)
+    const a = CO[coKey(fid)] || [], me = selfId(fid);
+    const names = (coMystic() ? [] : ['Mystic']).concat(a.filter(u => coMystic() || u.user_id !== me).map(u => u.name));
+    return names.length ? 'With you: ' + names.join(', ') : '';
+  }
+  let CVSEEN = {}; try { CVSEEN = JSON.parse(localStorage.getItem('mm-studio-cv-seen') || '{}') || {}; } catch (_) {}
+  const seenKey = fid => (coPreview() ? 'as:' : '') + coKey(fid);
+  function fresh2(fid) { const t = CVSEEN[seenKey(fid)] || ''; return (SN[coKey(fid)] || []).filter(n => !author(n, fid).self && n.at > t).length; }
+  function cvSeen(fid) { const a = SN[coKey(fid)] || []; if (!a.length || CVSEEN[seenKey(fid)] === a[a.length - 1].at) return; CVSEEN[seenKey(fid)] = a[a.length - 1].at; try { localStorage.setItem('mm-studio-cv-seen', JSON.stringify(CVSEEN)); } catch (_) {} coPaint(); }
+  function loadCollab() {
+    const g = ++coGen;
+    if (!token() || (isMystic() && !coMystic() && !coPreview())) { CO = {}; SN = {}; coPaint(); return Promise.resolve(); }
+    return fetch(CO_RPC, { method: 'POST', headers: sbHead(), body: '{}' }).then(r => r.ok ? r.json() : []).then(rows => {
+      if (g !== coGen) return;
+      const co = {}; (Array.isArray(rows) ? rows : []).forEach(r => { (co[r.film] = co[r.film] || []).push({ user_id: r.user_id, name: r.name || 'A friend' }); });
+      CO = co; const fs = Object.keys(co);
+      if (!fs.length) { SN = {}; return; }
+      return fetch(NOTES + '?select=id,film,at,seconds,message,user_id,is_mystic,parent_id,audio,film_version&kind=in.(note,idea)&film=in.(' + fs.map(encodeURIComponent).join(',') + ')&order=at.asc&limit=500', { headers: sbHead() })
+        .then(r => r.ok ? r.json() : []).then(a => {
+          if (g !== coGen) return;
+          const sn = {}; (Array.isArray(a) ? a : []).forEach(n => {   // the same rule the database keeps: Mystic’s, or someone’s on it
+            if (n.is_mystic || (CO[n.film] || []).some(u => u.user_id === n.user_id)) (sn[n.film] = sn[n.film] || []).push(n); });
+          SN = sn;
+        });
+    }).catch(() => {}).then(() => { if (g === coGen) coPaint(); });
+  }
+  const initial = name => esc((name || '?').trim().charAt(0).toUpperCase());
+  function threadsOf(fid) {   // each note with its replies under it, in the order of the film (moments first, then the rest)
+    const a = SN[coKey(fid)] || [], byId = {}; a.forEach(n => { byId[n.id] = n; });
+    const roots = a.filter(n => !n.parent_id || !byId[n.parent_id]);
+    const top = n => { let x = n; while (x.parent_id && byId[x.parent_id]) x = byId[x.parent_id]; return x.id; };
+    roots.sort((x, y) => (x.seconds == null ? 1e9 : x.seconds) - (y.seconds == null ? 1e9 : y.seconds) || x.at.localeCompare(y.at));
+    return roots.map(r => ({ n: r, replies: a.filter(n => n !== r && n.parent_id && top(n) === r.id) }));
+  }
+  function noteHtml(n, fid, reply) {
+    const au = author(n, fid), t = n.seconds != null && filmOf(items[fid]);
+    return `<div class="cv-n${reply ? ' cv-re' : ''}${au.self ? ' cv-me' : ''}"><i class="cv-av${n.is_mystic ? ' cv-m' : ''}" aria-hidden="true">${initial(au.name)}</i><div class="cv-b">
+      <p class="cv-h"><b>${esc(au.self ? 'You' : au.name)}</b>${t && !reply ? `<button type="button" class="cv-at" data-cv="at" data-at="${+n.seconds}" aria-label="Watch from ${clock(n.seconds)}">${clock(n.seconds)}</button>` : ''}<time data-ago="" datetime="${esc(n.at)}">${esc(fmtAgo(n.at))}</time></p>
+      <p class="cv-t">${esc(n.message)}</p>${n.audio ? `<audio class="sk-audio" controls preload="none" data-path="${esc(n.audio)}"></audio>` : ''}</div></div>`;
+  }
+  function threadsHtml(fid) {
+    const th = threadsOf(fid);
+    if (!th.length) return '<p class="cv-none">No notes yet. Pause the video anywhere to leave the first one.</p>';
+    return `<ol class="cv-list">${th.map(x => `<li class="cv-th">${noteHtml(x.n, fid)}${x.replies.map(r => noteHtml(r, fid, true)).join('')}
+      <button type="button" class="cv-reply" data-cv="reply" data-id="${esc(x.replies.length ? x.replies[x.replies.length - 1].id : x.n.id)}" data-root="${esc(x.n.id)}">Reply</button></li>`).join('')}</ol>`;
+  }
+  function signAudio(box) {   // voice notes: short links for the people on it
+    const au = [...box.querySelectorAll('audio[data-path]:not([src])')]; if (!au.length) return;
+    fetch('https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/sign/uploads', { method: 'POST', headers: sbHead(), body: JSON.stringify({ expiresIn: 21600, paths: au.map(x => x.dataset.path) }) })
+      .then(r => r.ok ? r.json() : []).then(l => (Array.isArray(l) ? l : []).forEach(x => { const m = au.find(a => a.dataset.path === x.path); if (m && x.signedURL) m.src = 'https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1' + x.signedURL; })).catch(() => {});
+  }
+  /* the cards: who it’s with, and a count of new notes */
+  function coPaint() {
+    document.querySelectorAll('#flight-list .card[data-id]').forEach(c => {
+      const id = c.dataset.id, body = c.querySelector('.card-body'); if (!body) return;
+      let el = body.querySelector('.c-with');
+      if (!meOn(id)) { if (el) el.remove(); c.classList.remove('co-on'); return; }
+      if (!el) { el = document.createElement('p'); el.className = 'c-with'; const m = body.querySelector('.c-meta') || body.querySelector('.meta'); (m || body.lastElementChild).after(el); }
+      const n = fresh2(id), w = withLine(id);
+      el.innerHTML = `${coMystic() ? '' : '<span class="c-on">You’re on this</span>'}${w ? `<span>${esc(w)}</span>` : ''}${n ? `<button type="button" class="c-cvn" data-cv="card" data-film="${esc(id)}">${n === 1 ? '1 new note' : n + ' new notes'}</button>` : ''}`;
+      c.classList.add('co-on');
+    });
+    if (skId && !sk.hidden) coSketch(skId);
+    if (!vp.hidden) cvPaint();
+  }
+  /* the project: who’s on it, Tag someone (Mystic), and the conversation */
+  function coSketch(id, opening) {
+    const box = skCol.querySelector('.sk-co'); if (!box) return;
+    const fid = coKey(id), tagger = coMystic() && token(), on = meOn(id);
+    if (!on && !tagger) { box.hidden = true; box.innerHTML = ''; return; }
+    const keep = box.querySelector('.sk-tag-list');
+    box.hidden = false;
+    box.innerHTML = `<div class="sk-co-h"><h3>${on ? 'Notes together' : 'People'}</h3>${tagger ? `<button type="button" class="sk-tag" data-cv="tag" aria-expanded="${!!keep}">${on ? 'Tag someone' : 'Tag someone on this'}</button>` : ''}</div>
+      ${on ? `<p class="sk-with">${esc(withLine(id))}</p>` : '<p class="sk-with">Tag people and the notes on this are shared with them, and only them.</p>'}
+      ${keep ? keep.outerHTML : ''}${on ? threadsHtml(id) : ''}`;
+    signAudio(box);
+    if (on && (opening || !document.hidden)) cvSeen(fid);
+  }
+  let PEOPLE = null;
+  function tagList(id) {
+    const box = skCol.querySelector('.sk-co'); if (!box) return;
+    let l = box.querySelector('.sk-tag-list'); if (l) { l.remove(); box.querySelector('.sk-tag').setAttribute('aria-expanded', 'false'); return; }
+    box.querySelector('.sk-tag').setAttribute('aria-expanded', 'true');
+    l = document.createElement('div'); l.className = 'sk-tag-list'; l.innerHTML = '<p class="sk-tag-wait">Finding everyone…</p>';
+    box.querySelector('.sk-with').after(l);
+    const draw = () => {
+      const fid = coKey(id), on = new Set((CO[fid] || []).map(u => u.user_id));
+      l.innerHTML = PEOPLE && PEOPLE.length ? `<ul>${PEOPLE.map(u => { const nm = (u.name || u.email || 'Someone').split(/[\s@]/)[0];
+        return `<li><button type="button" data-cv="toggle" data-uid="${esc(u.user_id)}" aria-pressed="${on.has(u.user_id)}"><i class="cv-av" aria-hidden="true">${initial(nm)}</i><span><b>${esc(u.name || nm)}</b>${(u.projects || []).indexOf('studio') < 0 ? '<small>Not let into the Studio yet</small>' : ''}</span><em>${on.has(u.user_id) ? 'On it' : 'Tag'}</em></button></li>`; }).join('')}</ul>`
+        : '<p class="sk-tag-wait">No one has joined yet. People appear here once they ask to join.</p>';
+    };
+    (PEOPLE ? Promise.resolve() : fetch(RPC, { method: 'POST', headers: sbHead(), body: '{}' }).then(r => r.ok ? r.json() : []).then(a => { PEOPLE = Array.isArray(a) ? a : []; })).then(draw, draw);
+    l._draw = draw;
+  }
+  function toggleTag(id, uid, btn) {
+    const fid = coKey(id), on = btn.getAttribute('aria-pressed') === 'true';
+    btn.disabled = true;
+    const q = on ? fetch(`${COLLAB}?film=eq.${encodeURIComponent(fid)}&user_id=eq.${encodeURIComponent(uid)}`, { method: 'DELETE', headers: sbHead() })
+      : fetch(COLLAB, { method: 'POST', headers: Object.assign(sbHead(), { Prefer: 'return=minimal' }), body: JSON.stringify({ film: fid, user_id: uid }) });
+    q.then(r => { if (!r.ok) throw new Error(r.status); return loadCollab(); }).catch(() => {}).then(() => {
+      btn.disabled = false; const l = skCol.querySelector('.sk-tag-list'); if (l && l._draw) l._draw();
+    });
+  }
+  /* the player: a mark on the scrubber for each note at a moment, and a quiet pill that opens the conversation beside the film */
+  const cvp = vp.querySelector('.vp-cvp'), marks = vp.querySelector('.vp-marks');
+  function cvPaint() {
+    const fid = film.dataset.id, on = fid && meOn(fid), th = on ? threadsOf(fid) : [], d = film.duration;
+    const n = th.reduce((k, x) => k + 1 + x.replies.length, 0), nw = on ? fresh2(fid) : 0;
+    cvp.hidden = !on;
+    if (on) cvp.innerHTML = `<span>${n ? (n === 1 ? '1 note' : n + ' notes') : 'Notes'}</span>${nw ? `<b>${nw} new</b>` : ''}`;
+    marks.innerHTML = on && d ? th.filter(x => x.n.seconds != null).map(x => `<i style="left:${Math.min(100, x.n.seconds / d * 100).toFixed(2)}%"></i>`).join('') : '';
+    if (cv.classList.contains('on')) cvFill();
+  }
+  const cv = document.createElement('aside');
+  cv.className = 'cv'; cv.setAttribute('aria-label', 'Notes'); cv.hidden = true;
+  cv.innerHTML = `<div class="cv-top"><div><h3>Notes</h3><p class="cv-with"></p></div><button type="button" class="cv-x" data-cv="close" aria-label="Close the notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div><div class="cv-scroll"></div>`;
+  vp.appendChild(cv);
+  function cvFill() { const fid = film.dataset.id; cv.querySelector('.cv-with').textContent = withLine(fid); const sc = cv.querySelector('.cv-scroll'); sc.innerHTML = threadsHtml(fid); signAudio(sc); }
+  function cvOpen() {
+    film.pause(); unpop(true); cvFill(); cv.hidden = false; vp.classList.add('cv-open');
+    requestAnimationFrame(() => cv.classList.add('on')); cvSeen(film.dataset.id);
+    try { cv.querySelector('.cv-x').focus({ preventScroll: true }); } catch (_) {}
+  }
+  function cvClose() { cv.classList.remove('on'); vp.classList.remove('cv-open'); setTimeout(() => { if (!cv.classList.contains('on')) cv.hidden = true; }, still.matches ? 0 : 280); }
+  function cvReply(fid, id, inPlayer) {
+    const all = SN[coKey(fid)] || [], n = all.find(x => x.id === id); if (!n) return;
+    const p = items[fid] || films[fid] || {}, root = (() => { let x = n; while (x.parent_id) { const y = all.find(z => z.id === x.parent_id); if (!y) break; x = y; } return x; })();
+    const th = (threadsOf(fid).find(t => t.n.id === root.id) || { n: root, replies: [] }), other = [th.n].concat(th.replies).reverse().find(x => !author(x, fid).self);
+    const au = author(other || root, fid);
+    const secs = root.seconds != null ? root.seconds : null, at = secs != null ? clock(secs) : '';
+    if (inPlayer) { film.pause(); cvClose(); noting = true; vp.classList.add('noting'); }
+    sheet({ kind: 'note', about: `${p.title || ''}: ${au.self ? 'a reply' : 'reply to ' + au.name}${at ? ' at ' + at : ''}`, talk: true, prompt: 'Your reply',
+      fields: { film: coKey(fid), seconds: secs, at, parent_id: n.id }, sentLine: 'Reply sent',
+      onClose: sent => {
+        if (inPlayer) { noting = false; vp.classList.remove('noting'); }
+        const back = () => { if (inPlayer && !vp.hidden) cvOpen(); };
+        if (sent) loadCollab().then(back); else back();
+      } });
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-cv]'); if (!b) return;
+    const act = b.dataset.cv, inPlayer = !!b.closest('.vp'), fid = inPlayer ? film.dataset.id : b.dataset.film || skId;
+    if (act === 'open') return cvOpen();
+    if (act === 'close') return cvClose();
+    if (act === 'card') { e.stopPropagation(); return openSketch(b.dataset.film, { from: b.closest('.card') && b.closest('.card').querySelector('img') }); }
+    if (act === 'tag') return tagList(skId);
+    if (act === 'toggle') return toggleTag(skId, b.dataset.uid, b);
+    if (act === 'reply') return cvReply(fid, b.dataset.id, inPlayer);
+    if (act === 'at') {
+      const at = +b.dataset.at || 0;
+      if (inPlayer) { try { film.currentTime = at; } catch (_) {} if (innerWidth < 700) cvClose(); return play(); }
+      const f = filmOf(items[skId]); if (!f) return;
+      if (!vp.hidden && film.dataset.id === f) { closeSketch(); try { film.currentTime = at; } catch (_) {} return play(); }
+      return openFilm(f, at);
+    }
+  }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && cv.classList.contains('on') && !(window.MysticFeedback && MysticFeedback.isOpen())) { e.preventDefault(); e.stopImmediatePropagation(); cvClose(); } }, true);
+  setInterval(() => { if (!document.hidden && token()) loadCollab(); }, 60000);   // new notes and replies, once a minute while it’s open
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && token()) loadCollab(); });
   function fetchComets() {
     return fetch(SB + '?select=id,title,line,from_name,step,shown,created_at,video&order=created_at.asc&limit=40', { headers: sbHead() })
       .then(r => r.ok ? r.json() : []).then(a => { people = Array.isArray(a) ? a.filter(c => c && c.id && c.title) : []; return signVideos(people); })
