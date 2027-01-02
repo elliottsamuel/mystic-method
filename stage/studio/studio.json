@@ -227,23 +227,23 @@
       "id": "guiding-light",
       "title": "Guiding light",
       "stage": "Review",
-      "status": "Cut 7: the words popping on around you; the card now reads “Starts January 11”",
+      "status": "Cut 9: your head on its hinge again at 0:06, the song’s “Don’t try too hard” popping on at 0:55, and the Market Like a Mystic ending with Midlife Mystic last",
       "poster": "img/guiding-light-a.jpg",
-      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/guiding-light-a-1798860952.mp4",
-      "length": "1:35",
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/guiding-light-a-1798892777.mp4",
+      "length": "1:17",
       "alt": "Mystic in a beanie, a golden crown over his head, a starry sky behind",
-      "updated": "2027-01-02T04:15:51Z",
+      "updated": "2027-01-02T12:31:28Z",
       "rank": 4,
       "step": "Visualize",
       "versions": [
         {
           "id": "a",
           "label": "Popping words",
-          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/guiding-light-a-1798860952.mp4",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/guiding-light-a-1798892777.mp4",
           "poster": "img/guiding-light-a.jpg",
-          "length": "1:35",
-          "updated": "2027-01-02T04:15:51Z",
-          "note": "Cut 7: the words popping on around you; the card now reads “Starts January 11”"
+          "length": "1:17",
+          "updated": "2027-01-02T12:31:28Z",
+          "note": "Cut 9: your head on its hinge again at 0:06, the song’s “Don’t try too hard” popping on at 0:55, and the Market Like a Mystic ending with Midlife Mystic last"
         },
         {
           "id": "cut8",
@@ -256,6 +256,14 @@
         }
       ],
       "cuts": [
+        {
+          "n": 9,
+          "note": "Your head on its hinge again, the song’s line popping on, and the new Market Like a Mystic ending",
+          "updated": "2027-01-02T12:31:28Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/guiding-light-a-1798892777.mp4",
+          "length": "1:17",
+          "version": "a"
+        },
         {
           "n": 8,
           "note": "Your original handwriting, broken into words around the frame",
@@ -280,7 +288,7 @@
           "length": "0:56"
         }
       ],
-      "latest": "Two versions to compare: words popping on, or your original handwriting"
+      "latest": "Your head on its hinge again, the song’s line popping on, and the new Market Like a Mystic ending"
     },
     {
       "id": "afternoon-of-life",
