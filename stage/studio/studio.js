@@ -121,22 +121,33 @@
   const WATCHED_KEY = 'mm-studio-watched';
   let WATCHED = null; try { WATCHED = JSON.parse(localStorage.getItem(WATCHED_KEY) || 'null'); } catch (_) {}
   const seedWatched = !WATCHED || typeof WATCHED !== 'object'; if (seedWatched) WATCHED = {};
+  /* v0.28: a film can have versions (studio.json “versions”: id, label, video, poster, length, updated, note); the top-level video
+     is the default. Which one plays is kept per film on this device (mm-studio-ver) */
+  const versOf = p => (p && Array.isArray(p.versions) && p.versions.filter(v => v && v.id && v.video).length > 1 ? p.versions.filter(v => v && v.id && v.video) : null);
+  let SELV = {}; try { SELV = JSON.parse(localStorage.getItem('mm-studio-ver') || '{}') || {}; } catch (_) {}
+  function verOf(p, vid) { const vs = versOf(p); return vs ? vs.find(v => v.id === (vid || SELV[p.id])) || vs[0] : null; }
+  const cutV = (p, v) => (v ? Object.assign({}, p, { video: v.video, poster: v.poster || p.poster, length: v.length || p.length, updated: v.updated || p.updated, status: v.note || p.status, _v: v }) : p);
+  function pickVer(id, vid) { SELV[id] = vid; try { localStorage.setItem('mm-studio-ver', JSON.stringify(SELV)); } catch (_) {} }
+  let WV = {}; try { WV = JSON.parse(localStorage.getItem('mm-studio-watched-v') || '{}') || {}; } catch (_) {}
   function watched(p) {
     if (!p || !p.video) return true;
-    if (WATCHED[p.id] === p.video) return true;
+    const vs = versOf(p); if (vs && !p._v) return vs.every(v => watched(cutV(p, v)));   // the card: New until every version is watched
+    if (WATCHED[p.id] === p.video || WV[p.video]) return true;
     /* before v0.27 only opening was kept: a cut opened after it landed counts as watched, once */
     if (seedWatched && !firstVisit && SEEN[p.id] && stamp(p) && new Date(SEEN[p.id]) >= new Date(stamp(p))) { WATCHED[p.id] = p.video; return true; }
     return false;
   }
-  function markWatched(id) {
-    const p = items[id]; if (!p || !p.video || WATCHED[id] === p.video) return;
-    WATCHED[id] = p.video; try { localStorage.setItem(WATCHED_KEY, JSON.stringify(WATCHED)); } catch (_) {}
+  function markWatched(id, url) {
+    const p = items[id]; url = url || (p && p.video); if (!p || !url || WV[url]) return;
+    WV[url] = 1; try { localStorage.setItem('mm-studio-watched-v', JSON.stringify(WV)); } catch (_) {}
+    if (url === p.video) { WATCHED[id] = url; try { localStorage.setItem(WATCHED_KEY, JSON.stringify(WATCHED)); } catch (_) {} }
     if (typeof applyStatus === 'function') applyStatus(true);
   }
   const recent = iso => iso && Date.now() - new Date(iso) < 36e5;
   const watchHtml = p => {
     if (!p.video) return '<b>Coming</b> · the first cut is being made';
-    const u = stamp(p), bits = [cutOf(p) ? `Cut ${cutOf(p)}` : '', p.length ? esc(p.length) : ''].filter(Boolean);
+    const vs = versOf(p), u = vs ? vs.map(v => v.updated || p.updated).filter(Boolean).sort().pop() : stamp(p);
+    const bits = vs ? [`${vs.length} versions`] : [cutOf(p) ? `Cut ${cutOf(p)}` : '', p.length ? esc(p.length) : ''].filter(Boolean);
     return `<span class="wn"><b>Watch now</b>${watched(p) ? '' : '<span class="unseen">New</span>'}${bits.length ? ' · ' + bits.join(' · ') : ''}</span>${u ? `<span class="age${recent(u) ? ' fresh' : ''}"><time data-ago="Updated " datetime="${esc(u)}">Updated ${esc(when(u))}</time></span>` : ''}`;
   };
   const nextCut = (p, r) => Math.max(rowCut(r), (cutOf(p) || 0) + 1);
@@ -266,7 +277,7 @@
       const merge = x => {
         const old = items[x.id];
         if (!old) { changed = true; return x; }
-        if (CARD_KEYS.some(k => old[k] !== x[k])) changed = true;
+        if (CARD_KEYS.some(k => old[k] !== x[k]) || JSON.stringify(old.versions || null) !== JSON.stringify(x.versions || null)) changed = true;
         Object.keys(old).forEach(k => { if (!(k in x)) delete old[k]; }); Object.assign(old, x); return old;
       };
       d.inFlight = d.inFlight.map(merge); d.ideas = (d.ideas || []).map(merge);
@@ -275,9 +286,12 @@
       d.ideas.forEach(x => { items[x.id] = x; if (x.video) films[x.id] = x; });
       const row = $('#flight-list'), sl = row ? row.scrollLeft : 0;
       DATA = d; render(d); if (row) row.scrollLeft = sl;
+      catchUp();
     }).catch(() => {});
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchStatus(); });
+  addEventListener('pageshow', e => { if (e.persisted) fetchStatus(); });   // back to a page the browser kept (bfcache): check at once
+  addEventListener('focus', () => { if (DATA) fetchStatus(); });
 
   /* the film a project plays: its own video, or the one it points at (Scream one thing is the Graphic Design 101 animatic) */
   const filmOf = p => p ? (p.film && films[p.film] ? p.film : films[p.id] ? p.id : null) : null;
@@ -324,17 +338,18 @@
   let vpFull = false, vpFocus = null, vpPushed = false, musicWas = false, vpClosing = false, noting = false;
   film.setAttribute('webkit-playsinline', '');
 
-  function openFilm(id, at) {   // at: seconds to start from (a note’s moment)
-    const p = films[id]; if (!p || !vp.hidden) return;
+  function openFilm(id, at, vid) {   // at: seconds to start from (a note’s moment); vid: which version (else the one picked)
+    const p = cutV(films[id], films[id] && verOf(films[id], vid)); if (!p || !vp.hidden) return;
     vpFocus = document.activeElement; seen(id);
     musicWas = !!(music && music.playing);
     if (musicWas) music.pause();
-    vp.querySelector('.vp-stage').textContent = ['Beta', p.step || p.stage, p.status].filter(Boolean).join(' · ');
+    vpLabel(p);
     vp.querySelector('#vp-title').textContent = p.title;
     vp.style.setProperty('--vp-poster', p.poster ? `url("${p.poster}")` : 'none');
     film.poster = p.poster || '';
     film.src = p.video;
-    film.dataset.id = id;
+    film.dataset.id = id; film.dataset.v = p._v ? p._v.id : '';
+    vpFresh(false);
     if (at > 0) film.addEventListener('loadedmetadata', () => { try { film.currentTime = Math.min(at, (film.duration || at + 1) - 0.5); } catch (_) {} }, { once: true });
     vpAt.textContent = '0:00'; vpLen.textContent = p.length || '0:00'; scrub.value = 0; unpop(true);
     front(vp);
@@ -351,6 +366,41 @@
     try { vpBack.focus({ preventScroll: true }); } catch (_) {}
     try { history.pushState({ film: id }, ''); vpPushed = true; } catch (_) { vpPushed = false; }
     document.addEventListener('keydown', vpKey, true);
+  }
+  /* v0.28: the player always says which cut is playing and how new it is (“Cut 5 · 12 minutes ago”), so a stale one is obvious */
+  function vpLabel(p) {
+    const u = stamp(p), c = cutOf(p);
+    vp.querySelector('.vp-stage').innerHTML = ['Beta', p._v ? esc(p._v.label) : '', c ? 'Cut ' + c : '', u ? `<time data-ago="" datetime="${esc(u)}">${esc(when(u))}</time>` : ''].filter(Boolean).join(' · ');
+  }
+  /* a newer cut landed while this one is open: one quiet line offers it, nothing swaps under you */
+  function vpFresh(p) {
+    let l = vp.querySelector('.vp-fresh');
+    if (!p) { if (l) l.remove(); return; }
+    if (!l) { l = document.createElement('button'); l.type = 'button'; l.className = 'vp-fresh'; vp.appendChild(l); }
+    const c = cutOf(p); l.innerHTML = `${c ? 'Cut ' + c : 'A new cut'} is ready · <b>Play it</b>`;
+  }
+  function vpSwap() {   // play the newest cut of the film that’s open, from the start
+    const id = film.dataset.id, p = id && films[id]; if (!p) return;
+    const q = cutV(p, verOf(p, film.dataset.v || undefined));
+    film.src = q.video; film.dataset.v = q._v ? q._v.id : ''; film.poster = q.poster || ''; vpLabel(q); vpFresh(false);
+    vpAt.textContent = '0:00'; vpLen.textContent = q.length || '0:00'; scrub.value = 0; unpop(true);
+    const go = film.play(); if (go && go.catch) go.catch(() => showPop(innerWidth / 2, innerHeight / 2));
+  }
+  vp.addEventListener('click', e => { if (e.target.closest('.vp-fresh')) { e.stopPropagation(); vpSwap(); } });
+  /* after studio.json changes: the open player and project view catch up (the cards redraw themselves) */
+  function catchUp() {
+    const id = film.dataset.id;
+    if (!vp.hidden && id && films[id]) {
+      const q = cutV(films[id], verOf(films[id], film.dataset.v || undefined)), now = film.currentSrc || film.src;
+      if (q.video && now && q.video !== now) {
+        if (film.paused && !film.currentTime) vpSwap(); else vpFresh(q);   // not started yet: just load it; mid-watch: offer it
+      } else vpFresh(false);
+    }
+    if (!sk.hidden && skId && items[skId]) {
+      const p = items[skId], h = skCol.querySelector('.sk-hero'), html = heroHtml(p).trim();
+      if (h) { const t = document.createElement('div'); t.innerHTML = html; const n = t.firstElementChild; if (n.outerHTML !== h.outerHTML.replace(' sk-swap', '')) h.replaceWith(n); }
+      const vv = skCol.querySelector('.sk-vers'); if (vv) { const t = document.createElement('div'); t.innerHTML = versHtml(p).trim(); if (t.firstElementChild) vv.replaceWith(t.firstElementChild); }
+    }
   }
   function closeFilm(fromHistory) {
     if (vp.hidden || vpClosing || noting) return;
@@ -371,7 +421,8 @@
     vpPushed = false;
   }
   function vpKey(e) {
-    if (noting) return;
+    if (noting || (window.MysticFeedback && MysticFeedback.isOpen()) || (window.VoiceCapture && VoiceCapture.isOpen && VoiceCapture.isOpen())
+      || (!sk.hidden && +sk.style.zIndex > +vp.style.zIndex)) return;   // something is open over the film: its keys are its own
     if (e.key === 'Escape') { e.preventDefault(); if (!pop.hidden) { unpop(); return; } closeFilm(); }
     else if ((e.key === ' ' || e.key === 'k') && !/^(BUTTON|INPUT)$/.test(e.target.tagName)) { e.preventDefault(); if (film.paused) play(); else { const r = film.getBoundingClientRect(); film.pause(); showPop(r.left + r.width / 2, r.top + r.height / 2); } }
   }
@@ -443,7 +494,7 @@
   film.addEventListener('timeupdate', () => {
     const id = film.dataset.id, d = film.duration; if (!id || !d || !isFinite(d)) return;
     let t = 0; for (let i = 0; i < film.played.length; i++) t += film.played.end(i) - film.played.start(i);
-    if (t / d >= 0.2) markWatched(id);
+    if (t / d >= 0.2) markWatched(id, film.currentSrc || film.src);
   });
   scrub.addEventListener('input', () => { dragging = true; if (film.duration) film.currentTime = scrub.value / 1000 * film.duration; tick(); });
   scrub.addEventListener('change', () => { dragging = false; });
@@ -454,7 +505,8 @@
     const t = film.currentTime || 0, at = clock(t);
     film.pause(); noting = true; unpop(true);
     vp.classList.add('noting');   // the frame stays, the controls step away: the sheet floats over where they were
-    sheet({ kind: 'note', about: `${p.title} at ${at}`, talk: true, fields: { at, seconds: Math.floor(t), film: p.id }, sentLine: `Note sent at ${at}`,
+    const v = film.dataset.v && verOf(p, film.dataset.v);
+    sheet({ kind: 'note', about: `${p.title}${v ? ' (' + v.label + ')' : ''} at ${at}`, talk: true, fields: { at, seconds: Math.floor(t), film: p.id, film_version: v ? v.id : '' }, sentLine: `Note sent at ${at}`,
       onClose: sent => {
         noting = false; vp.classList.remove('noting');
         if (vp.hidden) return;
@@ -482,7 +534,7 @@
   document.addEventListener('DOMContentLoaded', () => { const f = $('.foot .ver'); if (f && ver()) f.textContent = 'Mystic Studios ' + ver(); });
   /* every sheet in the studio: kept in Supabase (keepNote), quiet (a small line, not a thank-you page) */
   const sheet = o => window.MysticFeedback && MysticFeedback.open(Object.assign({ skin: 'studio', project: 'Mystic Studios', version: ver(), quiet: true,
-    save: pl => keepNote({ kind: o.kind || 'thought', film: pl.film || null, seconds: pl.seconds != null ? +pl.seconds : null, about: pl.about || null, message: pl.message, name: pl.name || null }) }, o));
+    save: pl => keepNote({ kind: o.kind || 'thought', film: pl.film || null, seconds: pl.seconds != null ? +pl.seconds : null, about: pl.about || null, message: pl.message, name: pl.name || null, film_version: pl.film_version || null }) }, o));
   const thought = about => sheet({ about: about || '' });
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-thought]');
@@ -513,15 +565,43 @@
     const line = (n >= last ? 'Out in the world. ' : `Step ${n + 1} of ${STEPS.length}. `) + `Every project moves through these five, from getting clear on it (${esc(STEPS[0])}) to it being out in the world (${esc(STEPS[last])}).`;
     return `<section class="sk-where" aria-labelledby="sk-where-t"><h3 id="sk-where-t">Where it is</h3><ol class="sk-steps">${bars}</ol><p class="sk-note">${line}</p></section>`;
   }
-  function sketchHtml(p) {
-    const fid = filmOf(p), f = fid ? films[fid] : null, kicker = p.kicker || (f ? 'A video' : 'A project');
-    const brief = p.brief || p.line || '', poster = p.poster || (f && f.poster) || SKIES[0];
+  function heroHtml(p) {
+    const fid = filmOf(p), f = fid ? cutV(films[fid], verOf(films[fid])) : null;
+    const poster = (f && f._v && f.poster) || p.poster || (f && f.poster) || SKIES[0];
     const status = (f && f.status) || p.status || '', upd = (f && f.updated) || p.updated;
-    const hero = f ? `<button type="button" class="sk-hero" data-sk="watch" aria-label="Watch ${esc(f.title || p.title)}${f.length ? ', ' + esc(f.length) : ''}">
+    return f ? `<button type="button" class="sk-hero" data-sk="watch" aria-label="Watch ${esc(f.title || p.title)}${f.length ? ', ' + esc(f.length) : ''}">
         <img src="${esc(poster)}" alt="${esc(p.alt || f.alt || '')}" width="720" height="900" decoding="async"><span class="sk-play" aria-hidden="true">${PLAYI}</span>
         <span class="sk-cap"><b>Watch now${cutOf(f) ? ` · Cut ${cutOf(f)}` : ''}${f.length ? ` <small>${esc(f.length)}</small>` : ''}${watched(f) ? '' : '<span class="unseen">New</span>'}</b>${status && plainStatus(status) ? `<span>${esc(plainStatus(status))}</span>` : ''}${upd ? `<time${recent(upd) ? ' class="fresh"' : ''} datetime="${esc(upd)}" data-ago="Updated ">Updated ${esc(when(upd))}</time>` : ''}</span></button>`
       : `<figure class="sk-hero sk-still"><img src="${esc(poster)}" alt="${esc(p.alt || '')}" width="720" height="900" decoding="async">
         <figcaption class="sk-cap"><span>${esc(p.first || `No video yet. It’s at ${p.step || STEPS[0]}, the first words and pictures come next.`)}</span></figcaption></figure>`;
+  }
+  /* v0.28: a film with two versions: a quiet switch above the video, and “Which do you prefer?” under it */
+  function versHtml(p) {
+    const fid = filmOf(p), f = fid && films[fid], vs = versOf(f); if (!vs) return '';
+    const cur = verOf(f).id;
+    return `<div class="sk-vers" role="group" aria-label="Versions">${vs.map((v, i) => `<button type="button" data-sk="ver" data-v="${esc(v.id)}" aria-pressed="${v.id === cur}"><i>${String.fromCharCode(65 + i)}</i>${esc(v.label || 'Version ' + String.fromCharCode(65 + i))}${watched(cutV(f, v)) ? '' : '<span class="unseen-dot" aria-label="new"></span>'}</button>`).join('')}</div>`;
+  }
+  function preferHtml(p) {
+    const fid = filmOf(p), f = fid && films[fid], vs = versOf(f); if (!vs) return '';
+    const mine = PREF[fid], v = mine && vs.find(x => x.id === mine);
+    return `<section class="sk-pref"><h3>Which do you prefer?</h3>
+      <div class="sk-pref-c">${vs.map(x => `<button type="button" data-sk="prefer" data-v="${esc(x.id)}" aria-pressed="${x.id === mine}">${esc(x.label || x.id)}</button>`).join('')}</div>
+      ${v ? `<p class="sk-pref-l">Thanks. You prefer ${esc(v.label || v.id)}.<button type="button" data-sk="why">Add a note about why</button></p>` : ''}</section>`;
+  }
+  /* the choice itself is kept at once (kind 'preference'); a note about why is optional, through the usual note sheet */
+  function prefer(p, vid) {
+    const fid = filmOf(p), f = films[fid], v = verOf(f, vid); if (!v || PREF[fid] === vid) return;
+    PREF[fid] = vid; try { localStorage.setItem('mm-studio-pref', JSON.stringify(PREF)); } catch (_) {}
+    const box = skCol.querySelector('.sk-pref'); if (box) { const t = document.createElement('div'); t.innerHTML = preferHtml(p).trim(); box.replaceWith(t.firstElementChild); }
+    if (document.documentElement.dataset.mfbPreview) return;   // a preview sends nothing
+    keepNote({ kind: 'preference', film: fid, film_version: vid, about: `${p.title}: which version`, message: `Prefers “${v.label || v.id}”`, name: known().name || null })
+      .then(notify => { if (notify) fetch(FORM, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ _subject: 'Mystic Studios: a preference on ' + p.title, about: p.title, message: `Prefers “${v.label || v.id}”`, name: known().name || '' }) }).catch(() => {}); })
+      .then(() => { if (skId === p.id) notesFor(p.id); }, () => {});
+  }
+  let PREF = {}; try { PREF = JSON.parse(localStorage.getItem('mm-studio-pref') || '{}') || {}; } catch (_) {}
+  function sketchHtml(p) {
+    const fid = filmOf(p), f = fid ? films[fid] : null, kicker = p.kicker || (f ? 'A video' : 'A project');
+    const brief = p.brief || p.line || '', hero = versHtml(p) + heroHtml(p) + preferHtml(p);
     return `${hero}<p class="sk-kicker">${esc(kicker)}</p><h2 id="sk-title">${esc(p.title)}</h2>${brief ? `<p class="sk-brief">${esc(brief)}</p>` : ''}
       <section class="sk-now" aria-live="polite" hidden></section>
       ${where(p.step)}${p.next ? `<p class="sk-next"><b>Next</b> ${esc(p.next)}</p>` : ''}
@@ -601,9 +681,21 @@
     if (act === 'back') return closeSketch();
     if (act === 'watch') {
       const fid = filmOf(p); if (!fid) return;
-      if (!vp.hidden && film.dataset.id === fid) return closeSketch();   // came from this film: back to it
+      const v = verOf(films[fid]), same = (!v || film.dataset.v === v.id) && (film.currentSrc || film.src) === cutV(films[fid], v).video;
+      if (!vp.hidden && film.dataset.id === fid && same) return closeSketch();   // came from this film: back to it
+      if (!vp.hidden) { closeFilm(); return setTimeout(() => openFilm(fid), 450); }   // the other version: the player starts again with it
       return openFilm(fid);
     }
+    if (act === 'ver') {   // swap which version plays: the switch and the video change in place
+      const fid = filmOf(p); pickVer(fid, b.dataset.v);
+      skCol.querySelectorAll('.sk-vers [data-sk="ver"]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      const h = skCol.querySelector('.sk-hero'); if (h) { const t = document.createElement('div'); t.innerHTML = heroHtml(p).trim(); const n = t.firstElementChild; n.classList.add('sk-swap'); h.replaceWith(n); }
+      return;
+    }
+    if (act === 'prefer') return prefer(p, b.dataset.v);
+    if (act === 'why') { const fid = filmOf(p), f = films[fid], v = verOf(f, PREF[fid]);
+      return sheet({ kind: 'preference', about: `${p.title} · prefers ${v.label || v.id}`, prompt: 'What makes it the one?', fields: { film: fid, film_version: v.id },
+        onClose: sent => { if (sent && skId === p.id) notesFor(p.id); } }); }
     if (act === 'note' || act === 'idea') return sheet({ kind: act, about: `${p.title} · ${act}`, fields: { film: filmOf(p) || p.id },
       prompt: act === 'idea' ? 'What’s your idea for it?' : '', onClose: sent => { if (sent && skId === p.id) notesFor(p.id); } });
     if (act === 'at') { const at = +b.dataset.at || 0, fid = filmOf(p); if (!fid) return; if (!vp.hidden && film.dataset.id === fid) { closeSketch(); try { film.currentTime = at; } catch (_) {} return play(); } return openFilm(fid, at); }
@@ -662,17 +754,23 @@
     const box = skCol.querySelector('.sk-notes'); if (!box) return;
     if (!isMystic() || !token() || (localStorage.getItem('mm-view-as') || 'mystic') !== 'mystic') { box.hidden = true; return; }
     const p = items[id] || {}, ids = [...new Set([id, filmOf(p)].filter(Boolean))];
-    fetch(NOTES + '?select=at,seconds,message,name,is_mystic,kind,came_from&film=in.(' + ids.map(encodeURIComponent).join(',') + ')&order=at.desc&limit=60', { headers: sbHead() })
+    fetch(NOTES + '?select=at,seconds,message,name,is_mystic,kind,came_from,film_version,device,user_id&film=in.(' + ids.map(encodeURIComponent).join(',') + ')&order=at.desc&limit=60', { headers: sbHead() })
       .then(r => r.ok ? r.json() : []).then(a => {
         if (skId !== id || !Array.isArray(a)) return;
         box.hidden = false;
         /* notes from before the latest cut went into it: a quiet line separates them from the ones on this cut */
         const cut = (films[filmOf(p)] || p).updated, cutT = cut ? new Date(cut).getTime() : 0; let split = false;
-        box.innerHTML = `<h3>Notes <small>${a.length ? a.length : ''}</small></h3>` + (a.length ? `<ol>${a.map(n => {
+        /* versions: a tiny tally of who prefers which (each person’s latest choice), for Mystic only */
+        const f = films[filmOf(p)], vs = versOf(f), lab = id => { const v = vs && vs.find(x => x.id === id); return v ? v.label || v.id : ''; };
+        let tally = '';
+        if (vs) { const last = {}; a.filter(n => n.kind === 'preference' && /^Prefers “/.test(n.message || '')).forEach(n => { const k = n.user_id || n.device || n.at; if (!(k in last)) last[k] = n.film_version; });
+          const c = {}; Object.values(last).forEach(v => { c[v] = (c[v] || 0) + 1; });
+          if (Object.keys(c).length) tally = `<p class="sk-tally">Preferred: ${vs.map(v => `${esc(v.label || v.id)} <b>${c[v.id] || 0}</b>`).join(' · ')}</p>`; }
+        box.innerHTML = `<h3>Notes <small>${a.length ? a.length : ''}</small></h3>` + tally + (a.length ? `<ol>${a.map(n => {
           const before = cutT && new Date(n.at).getTime() < cutT, rule = before && !split ? (split = true, `<li class="sk-cut">Before this cut, <time data-ago="" datetime="${esc(cut)}">${esc(fmtAgo(cut))}</time></li>`) : '';
           const by = n.is_mystic ? 'You' : n.name || (n.came_from === 'friend-link' ? 'A friend' : 'Someone');
           const at = n.seconds != null && filmOf(p) ? `<button type="button" class="sk-at" data-sk="at" data-at="${+n.seconds}" aria-label="Watch from ${clock(n.seconds)}">${clock(n.seconds)}</button>` : '';
-          return `${rule}<li class="${before ? 'sk-old' : ''}">${at}<p>${esc(n.message)}</p><small>${esc(by)}${n.kind === 'idea' ? ' · idea' : ''} · <time data-ago="" datetime="${esc(n.at)}">${esc(fmtAgo(n.at))}</time></small></li>`;
+          return `${rule}<li class="${before ? 'sk-old' : ''}">${at}<p>${esc(n.message)}</p><small>${esc(by)}${n.kind === 'idea' ? ' · idea' : ''}${n.film_version && lab(n.film_version) ? ' · ' + esc(lab(n.film_version)) : ''} · <time data-ago="" datetime="${esc(n.at)}">${esc(fmtAgo(n.at))}</time></small></li>`;
         }).join('')}</ol>` : '<p class="sk-none">No notes yet.</p>');
       }).catch(() => {});
   }

@@ -67,7 +67,7 @@
     if (window.VoiceCapture || voiceTried) return done();
     voiceTried = true;
     if (!document.querySelector('link[href*="voice.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/voice.css'; document.head.appendChild(l); }
-    const s = document.createElement('script'); s.src = '/voice.js'; s.onload = done; s.onerror = () => {}; document.head.appendChild(s);
+    const s = document.createElement('script'); s.src = '/voice.js?v=8'; s.onload = done; s.onerror = () => {}; document.head.appendChild(s);
   }
 
   function build() {

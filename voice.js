@@ -80,24 +80,34 @@
   }
   window.MMVoice = { clean, polish };
 
+  /* v8: every recognition that hasn’t ended yet. On an iPhone, a session that was only asked to stop can keep the mic for a while,
+     and a new one started meanwhile hears nothing (the second note after a first). So letting go aborts, and a new session waits
+     until the old ones have really let go */
+  const alive = new Set();
+  function letGo() {   // abort whatever still holds the mic; resolves once it has ended (at most 800 ms), or null when nothing does
+    if (!alive.size) return null;
+    const list = [...alive]; list.forEach(r => { try { r.abort(); } catch (_) {} });
+    return new Promise(ok => { const t0 = Date.now(), chk = () => { if (!list.some(r => alive.has(r)) || Date.now() - t0 > 800) { list.forEach(r => alive.delete(r)); ok(); } else setTimeout(chk, 40); }; chk(); });
+  }
   /* the same listener as Mystica’s; a copy only for pages without mystica-core */
   function listen(o) {
     if (window.MysticaCore && window.MysticaCore.mic) return window.MysticaCore.mic.listen(o);
-    const R = SR(); let rec = new R(), open = true;
+    const R = SR(); let rec = new R(), open = true; const me = rec; alive.add(me);
     rec.lang = o.lang || 'en-US'; rec.interimResults = true; rec.continuous = true;
     rec.onresult = e => o.onResult && o.onResult(e);
     rec.onaudiostart = () => o.onAudio && o.onAudio();   // the mic is delivering sound (not yet any speech)
-    rec.onend = () => { rec = null; if (open) { open = false; o.onEnd && o.onEnd(); } };
+    rec.onend = () => { alive.delete(me); rec = null; if (open) { open = false; o.onEnd && o.onEnd(); } };
     rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { open = false; o.onDenied && o.onDenied(); }
       else if (o.onTrouble && (e.error === 'no-speech' || e.error === 'audio-capture' || e.error === 'network')) o.onTrouble(e.error); };
-    rec.start();
-    return { stop() { open = false; if (rec) { try { rec.stop(); } catch (_) {} rec = null; } }, get on() { return open; } };
+    try { rec.start(); } catch (e) { alive.delete(me); throw e; }
+    return { stop() { open = false; if (rec) { try { rec.stop(); } catch (_) {} rec = null; } },
+      abort() { open = false; try { me.abort(); } catch (_) {} rec = null; }, get on() { return open; } };
   }
 
   let el = null, o = {}, said = '', live = '', h = null, want = false, began = 0, sess = 0, firstSess = 0, finishing = null, kept = 0;
   /* when voice isn’t coming through (v5): heard = the mic gave sound this time; gotWords = anything was transcribed; trouble = said so
      already; troubles = how often it has failed on this page, so the second time it says plainly that typing works just as well */
-  let heard = false, gotWords = false, trouble = '', troubles = 0, watch = null, stuckLine = '';
+  let heard = false, gotWords = false, trouble = '', troubles = 0, watch = null, stuckLine = '', retried = false, waiting = 0;
   const ended = new Set();
 
   function paint() {
@@ -127,7 +137,14 @@
   function start() {
     if (!el || h) return;
     if (!SR()) return state('off', 'Speaking isn’t available in this browser. Tap Back and use your keyboard’s mic instead.');
-    want = true; began = Date.now();
+    want = true;
+    const w = letGo();   // an earlier session still holding the mic: let it go fully first (a moment), then listen
+    if (w) { const me = el, n = ++waiting; state('on'); w.then(() => { if (n === waiting && el === me && want && !h) begin(); }); return; }
+    begin();
+  }
+  function begin() {
+    if (!el || h) return;
+    began = Date.now();
     /* each session answers once: the listener can report an end twice (after an error, then again as it closes).
        Words that arrive after a pause was tapped still count: the phone often sends the last ones as it stops. */
     const me = ++sess, mine = () => me === sess && !ended.has(me);
@@ -143,6 +160,8 @@
         onTrouble: code => { if (mine() && !gotWords) stuck(code === 'no-speech' && heard ? 'quiet' : code === 'no-speech' ? 'silent' : 'ended'); },
         /* the iPhone ends a listening session at a pause; pick it straight back up, unless it ended at once (then wait for a tap) */
         onEnd: () => { if (!mine()) return; const quick = Date.now() - began <= 1500; end(); if (!el) return;
+          /* ended at once with no sound at all: the mic wasn’t free yet. Try once more by itself before saying anything */
+          if (want && quick && !heard && !gotWords && !retried) { retried = true; const me = el; setTimeout(() => { if (el === me && want && !h) start(); }, 350); return; }
           if (want && !quick) { start(); if (h) return; }
           want = false; if (el.dataset.s === 'on') state('off');
           if (quick && !gotWords) stuck('ended'); },
@@ -169,12 +188,12 @@
   /* pause: the session closes in its own time and its last words still land */
   function stop() { want = false; const x = h; if (x) { try { x.stop(); } catch (_) {} } if (el) state('off'); }
   /* let go completely: nothing more from the session in hand */
-  function drop() { want = false; const x = h; h = null; sess++; if (x) { try { x.stop(); } catch (_) {} } }
+  function drop() { want = false; waiting++; const x = h; h = null; sess++; if (x) { try { x.abort ? x.abort() : x.stop(); } catch (_) {} } }
 
   function open(opts) {
     if (el) close(true);
     o = opts || {}; said = (o.initial || '').trim(); kept = said.length; live = ''; firstSess = sess + 1; finishing = null;
-    heard = false; gotWords = false; trouble = ''; clearTimeout(watch);
+    heard = false; gotWords = false; trouble = ''; retried = false; want = false; h = null; clearTimeout(watch);
     el = document.createElement('div'); el.className = 'vc'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', o.title || 'Speak');
     el.innerHTML = `<div class="vc-top"><button class="vc-back" type="button" data-vc="back">Back</button></div>
       <div class="vc-mid"><div class="vc-ask">${o.title ? `<small class="vc-title">${esc(o.title)}</small>` : ''}${o.prompt || o.fallback || o.ask ? `<h2 class="vc-q${o.prompt ? '' : ' vc-wait'}" aria-live="polite">${o.prompt ? esc(o.prompt) : '<i class="vc-shim" aria-hidden="true"></i>'}</h2>` : ''}
