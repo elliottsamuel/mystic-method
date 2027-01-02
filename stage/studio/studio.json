@@ -1,197 +1,197 @@
 {
- "name": "Mystic Studios",
- "stages": [
-  "Idea",
-  "Making",
-  "Review",
-  "Out"
- ],
- "note_rank": "In flight shows in rank order (1 first), five at most (maxInFlight).",
- "maxInFlight": 5,
- "uploadMaxMB": 5120,
- "note_upload": "The largest video someone can add through Start new, in MB. Keep it at or under the uploads bucket’s file_size_limit (supabase/048).",
- "inFlight": [
-  {
-   "id": "guiding-light",
-   "title": "Guiding light",
-   "stage": "Review",
-   "status": "Sixth cut, ready for notes.",
-   "poster": "img/guiding-light.jpg",
-   "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/guiding-light-1798822389.mp4",
-   "length": "0:56",
-   "alt": "Mystic in a beanie, a golden crown over his head, a starry sky behind",
-   "updated": "2027-01-01T23:17:42Z",
-   "rank": 5,
-   "step": "Visualize"
-  },
-  {
-   "id": "release-old-identity",
-   "title": "Release Old Identity",
-   "stage": "Review",
-   "status": "The music video, fifth cut: the avatar only turns, then fades into the eclipse.",
-   "poster": "img/release-old-identity.jpg",
-   "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/release-old-identity-1798843116.mp4",
-   "length": "2:07",
-   "alt": "A marble face with closed eyes inside rings of pink light",
-   "updated": "2027-01-01T23:54:16Z",
-   "rank": 2,
-   "step": "Visualize",
-   "brief": "The music video for Release Old Identity."
-  },
-  {
-   "id": "sales-pitch",
-   "title": "The sales pitch",
-   "stage": "Making",
-   "status": "Round 6: a real VHS channel, the painted channel, the 50 moment, the Market Like a Mystic ending.",
-   "poster": "img/sales-pitch.jpg",
-   "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/sales-pitch-1798848287.mp4",
-   "length": "2:32",
-   "alt": "An illustrated Mystic smiling under pastel clouds",
-   "updated": "2027-01-02T00:28:20Z",
-   "rank": 1,
-   "step": "Visualize",
-   "brief": "Midlife Mystic and what it offers, told as a comic-book paper adventure with big lyrics."
-  },
-  {
-   "id": "mlam-trailer",
-   "title": "Market Like a Mystic, the trailer",
-   "stage": "Review",
-   "status": "Trailer v1: first cut",
-   "poster": "img/mlam-trailer.jpg",
-   "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/mlam-trailer-1798846450.mp4",
-   "length": "0:49",
-   "alt": "A frame from the Market Like a Mystic trailer: Mystic in close-up, mid-conversation",
-   "updated": "2027-01-01T23:50:30Z",
-   "rank": 4,
-   "step": "Visualize",
-   "kicker": "A trailer",
-   "brief": "A trailer for Market Like a Mystic, cut from a conversation with a friend: close on whoever is talking, over the Market Like a Mystic theme, ending on our own end frame."
-  },
-  {
-   "id": "attention-energy",
-   "title": "Where attention goes",
-   "stage": "Review",
-   "status": "First cut, on your voice alone: ready for notes, and for your mix.",
-   "poster": "img/attention-energy.jpg",
-   "alt": "Mystic in a beanie, walking in the rain, talking to the camera",
-   "updated": "2027-01-02T00:51:57Z",
-   "rank": 6,
-   "step": "Visualize",
-   "brief": "Walking in the rain: where attention goes, energy flows, and dreaming bigger in the new year. His words pop on around him; music to come from his own mix.",
-   "length": "1:15",
-   "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/attention-energy-1798850440.mp4"
-  }
- ],
- "ideas": [
-  {
-   "id": "graphic-design-101",
-   "kicker": "Graphic Design 101 · lesson one",
-   "title": "Scream one thing",
-   "line": "If you’re going to scream at someone, only scream one thing.",
-   "step": "Visualize",
-   "poster": "img/scream-one-thing.jpg",
-   "brief": "Lesson one of Graphic Design 101: a design that says one thing, loud and clear.",
-   "next": "Mystic records the live-action shots; then a first cut.",
-   "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/graphic-design-101-1798829129.mp4",
-   "length": "0:36",
-   "status": "Animatic v1: rough draft",
-   "alt": "An animatic frame: a pink Stage button wearing a yellow NEW badge",
-   "updated": "2027-01-01T23:19:20Z"
-  },
-  {
-   "id": "ad101-know-your-customer",
-   "kicker": "Advertising 101 · lesson one",
-   "title": "Know your customer",
-   "line": "The number one rule in advertising.",
-   "step": "Visualize",
-   "poster": "img/ad101-know-your-customer.jpg",
-   "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/ad101-know-your-customer-1798835688.mp4",
-   "length": "0:34",
-   "status": "Animatic v1: rough draft, scratch voice",
-   "brief": "Lesson one of Advertising 101: know your customer. Who’s the customer of a content-editing tool? An artist learning to trust their own instincts, so the tool stays quiet, like a recording studio. Pairs with Scream one thing.",
-   "next": "Mystic rewrites the lines in his own words and records them.",
-   "updated": "2027-01-01T23:28:03Z"
-  },
-  {
-   "id": "teaching-series",
-   "kicker": "A teaching series",
-   "title": "The 101s",
-   "line": "Graphic Design, Advertising and Animation, one short lesson at a time.",
-   "step": "Clarify",
-   "poster": "img/teaching-series.jpg",
-   "brief": "Twenty-five short lessons, each about 25 seconds, across Graphic Design 101, Advertising 101 and Animation 101. Animation 101 starts with one rule: don’t do more than one new thing at once.",
-   "first": "The first lessons are already in the works: Scream one thing and Know your customer.",
-   "next": "Choose the 25 topics, from the design ethos as it grows."
-  },
-  {
-   "id": "contrast-says-what-matters",
-   "kicker": "Design ethos",
-   "title": "Contrast says what matters",
-   "line": "A thin line can still shout.",
-   "step": "Clarify",
-   "poster": "img/contrast-says-what-matters.jpg",
-   "brief": "Contrast isn’t only size: it’s the difference between two values side by side. Attention follows contrast, so keep contrast low for whatever isn’t significant yet.",
-   "first": "The first video shows the Mystic Studios invitation, where even a thin outline on a button was too much."
-  },
-  {
-   "id": "hierarchy-is-when",
-   "kicker": "Design ethos",
-   "title": "Hierarchy is also about when",
-   "line": "Quiet until it matters.",
-   "step": "Clarify",
-   "poster": "img/hierarchy-is-when.jpg",
-   "brief": "Hierarchy is built from size, colour, contrast, weight, position, space and motion, and just as much from when something gets its level. A detail that isn’t relevant yet can sit quietly.",
-   "first": "The first video shows how “Already in? Sign in” could step back until someone needs it."
-  },
-  {
-   "id": "concept-videos",
-   "kicker": "A new format",
-   "title": "25-second concept videos",
-   "line": "One idea, a voiceover, and a look all its own.",
-   "step": "Clarify",
-   "poster": "img/concept-videos.jpg",
-   "first": "The first one will be a single idea in about 25 seconds, with a voiceover."
-  },
-  {
-   "id": "con-artist",
-   "kicker": "An honest conversation",
-   "title": "Money, honestly",
-   "line": "An idea in progress.",
-   "step": "Clarify",
-   "poster": "img/con-artist.jpg"
-  },
-  {
-   "id": "inner-child",
-   "kicker": "A gentle one",
-   "title": "Comforting the inner child",
-   "line": "Sitting with the younger one in all of us.",
-   "step": "Clarify",
-   "poster": "img/inner-child.jpg"
-  }
- ],
- "tracks": [
-  {
-   "title": "Hold On to Me",
-   "by": "Mystic",
-   "src": "https://midlife-mystic.com/relax/listen/hold-onto-me.mp3"
-  },
-  {
-   "title": "Mystica’s song",
-   "by": "Mystic",
-   "src": "/img/mystica-song.m4a"
-  },
-  {
-   "title": "Evena",
-   "by": "Sorel",
-   "src": "/learn/audio/evena-sorel.mp3"
-  }
- ],
- "steps": [
-  "Clarify",
-  "Visualize",
-  "Feel",
-  "Follow",
-  "Enjoy"
- ],
- "note_steps": "Each video and comet has a step (one of steps, from Clarify to Enjoy, when it’s out) and an optional brief for its sketch."
+  "name": "Mystic Studios",
+  "stages": [
+    "Idea",
+    "Making",
+    "Review",
+    "Out"
+  ],
+  "note_rank": "In flight shows in rank order (1 first), five at most (maxInFlight).",
+  "maxInFlight": 5,
+  "uploadMaxMB": 5120,
+  "note_upload": "The largest video someone can add through Start new, in MB. Keep it at or under the uploads bucket’s file_size_limit (supabase/048).",
+  "inFlight": [
+    {
+      "id": "guiding-light",
+      "title": "Guiding light",
+      "stage": "Review",
+      "status": "Sixth cut, ready for notes.",
+      "poster": "img/guiding-light.jpg",
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/guiding-light-1798822389.mp4",
+      "length": "0:56",
+      "alt": "Mystic in a beanie, a golden crown over his head, a starry sky behind",
+      "updated": "2027-01-01T23:17:42Z",
+      "rank": 5,
+      "step": "Visualize"
+    },
+    {
+      "id": "release-old-identity",
+      "title": "Release Old Identity",
+      "stage": "Review",
+      "status": "Release My Old Identity v6 (beat accents, the stamp on the paper)",
+      "poster": "img/release-old-identity.jpg",
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/release-old-identity-1798852206.mp4",
+      "length": "2:07",
+      "alt": "A marble face with closed eyes inside rings of pink light",
+      "updated": "2027-01-02T01:20:40Z",
+      "rank": 2,
+      "step": "Visualize",
+      "brief": "The music video for Release Old Identity."
+    },
+    {
+      "id": "sales-pitch",
+      "title": "The sales pitch",
+      "stage": "Making",
+      "status": "Round 6: a real VHS channel, the painted channel, the 50 moment, the Market Like a Mystic ending.",
+      "poster": "img/sales-pitch.jpg",
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/sales-pitch-1798848287.mp4",
+      "length": "2:32",
+      "alt": "An illustrated Mystic smiling under pastel clouds",
+      "updated": "2027-01-02T00:28:20Z",
+      "rank": 1,
+      "step": "Visualize",
+      "brief": "Midlife Mystic and what it offers, told as a comic-book paper adventure with big lyrics."
+    },
+    {
+      "id": "mlam-trailer",
+      "title": "Market Like a Mystic, the trailer",
+      "stage": "Review",
+      "status": "Trailer v1: first cut",
+      "poster": "img/mlam-trailer.jpg",
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/mlam-trailer-1798846450.mp4",
+      "length": "0:49",
+      "alt": "A frame from the Market Like a Mystic trailer: Mystic in close-up, mid-conversation",
+      "updated": "2027-01-01T23:50:30Z",
+      "rank": 4,
+      "step": "Visualize",
+      "kicker": "A trailer",
+      "brief": "A trailer for Market Like a Mystic, cut from a conversation with a friend: close on whoever is talking, over the Market Like a Mystic theme, ending on our own end frame."
+    },
+    {
+      "id": "attention-energy",
+      "title": "Where attention goes",
+      "stage": "Review",
+      "status": "First cut, on your voice alone: ready for notes, and for your mix.",
+      "poster": "img/attention-energy.jpg",
+      "alt": "Mystic in a beanie, walking in the rain, talking to the camera",
+      "updated": "2027-01-02T00:51:57Z",
+      "rank": 6,
+      "step": "Visualize",
+      "brief": "Walking in the rain: where attention goes, energy flows, and dreaming bigger in the new year. His words pop on around him; music to come from his own mix.",
+      "length": "1:15",
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/attention-energy-1798850440.mp4"
+    }
+  ],
+  "ideas": [
+    {
+      "id": "graphic-design-101",
+      "kicker": "Graphic Design 101 · lesson one",
+      "title": "Scream one thing",
+      "line": "If you’re going to scream at someone, only scream one thing.",
+      "step": "Visualize",
+      "poster": "img/scream-one-thing.jpg",
+      "brief": "Lesson one of Graphic Design 101: a design that says one thing, loud and clear.",
+      "next": "Mystic records the live-action shots; then a first cut.",
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/graphic-design-101-1798829129.mp4",
+      "length": "0:36",
+      "status": "Animatic v1: rough draft",
+      "alt": "An animatic frame: a pink Stage button wearing a yellow NEW badge",
+      "updated": "2027-01-01T23:19:20Z"
+    },
+    {
+      "id": "ad101-know-your-customer",
+      "kicker": "Advertising 101 · lesson one",
+      "title": "Know your customer",
+      "line": "The number one rule in advertising.",
+      "step": "Visualize",
+      "poster": "img/ad101-know-your-customer.jpg",
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/ad101-know-your-customer-1798835688.mp4",
+      "length": "0:34",
+      "status": "Animatic v1: rough draft, scratch voice",
+      "brief": "Lesson one of Advertising 101: know your customer. Who’s the customer of a content-editing tool? An artist learning to trust their own instincts, so the tool stays quiet, like a recording studio. Pairs with Scream one thing.",
+      "next": "Mystic rewrites the lines in his own words and records them.",
+      "updated": "2027-01-01T23:28:03Z"
+    },
+    {
+      "id": "teaching-series",
+      "kicker": "A teaching series",
+      "title": "The 101s",
+      "line": "Graphic Design, Advertising and Animation, one short lesson at a time.",
+      "step": "Clarify",
+      "poster": "img/teaching-series.jpg",
+      "brief": "Twenty-five short lessons, each about 25 seconds, across Graphic Design 101, Advertising 101 and Animation 101. Animation 101 starts with one rule: don’t do more than one new thing at once.",
+      "first": "The first lessons are already in the works: Scream one thing and Know your customer.",
+      "next": "Choose the 25 topics, from the design ethos as it grows."
+    },
+    {
+      "id": "contrast-says-what-matters",
+      "kicker": "Design ethos",
+      "title": "Contrast says what matters",
+      "line": "A thin line can still shout.",
+      "step": "Clarify",
+      "poster": "img/contrast-says-what-matters.jpg",
+      "brief": "Contrast isn’t only size: it’s the difference between two values side by side. Attention follows contrast, so keep contrast low for whatever isn’t significant yet.",
+      "first": "The first video shows the Mystic Studios invitation, where even a thin outline on a button was too much."
+    },
+    {
+      "id": "hierarchy-is-when",
+      "kicker": "Design ethos",
+      "title": "Hierarchy is also about when",
+      "line": "Quiet until it matters.",
+      "step": "Clarify",
+      "poster": "img/hierarchy-is-when.jpg",
+      "brief": "Hierarchy is built from size, colour, contrast, weight, position, space and motion, and just as much from when something gets its level. A detail that isn’t relevant yet can sit quietly.",
+      "first": "The first video shows how “Already in? Sign in” could step back until someone needs it."
+    },
+    {
+      "id": "concept-videos",
+      "kicker": "A new format",
+      "title": "25-second concept videos",
+      "line": "One idea, a voiceover, and a look all its own.",
+      "step": "Clarify",
+      "poster": "img/concept-videos.jpg",
+      "first": "The first one will be a single idea in about 25 seconds, with a voiceover."
+    },
+    {
+      "id": "con-artist",
+      "kicker": "An honest conversation",
+      "title": "Money, honestly",
+      "line": "An idea in progress.",
+      "step": "Clarify",
+      "poster": "img/con-artist.jpg"
+    },
+    {
+      "id": "inner-child",
+      "kicker": "A gentle one",
+      "title": "Comforting the inner child",
+      "line": "Sitting with the younger one in all of us.",
+      "step": "Clarify",
+      "poster": "img/inner-child.jpg"
+    }
+  ],
+  "tracks": [
+    {
+      "title": "Hold On to Me",
+      "by": "Mystic",
+      "src": "https://midlife-mystic.com/relax/listen/hold-onto-me.mp3"
+    },
+    {
+      "title": "Mystica’s song",
+      "by": "Mystic",
+      "src": "/img/mystica-song.m4a"
+    },
+    {
+      "title": "Evena",
+      "by": "Sorel",
+      "src": "/learn/audio/evena-sorel.mp3"
+    }
+  ],
+  "steps": [
+    "Clarify",
+    "Visualize",
+    "Feel",
+    "Follow",
+    "Enjoy"
+  ],
+  "note_steps": "Each video and comet has a step (one of steps, from Clarify to Enjoy, when it’s out) and an optional brief for its sketch."
 }
