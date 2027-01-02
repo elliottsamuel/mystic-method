@@ -206,3 +206,11 @@ html.nux-open .mmg-as,html.mfb-open .mmg-as,html.vc-open .mmg-as{display:none}
 /* a press answers at once: a slight settle, or a gentle dim where a scale doesn’t suit */
 .press{transition:transform var(--dur-press) var(--ease),filter var(--dur-press) var(--ease)}
 .press:active{transform:scale(var(--press-scale));filter:brightness(.92)}
+/* the first-visit welcome (v0.27): the words arrive softly as the loader lifts, and Come in fades it into the finished page */
+.mmg-hello .mmg-lede{margin:0 0 30px;font-weight:300;font-size:19px;color:rgba(254,241,248,.86)}
+.mmg-hello>*{animation:mmg-hello .9s cubic-bezier(.2,.7,.2,1) both}
+.mmg-hello>:nth-child(2){animation-delay:.08s}.mmg-hello>:nth-child(3){animation-delay:.16s}.mmg-hello>:nth-child(4){animation-delay:.3s}
+@keyframes mmg-hello{from{opacity:0;transform:translateY(10px)}}
+.mmg.mmg-leave{opacity:0;pointer-events:none;transition:opacity .6s ease}
+.mmg-hint{text-align:left;margin-top:16px}
+@media (prefers-reduced-motion:reduce){.mmg-hello>*{animation:none}.mmg.mmg-leave{transition:none}}

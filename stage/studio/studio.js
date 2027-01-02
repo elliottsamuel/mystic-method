@@ -116,7 +116,29 @@
     const r = STATUS[p.id]; const n = rowCut(r); if (!n) return 0;
     return r.state === 'ready' ? n : n > 1 ? n - 1 : 0;
   }
-  const watchHtml = p => p.video ? `<b>Watch now</b>${cutOf(p) ? ` · Cut ${cutOf(p)}` : ''}${p.length ? ` · ${esc(p.length)}` : ''}` : '<b>Coming</b> · the first cut is being made';
+  /* v0.27: what you can watch now says how new it is (“13 minutes ago”, brighter while it’s under an hour old) and, until you’ve
+     watched a fifth of it on this device, a small New. A cut is its video file, so each new cut starts unwatched */
+  const WATCHED_KEY = 'mm-studio-watched';
+  let WATCHED = null; try { WATCHED = JSON.parse(localStorage.getItem(WATCHED_KEY) || 'null'); } catch (_) {}
+  const seedWatched = !WATCHED || typeof WATCHED !== 'object'; if (seedWatched) WATCHED = {};
+  function watched(p) {
+    if (!p || !p.video) return true;
+    if (WATCHED[p.id] === p.video) return true;
+    /* before v0.27 only opening was kept: a cut opened after it landed counts as watched, once */
+    if (seedWatched && !firstVisit && SEEN[p.id] && stamp(p) && new Date(SEEN[p.id]) >= new Date(stamp(p))) { WATCHED[p.id] = p.video; return true; }
+    return false;
+  }
+  function markWatched(id) {
+    const p = items[id]; if (!p || !p.video || WATCHED[id] === p.video) return;
+    WATCHED[id] = p.video; try { localStorage.setItem(WATCHED_KEY, JSON.stringify(WATCHED)); } catch (_) {}
+    if (typeof applyStatus === 'function') applyStatus(true);
+  }
+  const recent = iso => iso && Date.now() - new Date(iso) < 36e5;
+  const watchHtml = p => {
+    if (!p.video) return '<b>Coming</b> · the first cut is being made';
+    const u = stamp(p), bits = [cutOf(p) ? `Cut ${cutOf(p)}` : '', p.length ? esc(p.length) : ''].filter(Boolean);
+    return `<span class="wn"><b>Watch now</b>${watched(p) ? '' : '<span class="unseen">New</span>'}${bits.length ? ' · ' + bits.join(' · ') : ''}</span>${u ? `<span class="age${recent(u) ? ' fresh' : ''}"><time data-ago="Updated " datetime="${esc(u)}">Updated ${esc(when(u))}</time></span>` : ''}`;
+  };
   const nextCut = (p, r) => Math.max(rowCut(r), (cutOf(p) || 0) + 1);
   /* a status line without its code: “Round 6: a real VHS channel” → “A real VHS channel” */
   const plainStatus = t => { t = String(t || '').replace(/^\s*(?:v\d+|round \d+|cut \d+|trailer v\d+|animatic v\d+)\s*[:·–-]\s*/i, '').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
@@ -199,7 +221,7 @@
   const arriveIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting || e.intersectionRatio < 0.6) return;
     const c = e.target; arriveIO.unobserve(c);
-    if (/\b(sk-open|vp-open|sn-open|mfb-open|stg-open)\b/.test(document.documentElement.className)) return;   // not under something else: next time
+    if (/\b(sk-open|vp-open|sn-open|mfb-open|stg-open|mmg-on)\b/.test(document.documentElement.className)) return;   // not under something else: next time
     if (c.classList.contains('landing') || !newCut(c.dataset.id) || pulsed(c.dataset.id)) return;   // just landed: that was its moment
     pulsed(c.dataset.id, true);
     setTimeout(() => { c.classList.remove('arrive'); void c.offsetWidth; c.classList.add('arrive'); setTimeout(() => c.classList.remove('arrive'), 1800); }, 250);
@@ -208,6 +230,7 @@
     if (!arriveIO || document.documentElement.classList.contains('mmg-wait')) return;
     document.querySelectorAll('#flight-list .card[data-id]').forEach(c => { if (newCut(c.dataset.id) && !pulsed(c.dataset.id)) arriveIO.observe(c); });
   }
+  document.addEventListener('stage:welcomed', () => setTimeout(watchArrivals, 700));   // after the first-visit welcome fades
   function renderNow(id) {
     const box = skCol.querySelector('.sk-now'); if (!box) return;
     const r = statusOf(items[id]); if (!r) { box.hidden = true; box.innerHTML = ''; return; }
@@ -416,6 +439,12 @@
   let dragging = false;
   const tick = () => { vpAt.textContent = clock(film.currentTime); if (film.duration) { vpLen.textContent = clock(film.duration); if (!dragging) scrub.value = Math.round(film.currentTime / film.duration * 1000); } scrub.style.setProperty('--p', scrub.value / 10 + '%'); };
   ['timeupdate', 'seeked', 'loadedmetadata'].forEach(ev => film.addEventListener(ev, tick));
+  /* watched: a fifth of the cut actually played (not skipped through) */
+  film.addEventListener('timeupdate', () => {
+    const id = film.dataset.id, d = film.duration; if (!id || !d || !isFinite(d)) return;
+    let t = 0; for (let i = 0; i < film.played.length; i++) t += film.played.end(i) - film.played.start(i);
+    if (t / d >= 0.2) markWatched(id);
+  });
   scrub.addEventListener('input', () => { dragging = true; if (film.duration) film.currentTime = scrub.value / 1000 * film.duration; tick(); });
   scrub.addEventListener('change', () => { dragging = false; });
 
@@ -490,7 +519,7 @@
     const status = (f && f.status) || p.status || '', upd = (f && f.updated) || p.updated;
     const hero = f ? `<button type="button" class="sk-hero" data-sk="watch" aria-label="Watch ${esc(f.title || p.title)}${f.length ? ', ' + esc(f.length) : ''}">
         <img src="${esc(poster)}" alt="${esc(p.alt || f.alt || '')}" width="720" height="900" decoding="async"><span class="sk-play" aria-hidden="true">${PLAYI}</span>
-        <span class="sk-cap"><b>Watch now${cutOf(f) ? ` · Cut ${cutOf(f)}` : ''}${f.length ? ` <small>${esc(f.length)}</small>` : ''}</b>${status && plainStatus(status) ? `<span>${esc(plainStatus(status))}</span>` : ''}${upd ? `<time datetime="${esc(upd)}" data-ago="Updated ">Updated ${esc(when(upd))}</time>` : ''}</span></button>`
+        <span class="sk-cap"><b>Watch now${cutOf(f) ? ` · Cut ${cutOf(f)}` : ''}${f.length ? ` <small>${esc(f.length)}</small>` : ''}${watched(f) ? '' : '<span class="unseen">New</span>'}</b>${status && plainStatus(status) ? `<span>${esc(plainStatus(status))}</span>` : ''}${upd ? `<time${recent(upd) ? ' class="fresh"' : ''} datetime="${esc(upd)}" data-ago="Updated ">Updated ${esc(when(upd))}</time>` : ''}</span></button>`
       : `<figure class="sk-hero sk-still"><img src="${esc(poster)}" alt="${esc(p.alt || '')}" width="720" height="900" decoding="async">
         <figcaption class="sk-cap"><span>${esc(p.first || `No video yet. It’s at ${p.step || STEPS[0]}, the first words and pictures come next.`)}</span></figcaption></figure>`;
     return `${hero}<p class="sk-kicker">${esc(kicker)}</p><h2 id="sk-title">${esc(p.title)}</h2>${brief ? `<p class="sk-brief">${esc(brief)}</p>` : ''}
@@ -942,7 +971,7 @@
 
   /* ---------- People (v0.24), Mystic only: everyone who has joined, and a switch per project. Access is stage_access (supabase/044,
      049), the same table the stage gate honours; RLS lets only an admin (profiles.role) change it. One level for now: member ---------- */
-  const RPC = 'https://gnxytgyakfpplgbwnbij.supabase.co/rest/v1/rpc/admin_stage_people', ACCESS = 'https://gnxytgyakfpplgbwnbij.supabase.co/rest/v1/stage_access';
+  const RESET = 'https://gnxytgyakfpplgbwnbij.supabase.co/rest/v1/rpc/admin_reset_stage_visit', RPC = 'https://gnxytgyakfpplgbwnbij.supabase.co/rest/v1/rpc/admin_stage_people', ACCESS = 'https://gnxytgyakfpplgbwnbij.supabase.co/rest/v1/stage_access';
   const pp = document.createElement('div'); pp.className = 'pp'; pp.hidden = true; pp.setAttribute('role', 'dialog'); pp.setAttribute('aria-modal', 'true'); pp.setAttribute('aria-labelledby', 'pp-t');
   pp.innerHTML = `<div class="pp-bar"><button type="button" class="vp-back sk-back" data-pp="close" aria-label="Back">${BACK}Back</button></div>
     <div class="pp-scroll"><div class="pp-col"><h2 id="pp-t">People</h2><p class="pp-lede">Everyone who has joined. Switch on a project to let them in: they can watch, leave notes, add videos and start new things there.</p><div class="pp-list" aria-live="polite"></div></div></div>`;
@@ -972,10 +1001,32 @@
     pp.querySelector('.pp-list').innerHTML = `<ul class="pp-people">${a.map(x => `<li data-uid="${esc(x.user_id)}">
       <div class="pp-who"><b>${esc(x.name || x.email || 'Someone')}</b><span>${x.name && x.email ? esc(x.email) + ' · ' : ''}joined <time data-ago="" datetime="${esc(x.joined)}">${esc(fmtAgo(x.joined))}</time></span>
         ${x.let_know ? `<span class="pp-told">Let you know they’re ready <time data-ago="" datetime="${esc(x.let_know)}">${esc(fmtAgo(x.let_know))}</time></span>` : ''}</div>
-      <div class="pp-access">${ppProjects.map(p => { const on = (x.projects || []).indexOf(p.k) >= 0; return `<button type="button" class="pp-sw" role="switch" aria-checked="${on}" data-k="${esc(p.k)}"><span>${esc(p.t)}</span><i aria-hidden="true"></i></button>`; }).join('')}</div></li>`).join('')}</ul>`;
+      <div class="pp-access">${ppProjects.map(p => { const on = (x.projects || []).indexOf(p.k) >= 0; return `<button type="button" class="pp-sw" role="switch" aria-checked="${on}" data-k="${esc(p.k)}"><span>${esc(p.t)}</span><i aria-hidden="true"></i></button>`; }).join('')}</div>
+      ${ppVisit(x)}</li>`).join('')}</ul>`;
+  }
+  /* v0.27: their first visit (supabase/050). Reset shows them the welcome again, on any device; someone not let in yet goes back to
+     telling you their name */
+  function ppVisit(x) {
+    const w = x.welcomed && x.welcomed.studio;
+    return `<div class="pp-visit"><span>${w ? `Welcomed <time data-ago="" datetime="${esc(w)}">${esc(fmtAgo(w))}</time>` : 'Hasn’t had their first visit yet'}</span>
+      <button type="button" class="pp-reset" data-pp="reset">Reset first visit</button>
+      <div class="pp-sure" hidden><p>They’ll see the welcome again next time they open the Studio.</p><div><button type="button" data-pp="reset-yes">Reset</button><button type="button" data-pp="reset-no">Cancel</button></div></div></div>`;
   }
   pp.addEventListener('click', async e => {
     if (e.target.closest('[data-pp="close"]')) return closePeople();
+    const rs = e.target.closest('[data-pp^="reset"]');
+    if (rs) {
+      const v = rs.closest('.pp-visit'), sure = v.querySelector('.pp-sure'), act = rs.dataset.pp;
+      if (act === 'reset') { sure.hidden = false; v.querySelector('.pp-reset').hidden = true; sure.querySelector('[data-pp="reset-yes"]').focus(); return; }
+      if (act === 'reset-no') { sure.hidden = true; v.querySelector('.pp-reset').hidden = false; return; }
+      rs.disabled = true; rs.textContent = 'Resetting…';
+      const uid = rs.closest('[data-uid]').dataset.uid, t = await freshToken();
+      const keys = [...new Set(['studio'].concat((ppProjects || []).map(p => p.k)))];
+      const rr = await Promise.all(keys.map(k => fetch(RESET, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ who: uid, proj: k }) }).then(r => r.ok, () => false)));
+      if (rr.every(Boolean)) { v.innerHTML = '<span class="pp-done">Reset. They’ll see the welcome next time.</span>'; }
+      else { rs.disabled = false; rs.textContent = 'Couldn’t reset. Try again'; }
+      return;
+    }
     const sw = e.target.closest('.pp-sw'); if (!sw || sw.disabled) return;
     const uid = sw.closest('[data-uid]').dataset.uid, k = sw.dataset.k, on = sw.getAttribute('aria-checked') !== 'true';
     sw.setAttribute('aria-checked', String(on)); sw.disabled = true;

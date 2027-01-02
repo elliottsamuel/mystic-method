@@ -22,6 +22,7 @@
   /* View as, in the order he’ll reach for them, each saying what that person sees */
   const LEVELS = [['friend-new', 'Friend, first time', 'Opens your friend link for the first time, with its welcome'],
     ['friend', 'Friend, coming back', 'Came in through your link before: straight to the page'],
+    ['welcome', 'Let in, first visit', 'Just let in by you: a warm welcome first, then the page'],
     ['climber', 'Stage climber', 'Signed in, and let in by you'],
     ['visitor', 'Someone new', 'Not invited yet: sees the invitation'],
     ['signed', 'Signed in, not let in yet', 'Has an account: tells Mystic their name, to ask to join'],
@@ -102,7 +103,7 @@
   }
   let sheet = null;
   const css = new Promise(ok => {
-    const l = sheet = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'gate.css?v=10';
+    const l = sheet = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'gate.css?v=11';
     l.onload = l.onerror = ok; document.head.appendChild(l);
     if (!document.querySelector('link[href*="family=Fraunces"]')) {
       const f = document.createElement('link'); f.rel = 'stylesheet';
@@ -145,20 +146,39 @@
   }
   async function rest(path, tok, opt = {}) {
     const r = await fetch(SB_URL + '/rest/v1/' + path, { method: opt.method || 'GET', body: opt.body,
-      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', Prefer: 'return=minimal' } });
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', Prefer: 'return=minimal' + (opt.prefer ? ',' + opt.prefer : '') } });
     if (!r.ok) throw new Error(String(r.status));
     return opt.method === 'POST' ? null : r.json();
   }
   const askedHere = uid => { const a = LS.json('mm-stage-asked'); return a && a.uid === uid ? a.projects || [] : []; };
+  /* the first-visit welcome (supabase/050): kept here too, so a welcome never waits on the network; the server wins after a reset */
+  const welcomedHere = uid => { const w = LS.json('mm-gate-welcomed'); return w && w.uid === uid ? +((w.projects || {})[KEY]) || 0 : 0; };
+  function forget(uid, key) {   // Mystic reset this person’s first visit: what this device remembers about it yields
+    const drop = (k, list) => { const v = LS.json(k); if (v && v.uid === uid && v[list]) { if (Array.isArray(v[list])) v[list] = v[list].filter(x => x !== key); else delete v[list][key]; LS.set(k, JSON.stringify(v)); } };
+    drop('mm-gate-welcomed', 'projects'); drop('mm-stage-asked', 'projects'); drop('mm-gate-told', 'projects');
+  }
   async function check(s) {
-    const uid = s.user.id, tok = s.access_token, out = { uid, admin: false, climber: false, projects: [], asked: [], t: Date.now() };
-    try { const d = await rest('profiles?select=role&user_id=eq.' + uid, tok); out.admin = !!(d[0] && d[0].role === 'admin'); }
-    catch (e) { if (e.message === '401') throw e; }
-    // the 044 tables; while they don’t exist these fail, and the person simply isn’t a climber yet
-    try { const d = await rest('stage_climbers?select=user_id&user_id=eq.' + uid, tok); out.climber = d.length > 0; } catch (e) {}
-    try { const d = await rest('stage_access?select=project&user_id=eq.' + uid, tok); out.projects = d.map(r => r.project); } catch (e) {}
-    try { const d = await rest('stage_climber_requests?select=project&user_id=eq.' + uid, tok); out.asked = d.map(r => r.project || ''); } catch (e) {}
-    out.climber = out.climber || out.admin;
+    const uid = s.user.id, tok = s.access_token, out = { uid, admin: false, climber: false, projects: [], asked: [], name: '', welcomes: null, t: Date.now() };
+    const q = path => rest(path + '&user_id=eq.' + uid, tok);
+    // the 044/050 tables; if one is missing it simply counts as nothing yet
+    const [pr, cl, ac, rq, wl] = await Promise.allSettled([q('profiles?select=role'), q('stage_climbers?select=user_id'), q('stage_access?select=project'),
+      q('stage_climber_requests?select=project,name'), q('stage_welcomes?select=project,welcomed_at,reset_at')]);
+    if (pr.status === 'rejected' && pr.reason && pr.reason.message === '401') throw pr.reason;
+    const ok = r => r.status === 'fulfilled' ? r.value : null;
+    out.admin = !!(ok(pr) && ok(pr)[0] && ok(pr)[0].role === 'admin');
+    out.climber = !!(ok(cl) && ok(cl).length) || out.admin;
+    out.projects = (ok(ac) || []).map(r => r.project);
+    out.asked = (ok(rq) || []).map(r => r.project || '');
+    out.name = ((ok(rq) || []).map(r => r.name).filter(Boolean)[0] || '').slice(0, 80);
+    if (ok(wl)) {
+      out.welcomes = {};
+      const seen = LS.json('mm-gate-reset') || {}, mine = seen.uid === uid ? seen.at || {} : {};
+      ok(wl).forEach(r => {
+        out.welcomes[r.project] = { w: r.welcomed_at ? Date.parse(r.welcomed_at) : 0, r: r.reset_at ? Date.parse(r.reset_at) : 0 };
+        const at = out.welcomes[r.project].r; if (at && at > (mine[r.project] || 0)) { forget(uid, r.project); mine[r.project] = at; }
+      });
+      LS.set('mm-gate-reset', JSON.stringify({ uid, at: mine }));
+    }
     out.asked = [...new Set(out.asked.concat(askedHere(uid)))];
     LS.set('mm-stage-pass', JSON.stringify(out));
     return out;
@@ -174,12 +194,21 @@
     if (real && real.admin) return view;
     return !real ? 'visitor' : real.climber ? 'climber' : 'signed';
   }
-  const projects = () => view === 'climber' ? [KEY] : (real && real.projects) || [];   // “view as a climber” = someone this page is shared with
+  const projects = () => view === 'climber' || view === 'welcome' ? [KEY] : (real && real.projects) || [];   // “view as a climber” = someone this page is shared with
   function can(lv, p, key) {
     if (lv === 'mystic') return true;
     if (!p || p.for === 'mystic') return false;
     if (p.for === 'invited' && (lv === 'climber' || lv === 'signed') && projects().indexOf(key) >= 0) return true;   // let in through People (stage_access)
     return lv === 'climber' && p.for === 'climbers';
+  }
+  /* the first time someone who’s been let in opens a page that has a welcome (shares.json “welcome”), once per person (050) */
+  function needsWelcome(lv) {
+    if (!page || !page.welcome) return false;
+    if (lv === 'welcome') return true;   // Mystic previewing it: every time, nothing kept
+    if (!real || real.admin || view !== 'mystic' || (lv !== 'climber' && lv !== 'signed')) return false;
+    const row = real.welcomes && real.welcomes[KEY], here = welcomedHere(real.uid);
+    if (row && row.w) return false;
+    return !(here && here > ((row && row.r) || 0));
   }
   const asked = () => view !== 'mystic' ? preview.asked : !!(real && real.asked && real.asked.indexOf(KEY) >= 0);
   /* friend links (shares.json “links”): ?with=friends lets this browser into those projects, no account, for 60 days */
@@ -211,7 +240,13 @@
     page = P[KEY] || { title: document.title.replace(/^\[STAGING\]\s*/, ''), live: '/', for: 'invited' };
     await body;
     if (real && real.admin) { document.head.appendChild(sheet); mystic(lv); }
-    if (can(lv, page, KEY)) { close(); unhold(); return; }
+    const eff = lv === 'welcome' ? 'climber' : lv;
+    if (can(eff, page, KEY)) {
+      if (needsWelcome(lv)) {   // loader, then the welcome, with the page already finished underneath it
+        await css; document.head.appendChild(sheet); H.classList.add('mmg-on'); show('welcome', eff); unhold(); return;
+      }
+      close(); unhold(); return;
+    }
     const linked = /^friend/.test(lv) ? Object.values(sh.links || {}).some(l => l.indexOf(KEY) >= 0) : friendOk();
     if (linked) {   // in through Mystic’s friend link: the page, with one warm line on it
       close(); unhold();
@@ -234,14 +269,17 @@
     S = await session();
     if (!S) { real = null; return decide(); }
     const cached = LS.json('mm-stage-pass');
-    if (cached && cached.uid === S.user.id) { real = cached; decide(); }   // known: no wait, then check again quietly
-    const fallback = () => { if (!real) { real = { uid: S.user.id, admin: false, climber: false, projects: [], asked: askedHere(S.user.id) }; decide(); } };
+    let went = false; const go = () => { if (!went) { went = true; decide(); } };
+    const sig = r => JSON.stringify(r && [r.admin, r.climber, r.projects, r.asked]);
+    /* known: Mystic goes at once; anyone else waits up to 2.5 s behind the loader for the fresh check (their access, a reset) */
+    if (cached && cached.uid === S.user.id) { real = cached; if (cached.admin) go(); else setTimeout(go, 2500); }
+    const fallback = () => { if (!real) real = { uid: S.user.id, admin: false, climber: false, projects: [], asked: askedHere(S.user.id) }; go(); };
     const stop = setTimeout(fallback, 7000);
     try {
       if (!fresh(S)) S = (await refreshed()) || S;
       const now = await check(S); clearTimeout(stop);
-      const sig = r => JSON.stringify(r && [r.admin, r.climber, r.projects, r.asked]), was = sig(real); real = now;
-      if (was !== sig(now)) decide();
+      const was = sig(real); real = now;
+      if (!went) go(); else if (was !== sig(now)) decide();
     } catch (e) { clearTimeout(stop); fallback(); }
   })();
 
@@ -269,7 +307,7 @@
     if (name === 'mine') {   // a climber on a page that’s Mystic’s alone
       const list = openToMe();
       return `<div class="mmg-top"><p class="mmg-eye"><i></i>Stage</p>
-        <h1 id="mmg-h" tabindex="-1">This one’s just mine forThis one’s just for me for&nbsp;nownbsp;now</h1>
+        <h1 id="mmg-h" tabindex="-1">This one’s just mine for&nbsp;now</h1>
         <p class="mmg-lede">${list.length ? 'Here’s what I’m sharing with you right&nbsp;now.' : 'I’ll share more with you&nbsp;soon.'}</p></div>
         <div class="mmg-bottom">${list.length ? `<section class="mmg-share">${list.map(p => card(p, true)).join('')}</section>` : ''}
         <div class="mmg-quiet">${liveLink()}</div></div>`;
@@ -292,6 +330,16 @@
         <button type="button" class="mmg-more" data-g="more">Tell me more</button>
         ${lv === 'visitor' && !asked() ? '<button type="button" class="mmg-tiny" data-g="signin">Already in? Sign&nbsp;in</button>' : ''}</div>`;
     }
+    if (name === 'welcome') {   // the first visit: one warm screen, then the page (words: shares.json “welcome”)
+      const w = page.welcome, md = (S && S.user && S.user.user_metadata) || {};
+      const first = ((real && real.name) || LS.get('mm-gate-name') || md.name || md.full_name || '').trim().split(/\s+/)[0];
+      const h = first && w.hName ? w.hName.replace('{name}', first) : w.h;
+      return `<div class="mmg-bill mmg-hello">
+        <h1 id="mmg-h" tabindex="-1">${nb(h)}</h1>
+        <span class="mmg-badge">Beta</span>
+        ${w.p ? `<p class="mmg-lede">${nb(w.p)}</p>` : ''}
+        <button type="button" class="mmg-go" data-g="enter">${esc(w.go || 'Come in')}</button></div>`;
+    }
     if (/^more\d$/.test(name)) {   // Tell me more: one small thing per tap, each with a Back, and the same yes
       const all = moreSteps(), i = +name.slice(4), st = all[i], next = all[i + 1];
       if (st.about) return `<div class="mmg-step mmg-about"><button type="button" class="mmg-back" data-g="back">${ARROW}Back</button>
@@ -310,7 +358,7 @@
       return `<div class="mmg-step"><button type="button" class="mmg-back" data-g="back">${ARROW}Back</button>
         <p class="mmg-eye"><i></i>${join ? 'Step 1 of 2' : 'Stage climbers'}</p>
         <h1 id="mmg-h" tabindex="-1">${join ? 'First, your account' : 'Welcome back'}</h1>
-        <p class="mmg-lede">${usedLink ? 'That link was already used. Each one works once, so here’s a fresh&nbsp;one.' : 'We’ll email you a link to sign&nbsp;in.'}</p>
+        <p class="mmg-lede">${usedLink ? 'That link was already used. Each one works once, so here’s a fresh&nbsp;one.' : 'I’ll email you a link to sign&nbsp;in.'}</p>
         <form class="mmg-form" data-form="email" novalidate>
           <label for="mmg-email">Your email</label>
           <div class="mmg-field"><input id="mmg-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="send"></div>
@@ -322,7 +370,8 @@
       return `<div class="mmg-step"><button type="button" class="mmg-back" data-g="back-email">${ARROW}Back</button>
         <p class="mmg-eye"><i></i>Almost there</p>
         <h1 id="mmg-h" tabindex="-1">Check your email</h1>
-        <p class="mmg-lede">Tap the link we sent, and you’ll come right back&nbsp;here.</p>
+        <p class="mmg-lede">Tap the link I sent, and you’ll come right back&nbsp;here.</p>
+        <p class="mmg-fine mmg-hint">Open it on this device, so you stay signed in&nbsp;here.</p>
         ${view !== 'mystic' ? '<p class="mmg-fine">Preview: no email was sent.</p><button type="button" class="mmg-more" data-g="tapped">Continue as if I tapped the&nbsp;link</button>' : ''}</div>`;
     }
     if (name === 'name') {
@@ -373,7 +422,8 @@
       col.className = 'mmg-col is-' + name + (back ? ' mmg-rev' : ''); col.innerHTML = screens(name, curLv);
       const m = /^more(\d)$/.exec(name), st = m && moreSteps()[+m[1]], img = (st && st.img) || page.image || '/kum/img/sky-3.jpg';
       root.style.setProperty('--mmg-img', `url("${img}")`); root.style.setProperty('--mmg-img-wide', `url("${(st && st.img) || page.imageWide || img}")`);
-      root.classList.toggle('mmg-deep', name !== 'invite' && !(st && st.about)); root.classList.toggle('mmg-full', !!(st && st.about)); root.classList.toggle('mmg-branded', name === 'invite' || !!(st && st.about));
+      const open = name === 'invite' || name === 'welcome';
+      root.classList.toggle('mmg-deep', !open && !(st && st.about)); root.classList.toggle('mmg-full', !!(st && st.about)); root.classList.toggle('mmg-branded', open || !!(st && st.about));
       if (!first) { void col.offsetWidth; col.classList.add('mmg-in'); root.querySelector('.mmg-scroll').scrollTop = 0; try { col.querySelector('#mmg-h').focus({ preventScroll: true }); } catch (e) {} }
       const em = col.querySelector('#mmg-email'); if (em && email) em.value = email;
     };
@@ -404,7 +454,8 @@
       else if (g === 'more') go('more' + (b.dataset.i || 0));
       else if (g === 'back') show(trail.length ? trail.pop() : home);
       else if (g === 'tapped') { joined = true; go('name'); }
-      else if (g === 'tell') tell(b);   // a preview carries on as the friend would, after the email link
+      else if (g === 'tell') tell(b);
+      else if (g === 'enter') enter();   // a preview carries on as the friend would, after the email link
       else if (g === 'back-email') show(LS.get('mm-gate-join') ? 'join-signin' : 'signin');
     });
     root.addEventListener('input', e => { const f = e.target.closest('.mmg-form'); if (f) { f.querySelector('.mmg-field').classList.remove('bad'); f.querySelector('.mmg-err').classList.remove('on'); } });
@@ -443,6 +494,21 @@
         trail = ['invite']; show(can(curLv, page, KEY) ? home : 'wait');
       }
     });
+  }
+
+  /* Come in: kept (here at once, and on the server for every device), then the welcome fades and the finished page is there */
+  function enter() {
+    if (view === 'mystic' && real && !real.admin) {
+      const now = Date.now(), w = LS.json('mm-gate-welcomed'), list = w && w.uid === real.uid ? w.projects || {} : {};
+      list[KEY] = now; LS.set('mm-gate-welcomed', JSON.stringify({ uid: real.uid, projects: list }));
+      real.welcomes = Object.assign({}, real.welcomes, { [KEY]: { w: now, r: 0 } }); LS.set('mm-stage-pass', JSON.stringify(real));
+      if (S && fresh(S)) rest('stage_welcomes', S.access_token, { method: 'POST', prefer: 'resolution=merge-duplicates',
+        body: JSON.stringify({ user_id: real.uid, project: KEY, welcomed_at: new Date(now).toISOString() }) }).catch(() => {});
+    }
+    if (!root) return;
+    const r = root; root = null; H.classList.remove('mmg-on');
+    r.classList.add('mmg-leave'); setTimeout(() => r.remove(), CALM ? 0 : 700);
+    try { document.dispatchEvent(new Event('stage:welcomed')); } catch (e) {}
   }
 
   /* “Let Mystic know”: a studio note he sees in People (kind joined), and an email heads-up */

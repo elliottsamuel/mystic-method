@@ -732,3 +732,23 @@ html.pp-open{overflow:hidden}
 .mn-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 0;padding:10px 10px 4px;border-top:1px solid rgba(255,255,255,.07);font:400 13px/1.2 var(--sans);color:rgba(255,255,255,.45)}
 .mn-out{min-height:36px;padding:0 4px;border:0;background:none;cursor:pointer;font:inherit;color:rgba(255,255,255,.55)}
 .mn-out:hover{color:#fff}
+/* v0.27: how new the cut you can watch is, and whether you’ve watched it */
+.card p.meta .age{display:block;margin-top:2px;color:rgba(255,255,255,.55)}
+.card p.meta .age.fresh{color:#fff;font-weight:500}
+.unseen{display:inline-block;margin-left:8px;padding:3px 7px 2px;border-radius:999px;background:#ED248E;color:#fff;
+  font:600 10px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;vertical-align:2px}
+.card:has(.unseen) h3 .new-dot{display:none}
+.sk-cap .unseen{margin-left:0;font:600 10px/1.2 var(--sans);color:#fff;align-self:center}
+.sk-cap time.fresh{color:#fff}
+/* People: first visit, and a quiet reset with a confirm */
+.pp-visit{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;font:400 13px/1.4 var(--sans);color:rgba(255,255,255,.48)}
+.pp-reset,.pp-sure button{min-height:40px;padding:0 2px;border:0;background:none;cursor:pointer;font:400 13px/1 var(--sans);color:rgba(255,255,255,.62);text-decoration:underline;text-decoration-color:rgba(255,255,255,.22);text-underline-offset:4px}
+.pp-reset:hover,.pp-sure button:hover{color:#fff}
+.pp-sure{flex-basis:100%;padding:12px 14px 6px;border-radius:12px;background:rgba(255,255,255,.05);animation:pp-sure .22s ease both}
+.pp-sure[hidden]{display:none}
+.pp-sure p{margin:0 0 2px;color:rgba(255,255,255,.75);text-wrap:pretty}
+.pp-sure div{display:flex;gap:20px}
+.pp-sure [data-pp="reset-yes"]{color:#fff}
+.pp-done{color:rgba(132,207,202,.9)}
+@keyframes pp-sure{from{opacity:0;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.pp-sure{animation:none}}

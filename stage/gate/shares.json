@@ -1,5 +1,5 @@
 {
-  "note": "What the stage gate shows, per project. for: climbers (any stage climber), invited (climbers this project is shared with: stage_access in supabase/044) or mystic (Mystic only). Each has a title, one line on what it is, a poster and a full-bleed image (image, imageWide) from the visual library, the one line the invitation says (invite), the address to open it, and where its live version is.",
+  "note": "What the stage gate shows, per project. for: climbers (any stage climber), invited (climbers this project is shared with: stage_access in supabase/044) or mystic (Mystic only). Each has a title, one line on what it is, a poster and a full-bleed image (image, imageWide) from the visual library, the one line the invitation says (invite), the address to open it, and where its live version is. welcome (optional): the one warm screen someone sees the first time they’re let in (h, hName with {name}, p, go).",
   "pages": {
     "studio": {
       "title": "Mystic Studios",
@@ -9,6 +9,12 @@
       "live": "/",
       "for": "invited",
       "invite": "My videos,\nbefore they’re out",
+      "welcome": {
+        "h": "Welcome in",
+        "hName": "Welcome in, {name}",
+        "p": "This is where I make my videos. Watch them before they’re out, leave a note as you watch, and start something with me.",
+        "go": "Come in"
+      },
       "image": "/kum/img/sky-2.jpg",
       "about": [
         {
