@@ -328,6 +328,19 @@
         }
       ],
       "latest": "Placeholders for your three parts: story, value, personality"
+    },
+    {
+      "id": "my-story",
+      "title": "My story",
+      "stage": "Idea",
+      "step": "Clarify",
+      "kicker": "Sales page video",
+      "status": "Rough animatic: the shape of the story, with your lines on screen. Your photos go where the labelled frames are.",
+      "poster": "img/my-story.jpg",
+      "alt": "A river of stars winding down from the night sky through dark hills",
+      "brief": "The sales page video: my story, from the Vanagon years to the rocket ride, the machine, the escape and the river, in my own words over cut-paper animation.",
+      "updated": "2027-01-02T12:44:00Z",
+      "rank": 6
     }
   ],
   "ideas": [
