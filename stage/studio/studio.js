@@ -944,7 +944,7 @@
      049), the same table the stage gate honours; RLS lets only an admin (profiles.role) change it. One level for now: member ---------- */
   const RPC = 'https://gnxytgyakfpplgbwnbij.supabase.co/rest/v1/rpc/admin_stage_people', ACCESS = 'https://gnxytgyakfpplgbwnbij.supabase.co/rest/v1/stage_access';
   const pp = document.createElement('div'); pp.className = 'pp'; pp.hidden = true; pp.setAttribute('role', 'dialog'); pp.setAttribute('aria-modal', 'true'); pp.setAttribute('aria-labelledby', 'pp-t');
-  pp.innerHTML = `<div class="pp-bar"><button type="button" class="sk-back" data-pp="close">${BACK}Back</button></div>
+  pp.innerHTML = `<div class="pp-bar"><button type="button" class="vp-back sk-back" data-pp="close" aria-label="Back">${BACK}Back</button></div>
     <div class="pp-scroll"><div class="pp-col"><h2 id="pp-t">People</h2><p class="pp-lede">Everyone who has joined. Switch on a project to let them in: they can watch, leave notes, add videos and start new things there.</p><div class="pp-list" aria-live="polite"></div></div></div>`;
   document.body.appendChild(pp);
   let ppPushed = false, ppProjects = null;
