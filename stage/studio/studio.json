@@ -360,12 +360,36 @@
       "stage": "Making",
       "step": "Visualize",
       "kicker": "Three directions",
-      "status": "Three directions for the story at the end of every video",
-      "poster": "",
+      "status": "Hope rising: after the video the night sky slowly fills with first light, and the four ideas arrive with it, one at a time",
+      "poster": "img/the-ending-dawn.jpg",
       "alt": "A night sky over a hill, with a crescent moon rising",
       "brief": "The same four ideas at the end of every video, told as one hopeful story: a 5-week program in identity design, January 11, marketlikeamystic.com, click the link in my bio.",
       "rank": "7",
-      "updated": "2027-01-02T00:00:00Z"
+      "updated": "2027-01-02T13:01:56Z",
+      "versions": [
+        {
+          "id": "dawn",
+          "label": "Dawn",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/the-ending-dawn-1798894839.mp4",
+          "poster": "img/the-ending-dawn.jpg",
+          "length": "0:15",
+          "updated": "2027-01-02T13:01:56Z",
+          "note": "Hope rising: after the video the night sky slowly fills with first light, and the four ideas arrive with it, one at a time"
+        }
+      ],
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/the-ending-dawn-1798894839.mp4",
+      "length": "0:15",
+      "cuts": [
+        {
+          "n": 1,
+          "note": "Hope rising: after the video the night sky slowly fills with first light, and the four ideas arrive with it, one at a time",
+          "updated": "2027-01-02T13:01:56Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/the-ending-dawn-1798894839.mp4",
+          "length": "0:15",
+          "version": "dawn"
+        }
+      ],
+      "latest": "Hope rising: after the video the night sky slowly fills with first light, and the four ideas arrive with it, one at a time"
     }
   ],
   "ideas": [
