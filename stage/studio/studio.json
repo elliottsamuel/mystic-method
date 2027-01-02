@@ -339,8 +339,20 @@
       "poster": "img/my-story.jpg",
       "alt": "A river of stars winding down from the night sky through dark hills",
       "brief": "The sales page video: my story, from the Vanagon years to the rocket ride, the machine, the escape and the river, in my own words over cut-paper animation.",
-      "updated": "2027-01-02T12:44:00Z",
-      "rank": 6
+      "updated": "2027-01-02T12:53:59Z",
+      "rank": 6,
+      "length": "2:37",
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/my-story-1798894137.mp4",
+      "cuts": [
+        {
+          "n": 1,
+          "note": "Rough animatic: the shape of the story, with your lines on screen",
+          "updated": "2027-01-02T12:53:59Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/my-story-1798894137.mp4",
+          "length": "2:37"
+        }
+      ],
+      "latest": "Rough animatic: the shape of the story, with your lines on screen"
     }
   ],
   "ideas": [
