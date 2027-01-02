@@ -71,3 +71,9 @@ html.vc-open,html.vc-open body{overflow:hidden}
 .vc .btn.vc-done:hover,.vc .vc-done:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.24)}
 .vc .btn.vc-done:active,.vc .vc-done:active{transform:scale(var(--press-scale,.98))}
 .vc.vc-stuck .btn.vc-done{border-color:transparent;background:none;height:44px;min-height:44px}
+/* v9: honest states. Starting: a soft, slow breath until sound actually arrives. A voice note: the core grows with the real mic */
+.vc[data-s="wait"] .vc-core{animation:vcWait 1.6s ease-in-out infinite}
+@keyframes vcWait{50%{opacity:.55}}
+.vc.vc-rec[data-s="on"] .vc-ring{animation:none;opacity:0}
+.vc.vc-rec[data-s="on"] .vc-core{transform:scale(calc(1 + var(--vc-lv,0) * .28));transition:transform .08s linear,background .2s}
+@media (prefers-reduced-motion:reduce){.vc[data-s="wait"] .vc-core{animation:none}}

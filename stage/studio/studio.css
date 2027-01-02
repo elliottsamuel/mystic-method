@@ -778,3 +778,4 @@ html.pp-open{overflow:hidden}
   font:400 13px/1.2 var(--sans);color:rgba(255,255,255,.85);animation:sk-swap .4s ease both}
 .vp-fresh b{font-weight:500;color:#fff}
 @media (prefers-reduced-motion:reduce){.vp-fresh{animation:none}}
+.sk-audio{display:block;width:100%;height:36px;margin:6px 0 2px}

@@ -533,8 +533,16 @@
   const ver = () => (document.querySelector('script[data-project][data-version]') || { dataset: {} }).dataset.version || '';
   document.addEventListener('DOMContentLoaded', () => { const f = $('.foot .ver'); if (f && ver()) f.textContent = 'Mystic Studios ' + ver(); });
   /* every sheet in the studio: kept in Supabase (keepNote), quiet (a small line, not a thank-you page) */
-  const sheet = o => window.MysticFeedback && MysticFeedback.open(Object.assign({ skin: 'studio', project: 'Mystic Studios', version: ver(), quiet: true,
-    save: pl => keepNote({ kind: o.kind || 'thought', film: pl.film || null, seconds: pl.seconds != null ? +pl.seconds : null, about: pl.about || null, message: pl.message, name: pl.name || null, film_version: pl.film_version || null }) }, o));
+  /* v0.29: a voice note (when dictation can’t have the mic) goes to the private uploads bucket, and the note points at it */
+  async function upAudio(v) {
+    const t = await freshToken(), x = session(), uid = x && x.user && x.user.id; if (!t || !uid) throw new Error('no session');
+    const ext = /mp4|m4a|aac/.test(v.type) ? 'm4a' : /ogg/.test(v.type) ? 'ogg' : 'webm', path = `in/${uid}/note-${Date.now()}.${ext}`;
+    const r = await fetch('https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/uploads/' + path, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + t, 'Content-Type': v.type.split(';')[0] || 'audio/mp4' }, body: v.blob });
+    if (!r.ok) throw new Error('upload ' + r.status); return path;
+  }
+  const sheet = o => window.MysticFeedback && MysticFeedback.open(Object.assign({ skin: 'studio', project: 'Mystic Studios', version: ver(), quiet: true, audio: canUpload(),
+    save: async pl => { const audio = pl.voiceNote ? await upAudio(pl.voiceNote) : null;
+      return keepNote({ kind: o.kind || 'thought', film: pl.film || null, seconds: pl.seconds != null ? +pl.seconds : null, about: pl.about || null, message: pl.message, name: pl.name || null, film_version: pl.film_version || null, audio }); } }, o));
   const thought = about => sheet({ about: about || '' });
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-thought]');
@@ -754,7 +762,7 @@
     const box = skCol.querySelector('.sk-notes'); if (!box) return;
     if (!isMystic() || !token() || (localStorage.getItem('mm-view-as') || 'mystic') !== 'mystic') { box.hidden = true; return; }
     const p = items[id] || {}, ids = [...new Set([id, filmOf(p)].filter(Boolean))];
-    fetch(NOTES + '?select=at,seconds,message,name,is_mystic,kind,came_from,film_version,device,user_id&film=in.(' + ids.map(encodeURIComponent).join(',') + ')&order=at.desc&limit=60', { headers: sbHead() })
+    fetch(NOTES + '?select=at,seconds,message,name,is_mystic,kind,came_from,film_version,device,user_id,audio&film=in.(' + ids.map(encodeURIComponent).join(',') + ')&order=at.desc&limit=60', { headers: sbHead() })
       .then(r => r.ok ? r.json() : []).then(a => {
         if (skId !== id || !Array.isArray(a)) return;
         box.hidden = false;
@@ -770,8 +778,11 @@
           const before = cutT && new Date(n.at).getTime() < cutT, rule = before && !split ? (split = true, `<li class="sk-cut">Before this cut, <time data-ago="" datetime="${esc(cut)}">${esc(fmtAgo(cut))}</time></li>`) : '';
           const by = n.is_mystic ? 'You' : n.name || (n.came_from === 'friend-link' ? 'A friend' : 'Someone');
           const at = n.seconds != null && filmOf(p) ? `<button type="button" class="sk-at" data-sk="at" data-at="${+n.seconds}" aria-label="Watch from ${clock(n.seconds)}">${clock(n.seconds)}</button>` : '';
-          return `${rule}<li class="${before ? 'sk-old' : ''}">${at}<p>${esc(n.message)}</p><small>${esc(by)}${n.kind === 'idea' ? ' · idea' : ''}${n.film_version && lab(n.film_version) ? ' · ' + esc(lab(n.film_version)) : ''} · <time data-ago="" datetime="${esc(n.at)}">${esc(fmtAgo(n.at))}</time></small></li>`;
+          return `${rule}<li class="${before ? 'sk-old' : ''}">${at}<p>${esc(n.message)}</p>${n.audio ? `<audio class="sk-audio" controls preload="none" data-path="${esc(n.audio)}"></audio>` : ''}<small>${esc(by)}${n.kind === 'idea' ? ' · idea' : ''}${n.film_version && lab(n.film_version) ? ' · ' + esc(lab(n.film_version)) : ''} · <time data-ago="" datetime="${esc(n.at)}">${esc(fmtAgo(n.at))}</time></small></li>`;
         }).join('')}</ol>` : '<p class="sk-none">No notes yet.</p>');
+        const au = [...box.querySelectorAll('audio[data-path]')];   // voice notes: links that work for six hours, for Mystic only
+        if (au.length) fetch('https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/sign/uploads', { method: 'POST', headers: sbHead(), body: JSON.stringify({ expiresIn: 21600, paths: au.map(x => x.dataset.path) }) })
+          .then(r => r.ok ? r.json() : []).then(l => (Array.isArray(l) ? l : []).forEach(x => { const m = au.find(a => a.dataset.path === x.path); if (m && x.signedURL) m.src = 'https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1' + x.signedURL; })).catch(() => {});
       }).catch(() => {});
   }
   function fetchComets() {

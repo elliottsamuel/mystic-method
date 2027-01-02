@@ -309,3 +309,7 @@ html.mfb-skin-studio:not(.vp-open).vc-open .mfb-shade{opacity:1!important}
 .mfb--studio .mfb-btn,.mfb--studio .mfb-mic,.mfb--studio .mfb-talk{transition:transform var(--dur-press,90ms) var(--ease,ease-out),background-color .2s ease,border-color .2s ease}
 .mfb--studio .mfb-btn:active,.mfb--studio .mfb-talk:active{transform:scale(var(--press-scale,.98))}
 .mfb--studio .mfb-box{transition-timing-function:var(--ease,ease-out)}
+/* v0.29: a voice note recorded in place of dictation */
+.mfb-vn{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(127,127,127,.12);font-size:14px;line-height:1.3}
+.mfb-vn[hidden],.mfb.mfb-vf .mfb-vn{display:none}
+.mfb-vn-x{flex:none;min-height:32px;padding:0 4px;border:0;background:none;cursor:pointer;font:inherit;color:inherit;opacity:.65;text-decoration:underline;text-underline-offset:3px}

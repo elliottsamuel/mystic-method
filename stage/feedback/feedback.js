@@ -51,11 +51,11 @@
 
   let talk = () => {}, prompt = '';
   const HEAD = 'What’s on your <em>mind?</em>';
-  let el = null, o = {}, about = '', lastFocus = null, pushed = false, closing = 0, sent = false, voiceTried = false;
+  let el = null, o = {}, about = '', lastFocus = null, pushed = false, closing = 0, sent = false, voiceTried = false, voiceNote = null;
 
   function head() {
     if (!document.querySelector('link[data-mfb],link[href*="feedback/feedback.css"],link[href^="feedback.css"]')) {
-      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'feedback.css?v=4'; l.dataset.mfb = ''; document.head.appendChild(l);
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'feedback.css?v=5'; l.dataset.mfb = ''; document.head.appendChild(l);
     }
   }
   function fonts(skin) {
@@ -67,7 +67,7 @@
     if (window.VoiceCapture || voiceTried) return done();
     voiceTried = true;
     if (!document.querySelector('link[href*="voice.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/voice.css'; document.head.appendChild(l); }
-    const s = document.createElement('script'); s.src = '/voice.js?v=8'; s.onload = done; s.onerror = () => {}; document.head.appendChild(s);
+    const s = document.createElement('script'); s.src = '/voice.js?v=9'; s.onload = done; s.onerror = () => {}; document.head.appendChild(s);
   }
 
   function build() {
@@ -86,6 +86,7 @@
             <div class="mfb-vfirst"><button type="button" class="mfb-mic" aria-label="Tap to talk"><span class="mfb-mic-core">${MIC}</span></button>
               <span class="mfb-mic-l" aria-hidden="true">Tap to talk</span><button type="button" class="mfb-type">Type instead</button></div>
             <div class="mfb-head"><label for="mfb-msg">Your thought</label><button type="button" class="mfb-talk" hidden>${MIC}Talk</button></div>
+            <p class="mfb-vn" hidden><span class="mfb-vn-t"></span><button type="button" class="mfb-vn-x">Remove</button></p>
             <div class="mfb-field mfb-f-msg"><textarea id="mfb-msg" name="message" rows="5" placeholder="Type here…" autocomplete="off" autocapitalize="sentences" maxlength="5000"></textarea></div>
             <p class="mfb-err" aria-live="polite"></p>
             <label for="mfb-name" class="mfb-lname">Your name <span>(optional)</span></label>
@@ -114,9 +115,12 @@
       if (!window.VoiceCapture) return;
       VoiceCapture.open({ title: about ? 'About ' + about : 'Your thought', prompt: prompt || 'What’s on your mind?', initial: msg.value, field: msg,
         onType: typeNow,
+        /* v0.29: when dictation can’t have the mic, a voice note is recorded instead and goes with the note as audio (pages that take it) */
+        onAudioNote: o.audio ? (blob, secs, type) => { setVoice({ blob, secs, type }); ease(() => el.classList.remove('mfb-vf')); clearErr(); } : null,
         placeholder: 'Start talking. Your words show up here.',
         onDone: t => { if (t && t.trim()) ease(() => el.classList.remove('mfb-vf')); msg.value = t; clearErr(); const f = msg.parentNode; f.classList.remove('vc-landed'); void f.offsetWidth; f.classList.add('vc-landed'); } });
     };
+    q('.mfb-vn-x').addEventListener('click', () => ease(() => setVoice(null)));
     q('.mfb-talk').addEventListener('click', talk);
     q('.mfb-mic').addEventListener('click', talk);   // inside the tap: that tap is the mic’s permission
     /* Type instead: one tap, and the field is ready with the keyboard up (a choice they made, so rule 1’s “no focus” doesn’t apply) */
@@ -134,6 +138,11 @@
     }, true);
   }
   const $ = s => el.querySelector(s);
+  function setVoice(v) {
+    voiceNote = v; const box = $('.mfb-vn'); box.hidden = !v;
+    if (v) $('.mfb-vn-t').textContent = `Voice note · ${Math.floor(v.secs / 60)}:${String(v.secs % 60).padStart(2, '0')} · it goes with your note`;
+    $('#mfb-msg').placeholder = v ? 'Add words too, if you like…' : 'Type here…';
+  }
   function setPrompt(t) { prompt = t || ''; $('#mfb-t').innerHTML = prompt ? esc(prompt) : HEAD; }
   function showAsk() {
     const a = o.ask; $('.mfb-ask-q').textContent = a.question || ''; $('.mfb-ask-l').textContent = a.line || ''; $('.mfb-ask-l').hidden = !a.line;
@@ -196,7 +205,7 @@
     closing = setTimeout(() => {
       closing = 0; el.hidden = true;
       document.documentElement.classList.remove('mfb-open', 'mfb-skin-studio');
-      if (wasSent) { $('#mfb-msg').value = ''; setAbout(''); }   // a sent thought is cleared; an unsent one waits for next time
+      if (wasSent) { $('#mfb-msg').value = ''; setAbout(''); setVoice(null); }   // a sent thought is cleared; an unsent one waits for next time
       if (lastFocus && lastFocus.focus && document.contains(lastFocus)) try { lastFocus.focus({ preventScroll: true }); } catch (e) {}
       if (typeof o.onClose === 'function') try { o.onClose(wasSent); } catch (e) { console.error(e); }
     }, still.matches ? 20 : 420);
@@ -206,7 +215,8 @@
   function submit(e) {
     e.preventDefault();
     const msg = $('#mfb-msg'), send = $('.mfb-form .mfb-send');
-    const message = msg.value.trim(); if (!message) return nudge('Write or say a few words first.');
+    const vn = voiceNote, message = msg.value.trim() || (vn ? `Voice note (${Math.floor(vn.secs / 60)}:${String(vn.secs % 60).padStart(2, '0')})` : '');
+    if (!message) return nudge('Write or say a few words first.');
     const name = $('#mfb-name').value.trim(); if (!preview()) try { localStorage.setItem('confluence-name', name); } catch (err) {}
     const project = o.project || document.title.replace(/^\[STAGING\]\s*/, '') || 'Mystic';
     const extra = about && o.fields && typeof o.fields === 'object' ? o.fields : {};
@@ -218,7 +228,7 @@
     const mail = () => fetch(FORM, { method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       .then(r => { if (!r.ok) throw new Error(r.status); });
     const go = preview() ? new Promise(ok => setTimeout(ok, 300))
-      : typeof o.save === 'function' ? Promise.resolve(o.save(payload)).then(notify => notify ? mail().catch(() => {}) : null)   // kept by the page; the email is only a heads-up
+      : typeof o.save === 'function' ? Promise.resolve(o.save(Object.assign({ voiceNote: vn }, payload))).then(notify => notify ? mail().catch(() => {}) : null)   // kept by the page; the email is only a heads-up
       : mail();
     go.then(() => {
         sent = true;

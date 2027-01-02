@@ -6,7 +6,10 @@
    in the field stays, a little softer), and hands the text back on Done. Back leaves the field as it was.
    It listens the way Mystica does (MysticaCore.mic.listen: the browser’s own dictation), which works on iPhone Safari.
    It never moves focus into a field (forms-on-phones rule 1): on an iPhone a focused field brings up the keyboard,
-   and the keyboard’s own dictation competes for the mic, so the page shows “listening” while no words arrive. */
+   and the keyboard’s own dictation competes for the mic, so the page shows “listening” while no words arrive.
+   v9: every dictation is a brand-new recogniser started inside the tap (nothing waits first). “Listening…” only once sound is actually
+   arriving. If no sound arrives within 1.5 s (an iPhone that won’t give dictation the mic a second time), and the page can take audio
+   (onAudioNote(blob, seconds, type)), it records a voice note instead, with a level meter from the real mic, so a note always goes through. */
 (function () {
   const SR = () => window.SpeechRecognition || window.webkitSpeechRecognition;
   const MIC = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
@@ -80,15 +83,8 @@
   }
   window.MMVoice = { clean, polish };
 
-  /* v8: every recognition that hasn’t ended yet. On an iPhone, a session that was only asked to stop can keep the mic for a while,
-     and a new one started meanwhile hears nothing (the second note after a first). So letting go aborts, and a new session waits
-     until the old ones have really let go */
+  /* every recognition that hasn’t ended yet: a new one aborts them all first (v9: and never waits, so it starts inside the tap) */
   const alive = new Set();
-  function letGo() {   // abort whatever still holds the mic; resolves once it has ended (at most 800 ms), or null when nothing does
-    if (!alive.size) return null;
-    const list = [...alive]; list.forEach(r => { try { r.abort(); } catch (_) {} });
-    return new Promise(ok => { const t0 = Date.now(), chk = () => { if (!list.some(r => alive.has(r)) || Date.now() - t0 > 800) { list.forEach(r => alive.delete(r)); ok(); } else setTimeout(chk, 40); }; chk(); });
-  }
   /* the same listener as Mystica’s; a copy only for pages without mystica-core */
   function listen(o) {
     if (window.MysticaCore && window.MysticaCore.mic) return window.MysticaCore.mic.listen(o);
@@ -107,7 +103,56 @@
   let el = null, o = {}, said = '', live = '', h = null, want = false, began = 0, sess = 0, firstSess = 0, finishing = null, kept = 0;
   /* when voice isn’t coming through (v5): heard = the mic gave sound this time; gotWords = anything was transcribed; trouble = said so
      already; troubles = how often it has failed on this page, so the second time it says plainly that typing works just as well */
-  let heard = false, gotWords = false, trouble = '', troubles = 0, watch = null, stuckLine = '', retried = false, waiting = 0;
+  let heard = false, gotWords = false, trouble = '', troubles = 0, watch = null, stuckLine = '', nosound = null;
+  /* v9: a voice note, when dictation can’t have the mic */
+  let mode = 'speech', mr = null, chunks = [], stream = null, actx = null, meterRaf = 0, recT0 = 0, recMs = 0, recType = '';
+  const canAudio = () => !!(o.onAudioNote && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  function toRecording() {
+    if (!el || mode === 'rec') return;
+    const x = h; h = null; sess++; want = false; clearTimeout(nosound); clearTimeout(watch); if (x) { try { x.abort ? x.abort() : x.stop(); } catch (_) {} }
+    alive.forEach(r => { try { r.abort(); } catch (_) {} }); alive.clear();
+    mode = 'rec'; el.classList.add('vc-rec'); trouble = ''; el.classList.remove('vc-stuck');
+    const ph = el.querySelector('.vc-ph'); if (ph) ph.textContent = 'Recording your voice instead. It goes with your note as audio.';
+    track('voice_capture_record', {}); recStart();
+  }
+  function recStart() {
+    const me = el; state('wait');
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(st => {
+      if (el !== me || mode !== 'rec') { st.getTracks().forEach(t => t.stop()); return; }
+      stream = st; recType = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+      try { mr = new MediaRecorder(st, recType ? { mimeType: recType } : undefined); } catch (e) { mr = new MediaRecorder(st); }
+      chunks = []; recMs = 0; mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      mr.start(1000); recT0 = Date.now(); meter(st); state('on');
+    }, () => { if (el === me) { mode = 'speech'; el.classList.remove('vc-rec'); stuck('blocked'); } });
+  }
+  function recToggle() {   // the circle pauses and resumes the recording
+    if (!mr) return;
+    if (mr.state === 'recording') { try { mr.pause(); } catch (_) {} recMs += Date.now() - recT0; state('off'); }
+    else if (mr.state === 'paused') { try { mr.resume(); } catch (_) {} recT0 = Date.now(); if (actx && actx.state === 'suspended') actx.resume().catch(() => {}); state('on'); }
+  }
+  /* the level meter: the real mic, through an analyser (the circle’s core grows with your voice) */
+  function meter(st) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      actx = actx || new AC(); if (actx.state === 'suspended') actx.resume().catch(() => {});
+      const src = actx.createMediaStreamSource(st), an = actx.createAnalyser(); an.fftSize = 512; src.connect(an);
+      const buf = new Uint8Array(an.fftSize);
+      const tick = () => { if (!el || !stream) return; an.getByteTimeDomainData(buf); let m = 0; for (let i = 0; i < buf.length; i++) m = Math.max(m, Math.abs(buf[i] - 128));
+        const lv = Math.min(1, m / 60); el.style.setProperty('--vc-lv', (mr && mr.state === 'recording' ? lv : 0).toFixed(3)); if (lv > .08) heard = true; meterRaf = requestAnimationFrame(tick); };
+      tick();
+    } catch (_) {}
+  }
+  function recEnd(keep) {   // stop recording; keep: hand the voice note back
+    const f = o.onAudioNote, r = mr, st = stream; mr = null; stream = null; cancelAnimationFrame(meterRaf);
+    if (!r) { if (st) st.getTracks().forEach(t => t.stop()); return Promise.resolve(null); }
+    if (r.state === 'recording') recMs += Date.now() - recT0;
+    return new Promise(ok => {
+      r.onstop = () => { if (st) st.getTracks().forEach(t => t.stop()); const secs = Math.round(recMs / 1000), type = r.mimeType || recType || 'audio/mp4';
+        const blob = chunks.length ? new Blob(chunks, { type }) : null; chunks = [];
+        ok(keep && blob && secs >= 1 && f ? { blob, secs, type, f } : null); };
+      try { r.stop(); } catch (_) { r.onstop(); }
+    });
+  }
   const ended = new Set();
 
   function paint() {
@@ -122,7 +167,9 @@
   function state(s, note) {
     if (!el) return; el.dataset.s = s;
     const hint = el.querySelector('.vc-hint'), orb = el.querySelector('.vc-orb');
-    hint.textContent = note != null ? note : trouble ? stuckLine : s === 'on' ? 'Listening… tap the circle to pause.' : 'Paused. Tap the circle to keep talking.';
+    hint.textContent = note != null ? note : trouble ? stuckLine : s === 'wait' ? 'Starting the mic…'
+      : mode === 'rec' ? (s === 'on' ? 'Recording a voice note… tap Done when you’re finished.' : 'Paused. Tap the circle to keep recording.')
+      : s === 'on' ? 'Listening… tap the circle to pause.' : 'Paused. Tap the circle to keep talking.';
     orb.setAttribute('aria-label', s === 'on' ? 'Pause' : 'Keep talking');
   }
   const commit = () => { if (live) { said = join(said, live); live = ''; } };
@@ -136,10 +183,10 @@
 
   function start() {
     if (!el || h) return;
-    if (!SR()) return state('off', 'Speaking isn’t available in this browser. Tap Back and use your keyboard’s mic instead.');
+    if (!SR() && mode !== 'rec') { if (canAudio()) return toRecording(); return state('off', 'Speaking isn’t available in this browser. Tap Back and use your keyboard’s mic instead.'); }
+    if (mode === 'rec') return recToggle();
     want = true;
-    const w = letGo();   // an earlier session still holding the mic: let it go fully first (a moment), then listen
-    if (w) { const me = el, n = ++waiting; state('on'); w.then(() => { if (n === waiting && el === me && want && !h) begin(); }); return; }
+    alive.forEach(r => { try { r.abort(); } catch (_) {} }); alive.clear();   // anything older lets go; the new one starts in this tap
     begin();
   }
   function begin() {
@@ -156,17 +203,18 @@
              stops. If the new words don’t carry on from what was showing, what was showing is kept first */
           if (live && !carries(live, t)) said = join(said, live);
           live = t; if (live) { gotWords = true; clearTimeout(watch); unstuck(); } paint(); },
-        onAudio: () => { if (mine()) heard = true; },
+        onAudio: () => { if (!mine()) return; heard = true; clearTimeout(nosound); if (el && el.dataset.s === 'wait') state('on'); },
         onTrouble: code => { if (mine() && !gotWords) stuck(code === 'no-speech' && heard ? 'quiet' : code === 'no-speech' ? 'silent' : 'ended'); },
         /* the iPhone ends a listening session at a pause; pick it straight back up, unless it ended at once (then wait for a tap) */
         onEnd: () => { if (!mine()) return; const quick = Date.now() - began <= 1500; end(); if (!el) return;
-          /* ended at once with no sound at all: the mic wasn’t free yet. Try once more by itself before saying anything */
-          if (want && quick && !heard && !gotWords && !retried) { retried = true; const me = el; setTimeout(() => { if (el === me && want && !h) start(); }, 350); return; }
+          /* ended at once with no sound at all: dictation didn’t get the mic. Record a voice note instead, when the page takes one */
+          if (want && quick && !heard && !gotWords && canAudio()) return toRecording();
           if (want && !quick) { start(); if (h) return; }
           want = false; if (el.dataset.s === 'on') state('off');
           if (quick && !gotWords) stuck('ended'); },
         onDenied: () => { if (!mine()) return; want = false; end(); stuck('blocked'); } });
-      if (mine()) { state('on'); track('voice_capture_listen', { title: o.title || '' });
+      if (mine()) { state(heard ? 'on' : 'wait'); track('voice_capture_listen', { title: o.title || '' });
+        clearTimeout(nosound); if (!heard && !gotWords && canAudio()) nosound = setTimeout(() => { if (el && h && !heard && !gotWords && mode === 'speech') toRecording(); }, 1500);
         clearTimeout(watch); if (!gotWords) watch = setTimeout(() => { if (el && !gotWords && h) stuck(heard ? 'quiet' : 'silent'); }, 7000); }
     } catch (e) { h = null; want = false; state('off'); stuck('ended'); }
   }
@@ -188,12 +236,12 @@
   /* pause: the session closes in its own time and its last words still land */
   function stop() { want = false; const x = h; if (x) { try { x.stop(); } catch (_) {} } if (el) state('off'); }
   /* let go completely: nothing more from the session in hand */
-  function drop() { want = false; waiting++; const x = h; h = null; sess++; if (x) { try { x.abort ? x.abort() : x.stop(); } catch (_) {} } }
+  function drop() { want = false; const x = h; h = null; sess++; if (x) { try { x.abort ? x.abort() : x.stop(); } catch (_) {} } }
 
   function open(opts) {
     if (el) close(true);
     o = opts || {}; said = (o.initial || '').trim(); kept = said.length; live = ''; firstSess = sess + 1; finishing = null;
-    heard = false; gotWords = false; trouble = ''; retried = false; want = false; h = null; clearTimeout(watch);
+    heard = false; gotWords = false; trouble = ''; want = false; h = null; mode = 'speech'; clearTimeout(watch); clearTimeout(nosound);
     el = document.createElement('div'); el.className = 'vc'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', o.title || 'Speak');
     el.innerHTML = `<div class="vc-top"><button class="vc-back" type="button" data-vc="back">Back</button></div>
       <div class="vc-mid"><div class="vc-ask">${o.title ? `<small class="vc-title">${esc(o.title)}</small>` : ''}${o.prompt || o.fallback || o.ask ? `<h2 class="vc-q${o.prompt ? '' : ' vc-wait'}" aria-live="polite">${o.prompt ? esc(o.prompt) : '<i class="vc-shim" aria-hidden="true"></i>'}</h2>` : ''}
@@ -220,7 +268,9 @@
     try { if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'microphone' }).then(p => { if (p && p.state === 'denied') stuck('blocked'); }, () => {}); } catch (_) {}
   }
   function close(now) {
-    if (!el) return; drop(); commit(); clearTimeout(watch); const x = el; el = null;
+    if (!el) return; drop(); commit(); clearTimeout(watch); clearTimeout(nosound);
+    if (mr || stream) recEnd(false);
+    const x = el; el = null;
     document.removeEventListener('keydown', onKey);
     document.documentElement.classList.remove('vc-open');
     if (now) { x.remove(); return; }
@@ -229,6 +279,7 @@
   }
   function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); back(); } }
   function back() {   // going back never throws words away: anything said this time still lands in the field
+    if (mode === 'rec') { const f = o.onBack; return recEnd(true).then(n => { close(); if (n) n.f(n.blob, n.secs, n.type); f && f(); }); }
     commit(); const fresh = said.slice(kept).trim(), f = o.onBack, d = o.onDone, init = (o.initial || '').trim();
     close(); track('voice_capture_back', { kept: fresh.length });
     if (fresh && d) d(init ? join(init, clean(fresh)) : clean(fresh));
@@ -237,6 +288,7 @@
   /* Done waits a moment for the last words the phone is still sending, then hands everything back */
   function done() {
     if (!el || finishing) return;
+    if (mode === 'rec') { finishing = () => {}; return recEnd(true).then(n => { finishing = null; close(); track('voice_capture_done', { audio: n ? n.secs : 0 }); if (n) n.f(n.blob, n.secs, n.type); }); }
     /* Done with nothing heard at all: say so, rather than quietly handing back nothing (a second Done goes back) */
     if (!gotWords && !live && !trouble && !said.slice(kept).trim()) { stop(); stuck(heard ? 'quiet' : 'silent'); return; } const f = o.onDone, oo = o, init = (o.initial || '').trim(), fin = () => { if (!finishing) return; finishing = null; clearTimeout(t); commit(); const raw = said.trim(); close(); track('voice_capture_done', { chars: raw.length });
       const head = init && raw.indexOf(init) === 0 ? init : '', fresh = raw.slice(head.length).trim(), neat = clean(fresh), text = head && neat ? join(head, neat) : head || neat;   // only the new words are tidied
@@ -252,9 +304,10 @@
     if (a === 'done') return done();
     if (a === 'type') { const f = o.onType; close(); track('voice_capture_type', { stuck: trouble || '' }); if (f) f(); return; }   // still inside the tap, so the keyboard may open
     if (a === 'st') { const t = b.dataset.t.replace(/…$/, '').trim(); commit(); said = said.trim() ? join(said, t) : t; paint(); return; }   // their words begin with it; listening carries on
-    if (a === 'mic') { if (el.dataset.s === 'on') return stop(); if (trouble && trouble !== 'blocked') unstuck(); if (h) { want = true; began = 0; return state('on'); } return start(); }   // tapped again while the last session is still closing: carry straight on
+    if (a === 'mic' && mode === 'rec') return recToggle();
+    if (a === 'mic') { if (el.dataset.s === 'on' || el.dataset.s === 'wait') return stop(); if (trouble && trouble !== 'blocked') unstuck(); if (h) { want = true; began = 0; return state('on'); } return start(); }   // tapped again while the last session is still closing: carry straight on
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden && el && h) stop(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && el && h) stop(); if (document.hidden && el && mr && mr.state === 'recording') recToggle(); });
 
   window.VoiceCapture = { open, close, get can() { return !!SR(); }, isOpen: () => !!el };
 })();
