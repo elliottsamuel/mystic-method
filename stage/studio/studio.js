@@ -762,7 +762,7 @@
   const fmtAgo = iso => (window.StageTime ? StageTime.ago(iso) : '');
   function notesFor(id) {
     const box = skCol.querySelector('.sk-notes'); if (!box) return;
-    if (!isMystic() || !token() || (localStorage.getItem('mm-view-as') || 'mystic') !== 'mystic') { box.hidden = true; return; }
+    if (!isMystic() || !token() || (sessionStorage.getItem('mm-view-as') || 'mystic') !== 'mystic') { box.hidden = true; return; }
     const p = items[id] || {}, ids = [...new Set([id, filmOf(p)].filter(Boolean))];
     fetch(NOTES + '?select=at,seconds,message,name,is_mystic,kind,came_from,film_version,device,user_id,audio&film=in.(' + ids.map(encodeURIComponent).join(',') + ')&order=at.desc&limit=60', { headers: sbHead() })
       .then(r => r.ok ? r.json() : []).then(a => {
@@ -886,7 +886,7 @@
       <div class="sn-acts"><button type="button" class="sn-go" data-sn="send">Send</button></div>
       <p class="sn-err sn-err-c" aria-live="polite"></p>`; },
     thanks: () => `<div class="sn-done"><p class="sn-done-t">Sent. Thank you${A.name ? ', ' + esc(firstName(A.name)) : ''}.</p>
-      <p class="sn-done-l">I’ll read it and get back to&nbsp;you.${A.comet ? ' It’s in Grounded now, with&nbsp;me.' : ''}${inPreview() ? ' (A preview: nothing was&nbsp;sent.)' : ''}</p>
+      <p class="sn-done-l">I’ll read it and get back to&nbsp;you.${A.comet ? ' It’s in Grounded now, with&nbsp;me.' : ''}${A.pv ? ' (A preview: nothing was&nbsp;sent.)' : ''}</p>
       ${SENT_UP && SENT_UP.state !== 'done' ? `<p class="sn-vline sn-vline-done" aria-live="polite">${esc(upLine(SENT_UP))}</p>` : ''}
       <div class="sn-done-acts"><button type="button" class="sn-quiet" data-sn="again">Send another message</button><button type="button" class="sn-quiet" data-sn="done">Done</button></div></div>`
   };
@@ -1027,7 +1027,7 @@
   const mn = document.createElement('div'); mn.className = 'mn'; mn.hidden = true;
   document.body.appendChild(mn);
   let mnPushed = false;
-  const meAs = () => (localStorage.getItem('mm-view-as') || 'mystic') === 'mystic';
+  const meAs = () => (sessionStorage.getItem('mm-view-as') || 'mystic') === 'mystic';
   function menuHtml() {
     const mystic = isMystic() && meAs(), t = session(), k = known();
     const name = mystic ? 'Mystic' : k.name || (t && t.user && t.user.email) || '';
@@ -1077,6 +1077,7 @@
     const t = token();
     if (t) fetch('https://gnxytgyakfpplgbwnbij.supabase.co/auth/v1/logout', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + t.access_token }, keepalive: true }).catch(() => {});
     ['sb-gnxytgyakfpplgbwnbij-auth-token', 'mm-stage-pass', 'mm-view-as'].forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
+    try { sessionStorage.removeItem('mm-view-as'); } catch (_) {}
     location.replace(location.pathname);
   }
 
@@ -1217,9 +1218,12 @@
     const vid = kd.video && UP && UP.path && UP.state !== 'big' && UP.state !== 'fail' ? UP.path : null;
     const comet = (kd.grounded && !!text) || !!vid, title = titleOf(), line = text ? clip(text, 240) : '';
     const id = uuid();
+    if (inPreview()) {   // Mystic viewing as someone else: it waits here, with Send as me and Back to me (nothing is ever lost)
+      if (window.StageGate && StageGate.hold) return StageGate.hold(btn.closest('.sn-acts') || btn, () => send(btn));
+      const er = snStep.querySelector('.sn-err-c'); if (er) nudge(er, 'You’re viewing as someone else. Switch back to you to send this.', er); return;
+    }
     btn.disabled = true;
-    const done = () => { snSent = true; A.sent = true; A.comet = comet; A.name = name; save(); SENT_UP = vid ? UP : null; UP = null; to('thanks'); };
-    if (inPreview()) return done();
+    const done = () => { snSent = true; A.sent = true; A.pv = inPreview(); A.comet = comet; A.name = name; save(); SENT_UP = vid ? UP : null; UP = null; to('thanks'); };
     const what = plain(kd.t);
     /* kept in studio_notes (only Mystic reads it); Formspree only tells him when it’s from someone else */
     const kept = keepNote({ kind: 'start-new', film: comet ? 'c-' + id : null, about: 'Start new: ' + what + (comet ? ' (in Grounded)' : ''), name: name || null, contact: A.contact || null,
@@ -1230,7 +1234,7 @@
         grounded: comet ? id : '', page: location.href, version: ver(), from: document.documentElement.dataset.mfbFrom || '' }) }).then(x => x.ok || r.ok, () => r.ok));
     const store = !comet ? Promise.resolve(true) : fetch(SB, { method: 'POST', headers: Object.assign(sbHead(), { Prefer: 'return=minimal' }),
       body: JSON.stringify(Object.assign({ id, title, line, idea: text, from_name: firstName(name) || null }, vid ? { video: vid } : {})) }).then(r => r.ok);
-    Promise.all([mail.catch(() => false), store.catch(() => false)]).then(([m, st]) => {
+    return Promise.all([mail.catch(() => false), store.catch(() => false)]).then(([m, st]) => {
       if (comet && (m || st)) {   // kept on this device too, so it shows in Grounded (“With Mystic”) until he shares it
         const a = localComets().filter(c => c.id !== id); a.push({ id, title, line, from_name: firstName(name) || '', step: STEPS[0], created: new Date().toISOString() });
         try { localStorage.setItem(MINE, JSON.stringify(a.slice(-20))); } catch (_) {}

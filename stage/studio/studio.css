@@ -342,17 +342,12 @@ html.sk-lock,html.sk-lock body{overflow:hidden}
 .vp.paused .vp-bar,.vp.paused .vp-foot{opacity:1;pointer-events:auto}
 .vp:not(.paused){cursor:none}
 .vp-sent{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
-/* nothing else shows while the film is open: the drawer line, the small View as pill. A preview’s pill stays, so he can always
-   leave it, and rests with the film’s own controls */
+/* nothing else shows while the film is open: the drawer line, the small View as pill (a preview’s bar stays: gate.css) */
 html.vp-open .mmg-as.mmg-own,html.vp-open .stg{display:none!important}
-html.vp-open:not(.mmg-on):has(.vp.idle) .mmg-as{opacity:0;pointer-events:none}
-.mmg-as{transition:opacity .3s ease}
-/* a project or the film open: the pill sits just below their top controls (back, close), never over them */
-html.sk-open:not(.mmg-on) .mmg-as:not(.mmg-own),html.vp-open:not(.mmg-on) .mmg-as:not(.mmg-own){top:calc(66px + env(safe-area-inset-top))}
-/* the home screen: beside the avatar, not over it */
-html:not(.mmg-on):not(.sk-open):not(.vp-open) .mmg-as:not(.mmg-own){left:58px;transform:none;max-width:calc(100vw - 66px)}
-html:not(.mmg-on):not(.sk-open):not(.vp-open) .mmg-as:not(.mmg-own) button{font-size:13px}
-html:not(.mmg-on):not(.sk-open):not(.vp-open) .mmg-as .mmg-as-who{padding:0 8px 0 12px}
+/* viewing as someone else: every screen starts just below the View as bar (--mmg-bar, gate.css), the page and its header too */
+html.mmg-viewing body{padding-top:var(--mmg-bar)}
+html.mmg-viewing .top,html.mmg-viewing .vp,html.mmg-viewing .sk,html.mmg-viewing .sn,html.mmg-viewing .pp,html.mmg-viewing .mn{top:var(--mmg-bar)}
+html.mmg-viewing .sn{height:calc(100dvh - var(--mmg-bar))}
 /* contrast says what matters (brand/design-ethos.md): the films are the loudest thing; lines and controls sit close to their surroundings */
 .band h2{color:rgba(255,255,255,.5)}
 .band-note{color:rgba(255,255,255,.36)}

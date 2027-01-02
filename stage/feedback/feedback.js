@@ -13,7 +13,8 @@
      capture (voice.js, VoiceCapture: the same one as the Mystic Method app, forms-on-phones rule 14); the words land in the field, then
      Send. “Type instead” opens the field straight away. Then an optional name, Back and Send, then a thank-you.
      studio: Mystic Studios’ control-room look: near-black glass, hairlines, small calm type, no shadows or bounce; pink only on Send.
-   - Preview (<html data-mfb-preview>, set by the stage gate while Mystic uses View as): nothing is sent; the thank-you says so.
+   - Preview (<html data-mfb-preview>, set by the stage gate while Mystic uses View as): nothing is sent, and nothing is lost: the note
+     waits in the sheet with “Send as me” and “Back to me” (StageGate.hold).
    - Skins are CSS variable sets and class modifiers (.mfb--mystica, .mfb--meadow, .mfb--retro) in feedback.css; only the
      little thank-you art differs in here.
      mystica: Mystica’s own feedback sheet (blush paper, ink borders, pink Send). It reads the same in day and night.
@@ -213,10 +214,15 @@
     pushed = false;
   }
   function submit(e) {
-    e.preventDefault();
+    if (e) e.preventDefault();
     const msg = $('#mfb-msg'), send = $('.mfb-form .mfb-send');
     const vn = voiceNote, message = msg.value.trim() || (vn ? `Voice note (${Math.floor(vn.secs / 60)}:${String(vn.secs % 60).padStart(2, '0')})` : '');
     if (!message) return nudge('Write or say a few words first.');
+    if (preview()) {   // Mystic viewing as someone else: the note waits here, with Send as me and Back to me (nothing is ever lost)
+      if (window.StageGate && StageGate.hold) StageGate.hold($('.mfb-form .mfb-foot'), () => submit(null));
+      else nudge('You’re viewing as someone else. Switch back to you to send this.');
+      return;
+    }
     const name = $('#mfb-name').value.trim(); if (!preview()) try { localStorage.setItem('confluence-name', name); } catch (err) {}
     const project = o.project || document.title.replace(/^\[STAGING\]\s*/, '') || 'Mystic';
     const extra = about && o.fields && typeof o.fields === 'object' ? o.fields : {};
@@ -230,7 +236,7 @@
     const go = preview() ? new Promise(ok => setTimeout(ok, 300))
       : typeof o.save === 'function' ? Promise.resolve(o.save(Object.assign({ voiceNote: vn }, payload))).then(notify => notify ? mail().catch(() => {}) : null)   // kept by the page; the email is only a heads-up
       : mail();
-    go.then(() => {
+    return go.then(() => {
         sent = true;
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
         if (o.quiet) { if (typeof o.onSent === 'function') try { o.onSent(payload); } catch (err) { console.error(err); }

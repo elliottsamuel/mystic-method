@@ -14,9 +14,6 @@ html.mmg-on,html.mmg-on body{overflow:hidden!important}
 .mmg-scroll{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .mmg-col{position:relative;min-height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;
   padding:calc(34px + env(safe-area-inset-top)) 24px calc(22px + env(safe-area-inset-bottom))}
-html.mmg-viewing .mmg-col{padding-top:calc(74px + env(safe-area-inset-top))}
-html.mmg-viewing .mmg-brand{top:calc(62px + env(safe-area-inset-top))}
-html.mmg-viewing .mmg.mmg-full .mmg-col{padding-top:calc(124px + env(safe-area-inset-top))}
 /* moving between screens: one calm crossfade of the whole screen, nothing else moves */
 .mmg-col.mmg-out{transition:opacity .25s ease;opacity:0}
 .mmg-col.mmg-in{animation:mmg-in .4s ease both}
@@ -122,22 +119,26 @@ a.mmg-card:hover{background:rgba(254,241,248,.13)}
 @media (prefers-reduced-motion:reduce){.mmg-sky{animation:none}
 .mmg-col.mmg-in{animation:none}}
 
-/* View as: the slim pill while he looks as someone else, and the chooser */
-.mmg-as{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:2147483645;max-width:calc(100vw - 20px);
-  display:flex;align-items:center;gap:0;padding:3px;border-radius:999px;white-space:nowrap;
-  background:rgba(11,8,32,.86);border:1px solid rgba(132,207,202,.38);color:rgba(254,241,248,.82);font:14px/1 var(--sans);
-  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+/* View as: the chooser */
+/* View as: a slim bar across the top, above everything (the film, full screen, sheets, drawers, the welcome), never hidden, so he
+   always knows he’s previewing and can leave in one tap. Every stage screen starts just below it (--mmg-bar) */
+html.mmg-viewing{--mmg-bar:34px}
+.mmg-as{position:fixed;left:0;right:0;top:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;gap:2px;
+  height:calc(34px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 8px 0;box-sizing:border-box;white-space:nowrap;
+  background:#0b0820;border-bottom:1px solid rgba(237,36,142,.55);color:rgba(254,241,248,.8);font:13px/1 var(--sans);-webkit-font-smoothing:antialiased}
 .mmg-as b{color:#fff;font-weight:600}
-.mmg-as button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 12px;border:0;border-radius:999px;background:none;cursor:pointer;color:var(--teal);font:600 14px/1 var(--sans)}
-.mmg-as button:hover{background:rgba(132,207,202,.14)}
-.mmg-as .mmg-as-who{color:rgba(254,241,248,.82);font-weight:400;padding:0 10px 0 13px}
+.mmg-as button{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;cursor:pointer;font:inherit;color:inherit;min-width:0}
+.mmg-as .mmg-as-who{overflow:hidden;text-overflow:ellipsis}
+.mmg-as .mmg-as-who span{overflow:hidden;text-overflow:ellipsis}
 .mmg-as .mmg-as-who:hover{background:rgba(254,241,248,.08)}
-.mmg-as .mmg-as-me{color:var(--pink);border-left:1px solid rgba(254,241,248,.14);border-radius:0 999px 999px 0}
+.mmg-as .mmg-as-me{flex:none;color:var(--pink);font-weight:600}
 .mmg-as .mmg-as-me:hover{background:rgba(237,36,142,.14)}
-@media (max-width:360px){.mmg-as,.mmg-as button{font-size:13px}.mmg-as .mmg-as-who{padding:0 8px 0 11px}}
-.mmg-as svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
-.mmg-as.mmg-own{top:auto;bottom:calc(14px + env(safe-area-inset-bottom));padding:0 16px;min-height:40px;cursor:pointer;color:var(--teal);font-weight:600}
-html.nux-open .mmg-as,html.mfb-open .mmg-as,html.vc-open .mmg-as{display:none}
+.mmg-as.mmg-own{left:50%;right:auto;top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);height:40px;padding:0 16px;
+  border:1px solid rgba(132,207,202,.38);border-radius:999px;background:rgba(11,8,32,.86);cursor:pointer;color:var(--teal);font:600 14px/1 var(--sans);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+html.nux-open .mmg-as.mmg-own,html.mfb-open .mmg-as.mmg-own,html.vc-open .mmg-as.mmg-own{display:none}
+/* the screens that fill the window start below the bar (each keeps its own safe-area padding, which the bar covers) */
+html.mmg-viewing .mmg,html.mmg-viewing .vc,html.mmg-viewing .mfb{top:var(--mmg-bar)}
 .mmg-pick{position:fixed;inset:0;z-index:2147483640;display:flex;align-items:flex-end;justify-content:center;font:16px/1.45 var(--sans);color:var(--blush)}
 .mmg-pick *{box-sizing:border-box}
 .mmg-pick-shade{position:absolute;inset:0;background:rgba(6,4,18,.55);opacity:0;transition:opacity .25s}
@@ -220,3 +221,13 @@ html.nux-open .mmg-as,html.mfb-open .mmg-as,html.vc-open .mmg-as{display:none}
 .mmg.mmg-leave{opacity:0;pointer-events:none;transition:opacity .6s ease}
 .mmg-hint{text-align:left;margin-top:16px}
 @media (prefers-reduced-motion:reduce){.mmg-hello>*{animation:none}.mmg.mmg-leave{transition:none}}
+/* a note left while viewing as someone else: it waits, with one tap to send it as Mystic and one to go back to being himself */
+.mmg-hold{margin:14px 0 4px;padding:12px 14px;border:1px solid rgba(237,36,142,.45);border-radius:14px;background:rgba(237,36,142,.08);
+  font:14px/1.45 Jost,system-ui,sans-serif;color:rgba(254,241,248,.88);text-align:left}
+.mmg-hold p{margin:0 0 10px;text-wrap:pretty}
+.mmg-hold-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mmg-hold button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border:0;border-radius:999px;cursor:pointer;font:600 14px/1 Jost,system-ui,sans-serif}
+.mmg-hold .mmg-hold-send{background:#ED248E;color:#fff}
+.mmg-hold .mmg-hold-send[disabled]{opacity:.7;cursor:default}
+.mmg-hold .mmg-hold-me{background:none;color:rgba(254,241,248,.75)}
+.mmg-hold .mmg-hold-me:hover{color:#fff}

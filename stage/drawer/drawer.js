@@ -42,7 +42,7 @@
   }
 
   function addHead() {
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'drawer.css?v=8'; document.head.appendChild(l);
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'drawer.css?v=9'; document.head.appendChild(l);
   }
 
   const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -185,7 +185,7 @@
 
   /* ---------- Share a thought: the one shared sheet (/stage/feedback), in the page’s own skin or the studio’s quiet one ----------
      The drawer stays exactly where it was under the sheet, so closing the sheet hands him back to it. */
-  const FB = BASE.replace(/drawer\/$/, 'feedback/') + 'feedback.js?v=8';
+  const FB = BASE.replace(/drawer\/$/, 'feedback/') + 'feedback.js?v=9';
   const sheetOpen = () => !!(window.MysticFeedback && MysticFeedback.isOpen());
   function loadFeedback(done) {
     if (window.MysticFeedback) return done();

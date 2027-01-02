@@ -105,3 +105,7 @@ html.mmg-on .stg{display:none}
 .stg-links{margin-top:6px}
 .stg-links .stg-link:first-child{border-top:1px solid var(--stg-line)}
 .stg-link.mmg-viewas{min-height:40px;font-size:13px;color:var(--stg-faint)}
+
+/* viewing as someone else (the stage gate’s View as bar): the drawer hangs just below the bar */
+html.mmg-viewing .stg-panel{top:var(--mmg-bar)}
+html.mmg-viewing .stg-catch{top:calc(var(--h) + var(--mmg-bar))}

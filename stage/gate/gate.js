@@ -8,8 +8,9 @@
    - Who is who: the app’s Supabase session on this origin (localStorage), profiles.role = 'admin' for Mystic, and the
      tables in supabase/044 (not applied yet: until then they’re missing, so only admin counts as a climber).
    - View as (Mystic only): Friend first time (the friend link’s welcome), Friend coming back, Stage climber, Someone new, Signed in
-     not let in yet, and You. Nothing is sent in a preview (html[data-mfb-preview] tells the feedback sheet). Kept in localStorage
-     'mm-view-as' until he switches back; a slim pill says so. The switch is “View as” in the stage drawer (or a small pill).
+     not let in yet, and You. Nothing is sent in a preview (html[data-mfb-preview] tells the feedback sheet), but nothing is lost
+     either: a note left in a preview waits, with “Send as me” and “Back to me” (StageGate.hold). Kept in sessionStorage
+     'mm-view-as' until he switches back or the session ends; a slim pill says so. The switch is “View as” in the stage drawer (or a small pill).
    - Not security: these are public static files. See README.md. */
 (function () {
   'use strict';
@@ -33,6 +34,12 @@
     set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} },
     json(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   };
+  /* View as lasts for this session only (this tab, until it’s closed), so a preview never carries over to the next visit */
+  const VIEW = {
+    get() { try { return sessionStorage.getItem('mm-view-as'); } catch (e) { return null; } },
+    set(v) { try { v == null ? sessionStorage.removeItem('mm-view-as') : sessionStorage.setItem('mm-view-as', v); } catch (e) {} }
+  };
+  LS.set('mm-view-as', null);   // where it was kept before v0.31: an old preview ends here
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const H = document.documentElement, qs = new URLSearchParams(location.search);
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -103,7 +110,7 @@
   }
   let sheet = null;
   const css = new Promise(ok => {
-    const l = sheet = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'gate.css?v=12';
+    const l = sheet = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'gate.css?v=13';
     l.onload = l.onerror = ok; document.head.appendChild(l);
     if (!document.querySelector('link[href*="family=Fraunces"]')) {
       const f = document.createElement('link'); f.rel = 'stylesheet';
@@ -189,7 +196,7 @@
   let real = null, S = null, page = null, P = {}, root = null, view = 'mystic';
   const preview = { asked: false };
   function level() {
-    view = real && real.admin ? (LS.get('mm-view-as') || 'mystic') : 'mystic';
+    view = real && real.admin ? (VIEW.get() || 'mystic') : 'mystic';
     if (!NAME[view]) view = 'mystic';
     if (real && real.admin) return view;
     return !real ? 'visitor' : real.climber ? 'climber' : 'signed';
@@ -541,7 +548,7 @@
   function mystic(lv) {
     if (view !== 'mystic') H.dataset.mfbPreview = '1'; else delete H.dataset.mfbPreview;   // the feedback sheet sends nothing in a preview
     if (view !== 'mystic') {
-      if (!pillEl) { pillEl = document.createElement('div'); pillEl.className = 'mmg-as'; document.body.appendChild(pillEl); H.classList.add('mmg-viewing'); }
+      if (!pillEl) { pillEl = document.createElement('div'); pillEl.className = 'mmg-as'; H.appendChild(pillEl); H.classList.add('mmg-viewing'); }
       pillEl.innerHTML = `<button type="button" class="mmg-as-who" data-as="pick" aria-label="Viewing as ${esc(AS[lv] || NAME[lv])}. Switch"><span>Viewing as <b>${esc(AS[lv] || NAME[lv])}</b></span></button><button type="button" class="mmg-as-me" data-as="mystic">Back to me</button>`;
       pillEl.onclick = e => { const b = e.target.closest('[data-as]'); if (!b) return; b.dataset.as === 'pick' ? pick() : set('mystic'); };
     } else if (pillEl) { pillEl.remove(); pillEl = null; H.classList.remove('mmg-viewing'); }
@@ -553,7 +560,7 @@
      and the right screen shows (the page underneath stays as it was, so “Back to me” returns to it). The choice is kept in
      localStorage, so every other stage page and every arrival is seen the same way until he switches back. */
   function set(v) {
-    LS.set('mm-view-as', v === 'mystic' ? null : v);
+    VIEW.set(v === 'mystic' ? null : v);
     if (pickEl) pickEl.dispatchEvent(new Event('mmg-off'));
     replay();
   }
@@ -562,10 +569,11 @@
     if (!revealed) return decide();
     const n = ++replays, t0 = Date.now(), el = makeLoader(); H.appendChild(el); H.classList.add('stg-loading');
     try { if (window.StageDrawer && StageDrawer.state() !== 'closed') StageDrawer.close(); } catch (e) {}
+    document.querySelectorAll('.mmg-hold').forEach(h => h.remove());
     close(); clearTimeout(swap); preview.asked = false; nameFirst = false; joined = false; trail = []; email = ''; depth = 0;
     H.classList.remove('mmg-friend'); delete H.dataset.mfbFrom;
     const slot = document.querySelector('[data-stage-welcome]'); if (slot) { slot.hidden = true; slot.innerHTML = ''; }
-    try { document.dispatchEvent(new CustomEvent('stage:viewas', { detail: { view: LS.get('mm-view-as') || 'mystic' } })); } catch (e) {}
+    try { document.dispatchEvent(new CustomEvent('stage:viewas', { detail: { view: VIEW.get() || 'mystic' } })); } catch (e) {}
     try { await decide(); } catch (e) { console.error(e); }
     if (root) document.querySelectorAll('video,audio').forEach(m => { try { m.pause(); } catch (e) {} });   // the screen in front is the thing now
     const wait = 600 - (Date.now() - t0); if (wait > 0) await new Promise(ok => setTimeout(ok, wait));
@@ -595,10 +603,10 @@
   }
   let watched = false;
   function drawerSwitch() {   // a “View as” line in the stage drawer’s links (the drawer redraws its card, so keep putting it back)
-    const label = `View as: ${NAME[view]} <span aria-hidden="true">▾</span>`;
     const add = () => (document.querySelectorAll('.stg-links').length && document.querySelectorAll('.mmg-own').forEach(o => o.remove()), document.querySelectorAll('.stg-links')).forEach(l => {   // the drawer came late: its line replaces the small pill
       let b = l.querySelector('.mmg-viewas');
       if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'stg-link mmg-viewas'; b.onclick = e => { e.stopPropagation(); pick(); }; l.appendChild(b); }
+      const label = `View as: ${NAME[view]} <span aria-hidden="true">▾</span>`;   // read now: the view changes in place (v0.30)
       if (b.innerHTML !== label) b.innerHTML = label;
     });
     add(); if (watched) return; watched = true;
@@ -608,7 +616,29 @@
       const o = document.createElement('button'); o.type = 'button'; o.className = 'mmg-as mmg-own'; o.innerHTML = '<span>View as</span>'; o.onclick = pick; document.body.appendChild(o);
     }, 2500);
   }
-  window.StageGate = { viewAs: v => v ? set(v) : view, pick };
+  /* a note left while he views as someone else is never lost: it waits where it was written, with one tap to send it as himself
+     (the preview marks are lifted just for that send) and one to go back to being himself, the note still there */
+  function asMe(fn) {
+    const fr = H.dataset.mfbFrom; delete H.dataset.mfbPreview; delete H.dataset.mfbFrom;
+    const back = () => { if (view !== 'mystic') { H.dataset.mfbPreview = '1'; if (fr) H.dataset.mfbFrom = fr; } };
+    let r; try { r = fn(); } catch (e) { back(); return Promise.reject(e); }
+    return Promise.resolve(r).finally(back);
+  }
+  function holdNote(anchor, send) {
+    if (!anchor || !anchor.parentNode) return null;
+    let h = anchor.parentNode.querySelector(':scope > .mmg-hold');
+    if (!h) { h = document.createElement('div'); h.className = 'mmg-hold'; h.setAttribute('role', 'status'); anchor.parentNode.insertBefore(h, anchor); }
+    h.innerHTML = `<p>You’re viewing as ${esc(AS[view] || NAME[view] || 'someone else')}, so this hasn’t been sent. It’s still&nbsp;here.</p>
+      <div class="mmg-hold-acts"><button type="button" class="mmg-hold-send">Send as me</button><button type="button" class="mmg-hold-me">Back to me</button></div>`;
+    h.querySelector('.mmg-hold-send').onclick = async e => {
+      const b = e.currentTarget; b.disabled = true; b.textContent = 'Sending…';
+      try { await asMe(send); h.remove(); } catch (err) { b.disabled = false; b.textContent = 'Send as me'; }
+    };
+    h.querySelector('.mmg-hold-me').onclick = () => { h.remove(); set('mystic'); };
+    try { h.scrollIntoView({ block: 'nearest', behavior: CALM ? 'auto' : 'smooth' }); } catch (e) {}
+    return h;
+  }
+  window.StageGate = { viewAs: v => v ? set(v) : view, pick, hold: holdNote, asMe };
 })();
 
 /* ---------- StageTime: how long ago, one rule for every “Updated …” on the stage pages (Mystic’s rule, v0.16) ----------
