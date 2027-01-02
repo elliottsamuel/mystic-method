@@ -116,6 +116,13 @@
     orb.setAttribute('aria-label', s === 'on' ? 'Pause' : 'Keep talking');
   }
   const commit = () => { if (live) { said = join(said, live); live = ''; } };
+  /* does the new transcript carry on from the old one (the same words, revised or grown), or has the list started over? */
+  const wordsOf = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}\s’']/gu, '').split(/\s+/).filter(Boolean);
+  function carries(old, now) {
+    const a = wordsOf(old), b = wordsOf(now); if (!b.length) return false;
+    if (b.length >= a.length * 0.7) return true;   // grown, or revised a little
+    const k = Math.min(3, a.length); return a.slice(0, k).join(' ') === b.slice(0, k).join(' ') && b.length >= a.length * 0.5;
+  }
 
   function start() {
     if (!el || h) return;
@@ -127,7 +134,11 @@
     const end = () => { ended.add(me); h = null; commit(); paint(); if (finishing) finishing(); };
     try {
       h = listen({ lang: navigator.language || 'en-US',
-        onResult: e => { if (!mine()) return; let t = ''; for (let i = 0; i < e.results.length; i++) t = seg(t, e.results[i][0].transcript); live = t.trim(); if (live) { gotWords = true; clearTimeout(watch); unstuck(); } paint(); },
+        onResult: e => { if (!mine()) return; let t = ''; for (let i = 0; i < e.results.length; i++) t = seg(t, e.results[i][0].transcript); t = t.trim();
+          /* nothing heard is ever lost (v7): the iPhone sometimes starts its list over mid-session, or sends an empty last result as it
+             stops. If the new words don’t carry on from what was showing, what was showing is kept first */
+          if (live && !carries(live, t)) said = join(said, live);
+          live = t; if (live) { gotWords = true; clearTimeout(watch); unstuck(); } paint(); },
         onAudio: () => { if (mine()) heard = true; },
         onTrouble: code => { if (mine() && !gotWords) stuck(code === 'no-speech' && heard ? 'quiet' : code === 'no-speech' ? 'silent' : 'ended'); },
         /* the iPhone ends a listening session at a pause; pick it straight back up, unless it ended at once (then wait for a tap) */
@@ -198,7 +209,12 @@
     setTimeout(() => x.remove(), 420);
   }
   function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); back(); } }
-  function back() { const f = o.onBack; close(); track('voice_capture_back', {}); f && f(); }
+  function back() {   // going back never throws words away: anything said this time still lands in the field
+    commit(); const fresh = said.slice(kept).trim(), f = o.onBack, d = o.onDone, init = (o.initial || '').trim();
+    close(); track('voice_capture_back', { kept: fresh.length });
+    if (fresh && d) d(init ? join(init, clean(fresh)) : clean(fresh));
+    f && f();
+  }
   /* Done waits a moment for the last words the phone is still sending, then hands everything back */
   function done() {
     if (!el || finishing) return;

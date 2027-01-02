@@ -12,7 +12,7 @@
   function onScroll() {
     const d = Math.min(1, scrollY / (innerHeight * 0.8));
     document.documentElement.style.setProperty('--deep', d.toFixed(3));
-    top.classList.toggle('solid', scrollY > innerHeight * 0.5);
+    top.classList.toggle('solid', scrollY > 8);   // anything under the header: a solid bar, so nothing reads through it
   }
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
@@ -36,15 +36,13 @@
           : '<span class="aa" aria-hidden="true">Aa<b>101</b></span>'}${p.video ? `<span class="play-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg></span>${p.length ? `<span class="length">${esc(p.length)}</span>` : ''}</button>` : '</div>'}
         <div class="card-body">
           <h3>${p.video ? `<button type="button" class="title-play" data-play="${esc(p.id)}">${esc(p.title)}</button>` : esc(p.title)}${fresh(p) ? '<i class="new-dot" title="Updated since you last looked"><span class="vh">, updated</span></i>' : ''}</h3>
-          <p class="meta"><span class="stage">${esc(p.step || p.stage)}</span>${p.updated ? ` · <time datetime="${esc(p.updated)}" data-ago="Updated ">Updated ${esc(when(p.updated))}</time>` : ''}</p>
-          ${p.status ? `<p class="status">${esc(p.status)}</p>` : ''}
+          <p class="meta">${watchHtml(p)}</p>
+          ${p.status && plainStatus(p.status) ? `<p class="status">${esc(plainStatus(p.status))}</p>` : ''}
           ${p.video ? '' : `<button type="button" class="quiet" data-thought="${esc(p.title)}">Add a thought</button>`}
         </div>
       </li>`).join('') + `
       <li class="card ask"><button type="button" class="ask-card" data-request>
         <span class="ask-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span><b>Start new</b><span>Start or propose a new&nbsp;project</span></button></li>`;
-    const review = fl.filter(p => p.stage === 'Review').length;
-    $('#flight-count').textContent = review ? `${review} ready for notes` : `${fl.length} in the works`;
 
     renderComets(); applyStatus();
   }
@@ -103,7 +101,34 @@
     if (r.state === 'ready') { const s = SEEN[x.id] || (x.film && SEEN[x.film]) || SEEN._; if (firstVisit || (s && new Date(r.updated_at) <= new Date(s))) return null; }
     return r;
   }
-  const liveTag = r => `<span class="live live-${r.state}"><i aria-hidden="true"></i>${esc(WORDS[r.state])}${r.version && r.state !== 'ready' ? ' · ' + esc(r.version) : ''}</span>`;
+  /* plain words (v0.22): “cut 6”, never “v6” or “round 6”. Watch now is the cut the play button plays (from its status line);
+     Making next is the status row’s cut */
+  const ORD = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10 };
+  function numIn(t) {
+    t = String(t || '').toLowerCase();
+    const m = t.match(/\b(?:v|round |cut |version )(\d{1,2})\b/) || t.match(/\b(\d{1,2})(?:st|nd|rd|th)? cut\b/);
+    if (m) return +m[1];
+    const w = t.match(/\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth) cut\b/); return w ? ORD[w[1]] : 0;
+  }
+  const rowCut = r => numIn(r && (r.version || r.doing));
+  function cutOf(p) {   // the cut that plays now
+    const own = numIn(p.status); if (own) return own;
+    const r = STATUS[p.id]; const n = rowCut(r); if (!n) return 0;
+    return r.state === 'ready' ? n : n > 1 ? n - 1 : 0;
+  }
+  const watchHtml = p => p.video ? `<b>Watch now</b>${cutOf(p) ? ` · Cut ${cutOf(p)}` : ''}${p.length ? ` · ${esc(p.length)}` : ''}` : '<b>Coming</b> · the first cut is being made';
+  const nextCut = (p, r) => Math.max(rowCut(r), (cutOf(p) || 0) + 1);
+  /* a status line without its code: “Round 6: a real VHS channel” → “A real VHS channel” */
+  const plainStatus = t => { t = String(t || '').replace(/^\s*(?:v\d+|round \d+|cut \d+|trailer v\d+|animatic v\d+)\s*[:·–-]\s*/i, '').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const plainDoing = t => String(t || '').replace(/^\s*(?:rendering\s+)?(?:[\w ]{0,30}?\s)?(?:v\d+|round \d+|cut \d+)\s*[:·–-]?\s*/i, '').trim();
+  function liveWords(r, p) {
+    const n = p ? nextCut(p, r) : rowCut(r);
+    if (r.state === 'ready') return n ? `New · Cut ${n} is ready` : 'New cut ready';
+    if (r.state === 'rendering') return n ? `Rendering cut ${n}` : 'Rendering';
+    if (r.state === 'revising') return n ? `Making cut ${n}` : 'Making the next cut';
+    return 'Waiting';
+  }
+  const liveTag = (r, p) => `<span class="live live-${r.state}"><i aria-hidden="true"></i>${esc(liveWords(r, p))}</span>`;
   /* v0.20: a card being worked on comes alive: a slow light travels around its edge (pink into purple), and under the title a live
      line says what’s happening, how far along (“4 of 6 done”) and since when, over a thin bar. Rendering runs a slow stripe through
      the bar. When the cut lands, the light settles into the updated dot */
@@ -111,22 +136,26 @@
   const stepsOf = r => (Array.isArray(r.steps) ? r.steps.filter(x => x && x.t) : []);
   const lastAt = st => st.map(x => x.at).filter(Boolean).sort().pop();
   const PREV = {};
-  function workHtml(r) {
-    if (!WORKING[r.state]) return `${liveTag(r)}${r.doing ? `<span class="work-doing">${esc(r.doing)}</span>` : ''}${r.state === 'ready' && r.updated_at ? `<span class="work-meta"><time data-ago="" datetime="${esc(r.updated_at)}">${esc(fmtAgo(r.updated_at))}</time></span>` : ''}`;
-    const st = stepsOf(r), d = st.filter(x => x.done).length, since = r.started_at || r.updated_at;
-    const bits = [st.length ? `${d} of ${st.length} done` : '', since ? `<time data-ago="started " datetime="${esc(since)}">started ${esc(fmtAgo(since))}</time>` : ''].filter(Boolean);
-    return `${liveTag(r)}${r.doing ? `<span class="work-doing">${esc(r.doing)}</span>` : ''}${bits.length ? `<span class="work-meta">${bits.join(' · ')}</span>` : ''}
-      ${st.length ? `<span class="work-bar${r.state === 'rendering' ? ' run' : ''}" role="progressbar" aria-label="Steps done" aria-valuemin="0" aria-valuemax="${st.length}" aria-valuenow="${d}"><i style="transform:scaleX(${(d / st.length).toFixed(3)})"></i></span>` : ''}`;
+  function workHtml(r, p) {   // Making next: what’s coming, how far along, since when
+    if (r.state === 'ready') return `${liveTag(r, p)}`;
+    if (!WORKING[r.state]) return liveTag(r, p);
+    const st = stepsOf(r), d = st.filter(x => x.done).length, since = r.started_at || r.updated_at, what = plainDoing(r.doing);
+    const line = r.state === 'rendering' ? (what || 'almost there') : what;
+    return `<span class="work-k">Making next</span><span class="work-doing">${esc(liveWords(r, p))}${line ? ' · ' + esc(line) : ''}</span>
+      ${st.length ? `<span class="work-bar${r.state === 'rendering' ? ' run' : ''}" role="progressbar" aria-label="Steps done" aria-valuemin="0" aria-valuemax="${st.length}" aria-valuenow="${d}"><i style="transform:scaleX(${(d / st.length).toFixed(3)})"></i></span>` : ''}
+      <span class="work-meta">${st.length ? (d >= st.length ? `<b>All ${st.length} steps done</b>` : `<b>On step ${d + 1} of ${st.length}</b>`) : ''}${since ? `${st.length ? ' · ' : ''}<time data-ago="started " datetime="${esc(since)}">started ${esc(fmtAgo(since))}</time>` : ''}</span>`;
   }
   function applyStatus(keepNow) {
     document.querySelectorAll('#idea-list .live').forEach(l => l.remove());
     document.querySelectorAll('#flight-list .card[data-id]').forEach(c => {
       const id = c.dataset.id, r = statusOf(items[id]), on = !!(r && WORKING[r.state]), was = PREV[id];
       let w = c.querySelector('.work'), m = c.querySelector('.meta');
+      if (m && items[id]) { const wh = watchHtml(items[id]); if (m.innerHTML !== wh) m.innerHTML = wh; }
+      m = c.querySelector('.status') || m;
       if (!r) { if (w) w.remove(); c.classList.remove('working', 'rendering'); PREV[id] = null; return; }
       if (!w && m) { m.insertAdjacentHTML('afterend', '<p class="work" aria-live="polite"></p>'); w = c.querySelector('.work'); }
       if (w) {   // updated in place, so the bar eases from where it was
-        const bar = w.querySelector('.work-bar i'), nb = document.createElement('p'); nb.innerHTML = workHtml(r);
+        const bar = w.querySelector('.work-bar i'), nb = document.createElement('p'); nb.innerHTML = workHtml(r, items[id]);
         const nbar = nb.querySelector('.work-bar i');
         if (bar && nbar && w.querySelector('.work-bar').className === nb.querySelector('.work-bar').className) {
           const to = nbar.style.transform; w.querySelector('.work-bar').setAttribute('aria-valuenow', nb.querySelector('.work-bar').getAttribute('aria-valuenow'));
@@ -136,10 +165,13 @@
         } else w.innerHTML = nb.innerHTML;
       }
       c.classList.toggle('working', on); c.classList.toggle('rendering', on && r.state === 'rendering');
+      c.classList.toggle('landed', r.state === 'ready');
       if (was && WORKING[was] && r.state === 'ready') settle(c);   // the cut just landed, while he was looking
       PREV[id] = r.state;
     });
-    document.querySelectorAll('#idea-list .idea-card').forEach(c => { const r = statusOf(items[c.dataset.sketch]); const t = c.querySelector('.idea-txt'); if (r && t) t.insertAdjacentHTML('beforeend', liveTag(r)); });
+    const n = document.querySelectorAll('#flight-list .card.working').length, fc = $('#flight-count');
+    if (fc) fc.textContent = n ? `${n} being made now` : '';
+    document.querySelectorAll('#idea-list .idea-card').forEach(c => { const r = statusOf(items[c.dataset.sketch]); const t = c.querySelector('.idea-txt'); if (r && t) t.insertAdjacentHTML('beforeend', liveTag(r, items[c.dataset.sketch])); });
     if (skId && !keepNow) renderNow(skId);
   }
   function settle(c) {
@@ -155,9 +187,10 @@
     const was = new Set((box.dataset.done || '').split('\n').filter(Boolean)), fresh = box.dataset.for === id;
     box.hidden = false; box.dataset.for = id; box.dataset.done = st.filter(x => x.done).map(x => x.t).join('\n');
     box.classList.toggle('working', !!WORKING[r.state]);
-    box.innerHTML = `<h3>Now ${liveTag(r)}</h3>${r.doing ? `<p class="sk-doing">${esc(r.doing)}</p>` : ''}
-      ${since ? `<p class="sk-since">${r.state === 'ready' ? 'In' : 'Started'} <time data-ago="" datetime="${esc(since)}">${esc(fmtAgo(since))}</time>${last && r.state !== 'ready' ? ` · latest step <time data-ago="" datetime="${esc(last)}">${esc(fmtAgo(last))}</time>` : ''}</p>` : ''}
-      ${st.length ? `<h4>Steps <small>${d} of ${st.length}</small></h4><span class="work-bar${r.state === 'rendering' ? ' run' : ''}"><i style="transform:scaleX(${(d / st.length).toFixed(3)})"></i></span>
+    const p = items[id] || {}, what = plainDoing(r.doing);
+    box.innerHTML = `<h3>${r.state === 'ready' ? 'Just landed' : 'Making next'}</h3><p class="sk-doing">${esc(liveWords(r, p))}${what && r.state !== 'ready' ? ' · ' + esc(what) : ''}</p>
+      ${since ? `<p class="sk-since">${r.state === 'ready' ? 'Ready' : 'Started'} <time data-ago="" datetime="${esc(since)}">${esc(fmtAgo(since))}</time>${last && r.state !== 'ready' ? `. Last step done <time data-ago="" datetime="${esc(last)}">${esc(fmtAgo(last))}</time>` : ''}</p>` : ''}
+      ${st.length ? `<h4>Steps for this cut <small>${d} of ${st.length} done</small></h4><span class="work-bar${r.state === 'rendering' ? ' run' : ''}"><i style="transform:scaleX(${(d / st.length).toFixed(3)})"></i></span>
         <ul class="sk-ticks">${st.map(x => `<li class="${x.done ? 'done' : ''}${x.done && fresh && !was.has(x.t) ? ' just' : ''}"><i aria-hidden="true"></i><span>${esc(x.t)}</span>${x.done && x.at ? `<time data-ago="" datetime="${esc(x.at)}">${esc(fmtAgo(x.at))}</time>` : ''}</li>`).join('')}</ul>` : ''}
       ${qs.length ? `<h4>What we’re working through</h4><ul class="sk-qs">${qs.map(q => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}`;
   }
@@ -202,7 +235,7 @@
       <button type="button" class="vp-sketch" data-vp-sketch>Project</button>
     </div>
     <div class="vp-stagebox"><video class="vp-video" playsinline webkit-playsinline preload="metadata" disablepictureinpicture tabindex="-1"></video></div>
-    <div class="vp-foot"><button type="button" class="vp-restart" data-vp="restart" aria-label="Start again from the beginning"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v3.6h3.6"/></svg></button>
+    <div class="vp-foot"><button type="button" class="vp-restart" data-vp="restart" aria-label="Start again from the beginning"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v3.6h3.6"/></svg></button><button type="button" class="vp-skip" data-back="5" aria-label="Back 5 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 12a6.8 6.8 0 1 0 2-4.8"/><path d="M5.2 4.6v3.2h3.2"/></svg><b>5</b></button><button type="button" class="vp-skip" data-back="15" aria-label="Back 15 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 12a6.8 6.8 0 1 0 2-4.8"/><path d="M5.2 4.6v3.2h3.2"/></svg><b>15</b></button>
       <span class="vp-time"><b class="vp-at">0:00</b> / <span class="vp-len">0:00</span></span>
       <input class="vp-scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Where you are in the video"></div>
     <i class="vp-tap" aria-hidden="true"></i>
@@ -300,6 +333,8 @@
   });
   /* start again: from the top, playing */
   vp.querySelector('.vp-restart').addEventListener('click', () => { try { film.currentTime = 0; } catch (_) {} play(); });
+  /* back 5 or 15 seconds (Mystic’s note): stays paused if it was, so he can find the moment and leave a note */
+  vp.querySelectorAll('.vp-skip').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); try { film.currentTime = Math.max(0, film.currentTime - +b.dataset.back); } catch (_) {} }));
   film.addEventListener('play', () => unpop());
   film.addEventListener('ended', () => { if (!vp.hidden && !noting) showPop(innerWidth / 2, innerHeight / 2); });
 
@@ -393,7 +428,7 @@
   function where(step) {
     const n = Math.max(0, STEPS.indexOf(step || STEPS[0])), last = STEPS.length - 1;
     const bars = STEPS.map((s, i) => `<li class="${i < n ? 'done' : i === n ? 'now' : ''}"${i === n ? ' aria-current="step"' : ''}><i></i><span>${esc(s)}</span></li>`).join('');
-    const line = n >= last ? 'Out in the world.' : `Step ${n + 1} of ${STEPS.length}. At ${esc(STEPS[last])}, it’s out in the&nbsp;world.`;
+    const line = (n >= last ? 'Out in the world. ' : `Step ${n + 1} of ${STEPS.length}. `) + `Every project moves through these five, from getting clear on it (${esc(STEPS[0])}) to it being out in the world (${esc(STEPS[last])}).`;
     return `<section class="sk-where" aria-labelledby="sk-where-t"><h3 id="sk-where-t">Where it is</h3><ol class="sk-steps">${bars}</ol><p class="sk-note">${line}</p></section>`;
   }
   function sketchHtml(p) {
@@ -402,7 +437,7 @@
     const status = (f && f.status) || p.status || '', upd = (f && f.updated) || p.updated;
     const hero = f ? `<button type="button" class="sk-hero" data-sk="watch" aria-label="Watch ${esc(f.title || p.title)}${f.length ? ', ' + esc(f.length) : ''}">
         <img src="${esc(poster)}" alt="${esc(p.alt || f.alt || '')}" width="720" height="900" decoding="async"><span class="sk-play" aria-hidden="true">${PLAYI}</span>
-        <span class="sk-cap"><b>Watch${f.length ? ` <small>${esc(f.length)}</small>` : ''}</b>${status ? `<span>${esc(status)}</span>` : ''}${upd ? `<time datetime="${esc(upd)}" data-ago="Updated ">Updated ${esc(when(upd))}</time>` : ''}</span></button>`
+        <span class="sk-cap"><b>Watch now${cutOf(f) ? ` · Cut ${cutOf(f)}` : ''}${f.length ? ` <small>${esc(f.length)}</small>` : ''}</b>${status && plainStatus(status) ? `<span>${esc(plainStatus(status))}</span>` : ''}${upd ? `<time datetime="${esc(upd)}" data-ago="Updated ">Updated ${esc(when(upd))}</time>` : ''}</span></button>`
       : `<figure class="sk-hero sk-still"><img src="${esc(poster)}" alt="${esc(p.alt || '')}" width="720" height="900" decoding="async">
         <figcaption class="sk-cap"><span>${esc(p.first || `No video yet. It’s at ${p.step || STEPS[0]}, the first words and pictures come next.`)}</span></figcaption></figure>`;
     return `${hero}<p class="sk-kicker">${esc(kicker)}</p><h2 id="sk-title">${esc(p.title)}</h2>${brief ? `<p class="sk-brief">${esc(brief)}</p>` : ''}
