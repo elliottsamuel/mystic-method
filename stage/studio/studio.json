@@ -375,11 +375,28 @@
           "length": "0:15",
           "updated": "2027-01-02T13:01:56Z",
           "note": "Hope rising: after the video the night sky slowly fills with first light, and the four ideas arrive with it, one at a time"
+        },
+        {
+          "id": "river",
+          "label": "River",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/the-ending-river-1798894740.mp4",
+          "poster": "img/the-ending-river.jpg",
+          "length": "0:15",
+          "updated": "2027-01-02T13:02:19Z",
+          "note": "Carried: the aurora’s river takes each idea downstream, one at a time, until the address comes to rest on still water"
         }
       ],
       "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/the-ending-dawn-1798894839.mp4",
       "length": "0:15",
       "cuts": [
+        {
+          "n": 2,
+          "note": "Carried: the aurora’s river takes each idea downstream, one at a time, until the address comes to rest on still water",
+          "updated": "2027-01-02T13:02:19Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/the-ending-river-1798894740.mp4",
+          "length": "0:15",
+          "version": "river"
+        },
         {
           "n": 1,
           "note": "Hope rising: after the video the night sky slowly fills with first light, and the four ideas arrive with it, one at a time",
@@ -389,7 +406,7 @@
           "version": "dawn"
         }
       ],
-      "latest": "Hope rising: after the video the night sky slowly fills with first light, and the four ideas arrive with it, one at a time"
+      "latest": "Carried: the aurora’s river takes each idea downstream, one at a time, until the address comes to rest on still water"
     }
   ],
   "ideas": [
