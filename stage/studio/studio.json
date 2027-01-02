@@ -91,14 +91,16 @@
       "id": "afternoon-of-life",
       "title": "The afternoon of life",
       "stage": "Idea",
-      "status": "Ready for your footage: shoot it when you’re up, add it here, and it’s back within the hour.",
+      "status": "First pass with placeholders: your five beats go where the slates are.",
       "poster": "img/afternoon-of-life.jpg",
       "alt": "A lone tree on a hill under a violet night sky",
-      "updated": "2027-01-02T23:00:00Z",
+      "updated": "2027-01-02T10:40:34Z",
       "rank": 5,
       "step": "Clarify",
       "kicker": "A talk to camera",
-      "brief": "A morning selfie for anyone in midlife going through a big change, through Carl Jung’s “afternoon of life”: an invitation to come home to yourself."
+      "brief": "A morning selfie for anyone in midlife going through a big change, through Carl Jung’s “afternoon of life”: an invitation to come home to yourself.",
+      "length": "1:24",
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/afternoon-of-life-1798886353.mp4"
     }
   ],
   "ideas": [
