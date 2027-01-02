@@ -58,23 +58,23 @@
       "id": "guiding-light",
       "title": "Guiding light",
       "stage": "Review",
-      "status": "Guiding Light v7 (your mix, words that pop, the Market Like a Mystic ending)",
-      "poster": "img/guiding-light.jpg",
-      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/guiding-light-1798854073.mp4",
+      "status": "Cut 7: the words popping on around you; the card now reads “Starts January 11”",
+      "poster": "img/guiding-light-a.jpg",
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/guiding-light-a-1798860952.mp4",
       "length": "1:35",
       "alt": "Mystic in a beanie, a golden crown over his head, a starry sky behind",
-      "updated": "2027-01-02T02:05:24Z",
+      "updated": "2027-01-02T04:15:51Z",
       "rank": 4,
       "step": "Visualize",
       "versions": [
         {
           "id": "a",
           "label": "Popping words",
-          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/guiding-light-1798854073.mp4",
-          "poster": "img/guiding-light.jpg",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/guiding-light-a-1798860952.mp4",
+          "poster": "img/guiding-light-a.jpg",
           "length": "1:35",
-          "updated": "2027-01-02T02:05:24Z",
-          "note": "Guiding Light v7 (your mix, words that pop, the Market Like a Mystic ending)"
+          "updated": "2027-01-02T04:15:51Z",
+          "note": "Cut 7: the words popping on around you; the card now reads “Starts January 11”"
         },
         {
           "id": "cut8",
