@@ -492,7 +492,7 @@
     now = now || new Date();
     const days = Math.round((day(now) - day(d)) / 864e5);
     const clock = () => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toLowerCase().replace(/\s+/g, '\u00a0');
-    if (!dateOnly && days <= 0) {
+    if (!dateOnly && (days <= 0 || (now - d >= 0 && now - d < 300 * 6e4))) {   // minutes and hours read the same across midnight
       const min = Math.max(0, Math.floor((now - d) / 6e4));
       if (min < 1) return 'just now';
       if (min < 60) return plural(min, 'minute') + ' ago';

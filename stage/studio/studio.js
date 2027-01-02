@@ -104,27 +104,67 @@
     return r;
   }
   const liveTag = r => `<span class="live live-${r.state}"><i aria-hidden="true"></i>${esc(WORDS[r.state])}${r.version && r.state !== 'ready' ? ' · ' + esc(r.version) : ''}</span>`;
+  /* v0.20: a card being worked on comes alive: a slow light travels around its edge (pink into purple), and under the title a live
+     line says what’s happening, how far along (“4 of 6 done”) and since when, over a thin bar. Rendering runs a slow stripe through
+     the bar. When the cut lands, the light settles into the updated dot */
+  const WORKING = { revising: 1, rendering: 1 };
+  const stepsOf = r => (Array.isArray(r.steps) ? r.steps.filter(x => x && x.t) : []);
+  const lastAt = st => st.map(x => x.at).filter(Boolean).sort().pop();
+  const PREV = {};
+  function workHtml(r) {
+    if (!WORKING[r.state]) return `${liveTag(r)}${r.doing ? `<span class="work-doing">${esc(r.doing)}</span>` : ''}${r.state === 'ready' && r.updated_at ? `<span class="work-meta"><time data-ago="" datetime="${esc(r.updated_at)}">${esc(fmtAgo(r.updated_at))}</time></span>` : ''}`;
+    const st = stepsOf(r), d = st.filter(x => x.done).length, since = r.started_at || r.updated_at;
+    const bits = [st.length ? `${d} of ${st.length} done` : '', since ? `<time data-ago="started " datetime="${esc(since)}">started ${esc(fmtAgo(since))}</time>` : ''].filter(Boolean);
+    return `${liveTag(r)}${r.doing ? `<span class="work-doing">${esc(r.doing)}</span>` : ''}${bits.length ? `<span class="work-meta">${bits.join(' · ')}</span>` : ''}
+      ${st.length ? `<span class="work-bar${r.state === 'rendering' ? ' run' : ''}" role="progressbar" aria-label="Steps done" aria-valuemin="0" aria-valuemax="${st.length}" aria-valuenow="${d}"><i style="transform:scaleX(${(d / st.length).toFixed(3)})"></i></span>` : ''}`;
+  }
   function applyStatus(keepNow) {
-    document.querySelectorAll('#flight-list .live, #idea-list .live').forEach(l => l.remove());
-    document.querySelectorAll('#flight-list .card[data-id]').forEach(c => { const r = statusOf(items[c.dataset.id]); const m = c.querySelector('.meta'); if (r && m) m.insertAdjacentHTML('afterend', liveTag(r)); });
+    document.querySelectorAll('#idea-list .live').forEach(l => l.remove());
+    document.querySelectorAll('#flight-list .card[data-id]').forEach(c => {
+      const id = c.dataset.id, r = statusOf(items[id]), on = !!(r && WORKING[r.state]), was = PREV[id];
+      let w = c.querySelector('.work'), m = c.querySelector('.meta');
+      if (!r) { if (w) w.remove(); c.classList.remove('working', 'rendering'); PREV[id] = null; return; }
+      if (!w && m) { m.insertAdjacentHTML('afterend', '<p class="work" aria-live="polite"></p>'); w = c.querySelector('.work'); }
+      if (w) {   // updated in place, so the bar eases from where it was
+        const bar = w.querySelector('.work-bar i'), nb = document.createElement('p'); nb.innerHTML = workHtml(r);
+        const nbar = nb.querySelector('.work-bar i');
+        if (bar && nbar && w.querySelector('.work-bar').className === nb.querySelector('.work-bar').className) {
+          const to = nbar.style.transform; w.querySelector('.work-bar').setAttribute('aria-valuenow', nb.querySelector('.work-bar').getAttribute('aria-valuenow'));
+          [...w.childNodes].forEach(n => { if (!(n.classList && n.classList.contains('work-bar'))) n.remove(); });
+          [...nb.childNodes].forEach(n => { if (!(n.classList && n.classList.contains('work-bar'))) w.insertBefore(n, w.querySelector('.work-bar')); });
+          requestAnimationFrame(() => { bar.style.transform = to; });
+        } else w.innerHTML = nb.innerHTML;
+      }
+      c.classList.toggle('working', on); c.classList.toggle('rendering', on && r.state === 'rendering');
+      if (was && WORKING[was] && r.state === 'ready') settle(c);   // the cut just landed, while he was looking
+      PREV[id] = r.state;
+    });
     document.querySelectorAll('#idea-list .idea-card').forEach(c => { const r = statusOf(items[c.dataset.sketch]); const t = c.querySelector('.idea-txt'); if (r && t) t.insertAdjacentHTML('beforeend', liveTag(r)); });
     if (skId && !keepNow) renderNow(skId);
+  }
+  function settle(c) {
+    c.classList.add('settling'); setTimeout(() => c.classList.remove('settling'), 1400);
+    const h = c.querySelector('h3');
+    if (h && !h.querySelector('.new-dot')) h.insertAdjacentHTML('beforeend', '<i class="new-dot pop" title="Updated since you last looked"><span class="vh">, updated</span></i>');
   }
   function renderNow(id) {
     const box = skCol.querySelector('.sk-now'); if (!box) return;
     const r = statusOf(items[id]); if (!r) { box.hidden = true; box.innerHTML = ''; return; }
-    const qs = Array.isArray(r.questions) ? r.questions.filter(Boolean) : [], st = Array.isArray(r.steps) ? r.steps.filter(x => x && x.t) : [];
-    const since = r.state === 'ready' ? r.updated_at : r.started_at || r.updated_at;
-    box.hidden = false;
+    const qs = Array.isArray(r.questions) ? r.questions.filter(Boolean) : [], st = stepsOf(r), d = st.filter(x => x.done).length;
+    const since = r.state === 'ready' ? r.updated_at : r.started_at || r.updated_at, last = lastAt(st);
+    const was = new Set((box.dataset.done || '').split('\n').filter(Boolean)), fresh = box.dataset.for === id;
+    box.hidden = false; box.dataset.for = id; box.dataset.done = st.filter(x => x.done).map(x => x.t).join('\n');
+    box.classList.toggle('working', !!WORKING[r.state]);
     box.innerHTML = `<h3>Now ${liveTag(r)}</h3>${r.doing ? `<p class="sk-doing">${esc(r.doing)}</p>` : ''}
-      ${since ? `<p class="sk-since">${r.state === 'ready' ? 'In' : 'Started'} <time data-ago="" datetime="${esc(since)}">${esc(when(since))}</time></p>` : ''}
-      ${qs.length ? `<h4>What we’re working through</h4><ul class="sk-qs">${qs.map(q => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}
-      ${st.length ? `<ul class="sk-ticks">${st.map(x => `<li class="${x.done ? 'done' : ''}"><i aria-hidden="true"></i>${esc(x.t)}</li>`).join('')}</ul>` : ''}`;
+      ${since ? `<p class="sk-since">${r.state === 'ready' ? 'In' : 'Started'} <time data-ago="" datetime="${esc(since)}">${esc(fmtAgo(since))}</time>${last && r.state !== 'ready' ? ` · latest step <time data-ago="" datetime="${esc(last)}">${esc(fmtAgo(last))}</time>` : ''}</p>` : ''}
+      ${st.length ? `<h4>Steps <small>${d} of ${st.length}</small></h4><span class="work-bar${r.state === 'rendering' ? ' run' : ''}"><i style="transform:scaleX(${(d / st.length).toFixed(3)})"></i></span>
+        <ul class="sk-ticks">${st.map(x => `<li class="${x.done ? 'done' : ''}${x.done && fresh && !was.has(x.t) ? ' just' : ''}"><i aria-hidden="true"></i><span>${esc(x.t)}</span>${x.done && x.at ? `<time data-ago="" datetime="${esc(x.at)}">${esc(fmtAgo(x.at))}</time>` : ''}</li>`).join('')}</ul>` : ''}
+      ${qs.length ? `<h4>What we’re working through</h4><ul class="sk-qs">${qs.map(q => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}`;
   }
   let statusT = 0;
   function fetchStatus() {
     clearTimeout(statusT);
-    const next = () => { statusT = setTimeout(() => { if (!document.hidden) fetchStatus(); }, 30000); };
+    const next = () => { statusT = setTimeout(() => { if (!document.hidden) fetchStatus(); }, 15000); };
     return fetch(STATUS_URL, { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, cache: 'no-store' })
       .then(r => r.ok ? r.json() : []).then(a => { STATUS = {}; (Array.isArray(a) ? a : []).forEach(x => { if (x && x.item) STATUS[x.item] = x; }); applyStatus(); })
       .catch(() => {}).then(next);
