@@ -3,7 +3,7 @@
   "pages": {
     "studio": {
       "title": "Mystic Studios",
-      "line": "A place for storing and making creative work together. See his videos while they’re still being made.",
+      "line": "A place for storing and making creative work together. See my videos while they’re still being made.",
       "poster": "/kum/img/sky-2.jpg",
       "open": "/studio/stage",
       "live": "/",
@@ -40,12 +40,12 @@
     },
     "hub": {
       "title": "Hub",
-      "line": "Mystic’s own starting point for everything he’s building.",
+      "line": "My own starting point for everything I’m building.",
       "poster": "/kum/img/sky-1.jpg",
       "open": "/hub/stage",
       "live": "/",
       "for": "mystic",
-      "invite": "Come see what Mystic is making",
+      "invite": "Come see what I’m making",
       "image": "/kum/img/sky-3.jpg"
     }
   },

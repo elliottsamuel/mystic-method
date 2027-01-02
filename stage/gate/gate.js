@@ -194,7 +194,7 @@
     LS.set(FRIEND, JSON.stringify({ link: w, projects: list, until: Date.now() + DAYS60 }));
     try { sessionStorage.setItem('mm-stage-welcome', '1'); } catch (e) {}
   }
-  const WELCOME = 'Welcome in. Mystic is sharing what he’s making. Tap any video and leave a note as you&nbsp;watch.';
+  const WELCOME = 'Welcome in. I’m sharing what I’m making. Tap any video and leave a note as you&nbsp;watch.';
   function friendIn() {   // a quiet line on the page itself (a [data-stage-welcome] slot), only on the visit the link was opened
     H.classList.add('mmg-friend'); H.dataset.mfbFrom = 'friend-link';
     /* a preview says it exactly as the friend would see it: always on a first time, never on a coming back */
@@ -246,13 +246,13 @@
   })();
 
   /* ---------- the screens ---------- */
-  const GETS = ['See videos before they’re out, and say what you think', 'Try new software before anyone else', 'Help shape what he builds next'];
-  const HOW = ['Tap “I’m in” and add your email', 'Open the link we send, and tell Mystic your name', 'He lets you in. It’s free, with nothing to commit to'];
+  const GETS = ['See videos before they’re out, and say what you think', 'Try new software before anyone else', 'Help shape what I build next'];
+  const HOW = ['Tap “I’m in” and add your email', 'Open the link I send, and tell me your name', 'I let you in. It’s free, with nothing to commit to'];
   function moreSteps() {
     if (Array.isArray(page.about) && page.about.length)   // full-frame screens about the place itself
       return page.about.map((a, i, all) => ({ next: 'Next', h: nb(a.h), body: a.p ? `<p class="mmg-lede">${nb(a.p)}</p>` : '', img: a.img, about: true, last: i === all.length - 1 }));
     const s = [];
-    if (page.for !== 'mystic') s.push({ next: 'What Mystic is sharing', h: 'What Mystic is sharing with&nbsp;you', body: `<section class="mmg-share">${card(page, false)}</section>` });
+    if (page.for !== 'mystic') s.push({ next: 'What I’m sharing', h: 'What I’m sharing with&nbsp;you', body: `<section class="mmg-share">${card(page, false)}</section>` });
     s.push({ next: 'What you get', h: 'What a stage climber&nbsp;gets', body: `<ul class="mmg-gets">${GETS.map(g => `<li>${nb(g)}</li>`).join('')}</ul>` });
     s.push({ next: 'How it works', h: 'How it&nbsp;works', body: `<ol class="mmg-how">${HOW.map(g => `<li>${nb(g)}</li>`).join('')}</ol>` });
     return s;
@@ -263,14 +263,14 @@
     <span class="mmg-card-t"><b>${nb(p.title)}</b><span>${nb(p.line || '')}</span></span>${link ? '<i class="mmg-card-go" aria-hidden="true">→</i>' : ''}</${link ? 'a' : 'div'}>`;
   const openToMe = () => Object.keys(P).filter(k => k !== KEY && can('climber', P[k], k)).map(k => P[k]);
   const liveLink = () => page.live ? `<a class="mmg-q" href="${esc(page.live)}">Go to the live site</a>` : '';
-  const listed = who => `<div class="mmg-listed" role="status"><b>${who}</b><span>Mystic will let you in&nbsp;soon.</span>${view !== 'mystic' ? '<small>Preview: nothing was sent.</small>' : ''}</div>`;
+  const listed = who => `<div class="mmg-listed" role="status"><b>${who}</b><span>I’ll let you in&nbsp;soon.</span>${view !== 'mystic' ? '<small>Preview: nothing was sent.</small>' : ''}</div>`;
 
   function screens(name, lv) {
     if (name === 'mine') {   // a climber on a page that’s Mystic’s alone
       const list = openToMe();
       return `<div class="mmg-top"><p class="mmg-eye"><i></i>Stage</p>
-        <h1 id="mmg-h" tabindex="-1">This one’s just for&nbsp;Mystic</h1>
-        <p class="mmg-lede">${list.length ? 'Here’s what he’s sharing with you right&nbsp;now.' : 'He’ll share more with you&nbsp;soon.'}</p></div>
+        <h1 id="mmg-h" tabindex="-1">This one’s just mine forThis one’s just for me for&nbsp;nownbsp;now</h1>
+        <p class="mmg-lede">${list.length ? 'Here’s what I’m sharing with you right&nbsp;now.' : 'I’ll share more with you&nbsp;soon.'}</p></div>
         <div class="mmg-bottom">${list.length ? `<section class="mmg-share">${list.map(p => card(p, true)).join('')}</section>` : ''}
         <div class="mmg-quiet">${liveLink()}</div></div>`;
     }
@@ -278,15 +278,15 @@
       const list = openToMe();
       return `<div class="mmg-top"><p class="mmg-eye"><i></i>Stage</p>
         <h1 id="mmg-h" tabindex="-1">This one isn’t shared with you&nbsp;yet</h1>
-        <p class="mmg-lede">You’re a stage climber. Mystic shares each project on its own, and this one is still just&nbsp;his.</p></div>
+        <p class="mmg-lede">You’re a stage climber. I share each project on its own, and this one is still just&nbsp;mine.</p></div>
         <div class="mmg-bottom"><section class="mmg-share">${card(page, false)}</section>
-        ${asked() ? listed('Mystic has your request.') : '<button type="button" class="mmg-go" data-g="join">Ask Mystic for access</button>'}
+        ${asked() ? listed('I have your request.') : '<button type="button" class="mmg-go" data-g="join">Ask for access</button>'}
         ${list.length ? `<section class="mmg-share mmg-also"><h2>Open to you now</h2>${list.map(p => card(p, true)).join('')}</section>` : ''}
         <div class="mmg-quiet">${liveLink()}</div></div>`;
     }
     if (name === 'invite') {   // a billboard: the place, one line, one pink yes, and a quiet way to hear more
       return `<div class="mmg-bill">
-        <h1 id="mmg-h" tabindex="-1">${(page.invite || 'Come see what Mystic is making').split('\n').map(nb).join('<br>')}</h1>
+        <h1 id="mmg-h" tabindex="-1">${(page.invite || 'Come see what I’m making').split('\n').map(nb).join('<br>')}</h1>
         <span class="mmg-badge">Beta</span>
         ${asked() ? listed('You’re on the list.') : '<button type="button" class="mmg-go" data-g="join">I’m in</button>'}
         <button type="button" class="mmg-more" data-g="more">Tell me more</button>
@@ -329,8 +329,8 @@
       const md = (S && S.user && S.user.user_metadata) || {}, nm = md.name || md.full_name || '';
       return `<div class="mmg-step"><button type="button" class="mmg-back" data-g="back">${ARROW}Back</button>
         <p class="mmg-eye"><i></i>${joined ? 'Step 2 of 2' : 'One last thing'}</p>
-        <h1 id="mmg-h" tabindex="-1">What should Mystic call&nbsp;you?</h1>
-        <p class="mmg-lede">So Mystic knows who you&nbsp;are.</p>
+        <h1 id="mmg-h" tabindex="-1">What should I call&nbsp;you?</h1>
+        <p class="mmg-lede">So I know who you&nbsp;are.</p>
         <form class="mmg-form" data-form="name" novalidate>
           <label for="mmg-name">Your name</label>
           <div class="mmg-field"><input id="mmg-name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="send" value="${esc(nm)}"></div>
@@ -343,8 +343,8 @@
       return `<div class="mmg-step"><button type="button" class="mmg-back" data-g="back">${ARROW}Back</button>
         <p class="mmg-eye"><i></i>You’re in</p>
         <h1 id="mmg-h" tabindex="-1">You haven’t been added to any projects&nbsp;yet</h1>
-        <p class="mmg-lede">Let Mystic know you’ve set up your account, and he’ll add&nbsp;you.</p>
-        <div class="mmg-acts">${told ? '<p class="mmg-fine mmg-told">Sent. He’ll add you&nbsp;soon.</p>' : '<button type="button" class="mmg-go" data-g="tell">Let Mystic know</button>'}
+        <p class="mmg-lede">Let me know you’ve set up your account, and I’ll add&nbsp;you.</p>
+        <div class="mmg-acts">${told ? '<p class="mmg-fine mmg-told">Sent. I’ll add you&nbsp;soon.</p>' : '<button type="button" class="mmg-go" data-g="tell">Let me know</button>'}
           <p class="mmg-err" aria-live="polite"></p></div></div>`;
     }
     return '';
@@ -424,7 +424,7 @@
         } catch (err) { busy(form, false, 'Email me a link'); nudge(form, 'Couldn’t send it just now. Try again in a moment.'); }
       } else if (kind === 'name') {
         const v = form.querySelector('input').value.trim();
-        if (!v) return nudge(form, 'Add your name, so he knows who’s asking.');
+        if (!v) return nudge(form, 'Add your name, so I know who’s asking.');
         if (view !== 'mystic') { preview.asked = true; trail = []; return show(home); }
         const label = form.querySelector('.mmg-go').textContent; busy(form, true, 'Sending…');
         const uid = real && real.uid, where = page.title + ' (' + here() + ')';
@@ -447,17 +447,17 @@
 
   /* “Let Mystic know”: a studio note he sees in People (kind joined), and an email heads-up */
   async function tell(btn) {
-    if (view !== 'mystic') { btn.outerHTML = '<p class="mmg-fine mmg-told">Sent. He’ll add you&nbsp;soon. (A preview: nothing was&nbsp;sent.)</p>'; return; }
+    if (view !== 'mystic') { btn.outerHTML = '<p class="mmg-fine mmg-told">Sent. I’ll add you&nbsp;soon. (A preview: nothing was&nbsp;sent.)</p>'; return; }
     btn.disabled = true; btn.textContent = 'Sending…';
     const nm = LS.get('mm-gate-name') || '', uid = real && real.uid, where = page.title + ' (' + here() + ')';
     let ok = false;
     try { if (S && fresh(S)) { await rest('studio_notes', S.access_token, { method: 'POST', body: JSON.stringify({ kind: 'joined', message: (nm || 'Someone') + ' has set up an account and would like to be added to ' + page.title + '.', name: nm || null, about: 'Joined: ' + page.title, page: location.href.slice(0, 500), came_from: 'gate' }) }); ok = true; } } catch (err) {}
     try { const r = await fetch(FORM, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ _subject: 'Joined: ' + page.title, name: nm, page: where, project: KEY, user_id: uid, message: 'Has set up an account. Add them in People.' }) }); ok = ok || r.ok; } catch (err) {}
-    if (!ok) { btn.disabled = false; btn.textContent = 'Let Mystic know'; const e = root.querySelector('.mmg-acts .mmg-err'); if (e) { e.textContent = 'Couldn’t send it just now. Try again in a moment.'; e.classList.add('on'); } return; }
+    if (!ok) { btn.disabled = false; btn.textContent = 'Let me know'; const e = root.querySelector('.mmg-acts .mmg-err'); if (e) { e.textContent = 'Couldn’t send it just now. Try again in a moment.'; e.classList.add('on'); } return; }
     const t = LS.json('mm-gate-told') || {}; const list = t.uid === uid ? t.projects || [] : []; if (list.indexOf(KEY) < 0) list.push(KEY);
     LS.set('mm-gate-told', JSON.stringify({ uid, projects: list }));
-    btn.outerHTML = '<p class="mmg-fine mmg-told">Sent. He’ll add you&nbsp;soon.</p>';
+    btn.outerHTML = '<p class="mmg-fine mmg-told">Sent. I’ll add you&nbsp;soon.</p>';
   }
 
   /* ---------- view as (Mystic only) ---------- */

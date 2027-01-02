@@ -237,7 +237,7 @@
      redrawn only when something on them changed, with the row kept where it was */
   const CARD_KEYS = ['video', 'poster', 'status', 'length', 'updated', 'title', 'stage', 'step'];
   function fetchData() {
-    return fetch('studio.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
+    return fetch('studio.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
       if (!d || !Array.isArray(d.inFlight)) return;
       let changed = JSON.stringify((d.inFlight || []).map(x => x.id)) !== JSON.stringify((DATA.inFlight || []).map(x => x.id));
       const merge = x => {
@@ -261,7 +261,7 @@
   let music = null, films = {}, items = {}, STEPS = ['Clarify', 'Visualize', 'Feel', 'Follow', 'Enjoy'];
   /* behind the stage loader: the films and the first two posters are ready before the page is shown */
   const firstPosters = () => Promise.all([...document.querySelectorAll('#flight-list img')].slice(0, 2).map(im => im.decode ? im.decode().catch(() => {}) : null));
-  const ready = fetch('studio.json', { cache: 'no-cache' }).then(r => r.json()).then(data => {
+  const ready = fetch('studio.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(data => {
     (data.inFlight || []).forEach(p => { if (p.video) films[p.id] = p; items[p.id] = p; });
     (data.ideas || []).forEach(x => { items[x.id] = x; if (x.video) films[x.id] = x; });
     if (Array.isArray(data.steps) && data.steps.length) STEPS = data.steps;
@@ -737,7 +737,7 @@
       <div class="sn-acts sn-row">${u && !big ? `<button type="button" class="sn-go" data-sn="next">${last ? 'Send' : 'Next'}</button><label class="sn-quiet sn-pick">Choose another<input type="file" accept="video/*" class="sn-file"></label>`
         : `<label class="sn-go sn-pick">Choose a video<input type="file" accept="video/*" class="sn-file"></label><button type="button" class="sn-quiet" data-sn="skip">${big ? 'Send without it' : 'Skip'}</button>`}</div>
       <p class="sn-err sn-err-c" aria-live="polite"></p>`; },
-    contact: () => { const k = known(); return `<h2 class="sn-q" id="sn-q">Who’s it from?</h2><p class="sn-p">So I can get back to you. Only Mystic sees how to reach&nbsp;you.</p>
+    contact: () => { const k = known(); return `<h2 class="sn-q" id="sn-q">Who’s it from?</h2><p class="sn-p">So I can get back to you. Only I see how to reach&nbsp;you.</p>
       <div class="sn-form">
         <label class="sn-l">Your name<input class="sn-in" name="name" autocomplete="given-name" autocapitalize="words" value="${esc(A.name || k.name)}"></label>
         ${k.contact ? '' : `<label class="sn-l">Email or phone<input class="sn-in" name="contact" autocomplete="email" inputmode="email" autocapitalize="off" value="${esc(A.contact || '')}"></label>`}

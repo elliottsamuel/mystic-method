@@ -44,7 +44,7 @@ var NAMES = { studio: 'Mystic Studios', hub: 'Hub', app: 'Mystic Method', mystic
   H.setAttribute('data-name', NAMES[seg] || (seg ? seg.charAt(0).toUpperCase() + seg.slice(1) : 'Mystic'));
   setTimeout(function () { if (!window.__stageAlias && document.documentElement === H) H.className = 'aliasing alias-wait'; }, 150);
   function go() { location.replace(target + location.search + location.hash); }
-  fetch(target, { credentials: 'same-origin' }).then(function (r) {
+  fetch(target, { credentials: 'same-origin', cache: 'no-cache' }).then(function (r) {
     if (!r.ok || r.redirected) throw 0;
     return r.text();
   }).then(function (html) {

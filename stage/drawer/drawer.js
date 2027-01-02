@@ -62,14 +62,14 @@
     return `<div class="stg-in">
       <div class="stg-top"><p class="stg-name" id="stg-t" tabindex="-1"><b>${esc(C.project)}</b>${v ? `<span class="stg-v">${esc(v)}</span>` : ''}${beta ? '<span class="stg-beta">Beta</span>' : ''}</p>
         <button type="button" class="stg-x" data-stg="close" aria-label="Close">${X}</button></div>
-      <p class="stg-ctx">${esc(ds.context || 'This is the stage: Mystic’s work before it’s out.')}</p>
+      <p class="stg-ctx">${esc(ds.context || 'This is the stage: my work before it’s out.')}</p>
       <button type="button" class="stg-go" data-stg="share">Share a thought</button>
       ${C.notes.length ? `<div class="stg-new"><p class="stg-k">What’s new</p><ol class="stg-notes">${C.notes.map(noteLi).join('')}</ol>${C.notes.length > 3 ? '<button type="button" class="stg-more" data-stg="allnotes">More</button>' : ''}</div>` : ''}
       <div class="stg-links">
         ${C.live && ds.app === 'mm' ? `<a class="stg-link" href="${esc(C.live)}"><span class="stg-l">Go to the live version</span>${CHEV}</a>` : ''}
         ${ds.app === 'mm' && window.MMNux ? `<button type="button" class="stg-link" data-stg="fresh"><span class="stg-l">Start fresh<small>See the new onboarding. Your real account stays as it&nbsp;is.</small></span>${CHEV}</button>` : ''}
         <button type="button" class="stg-link" data-stg="about" aria-expanded="false" aria-controls="stg-about"><span class="stg-l">What is stage?</span>${CHEV}</button>
-        <div class="stg-fold" id="stg-about" hidden><p>${about}</p>${C.working.length ? `<p class="stg-k">Now building</p><ul class="stg-now">${C.working.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}${C.collab ? '<p>Share a thought: what works, what doesn’t, what you’d love to make together. It comes straight to&nbsp;Mystic.</p>' : ''}</div>
+        <div class="stg-fold" id="stg-about" hidden><p>${about}</p>${C.working.length ? `<p class="stg-k">Now building</p><ul class="stg-now">${C.working.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}${C.collab ? '<p>Share a thought: what works, what doesn’t, what you’d love to make together. It comes straight to&nbsp;me.</p>' : ''}</div>
       </div>
     </div>`;
   }
