@@ -65,7 +65,27 @@
       "alt": "Mystic in a beanie, a golden crown over his head, a starry sky behind",
       "updated": "2027-01-02T02:05:24Z",
       "rank": 4,
-      "step": "Visualize"
+      "step": "Visualize",
+      "versions": [
+        {
+          "id": "a",
+          "label": "Popping words",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/guiding-light-1798854073.mp4",
+          "poster": "img/guiding-light.jpg",
+          "length": "1:35",
+          "updated": "2027-01-02T02:05:24Z",
+          "note": "Guiding Light v7 (your mix, words that pop, the Market Like a Mystic ending)"
+        },
+        {
+          "id": "cut8",
+          "label": "Original type",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/guiding-light-cut8-1798863026.mp4",
+          "poster": "img/guiding-light-cut8.jpg",
+          "length": "1:35",
+          "updated": "2027-01-02T04:13:41Z",
+          "note": "Cut 8: your original handwriting, broken into words around the frame; the v6 ending back exactly; “Starts January 11”"
+        }
+      ]
     }
   ],
   "ideas": [
