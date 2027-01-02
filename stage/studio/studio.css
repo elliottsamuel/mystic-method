@@ -224,13 +224,6 @@ html .mmg-welcome::before{width:5px;height:5px;background:rgba(255,255,255,.7)}
 .vp-pop[hidden]{display:none}
 .vp-pop{flex-direction:column;align-items:stretch}
 .vp-pop-acts{display:flex;gap:2px}
-/* v0.32: versions, where it pauses: a quiet two-way switch, and one short line on the one playing */
-.vp-vers{padding:6px 4px 4px;border-top:1px solid rgba(255,255,255,.08);margin-top:4px;max-width:300px}
-.vp-vers[hidden]{display:none}
-.vp-seg{display:flex;padding:2px;border-radius:9px;background:rgba(255,255,255,.06)}
-.vp-pop .vp-seg button{flex:1;min-height:36px;padding:0 12px;border-radius:7px;font-size:14px;color:rgba(255,255,255,.6);overflow:hidden;text-overflow:ellipsis}
-.vp-pop .vp-seg button[aria-checked="true"]{background:rgba(255,255,255,.14);color:#fff}
-.vp-vnote{margin:6px 4px 2px;font:400 13px/1.35 var(--sans);color:rgba(255,255,255,.62);text-wrap:pretty}
 .vp-pop::before{content:"";position:absolute;left:var(--ax,50%);top:-5px;width:9px;height:9px;margin-left:-5px;background:inherit;border:inherit;border-right:0;border-bottom:0;transform:rotate(45deg)}
 .vp-pop.up::before{top:auto;bottom:-5px;transform:rotate(225deg)}
 .vp-pop button{min-height:44px;padding:0 16px;border:0;border-radius:9px;background:none;cursor:pointer;font:400 15px/1 var(--sans);color:rgba(255,255,255,.9);white-space:nowrap}
@@ -792,3 +785,53 @@ html.pp-open{overflow:hidden}
 .vp-fresh b{font-weight:500;color:#fff}
 @media (prefers-reduced-motion:reduce){.vp-fresh{animation:none}}
 .sk-audio{display:block;width:100%;height:36px;margin:6px 0 2px}
+/* ---------- v0.33: versions, one control for the card and the player ---------- */
+.vsel{position:relative;font:400 13px/1.3 var(--sans);color:#fff}
+.vsel-btn{display:inline-flex;align-items:center;gap:7px;min-height:32px;max-width:100%;padding:0 12px 0 11px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(255,255,255,.06);
+  color:#fff;font:500 13px/1 var(--sans);cursor:pointer;transition:background .2s,border-color .2s}
+.vsel-btn:hover,.vsel.open .vsel-btn{background:rgba(255,255,255,.12)}
+.vsel-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vsel-car{flex:none;width:6px;height:6px;margin:-3px 0 0 1px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);opacity:.7;transition:transform .3s cubic-bezier(.2,1.15,.3,1)}
+.vsel.open .vsel-car{transform:translateY(3px) rotate(225deg)}
+.vsel-n{flex:none;font-weight:400;color:rgba(255,255,255,.5)}
+.vsel-n::before{content:"·";margin-right:7px}
+.vsel-menu{margin-top:8px;padding:6px;border-radius:12px;background:rgba(18,18,22,.92);border:1px solid rgba(255,255,255,.1);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  animation:vsel-in .26s cubic-bezier(.2,1.15,.3,1) both;transform-origin:20px 0}
+.vsel-menu[hidden]{display:none}
+@keyframes vsel-in{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.vsel-k{margin:4px 8px 6px;font:500 10.5px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.4)}
+.vsel-menu ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.vsel-row{display:flex;align-items:center;gap:6px;border-radius:9px}
+.vsel-row.chosen{background:rgba(255,255,255,.07)}
+.vsel-opt{flex:1;min-width:0;display:flex;align-items:flex-start;gap:9px;padding:9px 8px;border:0;border-radius:9px;background:none;text-align:left;color:#fff;font:inherit;cursor:pointer}
+.vsel-opt:hover{background:rgba(255,255,255,.05)}
+.vsel-opt span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vsel-opt b{font-weight:500;font-size:14px}
+.vsel-opt em{font-style:normal;font-size:11.5px;color:rgba(255,255,255,.45)}
+.vsel-opt small{font-size:12.5px;line-height:1.35;color:rgba(255,255,255,.6);text-wrap:pretty}
+.vsel-ck{flex:none;width:16px;height:16px;margin-top:1px;opacity:0}
+.vsel-ck svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vsel-row.cur .vsel-ck{opacity:.55}
+.vsel-row.chosen .vsel-ck{opacity:1}
+.vsel-play{flex:none;display:grid;place-items:center;width:40px;height:40px;margin-right:4px;border:0;border-radius:50%;background:#ED248E;cursor:pointer;animation:vsel-pop .3s cubic-bezier(.3,1.6,.5,1) both}
+.vsel-play[hidden]{display:none}
+.vsel-play svg{width:15px;height:15px;margin-left:2px;fill:#fff}
+@keyframes vsel-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+/* in the player: top right, over the film while it plays; it rests with the other controls and comes back with any touch.
+   Paused, it steps left of the Project button. The list floats over the film */
+.vp-ver{position:absolute;z-index:5;top:calc(14px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));max-width:calc(100% - 88px);transition:opacity .5s ease,right .25s ease}
+.vp-ver[hidden]{display:none}
+.vp.idle .vp-ver,.vp.noting .vp-ver{opacity:0;pointer-events:none}
+.vp.vp-verintro .vp-ver{opacity:1;pointer-events:auto}
+.vp.paused .vp-ver{right:calc(max(16px,env(safe-area-inset-right,0px)) + var(--vp-proj,96px))}
+.vsel-player{display:flex;flex-direction:column;align-items:flex-end}
+.vsel-player .vsel-btn{min-height:40px}
+.vsel-player .vsel-menu{position:absolute;right:0;top:100%;width:min(340px,calc(100vw - 32px));z-index:6;transform-origin:calc(100% - 20px) 0}
+.vsel-player .vsel-btn{background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.22)}
+.vp.vp-verintro .vsel-player .vsel-btn{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.5);box-shadow:0 0 0 4px rgba(255,255,255,.08)}
+/* on the card: right under the title; the list opens in place */
+.vsel-card{margin:6px 0 2px}
+.vsel-card .vsel-menu{animation-name:vsel-in}
+.poster img.vsel-in{position:absolute;inset:0;opacity:0;transition:opacity .45s ease}
+.poster img.vsel-in.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.vsel-menu,.vsel-play{animation:none}.vsel-car{transition:none}.poster img.vsel-in{transition:none}}

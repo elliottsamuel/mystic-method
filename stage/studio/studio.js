@@ -29,7 +29,7 @@
     const rank = p => (typeof p.rank === 'number' ? p.rank : 1e6);
     const fl = (data.inFlight || []).map((p, i) => [p, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]).slice(0, data.maxInFlight || 5);
     /* quiet cards: the poster carries the card; a title, where it is and when it last changed, one short line */
-    $('#flight-list').innerHTML = fl.map((p, i) => `
+    $('#flight-list').innerHTML = fl.map(f => cutV(f, verOf(f))).map((p, i) => `
       <li class="card" data-id="${esc(p.id)}">
         ${p.video ? `<button type="button" class="poster${p.poster ? '' : ' type'} playable" data-play="${esc(p.id)}" aria-label="Play ${esc(p.title)}, and leave notes as you watch">` : `<div class="poster${p.poster ? '' : ' type'}">`}${p.poster
           ? `<img src="${esc(p.poster)}" alt="${esc(p.alt)}" ${i < 2 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="540" height="960">`
@@ -37,6 +37,7 @@
         <div class="card-body">
           <h3>${p.video ? `<button type="button" class="title-play" data-play="${esc(p.id)}">${esc(p.title)}</button>` : esc(p.title)}${fresh(p) ? '<i class="new-dot" title="Updated since you last looked"><span class="vh">, updated</span></i>' : ''}</h3>
           <p class="meta">${watchHtml(p)}</p>
+          ${p._v ? vselHtml(films[p.id] || p, 'card') : ''}
           ${p.status && plainStatus(p.status) ? `<p class="status">${esc(plainStatus(p.status))}</p>` : ''}
           ${p.video ? '' : `<button type="button" class="quiet" data-thought="${esc(p.title)}">Add a thought</button>`}
         </div>
@@ -147,7 +148,7 @@
   const watchHtml = p => {
     if (!p.video) return '<b>Coming</b> · the first cut is being made';
     const vs = versOf(p), u = vs ? vs.map(v => v.updated || p.updated).filter(Boolean).sort().pop() : stamp(p);
-    const bits = vs ? [`${vs.length} versions`] : [cutOf(p) ? `Cut ${cutOf(p)}` : '', p.length ? esc(p.length) : ''].filter(Boolean);
+    const pv = vs ? cutV(p, verOf(p)) : p, bits = [cutOf(pv) ? `Cut ${cutOf(pv)}` : '', pv.length ? esc(pv.length) : ''].filter(Boolean);
     return `<span class="wn"><b>Watch now</b>${watched(p) ? '' : '<span class="unseen">New</span>'}${bits.length ? ' · ' + bits.join(' · ') : ''}</span>${u ? `<span class="age${recent(u) ? ' fresh' : ''}"><time data-ago="Updated " datetime="${esc(u)}">Updated ${esc(when(u))}</time></span>` : ''}`;
   };
   const nextCut = (p, r) => Math.max(rowCut(r), (cutOf(p) || 0) + 1);
@@ -326,12 +327,13 @@
       <div class="vp-meta"><p class="vp-stage"></p><h2 id="vp-title"></h2></div>
       <button type="button" class="vp-sketch" data-vp-sketch>Project</button>
     </div>
+    <div class="vp-ver" hidden></div>
     <div class="vp-stagebox"><video class="vp-video" playsinline webkit-playsinline preload="metadata" disablepictureinpicture tabindex="-1"></video></div>
     <div class="vp-foot"><button type="button" class="vp-restart" data-vp="restart" aria-label="Start again from the beginning"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v3.6h3.6"/></svg></button><button type="button" class="vp-skip" data-back="5" aria-label="Back 5 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 12a6.8 6.8 0 1 0 2-4.8"/><path d="M5.2 4.6v3.2h3.2"/></svg><b>5</b></button><button type="button" class="vp-skip" data-back="15" aria-label="Back 15 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 12a6.8 6.8 0 1 0 2-4.8"/><path d="M5.2 4.6v3.2h3.2"/></svg><b>15</b></button>
       <span class="vp-time"><b class="vp-at">0:00</b> / <span class="vp-len">0:00</span></span>
       <input class="vp-scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Where you are in the video"></div>
     <i class="vp-tap" aria-hidden="true"></i>
-    <div class="vp-pop" role="group" aria-label="Paused" hidden><div class="vp-pop-acts"><button type="button" data-vp="resume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg><span>Resume</span></button><button type="button" data-vp="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.8 5.2l4 4L9 19H5v-4z"/><path d="M12.8 7.2l4 4"/></svg><span>Leave a note</span></button></div><div class="vp-vers" hidden></div></div>
+    <div class="vp-pop" role="group" aria-label="Paused" hidden><div class="vp-pop-acts"><button type="button" data-vp="resume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg><span>Resume</span></button><button type="button" data-vp="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.8 5.2l4 4L9 19H5v-4z"/><path d="M12.8 7.2l4 4"/></svg><span>Leave a note</span></button></div></div>
 `;
   document.body.appendChild(vp);
   const film = vp.querySelector('video'), vpBack = vp.querySelector('.vp-back');
@@ -350,7 +352,7 @@
     vp.style.setProperty('--vp-poster', p.poster ? `url("${p.poster}")` : 'none');
     film.poster = p.poster || '';
     film.src = p.video;
-    film.dataset.id = id; film.dataset.v = p._v ? p._v.id : '';
+    film.dataset.id = id; film.dataset.v = p._v ? p._v.id : ''; vpVer(true);
     vpFresh(false);
     if (at > 0) film.addEventListener('loadedmetadata', () => { try { film.currentTime = Math.min(at, (film.duration || at + 1) - 0.5); } catch (_) {} }, { once: true });
     vpAt.textContent = '0:00'; vpLen.textContent = p.length || '0:00'; scrub.value = 0; unpop(true);
@@ -384,7 +386,7 @@
   function vpSwap() {   // play the newest cut of the film that’s open, from the start
     const id = film.dataset.id, p = id && films[id]; if (!p) return;
     const q = cutV(p, verOf(p, film.dataset.v || undefined));
-    film.src = q.video; film.dataset.v = q._v ? q._v.id : ''; film.poster = q.poster || ''; vpLabel(q); vpFresh(false);
+    film.src = q.video; film.dataset.v = q._v ? q._v.id : ''; film.poster = q.poster || ''; vpLabel(q); vpFresh(false); vpVer();
     vpAt.textContent = '0:00'; vpLen.textContent = q.length || '0:00'; scrub.value = 0; unpop(true);
     const go = film.play(); if (go && go.catch) go.catch(() => showPop(innerWidth / 2, innerHeight / 2));
   }
@@ -425,7 +427,7 @@
   function vpKey(e) {
     if (noting || (window.MysticFeedback && MysticFeedback.isOpen()) || (window.VoiceCapture && VoiceCapture.isOpen && VoiceCapture.isOpen())
       || (!sk.hidden && +sk.style.zIndex > +vp.style.zIndex) || document.documentElement.classList.contains('mmg-on')) return;   // something is open over the film: its keys are its own
-    if (e.key === 'Escape') { e.preventDefault(); if (!pop.hidden) { unpop(); return; } closeFilm(); }
+    if (e.key === 'Escape') { e.preventDefault(); const o = vp.querySelector('.vsel.open'); if (o) { vselOpen(o, false); return; } if (!pop.hidden) { unpop(); return; } closeFilm(); }
     else if ((e.key === ' ' || e.key === 'k') && !/^(BUTTON|INPUT)$/.test(e.target.tagName)) { e.preventDefault(); if (film.paused) play(); else { const r = film.getBoundingClientRect(); film.pause(); showPop(r.left + r.width / 2, r.top + r.height / 2); } }
   }
   vpBack.addEventListener('click', () => closeFilm());
@@ -438,7 +440,6 @@
     const R = vp.getBoundingClientRect();
     tapRing.style.left = x - R.left + 'px'; tapRing.style.top = y - R.top + 'px';
     tapRing.classList.remove('on'); void tapRing.offsetWidth; tapRing.classList.add('on');
-    popVers();
     pop.hidden = false; pop.classList.remove('on');
     const w = pop.offsetWidth, h = pop.offsetHeight, below = y - R.top + 18 + h < R.height - 24;
     const left = Math.max(12, Math.min(R.width - w - 12, x - R.left - w / 2));
@@ -449,32 +450,76 @@
     requestAnimationFrame(() => pop.classList.add('on'));
     vp.classList.add('paused');
   }
-  /* v0.32: a film with versions says so where it pauses: which one is playing, what the other is, and one tap to switch */
-  function popVers() {
-    const box = pop.querySelector('.vp-vers'), id = film.dataset.id, f = id && films[id], vs = versOf(f);
-    if (!vs) { box.hidden = true; box.innerHTML = ''; return; }
-    const cur = verOf(f, film.dataset.v || undefined);
-    box.hidden = false;
-    box.innerHTML = `<div class="vp-seg" role="radiogroup" aria-label="Versions">${vs.map(v => `<button type="button" role="radio" data-vp="ver" data-v="${esc(v.id)}" aria-checked="${v.id === cur.id}">${esc(v.label || v.id)}</button>`).join('')}</div>`
-      + (cur.note ? `<p class="vp-vnote">${esc(cur.note)}</p>` : '');
+  /* ---------- v0.33: versions, one control for the card and the player (Mystic’s design). It always shows the version in use
+     (“Popping words ▾”); a tap opens the list, each with its line and the current one marked; choosing one shows a play button
+     beside it, and that tap is what plays it: from the beginning, at once. On the card, choosing also shows that version there
+     (poster, line, cut) and is remembered (mm-studio-ver), so the card, the player and the project never disagree ---------- */
+  const CHECKI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9.4"/></svg>';
+  function vselHtml(f, where) {
+    const vs = versOf(f); if (!vs) return '';
+    const cur = where === 'player' ? verOf(f, film.dataset.v || undefined) : verOf(f);
+    return `<div class="vsel vsel-${where}" data-vsel="${esc(f.id)}" data-where="${where}">
+      <button type="button" class="vsel-btn" aria-expanded="false" aria-haspopup="true"><span class="vsel-l">${esc(cur.label || cur.id)}</span><i class="vsel-car" aria-hidden="true"></i><span class="vsel-n">${vs.length} versions</span></button>
+      <div class="vsel-menu" hidden><p class="vsel-k">Versions</p><ul role="listbox" aria-label="Versions">${vs.map(v => `<li class="vsel-row${v.id === cur.id ? ' cur' : ''}" data-v="${esc(v.id)}">
+        <button type="button" class="vsel-opt" role="option" aria-selected="${v.id === cur.id}" data-vopt="${esc(v.id)}"><i class="vsel-ck">${CHECKI}</i><span><b>${esc(v.label || v.id)}</b>${v.id === cur.id && where === 'player' ? '<em>Playing</em>' : ''}${v.note ? `<small>${esc(plainStatus(v.note))}</small>` : ''}</span></button>
+        <button type="button" class="vsel-play" data-vplay="${esc(v.id)}" aria-label="Play ${esc(v.label || v.id)} from the beginning" hidden>${PLAYI}</button></li>`).join('')}</ul></div></div>`;
   }
-  const secsOf = l => { const m = /^(\d+):(\d{1,2})$/.exec(String(l || '').trim()); return m ? +m[1] * 60 + +m[2] : 0; };
-  function switchVer(vid) {   // in place: the same moment if the two are about the same length, else from the start; and it keeps playing
-    const id = film.dataset.id, f = id && films[id], v = f && verOf(f, vid); if (!v || v.id === film.dataset.v) return play();
-    const t = film.ended ? 0 : film.currentTime || 0, was = film.duration || secsOf(cutV(f, verOf(f, film.dataset.v || undefined)).length);
+  function vpVer(intro) {   // the player’s control, and (every time a film with versions starts) a clear look at it for a moment
+    const slot = vp.querySelector('.vp-ver'), f = films[film.dataset.id], h = f ? vselHtml(f, 'player') : '';
+    slot.innerHTML = h; slot.hidden = !h;
+    if (h) vp.style.setProperty('--vp-proj', (vp.querySelector('.vp-sketch').offsetWidth + 10) + 'px');
+    if (h && intro) { vp.classList.add('vp-verintro'); awake(); clearTimeout(vpVer.t); vpVer.t = setTimeout(() => vp.classList.remove('vp-verintro'), 2500); }
+  }
+  function vselOpen(el, open) {
+    const m = el.querySelector('.vsel-menu'), b = el.querySelector('.vsel-btn'); open = open == null ? m.hidden : open;
+    m.hidden = !open; el.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open));
+    if (!open) el.querySelectorAll('.vsel-row').forEach(r => { r.classList.remove('chosen'); r.querySelector('.vsel-play').hidden = true; });
+    if (el.closest('.vp')) awake();
+  }
+  function vselChoose(el, vid) {
+    el.querySelectorAll('.vsel-row').forEach(r => { const on = r.dataset.v === vid; r.classList.toggle('chosen', on); r.querySelector('.vsel-opt').setAttribute('aria-selected', String(on)); r.querySelector('.vsel-play').hidden = !on; });
+    if (el.dataset.where === 'card') { const id = el.dataset.vsel; pickVer(id, vid); cardVer(id); }
+  }
+  function cardVer(id) {   // the card shows the chosen version: its poster (a crossfade), its line, its cut; the picker’s label follows
+    const c = document.querySelector(`#flight-list .card[data-id="${CSS.escape(id)}"]`), f = films[id]; if (!c || !f) return;
+    const q = cutV(f, verOf(f)), img = c.querySelector('.poster img');
+    if (img && q.poster && img.getAttribute('src') !== q.poster) {
+      const n = img.cloneNode(); n.src = q.poster; n.removeAttribute('fetchpriority'); n.classList.add('vsel-in'); img.after(n);
+      const done = () => { img.remove(); n.classList.remove('vsel-in'); };
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) done(); else { requestAnimationFrame(() => n.classList.add('on')); setTimeout(done, 480); }
+    }
+    const st = c.querySelector('.status'), line = plainStatus(q.status || ''); if (st) st.textContent = line;
+    const m = c.querySelector('.meta'); if (m) m.innerHTML = watchHtml(f);
+    const len = c.querySelector('.poster .length'); if (len && q.length) len.textContent = q.length;
+    c.querySelectorAll('.vsel').forEach(el => { const v = verOf(f); el.querySelector('.vsel-l').textContent = v.label || v.id;
+      el.querySelectorAll('.vsel-row').forEach(r => r.classList.toggle('cur', r.dataset.v === v.id)); });
+  }
+  /* the intentional switch in the player: stop this one, load the chosen one, play it from the start, say which it is at once */
+  function playVer(vid) {
+    const id = film.dataset.id, f = films[id], v = f && verOf(f, vid); if (!v) return;
     const q = cutV(f, v); pickVer(id, v.id);
-    film.src = q.video; film.dataset.v = v.id; film.poster = q.poster || ''; vpLabel(q); vpFresh(false);
-    vpLen.textContent = q.length || '0:00';
-    film.addEventListener('loadedmetadata', () => {
-      const d = film.duration || secsOf(q.length), close = was && d && Math.abs(d - was) <= Math.max(2, 0.08 * Math.max(d, was));
-      if (close && t > 0 && t < d - 0.5) try { film.currentTime = t; } catch (_) {}
-    }, { once: true });
-    play();
+    film.pause(); unpop(true); vpFresh(false);
+    film.src = q.video; film.dataset.v = v.id; film.poster = q.poster || ''; film.load();
+    vpLabel(q); vpVer(true); cardVer(id);
+    vpAt.textContent = '0:00'; vpLen.textContent = q.length || '0:00'; scrub.value = 0;
+    const again = () => { if (film.dataset.v !== v.id || !film.paused || vp.hidden) return; const r = film.play(); if (r && r.catch) r.catch(() => showPop(innerWidth / 2, innerHeight / 2)); };
+    const r = film.play();   // inside the tap, so the phone lets it play; if it can’t yet, once it’s loaded
+    if (r && r.catch) r.catch(() => film.addEventListener('canplay', again, { once: true }));
     if (!sk.hidden && skId && filmOf(items[skId]) === id) {   // the project view underneath follows
       skCol.querySelectorAll('.sk-vers [data-sk="ver"]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === v.id)));
       const h = skCol.querySelector('.sk-hero'); if (h) { const d = document.createElement('div'); d.innerHTML = heroHtml(items[skId]).trim(); h.replaceWith(d.firstElementChild); }
     }
   }
+  document.addEventListener('click', e => {
+    const el = e.target.closest('.vsel'); if (!el) { document.querySelectorAll('.vsel.open').forEach(o => vselOpen(o, false)); return; }
+    e.stopPropagation();
+    if (e.target.closest('.vsel-btn')) return vselOpen(el);
+    const o = e.target.closest('[data-vopt]'); if (o) return vselChoose(el, o.dataset.vopt);
+    const pl = e.target.closest('[data-vplay]'); if (!pl) return;
+    vselOpen(el, false);
+    if (el.dataset.where === 'player') return playVer(pl.dataset.vplay);
+    pickVer(el.dataset.vsel, pl.dataset.vplay); openFilm(el.dataset.vsel, 0, pl.dataset.vplay);
+  }, true);
   function unpop(now) { pop.classList.remove('on'); vp.classList.remove('paused'); tapRing.classList.remove('on'); if (now) pop.hidden = true; else setTimeout(() => { if (!pop.classList.contains('on')) pop.hidden = true; }, 220); }
   let tapAt = null;
   film.addEventListener('click', e => {
@@ -485,7 +530,6 @@
   pop.addEventListener('click', e => {
     const b = e.target.closest('[data-vp]'); if (!b) return;
     if (b.dataset.vp === 'resume') { if (film.ended) film.currentTime = 0; return play(); }
-    if (b.dataset.vp === 'ver') return switchVer(b.dataset.v);
     note();
   });
   /* start again: from the top, playing */
@@ -549,7 +593,8 @@
 
   /* the controls step back while the film plays, and come back on any tap, move or key */
   let idleT = null;
-  const awake = () => { vp.classList.remove('idle'); clearTimeout(idleT); if (!film.paused && !noting) idleT = setTimeout(() => { if (!film.paused && !noting && !vp.hidden) vp.classList.add('idle'); }, 2600); };
+  const verOpen = () => !!vp.querySelector('.vsel.open');
+  const awake = () => { vp.classList.remove('idle'); clearTimeout(idleT); if (!film.paused && !noting) idleT = setTimeout(() => { if (!film.paused && !noting && !vp.hidden && !verOpen()) vp.classList.add('idle'); else if (verOpen()) awake(); }, 2600); };
   ['play', 'pause', 'seeked'].forEach(ev => film.addEventListener(ev, awake));
   ['pointerdown', 'pointermove', 'keydown', 'touchstart'].forEach(ev => vp.addEventListener(ev, awake, { passive: true }));
 
