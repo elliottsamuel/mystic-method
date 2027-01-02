@@ -331,7 +331,7 @@
       <span class="vp-time"><b class="vp-at">0:00</b> / <span class="vp-len">0:00</span></span>
       <input class="vp-scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Where you are in the video"></div>
     <i class="vp-tap" aria-hidden="true"></i>
-    <div class="vp-pop" role="group" aria-label="Paused" hidden><button type="button" data-vp="resume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg><span>Resume</span></button><button type="button" data-vp="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.8 5.2l4 4L9 19H5v-4z"/><path d="M12.8 7.2l4 4"/></svg><span>Leave a note</span></button></div>
+    <div class="vp-pop" role="group" aria-label="Paused" hidden><div class="vp-pop-acts"><button type="button" data-vp="resume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg><span>Resume</span></button><button type="button" data-vp="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.8 5.2l4 4L9 19H5v-4z"/><path d="M12.8 7.2l4 4"/></svg><span>Leave a note</span></button></div><div class="vp-vers" hidden></div></div>
 `;
   document.body.appendChild(vp);
   const film = vp.querySelector('video'), vpBack = vp.querySelector('.vp-back');
@@ -438,6 +438,7 @@
     const R = vp.getBoundingClientRect();
     tapRing.style.left = x - R.left + 'px'; tapRing.style.top = y - R.top + 'px';
     tapRing.classList.remove('on'); void tapRing.offsetWidth; tapRing.classList.add('on');
+    popVers();
     pop.hidden = false; pop.classList.remove('on');
     const w = pop.offsetWidth, h = pop.offsetHeight, below = y - R.top + 18 + h < R.height - 24;
     const left = Math.max(12, Math.min(R.width - w - 12, x - R.left - w / 2));
@@ -447,6 +448,32 @@
     pop.querySelector('[data-vp="resume"] span').textContent = film.ended ? 'Play again' : film.currentTime > 0.3 ? 'Resume' : 'Play';
     requestAnimationFrame(() => pop.classList.add('on'));
     vp.classList.add('paused');
+  }
+  /* v0.32: a film with versions says so where it pauses: which one is playing, what the other is, and one tap to switch */
+  function popVers() {
+    const box = pop.querySelector('.vp-vers'), id = film.dataset.id, f = id && films[id], vs = versOf(f);
+    if (!vs) { box.hidden = true; box.innerHTML = ''; return; }
+    const cur = verOf(f, film.dataset.v || undefined);
+    box.hidden = false;
+    box.innerHTML = `<div class="vp-seg" role="radiogroup" aria-label="Versions">${vs.map(v => `<button type="button" role="radio" data-vp="ver" data-v="${esc(v.id)}" aria-checked="${v.id === cur.id}">${esc(v.label || v.id)}</button>`).join('')}</div>`
+      + (cur.note ? `<p class="vp-vnote">${esc(cur.note)}</p>` : '');
+  }
+  const secsOf = l => { const m = /^(\d+):(\d{1,2})$/.exec(String(l || '').trim()); return m ? +m[1] * 60 + +m[2] : 0; };
+  function switchVer(vid) {   // in place: the same moment if the two are about the same length, else from the start; and it keeps playing
+    const id = film.dataset.id, f = id && films[id], v = f && verOf(f, vid); if (!v || v.id === film.dataset.v) return play();
+    const t = film.ended ? 0 : film.currentTime || 0, was = film.duration || secsOf(cutV(f, verOf(f, film.dataset.v || undefined)).length);
+    const q = cutV(f, v); pickVer(id, v.id);
+    film.src = q.video; film.dataset.v = v.id; film.poster = q.poster || ''; vpLabel(q); vpFresh(false);
+    vpLen.textContent = q.length || '0:00';
+    film.addEventListener('loadedmetadata', () => {
+      const d = film.duration || secsOf(q.length), close = was && d && Math.abs(d - was) <= Math.max(2, 0.08 * Math.max(d, was));
+      if (close && t > 0 && t < d - 0.5) try { film.currentTime = t; } catch (_) {}
+    }, { once: true });
+    play();
+    if (!sk.hidden && skId && filmOf(items[skId]) === id) {   // the project view underneath follows
+      skCol.querySelectorAll('.sk-vers [data-sk="ver"]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === v.id)));
+      const h = skCol.querySelector('.sk-hero'); if (h) { const d = document.createElement('div'); d.innerHTML = heroHtml(items[skId]).trim(); h.replaceWith(d.firstElementChild); }
+    }
   }
   function unpop(now) { pop.classList.remove('on'); vp.classList.remove('paused'); tapRing.classList.remove('on'); if (now) pop.hidden = true; else setTimeout(() => { if (!pop.classList.contains('on')) pop.hidden = true; }, 220); }
   let tapAt = null;
@@ -458,6 +485,7 @@
   pop.addEventListener('click', e => {
     const b = e.target.closest('[data-vp]'); if (!b) return;
     if (b.dataset.vp === 'resume') { if (film.ended) film.currentTime = 0; return play(); }
+    if (b.dataset.vp === 'ver') return switchVer(b.dataset.v);
     note();
   });
   /* start again: from the top, playing */

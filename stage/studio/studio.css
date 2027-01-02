@@ -222,6 +222,15 @@ html .mmg-welcome::before{width:5px;height:5px;background:rgba(255,255,255,.7)}
 .vp-pop.up{transform-origin:var(--ax,50%) 100%;transform:translateY(4px) scale(.97)}
 .vp-pop.on{opacity:1;transform:none}
 .vp-pop[hidden]{display:none}
+.vp-pop{flex-direction:column;align-items:stretch}
+.vp-pop-acts{display:flex;gap:2px}
+/* v0.32: versions, where it pauses: a quiet two-way switch, and one short line on the one playing */
+.vp-vers{padding:6px 4px 4px;border-top:1px solid rgba(255,255,255,.08);margin-top:4px;max-width:300px}
+.vp-vers[hidden]{display:none}
+.vp-seg{display:flex;padding:2px;border-radius:9px;background:rgba(255,255,255,.06)}
+.vp-pop .vp-seg button{flex:1;min-height:36px;padding:0 12px;border-radius:7px;font-size:14px;color:rgba(255,255,255,.6);overflow:hidden;text-overflow:ellipsis}
+.vp-pop .vp-seg button[aria-checked="true"]{background:rgba(255,255,255,.14);color:#fff}
+.vp-vnote{margin:6px 4px 2px;font:400 13px/1.35 var(--sans);color:rgba(255,255,255,.62);text-wrap:pretty}
 .vp-pop::before{content:"";position:absolute;left:var(--ax,50%);top:-5px;width:9px;height:9px;margin-left:-5px;background:inherit;border:inherit;border-right:0;border-bottom:0;transform:rotate(45deg)}
 .vp-pop.up::before{top:auto;bottom:-5px;transform:rotate(225deg)}
 .vp-pop button{min-height:44px;padding:0 16px;border:0;border-radius:9px;background:none;cursor:pointer;font:400 15px/1 var(--sans);color:rgba(255,255,255,.9);white-space:nowrap}
