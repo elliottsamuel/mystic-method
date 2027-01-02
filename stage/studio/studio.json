@@ -384,11 +384,28 @@
           "length": "0:15",
           "updated": "2027-01-02T13:02:19Z",
           "note": "Carried: the aurora’s river takes each idea downstream, one at a time, until the address comes to rest on still water"
+        },
+        {
+          "id": "moon",
+          "label": "Moon",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/the-ending-moon-1798894699.mp4",
+          "poster": "img/the-ending-moon.jpg",
+          "length": "0:15",
+          "updated": "2027-01-02T13:02:37Z",
+          "note": "A guide: the landing page’s crescent rises behind the tree on the hill and watches over the way to marketlikeamystic.com"
         }
       ],
       "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/the-ending-dawn-1798894839.mp4",
       "length": "0:15",
       "cuts": [
+        {
+          "n": 3,
+          "note": "A guide: the landing page’s crescent rises behind the tree on the hill and watches over the way to marketlikeamystic.com",
+          "updated": "2027-01-02T13:02:37Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/the-ending-moon-1798894699.mp4",
+          "length": "0:15",
+          "version": "moon"
+        },
         {
           "n": 2,
           "note": "Carried: the aurora’s river takes each idea downstream, one at a time, until the address comes to rest on still water",
@@ -406,7 +423,7 @@
           "version": "dawn"
         }
       ],
-      "latest": "Carried: the aurora’s river takes each idea downstream, one at a time, until the address comes to rest on still water"
+      "latest": "A guide: the landing page’s crescent rises behind the tree on the hill and watches over the way to marketlikeamystic.com"
     }
   ],
   "ideas": [
