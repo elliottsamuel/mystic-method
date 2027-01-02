@@ -165,16 +165,23 @@
       "id": "sales-pitch",
       "title": "The sales pitch",
       "stage": "Making",
-      "status": "Cut 9: the crowd answers you — a stadium after the first “I can’t hear you”, the whole universe after the second",
+      "status": "Cut 10: an alien and a room of friends build up to the crowds, the song’s lines at 1:24, he falls into his own head, and the shared ending",
       "poster": "img/sales-pitch.jpg",
-      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/sales-pitch-1798889689.mp4",
-      "length": "2:32",
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/sales-pitch-1798892774.mp4",
+      "length": "2:34",
       "alt": "An illustrated Mystic smiling under pastel clouds",
-      "updated": "2027-01-02T11:47:26Z",
+      "updated": "2027-01-02T12:31:37Z",
       "rank": 3,
       "step": "Visualize",
       "brief": "Midlife Mystic and what it offers, told as a comic-book paper adventure with big lyrics.",
       "cuts": [
+        {
+          "n": 10,
+          "note": "An alien and a room of friends build up to the crowds, the song’s lines at 1:24, he falls into his own head, and the shared ending",
+          "updated": "2027-01-02T12:31:37Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/sales-pitch-1798892774.mp4",
+          "length": "2:34"
+        },
         {
           "n": 9,
           "note": "The crowd answers you: a stadium, then the whole universe",
@@ -221,7 +228,7 @@
           "updated": "2027-01-01T20:16:42+00:00"
         }
       ],
-      "latest": "The crowd answers you: a stadium, then the whole universe"
+      "latest": "An alien and a room of friends build up to the crowds, the song’s lines at 1:24, he falls into his own head, and the shared ending"
     },
     {
       "id": "guiding-light",
