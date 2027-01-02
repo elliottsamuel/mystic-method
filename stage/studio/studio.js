@@ -459,7 +459,7 @@
     const t = e.target.closest('[data-thought]');
     if (t) thought(t.dataset.thought);
     if (e.target.closest('[data-request]')) startNew();
-    if (e.target.closest('[data-invite]')) invite(e.target.closest('[data-invite]'));
+    if (e.target.closest('[data-menu]')) { e.preventDefault(); return openMenu(); }
   });
   /* the stage drawer’s Share a thought opens this same sheet (one way in); onClose hands back to whatever opened it */
   window.StageFeedback = { open: o => sheet({ about: (o && o.about) || '', onClose: o && o.onClose }) };
@@ -685,7 +685,7 @@
   const save = () => { try { sessionStorage.setItem(SN_KEY, JSON.stringify(A)); } catch (_) {} };
   function known() {
     const t = token(), meta = (t && t.user && t.user.user_metadata) || {};
-    let name = ''; try { name = localStorage.getItem('mm-friend-name') || localStorage.getItem('confluence-name') || ''; } catch (_) {}
+    let name = ''; try { name = localStorage.getItem('mm-friend-name') || localStorage.getItem('confluence-name') || localStorage.getItem('mm-gate-name') || ''; } catch (_) {}
     name = name || meta.name || meta.full_name || meta.first_name || '';
     return { name: name.trim(), contact: t && t.user && t.user.email ? t.user.email : '' };
   }
@@ -854,8 +854,7 @@
   });
   /* ---------- Invite a friend (v0.19): Mystic only. His friend link (stage/gate/shares.json “links”, ?with=friends) through the phone’s
      share sheet, or copied where there isn’t one ---------- */
-  const inviteRow = document.querySelector('.invite');
-  function showInvite() { if (inviteRow) inviteRow.hidden = !(isMystic() && (localStorage.getItem('mm-view-as') || 'mystic') === 'mystic'); }
+
   let shareP = null;
   function friendLink() {
     shareP = shareP || fetch('/stage/gate/shares.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => ({}));
@@ -865,11 +864,11 @@
       return { url: 'https://app.mysticmethod.com' + (page.open || '/studio/stage') + '?with=' + encodeURIComponent(key), title: page.title || 'Mystic Studios', text: (page.invite || '').replace(/\n/g, ' ') };
     });
   }
-  function invite(btn) {
+  function invite(btn, after) {
     const say = btn.querySelector('span'), was = 'Invite a friend';
-    const flash = t => { say.textContent = t; clearTimeout(btn._t); btn._t = setTimeout(() => { say.textContent = was; }, 1800); };
+    const flash = t => { say.textContent = t; clearTimeout(btn._t); btn._t = setTimeout(() => { say.textContent = was; }, 1800); if (after) after(); };
     friendLink().then(l => {
-      if (navigator.share) return navigator.share({ title: l.title, text: l.text, url: l.url }).catch(err => { if (!err || err.name !== 'AbortError') copy(l.url); });
+      if (navigator.share) return navigator.share({ title: l.title, text: l.text, url: l.url }).then(() => after && after(), err => { if (!err || err.name !== 'AbortError') copy(l.url); });
       return copy(l.url);
     });
     function copy(u) {
@@ -877,7 +876,116 @@
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(ok, no); else no();
     }
   }
-  showInvite(); addEventListener('storage', e => { if (e.key === 'mm-view-as') showInvite(); });
+
+  /* ---------- the menu (v0.24): the avatar at the top left opens it (it used to reload the page). Calm, small, from the corner.
+     Mystic: People, Invite a friend, Start something new, What’s new, and him with Sign out. Someone else: their name, Start
+     something new, What’s new, Sign out. Closes on a tap outside, a swipe, Esc or Back ---------- */
+  const PEOPLEI = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.8 14.2c2.3.1 4 1.6 4.6 4.3"/></svg>';
+  const SHAREI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M6 12v6.5A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5V12"/></svg>';
+  const PLUSI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>';
+  const NEWI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5l1.8 4.7 4.7 1.8-4.7 1.8L12 17.5l-1.8-4.7L5.5 11l4.7-1.8z"/></svg>';
+  const mn = document.createElement('div'); mn.className = 'mn'; mn.hidden = true;
+  document.body.appendChild(mn);
+  let mnPushed = false;
+  const meAs = () => (localStorage.getItem('mm-view-as') || 'mystic') === 'mystic';
+  function menuHtml() {
+    const mystic = isMystic() && meAs(), t = session(), k = known();
+    const name = mystic ? 'Mystic' : k.name || (t && t.user && t.user.email) || '';
+    const row = (act, icon, label) => `<button type="button" class="mn-row" data-mn="${act}">${icon}<span>${label}</span></button>`;
+    return `<div class="mn-shade" data-mn="close"></div>
+      <div class="mn-card" role="dialog" aria-modal="true" aria-label="Menu">
+        ${!mystic && name ? `<p class="mn-who">${esc(name)}</p>` : ''}
+        ${mystic ? row('people', PEOPLEI, 'People') + row('invite', SHAREI, 'Invite a friend') : ''}
+        ${row('new', PLUSI, 'Start something new')}${row('whatsnew', NEWI, 'What’s new')}
+        ${t && t.user ? `<div class="mn-foot">${mystic ? `<span>${esc(name)}</span>` : '<span></span>'}<button type="button" class="mn-out" data-mn="out">Sign out</button></div>` : ''}
+      </div>`;
+  }
+  function openMenu() {
+    if (!mn.hidden) return closeMenu();
+    mn.innerHTML = menuHtml(); front(mn); mn.hidden = false; document.querySelector('.mark').setAttribute('aria-expanded', 'true');
+    requestAnimationFrame(() => requestAnimationFrame(() => mn.classList.add('on')));
+    try { history.pushState({ menu: 1 }, ''); mnPushed = true; } catch (_) {}
+    try { mn.querySelector('.mn-row').focus({ preventScroll: true }); } catch (_) {}
+  }
+  function closeMenu(fromHistory, then) {
+    if (mn.hidden) return then && then();
+    mn.classList.remove('on'); document.querySelector('.mark').setAttribute('aria-expanded', 'false');
+    setTimeout(() => { mn.hidden = true; mn.innerHTML = ''; }, still.matches ? 10 : 220);
+    if (mnPushed && !fromHistory) {   // step back off the menu’s own history entry first, then do what was chosen
+      mnPushed = false;
+      if (then) { const go = () => { removeEventListener('popstate', go); setTimeout(then, 0); }; addEventListener('popstate', go); }
+      history.back(); return;
+    }
+    mnPushed = false; if (then) then();
+  }
+  addEventListener('popstate', e => { if (!mn.hidden && !(e.state && e.state.menu)) closeMenu(true); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !mn.hidden) { e.preventDefault(); e.stopImmediatePropagation(); closeMenu(); } }, true);
+  let mnY = null, mnX = null;
+  mn.addEventListener('touchstart', e => { mnY = e.touches[0].clientY; mnX = e.touches[0].clientX; }, { passive: true });
+  mn.addEventListener('touchend', e => { if (mnY == null) return; const dy = e.changedTouches[0].clientY - mnY, dx = e.changedTouches[0].clientX - mnX; mnY = null;
+    if (dy < -40 || dx < -40) closeMenu(); }, { passive: true });
+  mn.addEventListener('click', e => {
+    const b = e.target.closest('[data-mn]'); if (!b) return; const a = b.dataset.mn;
+    if (a === 'close') return closeMenu();
+    if (a === 'invite') { const sp = b.querySelector('span'); return invite({ querySelector: () => sp, _t: 0 }, () => setTimeout(() => closeMenu(), 900)); }
+    if (a === 'people') return closeMenu(false, openPeople);
+    if (a === 'new') return closeMenu(false, startNew);
+    if (a === 'whatsnew') return closeMenu(false, () => window.StageDrawer && StageDrawer.open());
+    if (a === 'out') return signOut();
+  });
+  function signOut() {
+    const t = token();
+    if (t) fetch('https://gnxytgyakfpplgbwnbij.supabase.co/auth/v1/logout', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + t.access_token }, keepalive: true }).catch(() => {});
+    ['sb-gnxytgyakfpplgbwnbij-auth-token', 'mm-stage-pass', 'mm-view-as'].forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
+    location.replace(location.pathname);
+  }
+
+  /* ---------- People (v0.24), Mystic only: everyone who has joined, and a switch per project. Access is stage_access (supabase/044,
+     049), the same table the stage gate honours; RLS lets only an admin (profiles.role) change it. One level for now: member ---------- */
+  const RPC = 'https://gnxytgyakfpplgbwnbij.supabase.co/rest/v1/rpc/admin_stage_people', ACCESS = 'https://gnxytgyakfpplgbwnbij.supabase.co/rest/v1/stage_access';
+  const pp = document.createElement('div'); pp.className = 'pp'; pp.hidden = true; pp.setAttribute('role', 'dialog'); pp.setAttribute('aria-modal', 'true'); pp.setAttribute('aria-labelledby', 'pp-t');
+  pp.innerHTML = `<div class="pp-bar"><button type="button" class="sk-back" data-pp="close">${BACK}Back</button></div>
+    <div class="pp-scroll"><div class="pp-col"><h2 id="pp-t">People</h2><p class="pp-lede">Everyone who has joined. Switch on a project to let them in: they can watch, leave notes, add videos and start new things there.</p><div class="pp-list" aria-live="polite"></div></div></div>`;
+  document.body.appendChild(pp);
+  let ppPushed = false, ppProjects = null;
+  function ppSay(t) { pp.querySelector('.pp-list').innerHTML = `<p class="pp-none">${t}</p>`; }
+  function openPeople() {
+    if (!isMystic()) return;
+    front(pp); pp.hidden = false; document.documentElement.classList.add('pp-open');
+    requestAnimationFrame(() => requestAnimationFrame(() => pp.classList.add('on')));
+    try { history.pushState({ people: 1 }, ''); ppPushed = true; } catch (_) {}
+    ppSay('Loading…'); loadPeople();
+  }
+  function closePeople(fromHistory) {
+    if (pp.hidden) return; pp.classList.remove('on');
+    setTimeout(() => { pp.hidden = true; document.documentElement.classList.remove('pp-open'); }, still.matches ? 10 : 260);
+    if (ppPushed && !fromHistory) { ppPushed = false; history.back(); } ppPushed = false;
+  }
+  addEventListener('popstate', e => { if (!pp.hidden && !(e.state && e.state.people)) closePeople(true); });
+  async function loadPeople() {
+    const t = await freshToken(); if (!t) return ppSay('Sign in again to see people.');
+    if (!ppProjects) { shareP = shareP || fetch('/stage/gate/shares.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => ({})); ppProjects = await shareP.then(sh => Object.entries(sh.pages || {}).filter(([, v]) => v.for === 'invited').map(([k, v]) => ({ k, t: v.title || k }))); }
+    const r = await fetch(RPC, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: '{}' }).catch(() => null);
+    const a = r && r.ok ? await r.json() : null;
+    if (!Array.isArray(a)) return ppSay('Couldn’t load people just now.');
+    if (!a.length) return ppSay('No one has joined yet. Invite a friend, and they’ll show up here once they’ve set up their account.');
+    pp.querySelector('.pp-list').innerHTML = `<ul class="pp-people">${a.map(x => `<li data-uid="${esc(x.user_id)}">
+      <div class="pp-who"><b>${esc(x.name || x.email || 'Someone')}</b><span>${x.name && x.email ? esc(x.email) + ' · ' : ''}joined <time data-ago="" datetime="${esc(x.joined)}">${esc(fmtAgo(x.joined))}</time></span>
+        ${x.let_know ? `<span class="pp-told">Let you know they’re ready <time data-ago="" datetime="${esc(x.let_know)}">${esc(fmtAgo(x.let_know))}</time></span>` : ''}</div>
+      <div class="pp-access">${ppProjects.map(p => { const on = (x.projects || []).indexOf(p.k) >= 0; return `<button type="button" class="pp-sw" role="switch" aria-checked="${on}" data-k="${esc(p.k)}"><span>${esc(p.t)}</span><i aria-hidden="true"></i></button>`; }).join('')}</div></li>`).join('')}</ul>`;
+  }
+  pp.addEventListener('click', async e => {
+    if (e.target.closest('[data-pp="close"]')) return closePeople();
+    const sw = e.target.closest('.pp-sw'); if (!sw || sw.disabled) return;
+    const uid = sw.closest('[data-uid]').dataset.uid, k = sw.dataset.k, on = sw.getAttribute('aria-checked') !== 'true';
+    sw.setAttribute('aria-checked', String(on)); sw.disabled = true;
+    const t = await freshToken(), h = { apikey: SB_KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', Prefer: 'return=minimal,resolution=ignore-duplicates' };
+    const r = await (on ? fetch(ACCESS, { method: 'POST', headers: h, body: JSON.stringify({ user_id: uid, project: k, role: 'member' }) })
+      : fetch(ACCESS + '?user_id=eq.' + encodeURIComponent(uid) + '&project=eq.' + encodeURIComponent(k), { method: 'DELETE', headers: h })).catch(() => null);
+    sw.disabled = false;
+    if (!r || !r.ok) { sw.setAttribute('aria-checked', String(!on)); sw.classList.remove('pp-no'); void sw.offsetWidth; sw.classList.add('pp-no'); }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pp.hidden) { e.preventDefault(); closePeople(); } });
 
   /* ---------- Add a video (v0.19): straight from the browser to the private `uploads` bucket (supabase/048_studio_uploads.sql),
      resumable (TUS, 6 MB pieces, vendor/tus-4.3.1.min.js), so a phone that locks or drops signal picks up where it left off.

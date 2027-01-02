@@ -24,7 +24,7 @@
     ['friend', 'Friend, coming back', 'Came in through your link before: straight to the page'],
     ['climber', 'Stage climber', 'Signed in, and let in by you'],
     ['visitor', 'Someone new', 'Not invited yet: sees the invitation'],
-    ['signed', 'Signed in, not let in yet', 'Has an account: sees the invitation, then asks to join'],
+    ['signed', 'Signed in, not let in yet', 'Has an account: tells Mystic their name, to ask to join'],
     ['mystic', 'You', 'Everything, as you see it']];
   const NAME = Object.fromEntries(LEVELS.map(l => [l[0], l[1]]));
   const LS = {
@@ -177,8 +177,9 @@
   const projects = () => view === 'climber' ? [KEY] : (real && real.projects) || [];   // “view as a climber” = someone this page is shared with
   function can(lv, p, key) {
     if (lv === 'mystic') return true;
-    if (lv !== 'climber' || !p || p.for === 'mystic') return false;
-    return p.for === 'climbers' || projects().indexOf(key) >= 0;
+    if (!p || p.for === 'mystic') return false;
+    if (p.for === 'invited' && (lv === 'climber' || lv === 'signed') && projects().indexOf(key) >= 0) return true;   // let in through People (stage_access)
+    return lv === 'climber' && p.for === 'climbers';
   }
   const asked = () => view !== 'mystic' ? preview.asked : !!(real && real.asked && real.asked.indexOf(KEY) >= 0);
   /* friend links (shares.json “links”): ?with=friends lets this browser into those projects, no account, for 60 days */
@@ -329,21 +330,36 @@
       return `<div class="mmg-step"><button type="button" class="mmg-back" data-g="back">${ARROW}Back</button>
         <p class="mmg-eye"><i></i>${joined ? 'Step 2 of 2' : 'One last thing'}</p>
         <h1 id="mmg-h" tabindex="-1">What should Mystic call&nbsp;you?</h1>
-        <p class="mmg-lede">He’ll see your name with your request, so he knows who’s&nbsp;asking.</p>
+        <p class="mmg-lede">So Mystic knows who you&nbsp;are.</p>
         <form class="mmg-form" data-form="name" novalidate>
           <label for="mmg-name">Your name</label>
           <div class="mmg-field"><input id="mmg-name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="send" value="${esc(nm)}"></div>
           <p class="mmg-err" aria-live="polite"></p>
-          <button type="submit" class="mmg-go">${lv === 'climber' ? 'Ask for access' : 'Ask to join'}</button>
+          <button type="submit" class="mmg-go">Join</button>
         </form></div>`;
+    }
+    if (name === 'wait') {   // joined, not added to a project yet: one calm screen, and a quiet way to tell him
+      const told = toldHere();
+      return `<div class="mmg-step"><button type="button" class="mmg-back" data-g="back">${ARROW}Back</button>
+        <p class="mmg-eye"><i></i>You’re in</p>
+        <h1 id="mmg-h" tabindex="-1">You haven’t been added to any projects&nbsp;yet</h1>
+        <p class="mmg-lede">Let Mystic know you’ve set up your account, and he’ll add&nbsp;you.</p>
+        <div class="mmg-acts">${told ? '<p class="mmg-fine mmg-told">Sent. He’ll add you&nbsp;soon.</p>' : '<button type="button" class="mmg-go" data-g="tell">Let Mystic know</button>'}
+          <p class="mmg-err" aria-live="polite"></p></div></div>`;
     }
     return '';
   }
+  const toldHere = () => { const t = LS.json('mm-gate-told'); return !!(t && real && t.uid === real.uid && (t.projects || []).indexOf(KEY) >= 0); };
   let cur = 'invite', home = 'invite', curLv = 'visitor', email = '', joined = false, trail = [];
   function show(name, lv) {
     if (lv) { curLv = lv; home = name; trail = []; }
     if (name === 'invite' && usedLink && !usedShown && curLv === 'visitor') { usedShown = true; trail = ['invite']; name = 'signin'; }   // straight to a fresh link
-    if (name === 'invite' && curLv === 'signed' && LS.get('mm-gate-join') && !asked()) { LS.set('mm-gate-join', null); joined = true; name = 'name'; }   // back from the sign-in link
+    /* signed in and not asked yet: straight to their name. Back from the sign-in link lands here too, whichever browser the email
+       app opened it in (the mm-gate-join mark may not be there), so the invite never shows twice */
+    if (name === 'invite' && curLv === 'signed' && (!nameFirst || (lv && (cur === 'name' || cur === 'wait')))) {
+      nameFirst = true; trail = ['invite'];   // Back from here shows the invitation
+      if (asked()) name = 'wait'; else { LS.set('mm-gate-join', null); joined = true; name = 'name'; }
+    }
     if (!root) {
       root = document.createElement('div'); root.className = 'mmg'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'mmg-h');
       root.innerHTML = '<div class="mmg-sky" aria-hidden="true"></div><div class="mmg-scroll"><div class="mmg-col"></div></div>' + brand();
@@ -367,7 +383,7 @@
     col.classList.remove('mmg-in'); col.classList.toggle('mmg-rev', back); col.classList.add('mmg-out');
     swap = setTimeout(draw, 220);
   }
-  let swap = 0, depth = 0; const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let swap = 0, depth = 0, nameFirst = false; const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* the wordmark, the way Midlife Mystic writes its own name: the first word in pink, the avatar, the second in italic yellow */
   function brand() {
     const w = (page.title || 'Mystic Studios').split(' '), a = w.shift() || '', b = w.join(' ');
@@ -387,7 +403,8 @@
       else if (g === 'signin') go('signin');
       else if (g === 'more') go('more' + (b.dataset.i || 0));
       else if (g === 'back') show(trail.length ? trail.pop() : home);
-      else if (g === 'tapped') { joined = true; go('name'); }   // a preview carries on as the friend would, after the email link
+      else if (g === 'tapped') { joined = true; go('name'); }
+      else if (g === 'tell') tell(b);   // a preview carries on as the friend would, after the email link
       else if (g === 'back-email') show(LS.get('mm-gate-join') ? 'join-signin' : 'signin');
     });
     root.addEventListener('input', e => { const f = e.target.closest('.mmg-form'); if (f) { f.querySelector('.mmg-field').classList.remove('bad'); f.querySelector('.mmg-err').classList.remove('on'); } });
@@ -412,19 +429,35 @@
         const label = form.querySelector('.mmg-go').textContent; busy(form, true, 'Sending…');
         const uid = real && real.uid, where = page.title + ' (' + here() + ')';
         let ok = false;
-        try { if (S && fresh(S)) { await rest('stage_climber_requests', S.access_token, { method: 'POST', body: JSON.stringify({ user_id: uid, project: KEY, page: where }) }); ok = true; } } catch (err) {}
+        try { if (S && fresh(S)) { await rest('stage_climber_requests', S.access_token, { method: 'POST', body: JSON.stringify({ user_id: uid, project: KEY, page: where, name: v.slice(0, 80) }) }); ok = true; } } catch (err) {}
         try {   // a note to Mystic either way: the user id only, no email (the account has it)
           const r = await fetch(FORM, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ _subject: 'Stage climber request', name: v, page: where, project: KEY, user_id: uid }) });
+            body: JSON.stringify({ _subject: 'Joined: ' + page.title, name: v, page: where, project: KEY, user_id: uid }) });
           ok = ok || r.ok;
         } catch (err) {}
         if (!ok) { busy(form, false, label); return nudge(form, 'Couldn’t send it just now. Try again in a moment.'); }
         const a = askedHere(uid); if (a.indexOf(KEY) < 0) a.push(KEY);
         LS.set('mm-stage-asked', JSON.stringify({ uid, projects: a })); LS.set('mm-gate-join', null);
         if (real) { real.asked = [...new Set((real.asked || []).concat(KEY))]; LS.set('mm-stage-pass', JSON.stringify(real)); }
-        trail = []; show(home);
+        LS.set('mm-gate-name', v.slice(0, 80));
+        trail = ['invite']; show(can(curLv, page, KEY) ? home : 'wait');
       }
     });
+  }
+
+  /* “Let Mystic know”: a studio note he sees in People (kind joined), and an email heads-up */
+  async function tell(btn) {
+    if (view !== 'mystic') { btn.outerHTML = '<p class="mmg-fine mmg-told">Sent. He’ll add you&nbsp;soon. (A preview: nothing was&nbsp;sent.)</p>'; return; }
+    btn.disabled = true; btn.textContent = 'Sending…';
+    const nm = LS.get('mm-gate-name') || '', uid = real && real.uid, where = page.title + ' (' + here() + ')';
+    let ok = false;
+    try { if (S && fresh(S)) { await rest('studio_notes', S.access_token, { method: 'POST', body: JSON.stringify({ kind: 'joined', message: (nm || 'Someone') + ' has set up an account and would like to be added to ' + page.title + '.', name: nm || null, about: 'Joined: ' + page.title, page: location.href.slice(0, 500), came_from: 'gate' }) }); ok = true; } } catch (err) {}
+    try { const r = await fetch(FORM, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ _subject: 'Joined: ' + page.title, name: nm, page: where, project: KEY, user_id: uid, message: 'Has set up an account. Add them in People.' }) }); ok = ok || r.ok; } catch (err) {}
+    if (!ok) { btn.disabled = false; btn.textContent = 'Let Mystic know'; const e = root.querySelector('.mmg-acts .mmg-err'); if (e) { e.textContent = 'Couldn’t send it just now. Try again in a moment.'; e.classList.add('on'); } return; }
+    const t = LS.json('mm-gate-told') || {}; const list = t.uid === uid ? t.projects || [] : []; if (list.indexOf(KEY) < 0) list.push(KEY);
+    LS.set('mm-gate-told', JSON.stringify({ uid, projects: list }));
+    btn.outerHTML = '<p class="mmg-fine mmg-told">Sent. He’ll add you&nbsp;soon.</p>';
   }
 
   /* ---------- view as (Mystic only) ---------- */
