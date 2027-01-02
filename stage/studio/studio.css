@@ -662,3 +662,25 @@ button.sk-hero{cursor:pointer}
 .vp-skip b{position:relative;font:500 9px/1 var(--sans);letter-spacing:-.02em;margin-top:1px}
 .vp-skip:hover,.vp-skip:focus-visible{color:#fff;background:rgba(255,255,255,.08);outline:none}
 .vp-skip:active{transform:scale(var(--press-scale,.98))}
+
+/* ---------- v0.23: room inside the cards; a cut landing while he’s here lifts and pulses twice; a new cut he comes to pulses once ---------- */
+.card-body{padding:14px 16px 16px}
+.card p.work{margin-left:0;margin-right:0}
+.card .work-doing,.card p.status,.card p.meta{overflow-wrap:anywhere}
+.card.landing{animation:card-land 2.4s var(--ease,ease) both}
+@keyframes card-land{
+  0%{transform:none;box-shadow:0 0 0 1px rgba(237,36,142,.2)}
+  18%{transform:translateY(-6px);box-shadow:0 0 0 2px rgba(237,36,142,.85),0 18px 50px -12px rgba(237,36,142,.7)}
+  38%{transform:translateY(-6px);box-shadow:0 0 0 1px rgba(237,36,142,.35),0 14px 40px -14px rgba(237,36,142,.35)}
+  58%{transform:translateY(-6px);box-shadow:0 0 0 2px rgba(237,36,142,.85),0 18px 50px -12px rgba(237,36,142,.7)}
+  100%{transform:none;box-shadow:0 0 0 1px rgba(237,36,142,.25)}}
+.card.arrive{animation:card-arrive 1.6s var(--ease,ease) both}
+@keyframes card-arrive{
+  0%{transform:none;box-shadow:0 0 0 0 rgba(237,36,142,0)}
+  35%{transform:scale(1.015);box-shadow:0 0 0 2px rgba(237,36,142,.75),0 14px 44px -14px rgba(237,36,142,.6)}
+  100%{transform:none;box-shadow:0 0 0 1px rgba(237,36,142,.18)}}
+.card.landed{box-shadow:0 0 0 1px rgba(237,36,142,.22)}
+@media (prefers-reduced-motion:reduce){
+  .card.landing,.card.arrive{animation:card-hl 2.6s linear both}
+  @keyframes card-hl{0%,80%{box-shadow:0 0 0 2px rgba(237,36,142,.75)}100%{box-shadow:0 0 0 1px rgba(237,36,142,.22)}}
+}

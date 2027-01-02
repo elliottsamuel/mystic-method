@@ -122,8 +122,8 @@
   const plainStatus = t => { t = String(t || '').replace(/^\s*(?:v\d+|round \d+|cut \d+|trailer v\d+|animatic v\d+)\s*[:·–-]\s*/i, '').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
   const plainDoing = t => String(t || '').replace(/^\s*(?:rendering\s+)?(?:[\w ]{0,30}?\s)?(?:v\d+|round \d+|cut \d+)\s*[:·–-]?\s*/i, '').trim();
   function liveWords(r, p) {
-    const n = p ? nextCut(p, r) : rowCut(r);
-    if (r.state === 'ready') return n ? `New · Cut ${n} is ready` : 'New cut ready';
+    const n = p ? nextCut(p, r) : rowCut(r), got = Math.max(rowCut(r), p ? cutOf(p) : 0);
+    if (r.state === 'ready') return got ? `New · Cut ${got} is ready` : 'New cut ready';
     if (r.state === 'rendering') return n ? `Rendering cut ${n}` : 'Rendering';
     if (r.state === 'revising') return n ? `Making cut ${n}` : 'Making the next cut';
     return 'Waiting';
@@ -169,6 +169,7 @@
       if (was && WORKING[was] && r.state === 'ready') settle(c);   // the cut just landed, while he was looking
       PREV[id] = r.state;
     });
+    watchArrivals();
     const n = document.querySelectorAll('#flight-list .card.working').length, fc = $('#flight-count');
     if (fc) fc.textContent = n ? `${n} being made now` : '';
     document.querySelectorAll('#idea-list .idea-card').forEach(c => { const r = statusOf(items[c.dataset.sketch]); const t = c.querySelector('.idea-txt'); if (r && t) t.insertAdjacentHTML('beforeend', liveTag(r, items[c.dataset.sketch])); });
@@ -176,8 +177,36 @@
   }
   function settle(c) {
     c.classList.add('settling'); setTimeout(() => c.classList.remove('settling'), 1400);
+    /* then the card lifts and pulses, twice, so a cut landing while he’s here is noticed */
+    c.classList.remove('landing'); void c.offsetWidth; c.classList.add('landing'); setTimeout(() => c.classList.remove('landing'), 2600);
+    pulsed(c.dataset.id, true);
     const h = c.querySelector('h3');
     if (h && !h.querySelector('.new-dot')) h.insertAdjacentHTML('beforeend', '<i class="new-dot pop" title="Updated since you last looked"><span class="vh">, updated</span></i>');
+  }
+  /* the first time he comes to a newly ready cut (on arrival, or scrolling the row), its card pulses once, softly; once per cut, per
+     device (mm-studio-pulsed). Reduced motion: a soft highlight instead */
+  const PULSE_KEY = 'mm-studio-pulsed';
+  let PULSED = {}; try { PULSED = JSON.parse(localStorage.getItem(PULSE_KEY) || '{}') || {}; } catch (_) {}
+  function newCut(id) {   // the mark of the cut that’s new to him, or ''
+    const p = items[id]; if (!p) return '';
+    const r = statusOf(p); if (r && r.state === 'ready') return 'r:' + r.updated_at;
+    return fresh(p) ? 'u:' + stamp(p) : '';
+  }
+  function pulsed(id, mark) {
+    const k = newCut(id); if (!k) return false; if (!mark) return PULSED[id] === k;
+    PULSED[id] = k; try { localStorage.setItem(PULSE_KEY, JSON.stringify(PULSED)); } catch (_) {} return true;
+  }
+  const arriveIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting || e.intersectionRatio < 0.6) return;
+    const c = e.target; arriveIO.unobserve(c);
+    if (/\b(sk-open|vp-open|sn-open|mfb-open|stg-open)\b/.test(document.documentElement.className)) return;   // not under something else: next time
+    if (c.classList.contains('landing') || !newCut(c.dataset.id) || pulsed(c.dataset.id)) return;   // just landed: that was its moment
+    pulsed(c.dataset.id, true);
+    setTimeout(() => { c.classList.remove('arrive'); void c.offsetWidth; c.classList.add('arrive'); setTimeout(() => c.classList.remove('arrive'), 1800); }, 250);
+  }), { threshold: [0.6] }) : null;
+  function watchArrivals() {
+    if (!arriveIO || document.documentElement.classList.contains('mmg-wait')) return;
+    document.querySelectorAll('#flight-list .card[data-id]').forEach(c => { if (newCut(c.dataset.id) && !pulsed(c.dataset.id)) arriveIO.observe(c); });
   }
   function renderNow(id) {
     const box = skCol.querySelector('.sk-now'); if (!box) return;
@@ -198,9 +227,32 @@
   function fetchStatus() {
     clearTimeout(statusT);
     const next = () => { statusT = setTimeout(() => { if (!document.hidden) fetchStatus(); }, 15000); };
-    return fetch(STATUS_URL, { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, cache: 'no-store' })
-      .then(r => r.ok ? r.json() : []).then(a => { STATUS = {}; (Array.isArray(a) ? a : []).forEach(x => { if (x && x.item) STATUS[x.item] = x; }); applyStatus(); })
-      .catch(() => {}).then(next);
+    const st = fetch(STATUS_URL, { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+    return Promise.all([st, DATA ? fetchData() : null]).then(([a]) => {
+      if (Array.isArray(a)) { STATUS = {}; a.forEach(x => { if (x && x.item) STATUS[x.item] = x; }); }
+      applyStatus();
+    }).catch(() => {}).then(next);
+  }
+  /* v0.23: studio.json too, so a new cut plays without a reload. Items keep their identity (the player holds them); the cards are
+     redrawn only when something on them changed, with the row kept where it was */
+  const CARD_KEYS = ['video', 'poster', 'status', 'length', 'updated', 'title', 'stage', 'step'];
+  function fetchData() {
+    return fetch('studio.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
+      if (!d || !Array.isArray(d.inFlight)) return;
+      let changed = JSON.stringify((d.inFlight || []).map(x => x.id)) !== JSON.stringify((DATA.inFlight || []).map(x => x.id));
+      const merge = x => {
+        const old = items[x.id];
+        if (!old) { changed = true; return x; }
+        if (CARD_KEYS.some(k => old[k] !== x[k])) changed = true;
+        Object.keys(old).forEach(k => { if (!(k in x)) delete old[k]; }); Object.assign(old, x); return old;
+      };
+      d.inFlight = d.inFlight.map(merge); d.ideas = (d.ideas || []).map(merge);
+      if (!changed) return;
+      d.inFlight.forEach(p => { items[p.id] = p; if (p.video) films[p.id] = p; else delete films[p.id]; });
+      d.ideas.forEach(x => { items[x.id] = x; if (x.video) films[x.id] = x; });
+      const row = $('#flight-list'), sl = row ? row.scrollLeft : 0;
+      DATA = d; render(d); if (row) row.scrollLeft = sl;
+    }).catch(() => {});
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchStatus(); });
 
@@ -218,6 +270,7 @@
     if (window.MysticPlayer) music = MysticPlayer.mount($('#player'), { tracks: data.tracks || [], skin: 'pill', label: 'Music', album: 'Mystic Studios',
       artwork: [{ src: '/kum/img/sky-2.jpg', sizes: '900x1600', type: 'image/jpeg' }] });
   }).then(firstPosters).catch(() => { $('#flight-list').innerHTML = '<li class="card"><div class="card-body"><p>This didn’t load. Try the page again in a moment.</p></div></li>'; });
+  ready.then(() => { let n = 0; const t = setInterval(() => { if (!document.documentElement.classList.contains('mmg-wait') || ++n > 30) { clearInterval(t); watchArrivals(); } }, 300); });
   if (window.StageLoader) { StageLoader.wait(ready); StageLoader.wait(ready.then(() => fetchComets())); StageLoader.wait(ready.then(() => fetchStatus())); }
   else { ready.then(() => fetchComets()); ready.then(() => fetchStatus()); }
 
@@ -287,7 +340,7 @@
     setTimeout(() => {
       vp.hidden = true; vpClosing = false;
       film.removeAttribute('src'); film.load();
-      document.documentElement.classList.remove('vp-open');
+      document.documentElement.classList.remove('vp-open'); setTimeout(() => { if (typeof watchArrivals === 'function') watchArrivals(); }, 400);
       if (musicWas && music) { musicWas = false; const r = music.play(); if (r && r.catch) r.catch(() => {}); }
       if (vpFocus && vpFocus.focus) try { vpFocus.focus({ preventScroll: true }); } catch (_) {}
     }, still.matches ? 10 : 380);
@@ -495,6 +548,7 @@
   function closeSketch(fromHistory) {
     if (sk.hidden) return;
     if (skFrom && skFrom === skId) fall(skId);
+    setTimeout(() => { if (typeof watchArrivals === 'function') watchArrivals(); }, 400);
     skFrom = null;
     sk.classList.remove('on'); skId = null;
     setTimeout(() => {
