@@ -8,7 +8,7 @@
   ],
   "note_rank": "In flight shows in rank order (1 first), five at most (maxInFlight).",
   "maxInFlight": 5,
-  "uploadMaxMB": 50,
+  "uploadMaxMB": 5120,
   "note_upload": "The largest video someone can add through Start new, in MB. Keep it at or under the uploads bucket’s file_size_limit (supabase/048).",
   "inFlight": [
     {
