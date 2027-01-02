@@ -342,8 +342,17 @@ html.sk-lock,html.sk-lock body{overflow:hidden}
 .vp.paused .vp-bar,.vp.paused .vp-foot{opacity:1;pointer-events:auto}
 .vp:not(.paused){cursor:none}
 .vp-sent{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
-/* nothing else shows while the film is open: the drawer line, the View as pill */
-html.vp-open .mmg-as,html.vp-open .stg{display:none!important}
+/* nothing else shows while the film is open: the drawer line, the small View as pill. A preview’s pill stays, so he can always
+   leave it, and rests with the film’s own controls */
+html.vp-open .mmg-as.mmg-own,html.vp-open .stg{display:none!important}
+html.vp-open:not(.mmg-on):has(.vp.idle) .mmg-as{opacity:0;pointer-events:none}
+.mmg-as{transition:opacity .3s ease}
+/* a project or the film open: the pill sits just below their top controls (back, close), never over them */
+html.sk-open:not(.mmg-on) .mmg-as:not(.mmg-own),html.vp-open:not(.mmg-on) .mmg-as:not(.mmg-own){top:calc(66px + env(safe-area-inset-top))}
+/* the home screen: beside the avatar, not over it */
+html:not(.mmg-on):not(.sk-open):not(.vp-open) .mmg-as:not(.mmg-own){left:58px;transform:none;max-width:calc(100vw - 66px)}
+html:not(.mmg-on):not(.sk-open):not(.vp-open) .mmg-as:not(.mmg-own) button{font-size:13px}
+html:not(.mmg-on):not(.sk-open):not(.vp-open) .mmg-as .mmg-as-who{padding:0 8px 0 12px}
 /* contrast says what matters (brand/design-ethos.md): the films are the loudest thing; lines and controls sit close to their surroundings */
 .band h2{color:rgba(255,255,255,.5)}
 .band-note{color:rgba(255,255,255,.36)}
@@ -386,7 +395,7 @@ html.vp-open .mmg-as,html.vp-open .stg{display:none!important}
 
 /* ---------- v0.15: Start new. A welcome in Kūm’s sky: one question at a time, light type, tall quiet targets ---------- */
 html.sn-open,html.sn-open body{overflow:hidden}
-html.sn-open .stg,html.sn-open .mmg-as{display:none!important}
+html.sn-open .stg,html.sn-open .mmg-as.mmg-own{display:none!important}
 .sn{position:fixed;inset:0;z-index:121;display:flex;flex-direction:column;height:100vh;height:100dvh;color:#FEF1F8;opacity:0;transition:opacity .3s ease;background:#16111B}
 .sn[hidden]{display:none}
 .sn.on{opacity:1}

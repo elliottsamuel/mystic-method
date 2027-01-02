@@ -20,7 +20,7 @@
   const SB_URL = 'https://gnxytgyakfpplgbwnbij.supabase.co', SB_KEY = 'sb_publishable_ZCNNbOQYQL9xx_wuzZUciA_BW7q6IH3';
   const TOKEN = 'sb-gnxytgyakfpplgbwnbij-auth-token', FORM = 'https://formspree.io/f/xzegdrar';
   /* View as, in the order he’ll reach for them, each saying what that person sees */
-  const LEVELS = [['friend-new', 'Friend, first time', 'Opens your friend link for the first time, with its welcome'],
+  const LEVELS = [['friend-new', 'Friend, first time', 'Opens your friend link for the first time: a warm welcome, then the page'],
     ['friend', 'Friend, coming back', 'Came in through your link before: straight to the page'],
     ['welcome', 'Let in, first visit', 'Just let in by you: a warm welcome first, then the page'],
     ['climber', 'Stage climber', 'Signed in, and let in by you'],
@@ -58,9 +58,8 @@
     '@media (prefers-reduced-motion:reduce){.stg-loader b{animation:none}.stg-loader{transition:none}}';
   document.head.appendChild(hold);
   H.classList.remove('alias-wait');   // 404.html’s alias loader hands straight over to this one (same name, same picture)
-  const loaderEl = document.createElement('div');
-  (function paintLoader() {
-    const cached = (LS.json('mm-stage-shares') || {}).pages || {}, c = cached[KEY] || {}, t = document.title.replace(/^\[STAGING\]\s*/, '');
+  function makeLoader() {   // also put back up while a View as choice is re-decided (replay)
+    const loaderEl = document.createElement('div'), cached = (LS.json('mm-stage-shares') || {}).pages || {}, c = cached[KEY] || {}, t = document.title.replace(/^\[STAGING\]\s*/, '');
     loaderEl.className = 'stg-loader'; loaderEl.setAttribute('aria-hidden', 'true');
     /* the name as the wordmark: the first word upright in pink, the rest in yellow italic (“mystic studios”) */
     const name = (me.dataset.loaderName || c.title || t || 'Mystic').trim().toLowerCase(), sp = name.indexOf(' ');
@@ -69,8 +68,9 @@
     loaderEl.querySelector('em').textContent = sp > 0 ? name.slice(sp) : '';
     const img = c.image ? c[innerWidth > innerHeight && c.imageWide ? 'imageWide' : 'image'] : me.dataset.loaderImage;
     if (img) loaderEl.style.backgroundImage = `url("${img}")`;
-    H.appendChild(loaderEl);
-  })();
+    return loaderEl;
+  }
+  const loaderEl = makeLoader(); H.appendChild(loaderEl);
   const waits = [], befores = [], T0 = Date.now();
   let gateDone = false, revealed = false, domDone = document.readyState !== 'loading';
   document.addEventListener('DOMContentLoaded', () => { domDone = true; settle(); }, { once: true });
@@ -103,7 +103,7 @@
   }
   let sheet = null;
   const css = new Promise(ok => {
-    const l = sheet = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'gate.css?v=11';
+    const l = sheet = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'gate.css?v=12';
     l.onload = l.onerror = ok; document.head.appendChild(l);
     if (!document.querySelector('link[href*="family=Fraunces"]')) {
       const f = document.createElement('link'); f.rel = 'stylesheet';
@@ -224,10 +224,15 @@
     try { sessionStorage.setItem('mm-stage-welcome', '1'); } catch (e) {}
   }
   const WELCOME = 'Welcome in. I’m sharing what I’m making. Tap any video and leave a note as you&nbsp;watch.';
-  function friendIn() {   // a quiet line on the page itself (a [data-stage-welcome] slot), only on the visit the link was opened
-    H.classList.add('mmg-friend'); H.dataset.mfbFrom = 'friend-link';
-    /* a preview says it exactly as the friend would see it: always on a first time, never on a coming back */
+  /* the friend link’s first visit: a preview always shows it on a first time, never on a coming back; for real, once (the visit
+     the link was opened: a reload lands straight on the page) */
+  function friendFirst() {
     let say = view === 'friend-new'; if (view === 'mystic') try { say = sessionStorage.getItem('mm-stage-welcome') === '1'; } catch (e) {}
+    if (say) try { sessionStorage.removeItem('mm-stage-welcome'); } catch (e) {}
+    return say;
+  }
+  function friendIn(say) {   // a page without a welcome screen: a quiet line on the page itself (a [data-stage-welcome] slot)
+    H.classList.add('mmg-friend'); H.dataset.mfbFrom = 'friend-link';
     const slot = document.querySelector('[data-stage-welcome]');
     if (say && slot) { slot.innerHTML = WELCOME; slot.hidden = false; try { sessionStorage.removeItem('mm-stage-welcome'); } catch (e) {} }   // said once: a reload lands straight on the page
   }
@@ -248,9 +253,14 @@
       close(); unhold(); return;
     }
     const linked = /^friend/.test(lv) ? Object.values(sh.links || {}).some(l => l.indexOf(KEY) >= 0) : friendOk();
-    if (linked) {   // in through Mystic’s friend link: the page, with one warm line on it
+    if (linked) {   // in through Mystic’s friend link: the first time, the page’s warm welcome (else one warm line); then the page
+      const say = friendFirst();
+      if (say && page.welcome) {
+        H.classList.add('mmg-friend'); H.dataset.mfbFrom = 'friend-link';
+        await css; document.head.appendChild(sheet); H.classList.add('mmg-on'); show('welcome', 'friend'); unhold(); return;
+      }
       close(); unhold();
-      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', friendIn, { once: true }); else friendIn();
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => friendIn(say), { once: true }); else friendIn(say);
       return;
     }
     await css; document.head.appendChild(sheet);   // last in the head, so the page’s own styles can’t reach in
@@ -332,7 +342,7 @@
     }
     if (name === 'welcome') {   // the first visit: one warm screen, then the page (words: shares.json “welcome”)
       const w = page.welcome, md = (S && S.user && S.user.user_metadata) || {};
-      const first = ((real && real.name) || LS.get('mm-gate-name') || md.name || md.full_name || '').trim().split(/\s+/)[0];
+      const first = /^friend/.test(lv) ? '' : ((real && real.name) || LS.get('mm-gate-name') || md.name || md.full_name || '').trim().split(/\s+/)[0];
       const h = first && w.hName ? w.hName.replace('{name}', first) : w.h;
       return `<div class="mmg-bill mmg-hello">
         <h1 id="mmg-h" tabindex="-1">${nb(h)}</h1>
@@ -532,12 +542,38 @@
     if (view !== 'mystic') H.dataset.mfbPreview = '1'; else delete H.dataset.mfbPreview;   // the feedback sheet sends nothing in a preview
     if (view !== 'mystic') {
       if (!pillEl) { pillEl = document.createElement('div'); pillEl.className = 'mmg-as'; document.body.appendChild(pillEl); H.classList.add('mmg-viewing'); }
-      pillEl.innerHTML = `<span>Viewing as <b>${esc(NAME[lv])}</b></span><button type="button" data-as="pick">Switch</button><button type="button" class="mmg-as-x" data-as="mystic" aria-label="Back to viewing as Mystic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>`;
+      pillEl.innerHTML = `<button type="button" class="mmg-as-who" data-as="pick" aria-label="Viewing as ${esc(AS[lv] || NAME[lv])}. Switch"><span>Viewing as <b>${esc(AS[lv] || NAME[lv])}</b></span></button><button type="button" class="mmg-as-me" data-as="mystic">Back to me</button>`;
       pillEl.onclick = e => { const b = e.target.closest('[data-as]'); if (!b) return; b.dataset.as === 'pick' ? pick() : set('mystic'); };
     } else if (pillEl) { pillEl.remove(); pillEl = null; H.classList.remove('mmg-viewing'); }
     drawerSwitch();
   }
-  function set(v) { LS.set('mm-view-as', v === 'mystic' ? null : v); location.reload(); }
+  const AS = { 'friend-new': 'a first-time friend', friend: 'a friend coming back', welcome: 'someone just let in', climber: 'a stage climber',
+    visitor: 'someone new', signed: 'someone signed in' };
+  /* a View as choice applies here and now, on whatever is open: the loader comes back up, the gate decides again as that person,
+     and the right screen shows (the page underneath stays as it was, so “Back to me” returns to it). The choice is kept in
+     localStorage, so every other stage page and every arrival is seen the same way until he switches back. */
+  function set(v) {
+    LS.set('mm-view-as', v === 'mystic' ? null : v);
+    if (pickEl) pickEl.dispatchEvent(new Event('mmg-off'));
+    replay();
+  }
+  let replays = 0;
+  async function replay() {
+    if (!revealed) return decide();
+    const n = ++replays, t0 = Date.now(), el = makeLoader(); H.appendChild(el); H.classList.add('stg-loading');
+    try { if (window.StageDrawer && StageDrawer.state() !== 'closed') StageDrawer.close(); } catch (e) {}
+    close(); clearTimeout(swap); preview.asked = false; nameFirst = false; joined = false; trail = []; email = ''; depth = 0;
+    H.classList.remove('mmg-friend'); delete H.dataset.mfbFrom;
+    const slot = document.querySelector('[data-stage-welcome]'); if (slot) { slot.hidden = true; slot.innerHTML = ''; }
+    try { document.dispatchEvent(new CustomEvent('stage:viewas', { detail: { view: LS.get('mm-view-as') || 'mystic' } })); } catch (e) {}
+    try { await decide(); } catch (e) { console.error(e); }
+    if (root) document.querySelectorAll('video,audio').forEach(m => { try { m.pause(); } catch (e) {} });   // the screen in front is the thing now
+    const wait = 600 - (Date.now() - t0); if (wait > 0) await new Promise(ok => setTimeout(ok, wait));
+    if (n !== replays) return el.remove();   // a newer choice took over
+    H.classList.remove('stg-loading');
+    requestAnimationFrame(() => { el.classList.add('out'); setTimeout(() => el.remove(), CALM ? 0 : 450); });
+    try { document.dispatchEvent(new Event('stage:replayed')); } catch (e) {}
+  }
   function pick() {
     if (pickEl) return;
     pickEl = document.createElement('div'); pickEl.className = 'mmg-pick';
@@ -554,6 +590,7 @@
     const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); off(); } };
     const off = () => { if (!pickEl) return; const el = pickEl; pickEl = null; el.classList.remove('in'); setTimeout(() => el.remove(), 260); document.removeEventListener('keydown', key, true); };
     document.addEventListener('keydown', key, true);
+    pickEl.addEventListener('mmg-off', off);
     pickEl.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; const p = b.dataset.p; if (p === 'close' || p === view) return off(); set(p); });
   }
   let watched = false;

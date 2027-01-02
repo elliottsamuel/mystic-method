@@ -242,6 +242,8 @@
     document.querySelectorAll('#flight-list .card[data-id]').forEach(c => { if (newCut(c.dataset.id) && !pulsed(c.dataset.id)) arriveIO.observe(c); });
   }
   document.addEventListener('stage:welcomed', () => setTimeout(watchArrivals, 700));   // after the first-visit welcome fades
+  /* View as changed while the page is open: what depends on who’s looking is drawn again (Mystic’s notes show only as himself) */
+  document.addEventListener('stage:viewas', () => { if (skId && !sk.hidden) notesFor(skId); });
   function renderNow(id) {
     const box = skCol.querySelector('.sk-now'); if (!box) return;
     const r = statusOf(items[id]); if (!r) { box.hidden = true; box.innerHTML = ''; return; }
@@ -422,7 +424,7 @@
   }
   function vpKey(e) {
     if (noting || (window.MysticFeedback && MysticFeedback.isOpen()) || (window.VoiceCapture && VoiceCapture.isOpen && VoiceCapture.isOpen())
-      || (!sk.hidden && +sk.style.zIndex > +vp.style.zIndex)) return;   // something is open over the film: its keys are its own
+      || (!sk.hidden && +sk.style.zIndex > +vp.style.zIndex) || document.documentElement.classList.contains('mmg-on')) return;   // something is open over the film: its keys are its own
     if (e.key === 'Escape') { e.preventDefault(); if (!pop.hidden) { unpop(); return; } closeFilm(); }
     else if ((e.key === ' ' || e.key === 'k') && !/^(BUTTON|INPUT)$/.test(e.target.tagName)) { e.preventDefault(); if (film.paused) play(); else { const r = film.getBoundingClientRect(); film.pause(); showPop(r.left + r.width / 2, r.top + r.height / 2); } }
   }
