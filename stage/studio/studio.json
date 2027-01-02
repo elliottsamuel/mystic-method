@@ -66,23 +66,24 @@
       "updated": "2027-01-02T02:05:24Z",
       "rank": 4,
       "step": "Visualize"
-    },
-    {
-      "id": "attention-energy",
-      "title": "Where attention goes",
-      "stage": "Review",
-      "status": "Cut 3: one calm column of words through every sentence; temp music (Hold On To Me) until your mix.",
-      "poster": "img/attention-energy.jpg",
-      "alt": "Mystic in a beanie, walking in the rain, talking to the camera",
-      "updated": "2027-01-02T03:18:42Z",
-      "rank": 5,
-      "step": "Visualize",
-      "brief": "Walking in the rain: where attention goes, energy flows, and dreaming bigger in the new year. His words pop on around him; music to come from his own mix.",
-      "length": "1:18",
-      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/attention-energy-1798859296.mp4"
     }
   ],
   "ideas": [
+    {
+      "id": "attention-energy",
+      "kicker": "Concept",
+      "title": "Where attention goes",
+      "line": "A concept for a video. The footage needs another take.",
+      "step": "Clarify",
+      "poster": "img/attention-energy.jpg",
+      "brief": "Walking in the rain: where attention goes, energy flows, and dreaming bigger in the new year. His words pop on around him; music to come from his own mix.",
+      "next": "A better take of the footage, or a tighter edit of this one.",
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/attention-energy-1798859296.mp4",
+      "length": "1:18",
+      "status": "Rough draft: the concept is here, the footage isn’t there yet.",
+      "alt": "Mystic in a beanie, walking in the rain, talking to the camera",
+      "updated": "2027-01-02T03:18:42Z"
+    },
     {
       "id": "graphic-design-101",
       "kicker": "Graphic Design 101 · lesson one",
