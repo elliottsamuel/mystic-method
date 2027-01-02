@@ -89,16 +89,23 @@
       "id": "release-old-identity",
       "title": "Release Old Identity",
       "stage": "Review",
-      "status": "Release My Old Identity cut 9 (a real rubber stamp)",
+      "status": "Release My Old Identity cut 10 (stamp held longer, a glitch on the moon)",
       "poster": "img/release-old-identity.jpg",
-      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/release-old-identity-1798885367.mp4",
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/release-old-identity-1798890791.mp4",
       "length": "2:07",
       "alt": "A marble face with closed eyes inside rings of pink light",
-      "updated": "2027-01-02T10:32:28Z",
+      "updated": "2027-01-02T12:04:16Z",
       "rank": 2,
       "step": "Visualize",
       "brief": "The music video for Release Old Identity.",
       "cuts": [
+        {
+          "n": 10,
+          "note": "Stamp held longer, a glitch on the moon",
+          "updated": "2027-01-02T12:04:16Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/release-old-identity-1798890791.mp4",
+          "length": "2:07"
+        },
         {
           "n": 9,
           "note": "A real rubber stamp",
@@ -152,7 +159,7 @@
           "updated": "2027-01-01T18:51:46+00:00"
         }
       ],
-      "latest": "A real rubber stamp"
+      "latest": "Stamp held longer, a glitch on the moon"
     },
     {
       "id": "sales-pitch",
