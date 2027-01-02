@@ -56,8 +56,9 @@
     const seen = new Set(people.map(c => c.id));
     const extra = people.concat(localComets().filter(c => !seen.has(c.id)).map(c => Object.assign({}, c, { shown: false })))
       .map(c => ({ id: 'c-' + c.id, kicker: c.from_name ? 'From ' + c.from_name : 'A new project', title: c.title, line: c.line || '', step: c.step || STEPS[0], waiting: !c.shown,
-        poster: SKIES[[...String(c.id)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % SKIES.length], updated: c.created_at || c.created }));
-    extra.forEach(x => { items[x.id] = x; });
+        poster: SKIES[[...String(c.id)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % SKIES.length], updated: c.created_at || c.created,
+        ...(c.signed ? { video: c.signed, status: 'Added with the project' } : {}) }));
+    extra.forEach(x => { items[x.id] = x; if (x.video) films[x.id] = x; });
     $('#idea-list').innerHTML = (DATA.ideas || []).concat(extra).map(x => `
       <li class="idea"><button type="button" class="idea-card" data-sketch="${esc(x.id)}" aria-label="${esc(x.title)}: open the project${filmOf(x) ? ', with a video' : ''}">
         <span class="idea-art"><img src="${esc(x.poster || SKIES[0])}" alt="" loading="lazy" decoding="async" width="720" height="900">${filmOf(x) ? `<span class="idea-play" aria-hidden="true">${PLAYI}</span>` : ''}</span>
@@ -330,6 +331,7 @@
     const t = e.target.closest('[data-thought]');
     if (t) thought(t.dataset.thought);
     if (e.target.closest('[data-request]')) startNew();
+    if (e.target.closest('[data-invite]')) invite(e.target.closest('[data-invite]'));
   });
   /* the stage drawer’s Share a thought opens this same sheet (one way in); onClose hands back to whatever opened it */
   window.StageFeedback = { open: o => sheet({ about: (o && o.about) || '', onClose: o && o.onClose }) };
@@ -517,8 +519,17 @@
       }).catch(() => {});
   }
   function fetchComets() {
-    return fetch(SB + '?select=id,title,line,from_name,step,shown,created_at&order=created_at.asc&limit=40', { headers: sbHead() })
-      .then(r => r.ok ? r.json() : []).then(a => { people = Array.isArray(a) ? a.filter(c => c && c.id && c.title) : []; renderComets(); }).catch(() => {});
+    return fetch(SB + '?select=id,title,line,from_name,step,shown,created_at,video&order=created_at.asc&limit=40', { headers: sbHead() })
+      .then(r => r.ok ? r.json() : []).then(a => { people = Array.isArray(a) ? a.filter(c => c && c.id && c.title) : []; return signVideos(people); })
+      .then(() => renderComets()).catch(() => {});
+  }
+  /* a video someone added lives in the private uploads bucket: Mystic gets a link that works for six hours */
+  function signVideos(list) {
+    const t = token(); if (!t || !isMystic()) return Promise.resolve();
+    const want = list.filter(c => c.video && !c.signed); if (!want.length) return Promise.resolve();
+    return fetch('https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/sign/uploads', { method: 'POST', headers: sbHead(), body: JSON.stringify({ expiresIn: 21600, paths: want.map(c => c.video) }) })
+      .then(r => r.ok ? r.json() : []).then(a => { (Array.isArray(a) ? a : []).forEach(x => { const c = want.find(c => c.video === x.path); if (c && x.signedURL) c.signed = 'https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1' + x.signedURL; }); })
+      .catch(() => {});
   }
 
   /* ---------- Start new (v0.17): light, one tap at a time, in Kūm’s sky ----------
@@ -559,9 +570,9 @@
   const head = t => { t = String(t || '').trim(); const c = t.search(/[:–—(]/); return clip(c > 8 && c < 60 ? t.slice(0, c) : t, 48); };   // a title: the part before a colon, short
   /* what people can start: the words are short and warm; each has a picture from the visual library */
   const KINDS = [
-    { k: 'request', t: 'Request a video', l: 'A topic you’d love me to&nbsp;make', img: 'img/sn-request.jpg', grounded: false },
-    { k: 'propose', t: 'Propose a video', l: 'Something you’d record or&nbsp;teach', img: 'img/sn-propose.jpg', grounded: true },
-    { k: 'together', t: 'Make something together', l: 'A project we could share', img: 'img/sn-together.jpg', grounded: true },
+    { k: 'request', t: 'Request a video', l: 'A topic you’d love me to&nbsp;make', img: 'img/sn-request.jpg', grounded: false, video: true },
+    { k: 'propose', t: 'Propose a video', l: 'Something you’d record or&nbsp;teach', img: 'img/sn-propose.jpg', grounded: true, video: true },
+    { k: 'together', t: 'Make something together', l: 'A project we could share', img: 'img/sn-together.jpg', grounded: true, video: true },
     { k: 'idea', t: 'Share an idea', l: 'Anything that sparked', img: 'img/sn-idea.jpg', grounded: true },
     { k: 'else', t: 'Something else', l: 'Tell me in your own&nbsp;words', img: 'img/sn-else.jpg', grounded: false }];
   const kind = () => KINDS.find(x => x.k === A.kind) || KINDS[4];
@@ -587,6 +598,16 @@
     what: () => `<h2 class="sn-q" id="sn-q">What would <br>you like to do?</h2>
       <div class="sn-choices">${KINDS.map(x => `<button type="button" class="sn-choice${A.kind === x.k ? ' on' : ''}" data-sn="pick" data-k="${x.k}"><img src="${x.img}" alt="" width="56" height="56" decoding="async"><span><b>${x.t}</b><small>${x.l}</small></span></button>`).join('')}</div>`,
     add: () => A.kind === 'else' ? ask('text', 'What’s on your mind?', '', true) : ask('text', 'Anything <br>you’d like to add?', 'Say it however it comes, or&nbsp;skip.'),
+    video: () => {
+      const u = UP, big = u && u.state === 'big', k = known(), last = k.name && k.contact;
+      return `<h2 class="sn-q" id="sn-q">Add a video?</h2><p class="sn-p">From your camera roll or files, up to ${maxMB()}&nbsp;MB.</p>
+      <div class="sn-vid${u && !big ? ' has' : ''}">
+        ${u && !big ? `<p class="sn-vname">${esc(u.name)} <small>${esc(mb(u.size))}</small></p>` : ''}
+        <p class="sn-vline" aria-live="polite">${esc(upLine(u))}</p>
+      </div>
+      <div class="sn-acts sn-row">${u && !big ? `<button type="button" class="sn-go" data-sn="next">${last ? 'Send' : 'Next'}</button><label class="sn-quiet sn-pick">Choose another<input type="file" accept="video/*" class="sn-file"></label>`
+        : `<label class="sn-go sn-pick">Choose a video<input type="file" accept="video/*" class="sn-file"></label><button type="button" class="sn-quiet" data-sn="skip">${big ? 'Send without it' : 'Skip'}</button>`}</div>
+      <p class="sn-err sn-err-c" aria-live="polite"></p>`; },
     contact: () => { const k = known(); return `<h2 class="sn-q" id="sn-q">Who’s it from?</h2><p class="sn-p">So I can get back to you. Only Mystic sees how to reach&nbsp;you.</p>
       <div class="sn-form">
         <label class="sn-l">Your name<input class="sn-in" name="name" autocomplete="given-name" autocapitalize="words" value="${esc(A.name || k.name)}"></label>
@@ -597,10 +618,11 @@
       <p class="sn-err sn-err-c" aria-live="polite"></p>`; },
     thanks: () => `<div class="sn-done"><p class="sn-done-t">Sent. Thank you${A.name ? ', ' + esc(firstName(A.name)) : ''}.</p>
       <p class="sn-done-l">I’ll read it and get back to&nbsp;you.${A.comet ? ' It’s in Grounded now, with&nbsp;me.' : ''}${inPreview() ? ' (A preview: nothing was&nbsp;sent.)' : ''}</p>
+      ${SENT_UP && SENT_UP.state !== 'done' ? `<p class="sn-vline sn-vline-done" aria-live="polite">${esc(upLine(SENT_UP))}</p>` : ''}
       <div class="sn-done-acts"><button type="button" class="sn-quiet" data-sn="again">Send another message</button><button type="button" class="sn-quiet" data-sn="done">Done</button></div></div>`
   };
   function order() {
-    const o = ['welcome', 'what', 'add'];
+    const o = ['welcome', 'what', 'add']; if (kind().video && canUpload()) o.push('video');
     const k = known(); if (!(k.name && k.contact)) o.push('contact');
     o.push('thanks'); return o;
   }
@@ -662,6 +684,7 @@
     if (e.target.matches('.sn-in')) { A[e.target.name] = e.target.value; const er = snStep.querySelector('.sn-err'); if (er) er.textContent = ''; save(); }
     if (e.target.matches('.sn-title')) { A.title = e.target.value.replace(/\s*\n+\s*/g, ' '); save(); fit(e.target); }
   });
+  snStep.addEventListener('change', e => { if (e.target.matches('.sn-file') && e.target.files && e.target.files[0]) pickVideo(e.target.files[0]); });
   /* buttons keep the keyboard up while typing (forms-on-phones rule 2) */
   sn.addEventListener('mousedown', e => { if (e.target.closest('button') && document.activeElement && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)) e.preventDefault(); });
   /* Type instead: one tap, and the field is ready with the keyboard up (they chose it, so focusing is welcome here) */
@@ -680,10 +703,11 @@
     }
     if (act === 'type') { const f = field(); if (f) typeIn(f); return; }
     if (act === 'pick') { A.kind = b.dataset.k; save(); snStep.querySelectorAll('.sn-choice').forEach(c => c.classList.toggle('on', c === b)); return setTimeout(() => to('add'), still.matches ? 0 : 160); }
-    if (act === 'again') { A = {}; snSent = false; save(); return to('what'); }
+    if (act === 'again') { A = {}; snSent = false; UP = null; save(); return to('what'); }
     if (act === 'skip' || act === 'next') {
       const f = field();
-      if (act === 'skip') { A.text = ''; save(); }
+      if (act === 'skip' && cur === 'video') { if (UP && UP.up) try { UP.up.abort(true); } catch (_) {} UP = null; }
+      else if (act === 'skip') { A.text = ''; save(); }
       else if (f && A.kind === 'else' && !f.text.value.trim()) return nudge(f.err, 'A few words is plenty.', f.box);
       const o = order(), nx = o[o.indexOf(cur) + 1];
       return nx === 'thanks' ? send(b) : to(nx);
@@ -699,23 +723,114 @@
       return send(b);
     }
   });
+  /* ---------- Invite a friend (v0.19): Mystic only. His friend link (stage/gate/shares.json “links”, ?with=friends) through the phone’s
+     share sheet, or copied where there isn’t one ---------- */
+  const inviteRow = document.querySelector('.invite');
+  function showInvite() { if (inviteRow) inviteRow.hidden = !(isMystic() && (localStorage.getItem('mm-view-as') || 'mystic') === 'mystic'); }
+  let shareP = null;
+  function friendLink() {
+    shareP = shareP || fetch('/stage/gate/shares.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => ({}));
+    return shareP.then(sh => {
+      const key = Object.keys(sh.links || {}).find(k => (sh.links[k] || []).indexOf('studio') >= 0) || 'friends';
+      const page = (sh.pages || {}).studio || {};
+      return { url: 'https://app.mysticmethod.com' + (page.open || '/studio/stage') + '?with=' + encodeURIComponent(key), title: page.title || 'Mystic Studios', text: (page.invite || '').replace(/\n/g, ' ') };
+    });
+  }
+  function invite(btn) {
+    const say = btn.querySelector('span'), was = 'Invite a friend';
+    const flash = t => { say.textContent = t; clearTimeout(btn._t); btn._t = setTimeout(() => { say.textContent = was; }, 1800); };
+    friendLink().then(l => {
+      if (navigator.share) return navigator.share({ title: l.title, text: l.text, url: l.url }).catch(err => { if (!err || err.name !== 'AbortError') copy(l.url); });
+      return copy(l.url);
+    });
+    function copy(u) {
+      const ok = () => flash('Copied'), no = () => { window.prompt('Your friend link', u); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(ok, no); else no();
+    }
+  }
+  showInvite(); addEventListener('storage', e => { if (e.key === 'mm-view-as') showInvite(); });
+
+  /* ---------- Add a video (v0.19): straight from the browser to the private `uploads` bucket (supabase/048_studio_uploads.sql),
+     resumable (TUS, 6 MB pieces, vendor/tus-4.3.1.min.js), so a phone that locks or drops signal picks up where it left off.
+     Signed-in people only for now (a friend link has no account). The size limit is one setting: studio.json uploadMaxMB ---------- */
+  const TUS_URL = 'https://gnxytgyakfpplgbwnbij.storage.supabase.co/storage/v1/upload/resumable';
+  const AUTH = 'https://gnxytgyakfpplgbwnbij.supabase.co/auth/v1/token?grant_type=refresh_token';
+  let UP = null, SENT_UP = null, tusP = null;
+  const maxMB = () => (DATA && +DATA.uploadMaxMB) || 50;
+  const mb = n => n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(n / 1e6)) + ' MB';
+  function session() { try { const s = JSON.parse(localStorage.getItem('sb-gnxytgyakfpplgbwnbij-auth-token') || 'null'); return s && (s.currentSession || s); } catch (_) { return null; } }
+  const canUpload = () => { const x = session(); return !!(x && (x.refresh_token || token())); };
+  function freshToken() {   // the app’s session, renewed here when it has gone stale (written back the way the app keeps it)
+    const t = token(); if (t) return Promise.resolve(t.access_token);
+    const x = session(); if (!x || !x.refresh_token) return Promise.resolve(null);
+    return fetch(AUTH, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: x.refresh_token }) })
+      .then(r => r.ok ? r.json() : null).then(n => {
+        if (!n || !n.access_token) return null;
+        try { localStorage.setItem('sb-gnxytgyakfpplgbwnbij-auth-token', JSON.stringify(n)); } catch (_) {}
+        return n.access_token;
+      }).catch(() => null);
+  }
+  const loadTus = () => tusP || (tusP = new Promise((ok, no) => { if (window.tus) return ok(window.tus);
+    const sc = document.createElement('script'); sc.src = 'vendor/tus-4.3.1.min.js'; sc.onload = () => ok(window.tus); sc.onerror = () => { tusP = null; no(); }; document.head.appendChild(sc); }));
+  function upLine(u) {
+    if (!u) return '';
+    if (u.state === 'big') return `That video is ${mb(u.size)}, over the current ${maxMB()} MB limit. Try a shorter clip, or send without it.`;
+    if (u.state === 'done') return 'Uploaded.';
+    if (u.state === 'wait') return 'Upload paused. It picks up again when you’re back.';
+    if (u.state === 'fail') return 'The video didn’t upload. Try choosing it again.';
+    return u.pct ? `Uploading · ${u.pct}%` : 'Starting the upload…';
+  }
+  function showUp() { document.querySelectorAll('.sn-vline').forEach(l => { const u = l.classList.contains('sn-vline-done') ? SENT_UP : UP; l.textContent = upLine(u); }); }
+  function pickVideo(file) {
+    if (UP && UP.up) try { UP.up.abort(true); } catch (_) {}
+    const u = UP = { name: file.name || 'video', size: file.size, state: 'up', pct: 0, path: null };
+    if (file.size > maxMB() * 1e6) { u.state = 'big'; return paint('video'); }
+    const ext = ((file.name || '').match(/\.([A-Za-z0-9]{1,5})$/) || [0, 'mp4'])[1].toLowerCase();
+    u.path = `in/${uuid()}/video.${ext}`;
+    paint('video');
+    if (inPreview()) { u.state = 'done'; return setTimeout(showUp, 250); }
+    Promise.all([freshToken(), loadTus()]).then(([t, tus]) => {
+      if (UP !== u) return;
+      if (!t || !tus) { u.state = 'fail'; return showUp(); }
+      const up = u.up = new tus.Upload(file, {
+        endpoint: TUS_URL, chunkSize: 6 * 1024 * 1024, uploadDataDuringCreation: true, removeFingerprintOnSuccess: true,
+        retryDelays: [0, 2000, 5000, 10000, 20000, 30000, 60000],
+        headers: { authorization: 'Bearer ' + t, apikey: SB_KEY, 'x-upsert': 'false' },
+        metadata: { bucketName: 'uploads', objectName: u.path, contentType: file.type || 'video/mp4', cacheControl: '3600' },
+        onProgress: (a, b) => { u.state = 'up'; u.pct = Math.min(99, Math.floor(a / b * 100)); showUp(); },
+        onSuccess: () => { u.state = 'done'; u.pct = 100; showUp(); },
+        onError: () => { u.state = document.hidden || !navigator.onLine ? 'wait' : 'fail'; showUp(); }
+      });
+      /* the same file, started before (a reload, a locked phone): carry on from where it got to, under the same name */
+      up.findPreviousUploads().then(prev => {
+        const p = prev && prev.find(x => x.metadata && /^in\/[0-9a-f-]{36}\//.test(x.metadata.objectName || ''));
+        if (p) { u.path = p.metadata.objectName; up.options.metadata.objectName = u.path; up.resumeFromPreviousUpload(p); }
+        up.start();
+      }, () => up.start());
+    }, () => { if (UP === u) { u.state = 'fail'; showUp(); } });
+  }
+  const resumeUps = () => [UP, SENT_UP].forEach(u => { if (u && u.up && u.state === 'wait' && !document.hidden && navigator.onLine) { u.state = 'up'; showUp(); u.up.start(); } });
+  document.addEventListener('visibilitychange', resumeUps); addEventListener('online', resumeUps);
+  addEventListener('beforeunload', e => { if ([UP, SENT_UP].some(u => u && u.up && (u.state === 'up' || u.state === 'wait'))) { e.preventDefault(); e.returnValue = ''; } });
+  const uuid = () => (window.crypto && crypto.randomUUID && crypto.randomUUID()) || 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16));
   function send(btn) {
     const k = known(), name = A.name || k.name, contact = A.contact || k.contact, kd = kind(), text = (A.text || '').trim();
-    const comet = kd.grounded && !!text, title = titleOf(), line = text ? clip(text, 240) : '';
-    const id = (window.crypto && crypto.randomUUID && crypto.randomUUID()) || 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16));
+    const vid = kd.video && UP && UP.path && UP.state !== 'big' && UP.state !== 'fail' ? UP.path : null;
+    const comet = (kd.grounded && !!text) || !!vid, title = titleOf(), line = text ? clip(text, 240) : '';
+    const id = uuid();
     btn.disabled = true;
-    const done = () => { snSent = true; A.sent = true; A.comet = comet; A.name = name; save(); to('thanks'); };
+    const done = () => { snSent = true; A.sent = true; A.comet = comet; A.name = name; save(); SENT_UP = vid ? UP : null; UP = null; to('thanks'); };
     if (inPreview()) return done();
     const what = plain(kd.t);
     /* kept in studio_notes (only Mystic reads it); Formspree only tells him when it’s from someone else */
     const kept = keepNote({ kind: 'start-new', film: comet ? 'c-' + id : null, about: 'Start new: ' + what + (comet ? ' (in Grounded)' : ''), name: name || null, contact: A.contact || null,
-      message: what + (text ? ': ' + text : ' (nothing added)') })
+      message: what + (text ? ': ' + text : ' (nothing added)') + (vid ? ' (with a video)' : ''), ...(vid ? { video: vid } : {}) })
       .then(notify => ({ ok: true, notify }), () => ({ ok: false, notify: !isMystic() }));
     const mail = kept.then(r => !r.notify ? r.ok : fetch(FORM, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ _subject: 'Mystic Studios: ' + what + (comet ? ' (in Grounded)' : ''), about: 'Start new', what, message: text || '(nothing added)', name, contact,
+      body: JSON.stringify({ _subject: 'Mystic Studios: ' + what + (comet ? ' (in Grounded)' : ''), about: 'Start new', what, message: (text || '(nothing added)') + (vid ? ' (with a video, in the Studio)' : ''), name, contact,
         grounded: comet ? id : '', page: location.href, version: ver(), from: document.documentElement.dataset.mfbFrom || '' }) }).then(x => x.ok || r.ok, () => r.ok));
     const store = !comet ? Promise.resolve(true) : fetch(SB, { method: 'POST', headers: Object.assign(sbHead(), { Prefer: 'return=minimal' }),
-      body: JSON.stringify({ id, title, line, idea: text, from_name: firstName(name) || null }) }).then(r => r.ok);
+      body: JSON.stringify(Object.assign({ id, title, line, idea: text, from_name: firstName(name) || null }, vid ? { video: vid } : {})) }).then(r => r.ok);
     Promise.all([mail.catch(() => false), store.catch(() => false)]).then(([m, st]) => {
       if (comet && (m || st)) {   // kept on this device too, so it shows in Grounded (“With Mystic”) until he shares it
         const a = localComets().filter(c => c.id !== id); a.push({ id, title, line, from_name: firstName(name) || '', step: STEPS[0], created: new Date().toISOString() });

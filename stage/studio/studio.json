@@ -8,6 +8,8 @@
   ],
   "note_rank": "In flight shows in rank order (1 first), five at most (maxInFlight).",
   "maxInFlight": 5,
+  "uploadMaxMB": 50,
+  "note_upload": "The largest video someone can add through Start new, in MB. Keep it at or under the uploads bucket’s file_size_limit (supabase/048).",
   "inFlight": [
     {
       "id": "guiding-light",
@@ -51,20 +53,6 @@
       "brief": "Midlife Mystic and what it offers, told as a comic-book paper adventure with big lyrics."
     },
     {
-      "id": "graphic-design-101",
-      "title": "Graphic Design 101",
-      "stage": "Making",
-      "status": "Animatic v1: rough draft",
-      "poster": "img/graphic-design-101.jpg",
-      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/graphic-design-101-1798829129.mp4",
-      "length": "0:36",
-      "alt": "An animatic frame: a pink Stage button wearing a yellow NEW badge",
-      "updated": "2027-01-01T23:19:20Z",
-      "rank": 3,
-      "step": "Visualize",
-      "brief": "Lesson one of Graphic Design 101, as an animatic: a rough draft of how it moves."
-    },
-    {
       "id": "mlam-trailer",
       "title": "Market Like a Mystic, the trailer",
       "stage": "Review",
@@ -82,15 +70,19 @@
   ],
   "ideas": [
     {
-      "id": "scream-one-thing",
+      "id": "graphic-design-101",
       "kicker": "Graphic Design 101 · lesson one",
       "title": "Scream one thing",
       "line": "If you’re going to scream at someone, only scream one thing.",
       "step": "Visualize",
-      "brief": "Lesson one of Graphic Design 101: a design that says one thing, loud and clear.",
       "poster": "img/scream-one-thing.jpg",
-      "film": "graphic-design-101",
-      "next": "Mystic records the live-action shots; then a first cut."
+      "brief": "Lesson one of Graphic Design 101: a design that says one thing, loud and clear.",
+      "next": "Mystic records the live-action shots; then a first cut.",
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/graphic-design-101-1798829129.mp4",
+      "length": "0:36",
+      "status": "Animatic v1: rough draft",
+      "alt": "An animatic frame: a pink Stage button wearing a yellow NEW badge",
+      "updated": "2027-01-01T23:19:20Z"
     },
     {
       "id": "ad101-know-your-customer",
