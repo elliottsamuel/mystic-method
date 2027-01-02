@@ -90,3 +90,18 @@ html.mmg-on .stg{display:none}
 .stg-ctx{margin:2px 0 14px;font:300 14px/1.5 var(--stg-sans);color:rgba(255,255,255,.62);text-wrap:pretty}
 .stg-go,.stg-link{transition:transform var(--dur-press,90ms) var(--ease,ease-out),background-color var(--dur-press,90ms) ease}
 .stg-go:active,.stg-link:active{transform:scale(var(--press-scale,.98))}
+/* v0.21: it never opens by itself. Closed, a small pull-tab hangs from the top edge: a soft tab with its grip, no words */
+.stg:not(.open) .stg-handle{--stg-hy:var(--stg-safe);width:46px;height:16px;border-radius:0 0 11px 11px;background:rgba(18,16,30,.42);
+  box-shadow:inset 0 -1px 0 rgba(255,255,255,.08);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.stg:not(.open) .stg-grip{width:18px;height:2.5px;background:rgba(255,255,255,.42)}
+.stg:not(.open) .stg-handle:hover .stg-grip{background:rgba(255,255,255,.7)}
+/* open: one plain line, Share a thought, the three latest versions, What is stage?, View as small at the bottom */
+.stg-ctx{margin:0 0 4px}
+.stg-new{margin:6px 0 4px}
+.stg-new .stg-k{margin:4px 0 2px!important}
+.stg-new .stg-notes{max-height:min(34vh,260px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.stg-new .stg-notes>li{padding:4px 0}
+.stg-new .stg-more{text-decoration:none;color:var(--stg-faint)}
+.stg-links{margin-top:6px}
+.stg-links .stg-link:first-child{border-top:1px solid var(--stg-line)}
+.stg-link.mmg-viewas{min-height:40px;font-size:13px;color:var(--stg-faint)}

@@ -5,7 +5,7 @@
      data-reopen="version|never" data-defer-to=".vn" data-collab="no" data-app="mm"></script>
    - A control room, not a show: quiet, neutral, one line at the top (project, version, Beta), one pink thing (Share a thought) and a short
      list of rows. Anything secondary (what’s new, what stage is) stays folded until tapped.
-   - Closed: the tiniest line at the top edge, there for whoever looks. Tap or pull it down to open; pull up, tap it, ✕, Esc or tap outside to close.
+   - It never opens by itself (v0.21; data-reopen is ignored). Closed: a small pull-tab at the top edge, there for whoever looks. Tap or pull it down to open; pull up, tap it, ✕, Esc or tap outside to close.
    - Open, a swipe that starts on the drawer or within about 120 px below its edge (an invisible catch zone) moves the drawer, so a swipe
      up just under it closes it. Only a swipe that starts further down scrolls the page.
    - It opens by itself once: on a page’s first visit, so people learn it’s there, and on the first visit to a new version (unless
@@ -42,7 +42,7 @@
   }
 
   function addHead() {
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'drawer.css?v=7'; document.head.appendChild(l);
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + 'drawer.css?v=8'; document.head.appendChild(l);
   }
 
   const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -51,25 +51,22 @@
   /* ---------- the drawer ---------- */
   let C, root, panel, card, handle, catcher, state = 'closed', h = 0, cardH = 0, closeT = 0;
 
-  function noteLi([v, t, list], i) {
-    const more = i === 0 && Array.isArray(list) && list.length ? `<ul>${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
-    return `<li${i >= 1 ? ' hidden' : ''}><span class="stg-nv">${esc(v)}</span><span class="stg-nt">${esc(t)}${more}</span></li>`;
+  function noteLi([v, t], i) {   // one line per version: the three most recent show, the rest wait behind More
+    return `<li${i >= 3 ? ' hidden' : ''}><span class="stg-nv">${esc(v)}</span><span class="stg-nt">${esc(t)}</span></li>`;
   }
   function cardHtml() {
     const v = C.version ? C.version.replace(/^v?/, 'v') : '';
     const beta = /beta/i.test(C.status) || !C.status;
-    const latest = C.notes[0] ? C.notes[0][1] : '';
     const about = ds.app === 'mm' ? 'The stage version of the app: the next version, tried here before it goes live. Things may change, or&nbsp;break.'
       : 'Where new versions get tried before they go live. Things here may change, or&nbsp;break.';
     return `<div class="stg-in">
       <div class="stg-top"><p class="stg-name" id="stg-t" tabindex="-1"><b>${esc(C.project)}</b>${v ? `<span class="stg-v">${esc(v)}</span>` : ''}${beta ? '<span class="stg-beta">Beta</span>' : ''}</p>
         <button type="button" class="stg-x" data-stg="close" aria-label="Close">${X}</button></div>
-      <p class="stg-ctx" hidden>${esc(ds.context || 'This is the stage: Mystic’s work before it’s out. Share a thought, or see what’s new.')}</p>
+      <p class="stg-ctx">${esc(ds.context || 'This is the stage: Mystic’s work before it’s out.')}</p>
       <button type="button" class="stg-go" data-stg="share">Share a thought</button>
+      ${C.notes.length ? `<div class="stg-new"><p class="stg-k">What’s new</p><ol class="stg-notes">${C.notes.map(noteLi).join('')}</ol>${C.notes.length > 3 ? '<button type="button" class="stg-more" data-stg="allnotes">More</button>' : ''}</div>` : ''}
       <div class="stg-links">
-        ${C.notes.length ? `<button type="button" class="stg-link" data-stg="notes" aria-expanded="false" aria-controls="stg-notes"><span class="stg-l">What’s new<small>${esc(latest)}</small></span>${CHEV}</button>
-        <div class="stg-fold" id="stg-notes" hidden><ol class="stg-notes">${C.notes.map(noteLi).join('')}</ol>${C.notes.length > 1 ? '<button type="button" class="stg-more" data-stg="allnotes">Earlier versions</button>' : ''}</div>` : ''}
-        ${C.live ? `<a class="stg-link" href="${esc(C.live)}"><span class="stg-l">Go to the live version</span>${CHEV}</a>` : ''}
+        ${C.live && ds.app === 'mm' ? `<a class="stg-link" href="${esc(C.live)}"><span class="stg-l">Go to the live version</span>${CHEV}</a>` : ''}
         ${ds.app === 'mm' && window.MMNux ? `<button type="button" class="stg-link" data-stg="fresh"><span class="stg-l">Start fresh<small>See the new onboarding. Your real account stays as it&nbsp;is.</small></span>${CHEV}</button>` : ''}
         <button type="button" class="stg-link" data-stg="about" aria-expanded="false" aria-controls="stg-about"><span class="stg-l">What is stage?</span>${CHEV}</button>
         <div class="stg-fold" id="stg-about" hidden><p>${about}</p>${C.working.length ? `<p class="stg-k">Now building</p><ul class="stg-now">${C.working.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}${C.collab ? '<p>Share a thought: what works, what doesn’t, what you’d love to make together. It comes straight to&nbsp;Mystic.</p>' : ''}</div>
@@ -202,33 +199,9 @@
   }
   if (!window.StageFeedback) window.StageFeedback = { __drawer: true, open: o => loadFeedback(() => MysticFeedback.open(Object.assign({ skin: 'studio', project: cfg().project, version: cfg().version }, o || {}))) };
 
-  /* ---------- once: the first visit, and the first visit to a new version ----------
-     The drawer opens by itself, so people learn the line at the top is there; on a new version, what’s new is open at the top.
-     If something else is speaking (data-defer-to, the gate’s invitation, a friend’s welcome line, the New user view, a film), it waits. */
-  function start() {
-    addHead(); build();
-    let seen = null; try { seen = localStorage.getItem(KEY); } catch (e) { return; }
-    const first = ds.reopen === 'never' ? seen == null : seen !== (C.version || '1');
-    if (!first) return;
-    let tries = 0;
-    const attempt = instant => {
-      const H = document.documentElement;
-      if (!instant && H.classList.contains('mmg-wait') && tries++ < 10) return setTimeout(attempt, 400);   // the gate is still deciding
-      if (ds.deferTo) { try { if (document.querySelector(ds.deferTo)) return; } catch (e) {} }
-      const welcome = document.querySelector('[data-stage-welcome]:not([hidden])');
-      if (welcome || ['nux-open', 'mmg-on', 'mmg-wait', 'mfb-open', 'vp-open', 'sk-open', 'sn-open'].some(c => H.classList.contains(c)) || state !== 'closed') return;
-      if (seen == null) { const c = root.querySelector('.stg-ctx'); if (c) { c.hidden = false; measure(); } }   // the first time: one plain line of what this is
-      go('half', { instant });
-      if (seen != null && C.notes.length) {   // a new version: what’s new, open at the top
-        const b = root.querySelector('[data-stg="notes"]'), n = root.querySelector('#stg-notes');
-        if (b && n) { n.hidden = false; b.setAttribute('aria-expanded', 'true'); measure(); setH(cardH); }
-      }
-    };
-    /* behind the stage loader (stage/gate): decided before the page is shown, so it’s already open when the loader lifts and can
-       never drop in late over a tap. A page without the loader waits a moment instead */
-    if (window.StageLoader && !StageLoader.revealed) StageLoader.before(() => attempt(true));
-    else setTimeout(attempt, 900);
-  }
+  /* ---------- it never opens by itself (patterns/arrival.md): the page first. The small pull-tab at the top edge is there for whoever
+     looks; what’s new is told by the page itself (updated dots, New cut) ---------- */
+  function start() { addHead(); build(); }
   window.StageDrawer = { open: s => go(s || 'half'), close: () => go('closed', { auto: true }), state: () => state };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
