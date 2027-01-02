@@ -24,7 +24,66 @@
       "rank": 1,
       "step": "Visualize",
       "kicker": "A trailer",
-      "brief": "A trailer for Market Like a Mystic, cut from a conversation with a friend: close on whoever is talking, over the Market Like a Mystic theme, ending on our own end frame."
+      "brief": "A trailer for Market Like a Mystic, cut from a conversation with a friend: close on whoever is talking, over the Market Like a Mystic theme, ending on our own end frame.",
+      "cuts": [
+        {
+          "n": 9,
+          "note": "The ending in order: what it is, when and where, then the credits",
+          "updated": "2027-01-02T11:51:08Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/mlam-trailer-1798890198.mp4",
+          "length": "0:51"
+        },
+        {
+          "n": 8,
+          "note": "Miles now a clean paper cut-out, the avatar without its glow",
+          "updated": "2027-01-02T10:05:16Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/mlam-trailer-1798883634.mp4",
+          "length": "0:51"
+        },
+        {
+          "n": 7,
+          "note": "The sans is now Jost, a quieter geometric",
+          "updated": "2027-01-02T09:29:42Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/mlam-trailer-1798881965.mp4",
+          "length": "0:51"
+        },
+        {
+          "n": 6,
+          "note": "Titles set like a title sequence; the Miles quote holds until you speak",
+          "updated": "2027-01-02T04:08:56Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/mlam-trailer-1798862738.mp4",
+          "length": "0:51"
+        },
+        {
+          "n": 5,
+          "note": "Miles over the video, simpler",
+          "updated": "2027-01-02T02:57:30Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/mlam-trailer-1798857739.mp4",
+          "length": "0:51"
+        },
+        {
+          "n": 4,
+          "note": "Subtitles reset in Instrument Sans",
+          "updated": "2027-01-02T02:22:40Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/mlam-trailer-1798855855.mp4",
+          "length": "0:51"
+        },
+        {
+          "n": 3,
+          "note": "Miles Davis on the paper stage",
+          "updated": "2027-01-02T01:25:56Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/mlam-trailer-1798852720.mp4",
+          "length": "0:51"
+        },
+        {
+          "n": 1,
+          "note": "The first cut",
+          "updated": "2027-01-01T23:50:30Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/mlam-trailer-1798846450.mp4",
+          "length": "0:49"
+        }
+      ],
+      "latest": "The ending in order: what it is, when and where, then the credits"
     },
     {
       "id": "release-old-identity",
@@ -38,7 +97,62 @@
       "updated": "2027-01-02T10:32:28Z",
       "rank": 2,
       "step": "Visualize",
-      "brief": "The music video for Release Old Identity."
+      "brief": "The music video for Release Old Identity.",
+      "cuts": [
+        {
+          "n": 9,
+          "note": "A real rubber stamp",
+          "updated": "2027-01-02T10:32:28Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/release-old-identity-1798885367.mp4",
+          "length": "2:07"
+        },
+        {
+          "n": 8,
+          "note": "No shadow under the stamp, and it holds longer",
+          "updated": "2027-01-02T03:33:04Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/release-old-identity-1798859493.mp4",
+          "length": "2:07"
+        },
+        {
+          "n": 7,
+          "note": "The stamp goes red on the paper, then white",
+          "updated": "2027-01-02T02:27:54Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/release-old-identity-1798855843.mp4",
+          "length": "2:07"
+        },
+        {
+          "n": 6,
+          "note": "Beat accents, and the stamp on the paper",
+          "updated": "2027-01-02T01:20:40Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/release-old-identity-1798852206.mp4",
+          "length": "2:07"
+        },
+        {
+          "n": 5,
+          "note": "The avatar only turns, then fades into the eclipse",
+          "updated": "2027-01-01T23:54:16Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/release-old-identity-1798843116.mp4",
+          "length": "2:07"
+        },
+        {
+          "n": 4,
+          "note": "The circles share one centre; RELEASED lands on the hit",
+          "updated": "2027-01-01T23:08:10Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/release-old-identity-1798840489.mp4",
+          "length": "2:07"
+        },
+        {
+          "n": 3,
+          "note": "A new track and the yarn logo",
+          "updated": "2027-01-01T20:09:17+00:00"
+        },
+        {
+          "n": 2,
+          "note": "The second cut of the music video",
+          "updated": "2027-01-01T18:51:46+00:00"
+        }
+      ],
+      "latest": "A real rubber stamp"
     },
     {
       "id": "sales-pitch",
@@ -52,7 +166,55 @@
       "updated": "2027-01-02T11:47:26Z",
       "rank": 3,
       "step": "Visualize",
-      "brief": "Midlife Mystic and what it offers, told as a comic-book paper adventure with big lyrics."
+      "brief": "Midlife Mystic and what it offers, told as a comic-book paper adventure with big lyrics.",
+      "cuts": [
+        {
+          "n": 9,
+          "note": "The crowd answers you: a stadium, then the whole universe",
+          "updated": "2027-01-02T11:47:26Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/sales-pitch-1798889689.mp4",
+          "length": "2:32"
+        },
+        {
+          "n": 8,
+          "note": "Words over your face, one continuous comic, “Who are you becoming in 2027?”",
+          "updated": "2027-01-02T10:27:01Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/sales-pitch-1798885046.mp4",
+          "length": "2:32"
+        },
+        {
+          "n": 7,
+          "note": "Words that pop on, a painted face, a cleaner comic",
+          "updated": "2027-01-02T03:54:13Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/sales-pitch-1798861437.mp4",
+          "length": "2:32"
+        },
+        {
+          "n": 6,
+          "note": "A real VHS channel, the painted channel, the Market Like a Mystic ending",
+          "updated": "2027-01-02T00:28:20Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/sales-pitch-1798848287.mp4",
+          "length": "2:32"
+        },
+        {
+          "n": 5,
+          "note": "One comic-book scene, a calmer ending",
+          "updated": "2027-01-01T22:46:27Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/sales-pitch-1798840552.mp4",
+          "length": "2:26"
+        },
+        {
+          "n": 4,
+          "note": "The comic book, big lyrics, a paper adventure",
+          "updated": "2027-01-01T21:18:06Z"
+        },
+        {
+          "n": 3,
+          "note": "The third cut",
+          "updated": "2027-01-01T20:16:42+00:00"
+        }
+      ],
+      "latest": "The crowd answers you: a stadium, then the whole universe"
     },
     {
       "id": "guiding-light",
@@ -85,7 +247,33 @@
           "updated": "2027-01-02T04:13:41Z",
           "note": "Cut 8: your original handwriting, broken into words around the frame; the v6 ending back exactly; “Starts January 11”"
         }
-      ]
+      ],
+      "cuts": [
+        {
+          "n": 8,
+          "note": "Your original handwriting, broken into words around the frame",
+          "version": "cut8",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/guiding-light-cut8-1798863026.mp4",
+          "length": "1:35",
+          "updated": "2027-01-02T04:13:41Z"
+        },
+        {
+          "n": 7,
+          "note": "The words pop on around you; the card reads “Starts January 11”",
+          "updated": "2027-01-02T04:15:51Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/guiding-light-a-1798860952.mp4",
+          "length": "1:35",
+          "version": "a"
+        },
+        {
+          "n": 6,
+          "note": "The sixth cut, ready for notes",
+          "updated": "2027-01-01T23:17:42Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/guiding-light-1798822389.mp4",
+          "length": "0:56"
+        }
+      ],
+      "latest": "Two versions to compare: words popping on, or your original handwriting"
     },
     {
       "id": "afternoon-of-life",
@@ -100,7 +288,24 @@
       "kicker": "A talk to camera",
       "brief": "A morning selfie for anyone in midlife going through a big change, through Carl Jung’s “afternoon of life”: an invitation to come home to yourself.",
       "length": "1:24",
-      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/afternoon-of-life-1798888925.mp4"
+      "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/afternoon-of-life-1798888925.mp4",
+      "cuts": [
+        {
+          "n": 2,
+          "note": "Placeholders for your three parts: story, value, personality",
+          "updated": "2027-01-02T11:25:19Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/afternoon-of-life-1798888925.mp4",
+          "length": "1:24"
+        },
+        {
+          "n": 1,
+          "note": "Placeholders for your five beats",
+          "updated": "2027-01-02T10:40:34Z",
+          "video": "https://gnxytgyakfpplgbwnbij.supabase.co/storage/v1/object/public/studio/afternoon-of-life-1798886353.mp4",
+          "length": "1:24"
+        }
+      ],
+      "latest": "Placeholders for your three parts: story, value, personality"
     }
   ],
   "ideas": [

@@ -835,3 +835,71 @@ html.pp-open{overflow:hidden}
 .poster img.vsel-in{position:absolute;inset:0;opacity:0;transition:opacity .45s ease}
 .poster img.vsel-in.on{opacity:1}
 @media (prefers-reduced-motion:reduce){.vsel-menu,.vsel-play{animation:none}.vsel-car{transition:none}.poster img.vsel-in{transition:none}}
+/* ---------- v0.33: the card at a glance (title, what changed, which cut and how fresh) and opened in place ---------- */
+.flight{align-items:start}
+.card .c-body{padding:14px 16px 16px;gap:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.card .c-body h3{margin:0;font:inherit}
+.c-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;width:100%;padding:0;border:0;background:none;cursor:pointer;text-align:left;color:#fff}
+.c-title{font:500 17px/1.25 var(--sans);letter-spacing:-.005em;text-wrap:balance}
+.c-chev{flex:none;width:22px;height:22px;margin-top:-1px;border-radius:50%;position:relative;opacity:.45;transition:transform .45s cubic-bezier(.2,1.15,.3,1),opacity .2s}
+.c-chev::before{content:"";position:absolute;left:7px;top:5px;width:6px;height:6px;border-right:1.5px solid #fff;border-bottom:1.5px solid #fff;transform:rotate(45deg)}
+.card.open .c-chev{transform:rotate(180deg);opacity:.75}
+.c-body:hover .c-chev{opacity:.8}
+.c-what{margin:5px 0 0;font:400 14px/1.4 var(--sans);color:rgba(255,255,255,.78);text-wrap:pretty;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card.open .c-what{-webkit-line-clamp:unset;display:block}
+.c-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:6px 0 0;font:400 12.5px/1.3 var(--sans);color:rgba(255,255,255,.48);font-variant-numeric:tabular-nums}
+.c-meta .age.fresh{color:#fff;font-weight:500}
+.c-meta .unseen{margin:0}
+/* the one light that passes over a new cut’s line, once */
+.c-what.shine{background:linear-gradient(100deg,rgba(255,255,255,.78) 40%,#fff 50%,rgba(255,255,255,.78) 60%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:c-shine 1.8s ease .9s 1 both}
+@keyframes c-shine{from{background-position:100% 0}to{background-position:0 0}}
+/* while a cut is being made: one live line over a slim bar */
+.c-live{margin:10px 0 0}
+.c-live[hidden]{display:none}
+.c-doing{display:flex;align-items:baseline;gap:8px;margin:0;font:400 13px/1.35 var(--sans);color:rgba(254,241,248,.85)}
+.c-doing i{flex:none;width:6px;height:6px;border-radius:50%;background:#ED248E;box-shadow:0 0 8px rgba(237,36,142,.8);transform:translateY(-1px);animation:live-breathe 3.2s ease-in-out infinite}
+.c-doing span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+.c-live .work-bar{height:2px;margin-top:8px}
+/* opened */
+.c-more{overflow:hidden}
+.c-more[hidden]{display:none}
+.c-more-in{padding:6px 0 4px}
+.c-sec{margin-top:14px}
+.c-k{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 8px;font:500 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.45)}
+.c-k small{font-size:11px;letter-spacing:.04em;text-transform:none;color:rgba(255,255,255,.4)}
+.c-since{margin:-2px 0 8px;font:400 12.5px/1.3 var(--sans);color:rgba(255,255,255,.5)}
+.c-steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.c-steps li{display:flex;gap:9px;font:400 13px/1.35 var(--sans);color:rgba(255,255,255,.55)}
+.c-steps li i{flex:none;width:12px;height:12px;margin-top:2px;border-radius:50%;border:1.5px solid rgba(255,255,255,.3)}
+.c-steps li.done{color:rgba(255,255,255,.85)}
+.c-steps li i{position:relative}
+.c-steps li.done i{border-color:rgba(255,255,255,.75);background:rgba(255,255,255,.75)}
+.c-steps li.done i::after{content:"";position:absolute;left:3.2px;top:1px;width:3px;height:6px;border-right:1.5px solid #14121c;border-bottom:1.5px solid #14121c;transform:rotate(45deg)}
+/* the cuts, a strip of film: each frame on the strip’s sprocket rail, newest at the top */
+.c-reel{list-style:none;margin:0;padding:0 0 0 14px;position:relative;display:grid;gap:6px}
+.c-reel::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:6px;border-radius:2px;
+  background:radial-gradient(circle at 3px 5px,transparent 1.6px,rgba(255,255,255,.14) 1.8px) 0 0/6px 10px repeat-y}
+.c-frame{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;width:100%;padding:9px 10px 10px 12px;border:1px solid rgba(255,255,255,.08);border-radius:8px;
+  background:rgba(255,255,255,.035);text-align:left;color:#fff;font:inherit;cursor:pointer}
+button.c-frame:hover,button.c-frame:focus-visible{background:rgba(255,255,255,.07);outline:none}
+button.c-frame:active{transform:scale(.99)}
+.c-fh{grid-column:1;display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;font:400 12.5px/1.3 var(--sans);color:rgba(255,255,255,.5)}
+.c-fh b{font-weight:500;color:rgba(255,255,255,.9)}
+.c-fh .unseen{margin:0}
+.c-fn{grid-column:1;font:400 13.5px/1.4 var(--sans);color:rgba(255,255,255,.75);text-wrap:pretty}
+.c-fplay{grid-column:2;grid-row:1/span 2;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.22)}
+.c-fplay svg{width:13px;height:13px;margin-left:2px;fill:#fff}
+.c-gone{cursor:default}
+.c-gone .c-fn{color:rgba(255,255,255,.45)}
+.c-fg{grid-column:2;grid-row:1/span 2;font:400 11.5px/1 var(--sans);color:rgba(255,255,255,.35)}
+.c-proj{margin:14px 0 2px;min-height:40px;padding:0;border:0;background:none;cursor:pointer;font:400 13.5px/1 var(--sans);color:rgba(255,255,255,.62);text-decoration:underline;text-decoration-color:rgba(255,255,255,.25);text-underline-offset:4px}
+.c-proj:hover{color:#fff}
+/* the unfold: each frame drops into place from the one above it, like film fed through a gate */
+.card.unfold .c-cuts li{animation:c-frame .5s cubic-bezier(.2,1.15,.3,1) both;animation-delay:calc(.12s + var(--i,0) * 45ms);transform-origin:50% 0}
+@keyframes c-frame{from{opacity:0;transform:perspective(500px) rotateX(-55deg) translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  .c-what.shine{animation:none;background:none;color:rgba(255,255,255,.78)}
+  .card.unfold .c-cuts li{animation:none}
+  .c-chev{transition:none}
+  .c-doing i{animation:none}
+}

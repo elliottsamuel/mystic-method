@@ -28,23 +28,31 @@
     /* in his order (rank: 1 first; anything unranked after), and never more than five in development at once */
     const rank = p => (typeof p.rank === 'number' ? p.rank : 1e6);
     const fl = (data.inFlight || []).map((p, i) => [p, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]).slice(0, data.maxInFlight || 5);
-    /* quiet cards: the poster carries the card; a title, where it is and when it last changed, one short line */
+    /* v0.34: at a glance, the title, what changed in the latest cut, which cut and how fresh; a tap on the card opens the rest.
+       A film with versions shows the one chosen (the same choice the player uses) */
     $('#flight-list').innerHTML = fl.map(f => cutV(f, verOf(f))).map((p, i) => `
       <li class="card" data-id="${esc(p.id)}">
         ${p.video ? `<button type="button" class="poster${p.poster ? '' : ' type'} playable" data-play="${esc(p.id)}" aria-label="Play ${esc(p.title)}, and leave notes as you watch">` : `<div class="poster${p.poster ? '' : ' type'}">`}${p.poster
           ? `<img src="${esc(p.poster)}" alt="${esc(p.alt)}" ${i < 2 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="540" height="960">`
           : '<span class="aa" aria-hidden="true">Aa<b>101</b></span>'}${p.video ? `<span class="play-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg></span>${p.length ? `<span class="length">${esc(p.length)}</span>` : ''}</button>` : '</div>'}
-        <div class="card-body">
-          <h3>${p.video ? `<button type="button" class="title-play" data-play="${esc(p.id)}">${esc(p.title)}</button>` : esc(p.title)}${fresh(p) ? '<i class="new-dot" title="Updated since you last looked"><span class="vh">, updated</span></i>' : ''}</h3>
-          <p class="meta">${watchHtml(p)}</p>
+        <div class="card-body c-body">
+          <h3><button type="button" class="c-head" aria-expanded="false" aria-controls="cx-${esc(p.id)}"><span class="c-title">${esc(p.title)}</span><i class="c-chev" aria-hidden="true"></i></button></h3>
+          ${latestOf(p) ? `<p class="c-what">${esc(latestOf(p))}</p>` : ''}
+          <p class="c-meta">${metaHtml(p)}</p>
           ${p._v ? vselHtml(films[p.id] || p, 'card') : ''}
-          ${p.status && plainStatus(p.status) ? `<p class="status">${esc(plainStatus(p.status))}</p>` : ''}
-          ${p.video ? '' : `<button type="button" class="quiet" data-thought="${esc(p.title)}">Add a thought</button>`}
+          <div class="c-live" hidden></div>
+          <div class="c-more" id="cx-${esc(p.id)}" hidden><div class="c-more-in"></div></div>
         </div>
       </li>`).join('') + `
       <li class="card ask"><button type="button" class="ask-card" data-request>
         <span class="ask-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span><b>Start new</b><span>Start or propose a new&nbsp;project</span></button></li>`;
 
+    /* the first time a new cut’s line is seen, a soft light passes over it, once (mm-studio-shone, per cut) */
+    let SHONE = {}; try { SHONE = JSON.parse(localStorage.getItem('mm-studio-shone') || '{}') || {}; } catch (_) {}
+    fl.forEach(p => { if (!p.video || watched(p) || SHONE[p.id] === p.video) return;
+      const w = document.querySelector(`#flight-list .card[data-id="${CSS.escape(p.id)}"] .c-what`); if (!w) return;
+      w.classList.add('shine'); SHONE[p.id] = p.video; });
+    try { localStorage.setItem('mm-studio-shone', JSON.stringify(SHONE)); } catch (_) {}
     renderComets(); applyStatus();
   }
   /* Grounded: projects being developed, not flying yet. Mystic’s own (studio.json), then the ones people start (Supabase: those he
@@ -113,6 +121,8 @@
   }
   const rowCut = r => numIn(r && (r.version || r.doing));
   function cutOf(p) {   // the cut that plays now
+    if (!p._v && !p._cut) { const c = (Array.isArray(p.cuts) ? p.cuts : []).find(x => x && x.n && !x.version) || (Array.isArray(p.cuts) && p.cuts[0]); if (c && c.n && (!versOf(p) || !c.version)) return c.n; }
+    if (p._cut) return p._cut.n;
     const own = numIn(p.status); if (own) return own;
     const r = STATUS[p.id]; const n = rowCut(r); if (!n) return 0;
     return r.state === 'ready' ? n : n > 1 ? n - 1 : 0;
@@ -151,6 +161,53 @@
     const pv = vs ? cutV(p, verOf(p)) : p, bits = [cutOf(pv) ? `Cut ${cutOf(pv)}` : '', pv.length ? esc(pv.length) : ''].filter(Boolean);
     return `<span class="wn"><b>Watch now</b>${watched(p) ? '' : '<span class="unseen">New</span>'}${bits.length ? ' · ' + bits.join(' · ') : ''}</span>${u ? `<span class="age${recent(u) ? ' fresh' : ''}"><time data-ago="Updated " datetime="${esc(u)}">Updated ${esc(when(u))}</time></span>` : ''}`;
   };
+  /* v0.33: what changed in the latest cut, in plain words (studio.json “latest”, else the newest cut’s or version’s note, else the
+     status line without its code), and the cut history (“cuts”: n, note, updated, video if it’s still stored, length, version) */
+  const cutsOf = p => (p && Array.isArray(p.cuts) ? p.cuts.filter(c => c && c.n) : []);
+  function latestOf(p) {
+    if (p._v) return p._v.note ? plainStatus(p._v.note) : '';
+    if (p.latest) return p.latest;
+    const c = cutsOf(p)[0]; if (c && c.note) return c.note;
+    const vs = versOf(p); if (vs) { const v = vs.slice().sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')))[0]; if (v.note) return plainStatus(v.note); }
+    return p.status ? plainStatus(p.status) : '';
+  }
+  /* short, for the glance (“12 min ago”, “3 hours ago”, then the day and time); redrawn with the live status every 30 s */
+  function shortAgo(iso) {
+    const m = Math.round((Date.now() - new Date(iso)) / 6e4); if (!isFinite(m)) return '';
+    if (m < 1) return 'just now'; if (m < 60) return m + ' min ago';
+    const h = Math.round(m / 60); return h < 6 ? (h === 1 ? '1 hour ago' : h + ' hours ago') : when(iso);
+  }
+  function metaHtml(p) {
+    if (!p.video) return 'The first cut is being made';
+    const vs = versOf(p), u = p._v ? p.updated : vs ? vs.map(v => v.updated || p.updated).filter(Boolean).sort().pop() : stamp(p), n = cutOf(p);
+    const what = vs && !p._v ? `${vs.length} versions` : n ? `Cut ${n}` : '';
+    return `<span>${what}${u ? `${what ? ' · ' : ''}<time class="age${recent(u) ? ' fresh' : ''}" datetime="${esc(u)}">${esc(shortAgo(u))}</time>` : ''}</span>${watched(p) ? '' : '<span class="unseen">New</span>'}`;
+  }
+  function liveLine(r, p) {   // “Making cut 9: the ending reordered by hierarchy”
+    let what = plainDoing(r.doing).replace(/^\((.*)\)$/, '$1'); if (r.state === 'rendering') what = what.replace(/^rendering\s+/i, '');
+    return liveWords(r, p) + (what && WORKING[r.state] ? ': ' + what : '');
+  }
+  function liveHtml(r, p) {
+    const st = stepsOf(r), d = st.filter(x => x.done).length;
+    return `<p class="c-doing"><i aria-hidden="true"></i><span>${esc(liveLine(r, p))}</span></p>${st.length ? `<span class="work-bar${r.state === 'rendering' ? ' run' : ''}" role="progressbar" aria-label="Steps done" aria-valuemin="0" aria-valuemax="${st.length}" aria-valuenow="${d}"><i style="transform:scaleX(${(d / st.length).toFixed(3)})"></i></span>` : ''}`;
+  }
+  /* the card opened: what’s being made now and its steps, the versions, and the cuts so far as a strip of film, newest first */
+  function moreHtml(p) {
+    const r = statusOf(p), out = [];
+    if (r && WORKING[r.state]) {
+      const st = stepsOf(r), d = st.filter(x => x.done).length, since = r.started_at || r.updated_at;
+      out.push(`<section class="c-sec"><h4 class="c-k">Now${st.length ? ` <small>${d} of ${st.length} steps</small>` : ''}</h4>
+        ${since ? `<p class="c-since">Started <time data-ago="" datetime="${esc(since)}">${esc(fmtAgo(since))}</time></p>` : ''}
+        ${st.length ? `<ol class="c-steps">${st.map(x => `<li class="${x.done ? 'done' : ''}"><i aria-hidden="true"></i><span>${esc(x.t)}</span></li>`).join('')}</ol>` : ''}</section>`);
+    }
+    /* versions are chosen with the card’s own control, right above */
+    const cs = cutsOf(p);
+    if (cs.length) out.push(`<section class="c-sec"><h4 class="c-k">Cuts so far</h4><ol class="c-reel c-cuts">${cs.map((c, i) => {
+        const head = `<span class="c-fh"><b>Cut ${c.n}</b>${i === 0 ? ' · latest' : ''}${c.updated ? ` · <time datetime="${esc(c.updated)}">${esc(shortAgo(c.updated))}</time>` : ''}</span>${c.note ? `<span class="c-fn">${esc(c.note)}</span>` : ''}`;
+        return `<li style="--i:${i}">${c.video ? `<button type="button" class="c-frame" data-cplay="${esc(p.id)}" data-cut="${c.n}">${head}<i class="c-fplay">${PLAYI}</i></button>` : `<div class="c-frame c-gone">${head}<span class="c-fg">Not kept</span></div>`}</li>`; }).join('')}</ol></section>`);
+    out.push(`<button type="button" class="c-proj" data-sketch-open="${esc(p.id)}">Open the project</button>`);
+    return out.join('');
+  }
   const nextCut = (p, r) => Math.max(rowCut(r), (cutOf(p) || 0) + 1);
   /* a status line without its code: “Round 6: a real VHS channel” → “A real VHS channel” */
   const plainStatus = t => { t = String(t || '').replace(/^\s*(?:v\d+|round \d+|cut \d+|trailer v\d+|animatic v\d+)\s*[:·–-]\s*/i, '').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
@@ -183,6 +240,8 @@
     document.querySelectorAll('#idea-list .live').forEach(l => l.remove());
     document.querySelectorAll('#flight-list .card[data-id]').forEach(c => {
       const id = c.dataset.id, r = statusOf(items[id]), on = !!(r && WORKING[r.state]), was = PREV[id];
+      if (c.querySelector('.c-body')) { liveCard(c, items[id] && cutV(items[id], verOf(items[id])), r); c.classList.toggle('working', on); c.classList.toggle('rendering', on && r.state === 'rendering'); c.classList.toggle('landed', !!(r && r.state === 'ready'));
+        if (r && was && WORKING[was] && r.state === 'ready') settle(c); PREV[id] = r ? r.state : null; return; }
       let w = c.querySelector('.work'), m = c.querySelector('.meta');
       if (m && items[id]) { const wh = watchHtml(items[id]); if (m.innerHTML !== wh) m.innerHTML = wh; }
       m = c.querySelector('.status') || m;
@@ -209,6 +268,63 @@
     document.querySelectorAll('#idea-list .idea-card').forEach(c => { const r = statusOf(items[c.dataset.sketch]); const t = c.querySelector('.idea-txt'); if (r && t) t.insertAdjacentHTML('beforeend', liveTag(r, items[c.dataset.sketch])); });
     if (skId && !keepNow) renderNow(skId);
   }
+  function liveCard(c, p, r) {   // the glance lines and the live line, updated in place (the bar eases from where it was)
+    if (!p) return;
+    const m = c.querySelector('.c-meta'), mh = metaHtml(p); if (m && m.innerHTML !== mh) m.innerHTML = mh;
+    const l = c.querySelector('.c-live'), on = !!(r && WORKING[r.state]);
+    if (!on) { if (!l.hidden) { l.hidden = true; l.innerHTML = ''; } }
+    else {
+      const nb = document.createElement('div'); nb.innerHTML = liveHtml(r, p);
+      const bar = l.querySelector('.work-bar i'), nbar = nb.querySelector('.work-bar i');
+      if (bar && nbar && l.querySelector('.work-bar').className === nb.querySelector('.work-bar').className) {
+        const t = nbar.style.transform; l.querySelector('.c-doing').replaceWith(nb.querySelector('.c-doing')); requestAnimationFrame(() => { bar.style.transform = t; });
+      } else l.innerHTML = nb.innerHTML;
+      l.hidden = false;
+    }
+    if (c.classList.contains('open')) { const inn = c.querySelector('.c-more-in'), h = moreHtml(p); if (inn.dataset.h !== h) { inn.innerHTML = h; inn.dataset.h = h; } }
+  }
+  /* open and close a card in place: a soft spring down, the cuts unfolding frame by frame; tap again (or swipe down) to fold it */
+  const SPRING = 'cubic-bezier(.2,1.15,.3,1)';
+  function toggleCard(c, open) {
+    const more = c.querySelector('.c-more'), head = c.querySelector('.c-head'), p0 = items[c.dataset.id]; if (!more || !p0) return; const p = cutV(p0, verOf(p0));
+    open = open == null ? !c.classList.contains('open') : open;
+    if (open === c.classList.contains('open')) return;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches, inn = more.querySelector('.c-more-in');
+    head.setAttribute('aria-expanded', String(open));
+    if (open) {
+      const h = moreHtml(p); inn.innerHTML = h; inn.dataset.h = h;
+      more.hidden = false; c.classList.add('open');
+      if (still) return;
+      const to = more.scrollHeight; more.style.height = '0px'; void more.offsetHeight;
+      more.style.transition = `height .52s ${SPRING}`; more.style.height = to + 'px';
+      c.classList.add('unfold'); setTimeout(() => c.classList.remove('unfold'), 1200);
+      more.addEventListener('transitionend', function f(e) { if (e.propertyName !== 'height') return; more.removeEventListener('transitionend', f); more.style.height = ''; more.style.transition = ''; });
+    } else {
+      c.classList.remove('open');
+      if (still) { more.hidden = true; return; }
+      more.style.height = more.scrollHeight + 'px'; void more.offsetHeight;
+      more.style.transition = 'height .3s cubic-bezier(.4,0,.2,1)'; more.style.height = '0px';
+      setTimeout(() => { if (!c.classList.contains('open')) { more.hidden = true; more.style.height = ''; more.style.transition = ''; } }, 320);
+    }
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#flight-list .c-body'); if (!b) return;
+    const c = b.closest('.card');
+    const pl = e.target.closest('[data-cplay]');
+    if (pl) { const p = films[pl.dataset.cplay]; if (!p) return;
+      if (pl.dataset.v) return openFilm(p.id, 0, pl.dataset.v);
+      const cut = cutsOf(p).find(x => String(x.n) === pl.dataset.cut); if (!cut) return;
+      if (cut.version) return openFilm(p.id, 0, cut.version);
+      return openFilm(p.id, 0, undefined, cut.video === p.video ? null : cut); }
+    const so = e.target.closest('[data-sketch-open]'); if (so) { skFrom = so.dataset.sketchOpen; return openSketch(so.dataset.sketchOpen, { from: c.querySelector('.poster img') }); }
+    if (e.target.closest('.c-more') && !e.target.closest('.c-k')) return;   // inside what it opened: only its own controls do anything
+    toggleCard(c);
+  });
+  /* swipe down on an open card folds it (a short, mostly vertical drag on the card’s words) */
+  let cSwipe = null;
+  document.addEventListener('touchstart', e => { const b = e.target.closest('#flight-list .card.open .c-body'); cSwipe = b && e.touches.length === 1 ? { c: b.closest('.card'), x: e.touches[0].clientX, y: e.touches[0].clientY, sy: scrollY } : null; }, { passive: true });
+  document.addEventListener('touchend', e => { if (!cSwipe) return; const t = e.changedTouches[0], dx = t.clientX - cSwipe.x, dy = t.clientY - cSwipe.y;
+    if (dy > 60 && Math.abs(dx) < dy * 0.5 && Math.abs(scrollY - cSwipe.sy) < 8) toggleCard(cSwipe.c, false); cSwipe = null; }, { passive: true });
   function settle(c) {
     c.classList.add('settling'); setTimeout(() => c.classList.remove('settling'), 1400);
     /* then the card lifts and pulses, twice, so a cut landing while he’s here is noticed */
@@ -342,8 +458,9 @@
   let vpFull = false, vpFocus = null, vpPushed = false, musicWas = false, vpClosing = false, noting = false;
   film.setAttribute('webkit-playsinline', '');
 
-  function openFilm(id, at, vid) {   // at: seconds to start from (a note’s moment); vid: which version (else the one picked)
-    const p = cutV(films[id], films[id] && verOf(films[id], vid)); if (!p || !vp.hidden) return;
+  function openFilm(id, at, vid, cut) {   // at: seconds to start from (a note’s moment); vid: which version (else the one picked); cut: an earlier cut
+    const p = cut && films[id] ? Object.assign({}, films[id], { video: cut.video, length: cut.length || films[id].length, updated: cut.updated || films[id].updated, status: 'Cut ' + cut.n + ': ' + (cut.note || ''), versions: null, _cut: cut })
+      : cutV(films[id], films[id] && verOf(films[id], vid)); if (!p || !vp.hidden) return;
     vpFocus = document.activeElement; seen(id);
     musicWas = !!(music && music.playing);
     if (musicWas) music.pause();
@@ -352,7 +469,7 @@
     vp.style.setProperty('--vp-poster', p.poster ? `url("${p.poster}")` : 'none');
     film.poster = p.poster || '';
     film.src = p.video;
-    film.dataset.id = id; film.dataset.v = p._v ? p._v.id : ''; vpVer(true);
+    film.dataset.id = id; film.dataset.v = p._v ? p._v.id : ''; film.dataset.cut = p._cut ? p._cut.n : ''; vpVer(true);
     vpFresh(false);
     if (at > 0) film.addEventListener('loadedmetadata', () => { try { film.currentTime = Math.min(at, (film.duration || at + 1) - 0.5); } catch (_) {} }, { once: true });
     vpAt.textContent = '0:00'; vpLen.textContent = p.length || '0:00'; scrub.value = 0; unpop(true);
@@ -374,7 +491,7 @@
   /* v0.28: the player always says which cut is playing and how new it is (“Cut 5 · 12 minutes ago”), so a stale one is obvious */
   function vpLabel(p) {
     const u = stamp(p), c = cutOf(p);
-    vp.querySelector('.vp-stage').innerHTML = ['Beta', p._v ? esc(p._v.label) : '', c ? 'Cut ' + c : '', u ? `<time data-ago="" datetime="${esc(u)}">${esc(when(u))}</time>` : ''].filter(Boolean).join(' · ');
+    vp.querySelector('.vp-stage').innerHTML = ['Beta', p._v ? esc(p._v.label) : '', p._cut ? 'An earlier cut' : '', c ? 'Cut ' + c : '', u ? `<time data-ago="" datetime="${esc(u)}">${esc(when(u))}</time>` : ''].filter(Boolean).join(' · ');
   }
   /* a newer cut landed while this one is open: one quiet line offers it, nothing swaps under you */
   function vpFresh(p) {
@@ -488,8 +605,9 @@
       const done = () => { img.remove(); n.classList.remove('vsel-in'); };
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) done(); else { requestAnimationFrame(() => n.classList.add('on')); setTimeout(done, 480); }
     }
-    const st = c.querySelector('.status'), line = plainStatus(q.status || ''); if (st) st.textContent = line;
-    const m = c.querySelector('.meta'); if (m) m.innerHTML = watchHtml(f);
+    const w = c.querySelector('.c-what'); if (w) w.textContent = latestOf(q);
+    const m = c.querySelector('.c-meta'); if (m) m.innerHTML = metaHtml(q);
+    const x = c.querySelector('.c-more'); if (x && !x.hidden) x.querySelector('.c-more-in').innerHTML = moreHtml(q);
     const len = c.querySelector('.poster .length'); if (len && q.length) len.textContent = q.length;
     c.querySelectorAll('.vsel').forEach(el => { const v = verOf(f); el.querySelector('.vsel-l').textContent = v.label || v.id;
       el.querySelectorAll('.vsel-row').forEach(r => r.classList.toggle('cur', r.dataset.v === v.id)); });
@@ -579,8 +697,8 @@
     const t = film.currentTime || 0, at = clock(t);
     film.pause(); noting = true; unpop(true);
     vp.classList.add('noting');   // the frame stays, the controls step away: the sheet floats over where they were
-    const v = film.dataset.v && verOf(p, film.dataset.v);
-    sheet({ kind: 'note', about: `${p.title}${v ? ' (' + v.label + ')' : ''} at ${at}`, talk: true, fields: { at, seconds: Math.floor(t), film: p.id, film_version: v ? v.id : '' }, sentLine: `Note sent at ${at}`,
+    const v = film.dataset.v && verOf(p, film.dataset.v), oc = film.dataset.cut;
+    sheet({ kind: 'note', about: `${p.title}${v ? ' (' + v.label + ')' : oc ? ' (cut ' + oc + ')' : ''} at ${at}`, talk: true, fields: { at, seconds: Math.floor(t), film: p.id, film_version: v ? v.id : oc ? 'cut-' + oc : '' }, sentLine: `Note sent at ${at}`,
       onClose: sent => {
         noting = false; vp.classList.remove('noting');
         if (vp.hidden) return;
